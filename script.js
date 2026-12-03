@@ -77,12 +77,55 @@
     var paginaAtual = 0;
     var relogios = [];
     var visto = false;
+    // Passa sozinho pelas páginas até a pessoa mexer no caderno
+    var automatico = !reduzido;
+    var folha = document.getElementById("folha-caderno");
+    var caneta = document.createElement("div");
+    caneta.className = "caneta";
+    caneta.setAttribute("aria-hidden", "true");
+    caneta.innerHTML = '<svg viewBox="0 0 38 38"><path d="M3 35l2.2-7.4L27.6 5.2a2.6 2.6 0 0 1 3.7 0l1.5 1.5a2.6 2.6 0 0 1 0 3.7L10.4 32.8z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M24.4 8.4l5.2 5.2" stroke="currentColor" stroke-width="2"/><path d="M3 35l2.2-7.4 5.2 5.2z" fill="currentColor"/></svg>';
+    folha.appendChild(caneta);
+    var animCaneta = null;
+    var barra = caderno.querySelector(".caderno__barra");
+    var progresso = document.createElement("div");
+    progresso.className = "caderno__progresso";
+    progresso.setAttribute("aria-hidden", "true");
+    progresso.innerHTML = "<i></i>";
+    barra.insertAdjacentElement("afterend", progresso);
+    var animProgresso = null;
+
+    var esconderCaneta = function () {
+      caneta.classList.remove("ativa");
+    };
+    // A ponta da caneta acompanha a linha enquanto ela é escrita
+    var moverCaneta = function (texto, segundos) {
+      if (reduzido || !caneta.animate) return;
+      var rf = folha.getBoundingClientRect();
+      var rt = texto.getBoundingClientRect();
+      var x0 = rt.left - rf.left - 3;
+      var y0 = rt.top - rf.top + rt.height * 0.72 - 35;
+      var quadros = [];
+      for (var k = 0; k <= 16; k++) {
+        var y = y0 + (k % 2 ? -4 : 2) * (k > 0 && k < 16 ? 1 : 0);
+        quadros.push({ transform: "translate(" + (x0 + rt.width * k / 16) + "px," + y + "px)" });
+      }
+      if (animCaneta) animCaneta.cancel();
+      caneta.classList.add("ativa");
+      animCaneta = caneta.animate(quadros, { duration: segundos * 1000, easing: "linear", fill: "forwards" });
+    };
 
     var sinalCerto = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Linha correta"><path d="M6 16l6 6L25 8" fill="none" stroke="#1F7A4D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var sinalErro = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Erro nesta linha"><path d="M15 6v11" fill="none" stroke="#B3261E" stroke-width="3.4" stroke-linecap="round"/><path d="M15 23v.5" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round"/></svg>';
 
     var esperar = function (ms, fn) { relogios.push(setTimeout(fn, reduzido ? 0 : ms)); };
-    var parar = function () { relogios.forEach(clearTimeout); relogios = []; };
+    var parar = function () {
+      relogios.forEach(clearTimeout);
+      relogios = [];
+      esconderCaneta();
+      perguntar.classList.remove("chamando");
+      if (animProgresso) { animProgresso.cancel(); animProgresso = null; }
+    };
+    var assumir = function () { automatico = false; };
 
     var balao = function (tipo, html) {
       var vazio = conversa.querySelector(".tutor__vazio");
@@ -105,8 +148,11 @@
       var duracao = Math.max(0.7, linha.t.replace(/<[^>]+>/g, "").length * 0.055);
       li.innerHTML = '<span class="texto" style="--duracao:' + duracao + 's">' + linha.t + "</span>";
       linhasCaderno.appendChild(li);
-      requestAnimationFrame(function () { li.classList.add(reduzido ? "escrita-feita" : "escrevendo"); });
-      esperar(duracao * 1000 + 150, function () { depois(li); });
+      requestAnimationFrame(function () {
+        li.classList.add(reduzido ? "escrita-feita" : "escrevendo");
+        moverCaneta(li.querySelector(".texto"), duracao);
+      });
+      esperar(duracao * 1000 + 150, function () { esconderCaneta(); depois(li); });
     };
 
     var marcar = function (li, linha) {
@@ -157,6 +203,11 @@
                 // a linha seguinte continua escrita, mas fica apagada: o erro veio antes
                 var resto = pg.linhas[i];
                 if (resto && resto.depois) escreverLinha(resto, function (l) { l.classList.add("apagada"); });
+                // sozinho, o caderno faz a pergunta que o aluno faria
+                if (automatico) {
+                  esperar(1800, function () { perguntar.classList.add("chamando"); });
+                  esperar(3400, fazerPergunta);
+                }
               });
               return;
             }
@@ -170,10 +221,20 @@
     var terminar = function (pg) {
       statusCaderno.textContent = "Página conferida";
       esperar(300, function () { balao("certo", pg.fim); });
+      if (!automatico) return;
+      esperar(900, function () {
+        var duracao = 5200;
+        if (progresso.firstChild.animate) {
+          animProgresso = progresso.firstChild.animate([{ width: "0%" }, { width: "100%" }], { duration: duracao, easing: "linear" });
+        }
+        esperar(duracao, function () { tocar((paginaAtual + 1) % paginas.length); });
+      });
     };
 
-    perguntar.addEventListener("click", function () {
+    var fazerPergunta = function () {
+      if (perguntar.hidden) return;
       var pg = paginas[paginaAtual];
+      perguntar.classList.remove("chamando");
       perguntar.hidden = true;
       balao("aluno", pg.pergunta);
       var d = digitando();
@@ -191,12 +252,16 @@
           });
         });
       });
+    };
+    perguntar.addEventListener("click", function () {
+      assumir();
+      fazerPergunta();
     });
 
     abasPaginas.forEach(function (a) {
-      a.addEventListener("click", function () { mudarModo("exemplo"); tocar(Number(a.dataset.pagina)); });
+      a.addEventListener("click", function () { assumir(); mudarModo("exemplo"); tocar(Number(a.dataset.pagina)); });
     });
-    repetir.addEventListener("click", function () { mudarModo("exemplo"); tocar(paginaAtual); });
+    repetir.addEventListener("click", function () { assumir(); mudarModo("exemplo"); tocar(paginaAtual); });
 
     /* Modo "Escreva você": desenho livre, sem leitura de verdade nesta prévia */
     var canvas = document.getElementById("quadro-canvas");
@@ -261,6 +326,7 @@
     };
     botoesModo.forEach(function (b) {
       b.addEventListener("click", function () {
+        assumir();
         mudarModo(b.dataset.modo);
         if (b.dataset.modo === "exemplo") tocar(paginaAtual);
       });
@@ -322,5 +388,74 @@
     equipe.innerHTML = funcoes.map(function (f) {
       return '<div class="pessoa">' + silhueta + "<strong>Nome do integrante</strong><span>" + f + "</span></div>";
     }).join("");
+  }
+  /* Animações da página: cartão da abertura, números e seções surgindo */
+  var semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var temObservador = "IntersectionObserver" in window;
+
+  var cartao = document.querySelector(".cartao-demo");
+  if (cartao && !semMovimento) {
+    var itens = cartao.querySelectorAll(".linhas-mini li");
+    var dica = cartao.querySelector(".dica");
+    cartao.classList.add("animado");
+    var rodar = function () {
+      itens.forEach(function (li) { li.classList.remove("visivel", "marcada"); });
+      dica.classList.remove("visivel");
+      var t = 600;
+      itens.forEach(function (li) {
+        setTimeout(function () { li.classList.add("visivel"); }, t);
+        if (li.classList.contains("erro")) setTimeout(function () { li.classList.add("marcada"); }, t + 600);
+        t += li.classList.contains("erro") ? 1500 : 900;
+      });
+      setTimeout(function () { dica.classList.add("visivel"); }, t);
+      setTimeout(rodar, t + 6000);
+    };
+    rodar();
+  }
+
+  var numeros = document.querySelectorAll(".numeros strong");
+  var contar = function (el) {
+    var alvo = el.textContent;
+    var m = alvo.match(/^(\D*)(\d+)(.*)$/);
+    if (!m) return;
+    var fim = Number(m[2]);
+    var inicio = performance.now();
+    var passo = function (agora) {
+      var p = Math.min(1, (agora - inicio) / 1600);
+      var suave = 1 - Math.pow(1 - p, 3);
+      el.textContent = m[1] + Math.round(fim * suave) + m[3];
+      if (p < 1) requestAnimationFrame(passo);
+    };
+    el.textContent = m[1] + "0" + m[3];
+    requestAnimationFrame(passo);
+  };
+  if (numeros.length && temObservador && !semMovimento) {
+    var obsNumeros = new IntersectionObserver(function (entradas) {
+      if (!entradas[0].isIntersecting) return;
+      obsNumeros.disconnect();
+      numeros.forEach(contar);
+    }, { threshold: 0.6 });
+    obsNumeros.observe(numeros[0].closest(".numeros"));
+  }
+
+  if (temObservador && !semMovimento) {
+    var grades = ".grade-3, .recursos, .passos, .equipe";
+    var alvos = document.querySelectorAll(".secao .largura > *, .grade-3 > *, .recursos > *, .passos > *, .equipe > *");
+    document.documentElement.classList.add("js-revelar");
+    var obsSecoes = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add("revelado");
+        obsSecoes.unobserve(e.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    alvos.forEach(function (el) {
+      if (el.matches(grades)) return;
+      if (el.parentElement.matches(grades)) {
+        el.style.setProperty("--atraso", (Array.prototype.indexOf.call(el.parentElement.children, el) % 4) * 0.12 + "s");
+      }
+      el.classList.add("revelar");
+      obsSecoes.observe(el);
+    });
   }
 })();

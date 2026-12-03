@@ -302,7 +302,28 @@ th { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color:
   .escrita li { flex-wrap: wrap; }
   th, td { padding: 10px 14px; }
 }
+
+/* Animações */
+.caneta { position: absolute; left: 0; top: 0; width: 38px; height: 38px; pointer-events: none; opacity: 0; z-index: 2; transition: opacity .25s; color: var(--azul); }
+.caneta.ativa { opacity: 1; }
+.caneta svg { width: 100%; height: 100%; display: block; }
+#tutor-perguntar.chamando { animation: chamar 1s ease-in-out infinite; }
+@keyframes chamar { 50% { box-shadow: 0 0 0 6px rgba(2, 45, 148, .18); } }
+.caderno__progresso { height: 3px; background: var(--linha); }
+.caderno__progresso i { display: block; height: 100%; width: 0; background: var(--ambar); }
+
+.cartao-demo.animado .linhas-mini li { opacity: 0; transform: translateX(-8px); transition: opacity .45s, transform .45s, background-color .4s; }
+.cartao-demo.animado .linhas-mini li::before { transform: scale(0); transition: transform .3s .35s cubic-bezier(.3, 1.6, .5, 1); }
+.cartao-demo.animado .linhas-mini li.visivel { opacity: 1; transform: none; }
+.cartao-demo.animado .linhas-mini li.visivel::before { transform: scale(1); }
+.cartao-demo.animado .linhas-mini li.erro:not(.marcada) { background: transparent; }
+.cartao-demo.animado .dica { opacity: 0; transform: translateY(6px); transition: opacity .45s, transform .45s; }
+.cartao-demo.animado .dica.visivel { opacity: 1; transform: none; }
+
+.js-revelar .revelar { opacity: 0; transform: translateY(22px); transition: opacity .7s ease, transform .7s ease; transition-delay: var(--atraso, 0s); }
+.js-revelar .revelar.revelado { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
+  .caneta { display: none; }
 }
