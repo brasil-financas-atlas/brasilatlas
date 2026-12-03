@@ -1,7 +1,5 @@
 // Brasil Atlas: comportamento do site da empresa.
-// A demonstração do corretor usa exemplos prontos. Quando o modelo de correção
-// estiver no ar, a função corrigir() passa a chamar o servidor em vez de ler
-// o campo "correcao" de cada exercício.
+// O caderno inteligente é uma prévia encenada com exemplos prontos.
 
 (function () {
   "use strict";
@@ -22,113 +20,265 @@
     });
   }
 
-  /* Exercícios de exemplo do corretor */
-  var exercicios = [
+  /* Caderno inteligente: prévia encenada com exemplos prontos.
+     Nada aqui lê a escrita de verdade. Quando o modelo estiver no ar, a
+     conferência de cada linha passa a vir do servidor. */
+  var paginas = [
     {
       enunciado: "Você aplica R$ 1.000 a juros compostos de 10% ao ano. Quanto terá depois de 2 anos?",
       linhas: [
-        "M = C · (1 + i)<sup>t</sup>",
-        "M = 1000 · (1 + 0,10)<sup>2</sup>",
-        "M = 1000 · 1,20",
-        "M = 1200"
+        { t: "C = 1000 ;  i = 10% ;  t = 2", ok: true },
+        { t: "M = 1000 · (1,10)<sup>2</sup>", ok: true },
+        { t: "M = 1000 · 1,20", ok: false, nota: "1,10<sup>2</sup> = ?" },
+        { t: "M = 1200", depois: true }
       ],
-      erroNaLinha: 3,
-      dica: "Na linha 3, confira quanto dá 1,10 elevado ao quadrado.",
-      professor: "<strong>Erro de conceito na linha 3.</strong> Calculou (1,10)² como 1,20, o mesmo que juros simples. Resposta certa: R$ 1.210. <br><strong>Tema:</strong> juros simples e compostos. <br><strong>Sugestão:</strong> revisar a aula de juros compostos (Matemática, módulo 2)."
+      alerta: "Linha 3: confira essa potência antes de seguir.",
+      pergunta: "Por que a linha 3 está errada?",
+      resposta: "Elevar ao quadrado é multiplicar 1,10 por ele mesmo, e não somar 10% duas vezes. Quanto dá 1,10 × 1,10?",
+      correcao: { t: "M = 1000 · 1,21 = 1210" },
+      fim: "Agora sim. Com juros compostos, os juros do 2º ano rendem sobre os juros do 1º."
     },
     {
       enunciado: "Um produto de R$ 200 subiu 10% e depois teve um desconto de 10%. Qual é o preço final?",
       linhas: [
-        "Depois do aumento: 200 · 1,10 = 220",
-        "Desconto: +10% − 10% = 0%",
-        "Preço final = R$ 200"
+        { t: "200 · 1,10 = 220", ok: true },
+        { t: "+10% − 10% = 0%", ok: false, nota: "sobre qual valor?" },
+        { t: "preço final = 200", depois: true }
       ],
-      erroNaLinha: 2,
-      dica: "Na linha 2, o desconto de 10% é calculado sobre qual valor: 200 ou 220?",
-      professor: "<strong>Erro de raciocínio na linha 2.</strong> Somou porcentagens aplicadas sobre valores diferentes. Resposta certa: R$ 198. <br><strong>Tema:</strong> porcentagem e variação. <br><strong>Sugestão:</strong> exercícios de aumentos e descontos sucessivos."
+      alerta: "Linha 2: as duas porcentagens não são calculadas sobre o mesmo valor.",
+      pergunta: "Mas 10% menos 10% não dá zero?",
+      resposta: "Só se fossem sobre o mesmo valor. O desconto é sobre os R$ 220 do aumento. Quanto é 10% de 220?",
+      correcao: { t: "220 · 0,90 = 198" },
+      fim: "Isso. Aumentos e descontos seguidos se multiplicam: 1,10 × 0,90 = 0,99."
     },
     {
       enunciado: "Um investimento rendeu 12% no ano e a inflação foi de 5%. Qual foi o ganho real?",
       linhas: [
-        "(1 + r) = (1 + 0,12) / (1 + 0,05)",
-        "(1 + r) = 1,12 / 1,05",
-        "(1 + r) ≈ 1,0667",
-        "r ≈ 6,67% ao ano"
+        { t: "(1 + r) = 1,12 / 1,05", ok: true },
+        { t: "(1 + r) ≈ 1,0667", ok: true },
+        { t: "r ≈ 6,67% ao ano", ok: true }
       ],
-      erroNaLinha: null,
-      dica: "Tudo certo. Você descontou a inflação do jeito correto, dividindo em vez de subtrair.",
-      professor: "<strong>Resolução correta.</strong> Usou a relação entre juros nominais, inflação e juros reais. <br><strong>Tema:</strong> inflação e juros reais. <br><strong>Sugestão:</strong> pode avançar para comparação de investimentos."
+      fim: "Tudo certo. Você descontou a inflação dividindo, e não subtraindo 12% − 5%."
     }
   ];
 
-  var abas = document.querySelectorAll(".corretor__abas button");
-  var enunciado = document.getElementById("enunciado");
-  var listaLinhas = document.getElementById("linhas");
-  var botaoCorrigir = document.getElementById("corrigir");
-  var botaoRecomecar = document.getElementById("recomecar");
-  var retornoAluno = document.getElementById("retorno-aluno");
-  var retornoProfessor = document.getElementById("retorno-professor");
-  var atual = 0;
-  var temporizadores = [];
+  var caderno = document.getElementById("caderno");
+  if (caderno) {
+    var abasPaginas = caderno.querySelectorAll(".caderno__paginas button");
+    var botoesModo = caderno.querySelectorAll(".caderno__modos button");
+    var enunciadoCaderno = document.getElementById("caderno-enunciado");
+    var linhasCaderno = document.getElementById("caderno-linhas");
+    var conversa = document.getElementById("tutor-conversa");
+    var perguntar = document.getElementById("tutor-perguntar");
+    var statusCaderno = document.getElementById("caderno-status");
+    var repetir = document.getElementById("caderno-repetir");
+    var quadro = document.getElementById("quadro");
+    var reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var paginaAtual = 0;
+    var relogios = [];
+    var visto = false;
 
-  var iconeCerto = '<svg class="marca-linha" viewBox="0 0 24 24" aria-label="Linha correta"><circle cx="12" cy="12" r="11" fill="#1F7A4D"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var iconeErro = '<svg class="marca-linha" viewBox="0 0 24 24" aria-label="Erro nesta linha"><circle cx="12" cy="12" r="11" fill="#B3261E"/><path d="M12 6.5v7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.5" fill="#fff"/></svg>';
+    var sinalCerto = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Linha correta"><path d="M6 16l6 6L25 8" fill="none" stroke="#1F7A4D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var sinalErro = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Erro nesta linha"><path d="M15 6v11" fill="none" stroke="#B3261E" stroke-width="3.4" stroke-linecap="round"/><path d="M15 23v.5" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round"/></svg>';
 
-  function limparTemporizadores() {
-    temporizadores.forEach(clearTimeout);
-    temporizadores = [];
-  }
+    var esperar = function (ms, fn) { relogios.push(setTimeout(fn, reduzido ? 0 : ms)); };
+    var parar = function () { relogios.forEach(clearTimeout); relogios = []; };
 
-  function mostrar(indice) {
-    limparTemporizadores();
-    atual = indice;
-    var ex = exercicios[indice];
-    enunciado.textContent = ex.enunciado;
-    listaLinhas.innerHTML = ex.linhas.map(function (l) { return "<li><span>" + l + "</span></li>"; }).join("");
-    retornoAluno.innerHTML = '<p class="retorno__titulo">O que o aluno recebe</p><p class="retorno__vazio">A dica aparece aqui depois da correção.</p>';
-    retornoProfessor.innerHTML = '<p class="retorno__titulo">O que o professor recebe</p><p class="retorno__vazio">O resumo do erro aparece aqui.</p>';
-    botaoCorrigir.hidden = false;
-    botaoCorrigir.disabled = false;
-    botaoRecomecar.hidden = true;
-    abas.forEach(function (a, i) { a.setAttribute("aria-selected", String(i === indice)); });
-  }
+    var balao = function (tipo, html) {
+      var vazio = conversa.querySelector(".tutor__vazio");
+      if (vazio) vazio.remove();
+      var p = document.createElement("p");
+      p.className = "balao balao--" + tipo;
+      p.innerHTML = html;
+      conversa.appendChild(p);
+    };
+    var digitando = function () {
+      var d = document.createElement("div");
+      d.className = "digitando";
+      d.innerHTML = "<i></i><i></i><i></i>";
+      conversa.appendChild(d);
+      return d;
+    };
 
-  function corrigir() {
-    var ex = exercicios[atual];
-    var itens = listaLinhas.querySelectorAll("li");
-    botaoCorrigir.disabled = true;
-    var parar = ex.erroNaLinha === null ? itens.length : ex.erroNaLinha;
-    var passo = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 550;
+    var escreverLinha = function (linha, depois) {
+      var li = document.createElement("li");
+      var duracao = Math.max(0.7, linha.t.replace(/<[^>]+>/g, "").length * 0.055);
+      li.innerHTML = '<span class="texto" style="--duracao:' + duracao + 's">' + linha.t + "</span>";
+      linhasCaderno.appendChild(li);
+      requestAnimationFrame(function () { li.classList.add(reduzido ? "escrita-feita" : "escrevendo"); });
+      esperar(duracao * 1000 + 150, function () { depois(li); });
+    };
 
-    itens.forEach(function (li, i) {
-      if (i >= parar) return;
-      temporizadores.push(setTimeout(function () {
-        li.classList.add("lendo");
-        temporizadores.push(setTimeout(function () {
-          li.classList.remove("lendo");
-          var errada = ex.erroNaLinha !== null && i === ex.erroNaLinha - 1;
-          li.classList.add(errada ? "erro" : "ok");
-          li.insertAdjacentHTML("beforeend", errada ? iconeErro : iconeCerto);
-        }, passo * 0.6));
-      }, passo * i));
+    var marcar = function (li, linha) {
+      if (linha.ok) {
+        li.insertAdjacentHTML("beforeend", sinalCerto);
+        return;
+      }
+      var largura = li.querySelector(".texto").offsetWidth;
+      li.classList.add("erro");
+      li.querySelector(".texto").insertAdjacentHTML("beforeend", '<svg class="rabisco" width="' + largura + '" viewBox="0 0 ' + largura + ' 12" preserveAspectRatio="none" aria-hidden="true"><path d="' + rabisco(largura) + '" fill="none" stroke="#B3261E" stroke-width="2.4" stroke-linecap="round"/></svg>');
+      li.insertAdjacentHTML("beforeend", sinalErro + '<span class="nota-margem">' + linha.nota + "</span>");
+    };
+
+    var rabisco = function (w) {
+      var d = "M2 6";
+      for (var x = 2; x < w - 8; x += 8) d += " Q" + (x + 4) + " " + (x % 16 ? 11 : 1) + " " + (x + 8) + " 6";
+      return d;
+    };
+
+    var tocar = function (indice) {
+      parar();
+      paginaAtual = indice;
+      var pg = paginas[indice];
+      abasPaginas.forEach(function (a, i) { a.setAttribute("aria-selected", String(i === indice)); });
+      enunciadoCaderno.textContent = pg.enunciado;
+      linhasCaderno.innerHTML = "";
+      conversa.innerHTML = '<p class="tutor__vazio">Quando uma linha tiver erro, você pode perguntar por quê.</p>';
+      perguntar.hidden = true;
+      statusCaderno.textContent = "Conferindo enquanto escreve";
+
+      var i = 0;
+      var proxima = function () {
+        var linha = pg.linhas[i];
+        if (!linha) return terminar(pg);
+        escreverLinha(linha, function (li) {
+          if (linha.depois) {
+            li.classList.add("apagada");
+            return;
+          }
+          esperar(250, function () {
+            marcar(li, linha);
+            i++;
+            if (linha.ok === false) {
+              statusCaderno.textContent = "Erro encontrado na linha " + i;
+              esperar(500, function () {
+                balao("alerta", pg.alerta);
+                perguntar.hidden = false;
+                // a linha seguinte continua escrita, mas fica apagada: o erro veio antes
+                var resto = pg.linhas[i];
+                if (resto && resto.depois) escreverLinha(resto, function (l) { l.classList.add("apagada"); });
+              });
+              return;
+            }
+            esperar(300, proxima);
+          });
+        });
+      };
+      esperar(400, proxima);
+    };
+
+    var terminar = function (pg) {
+      statusCaderno.textContent = "Página conferida";
+      esperar(300, function () { balao("certo", pg.fim); });
+    };
+
+    perguntar.addEventListener("click", function () {
+      var pg = paginas[paginaAtual];
+      perguntar.hidden = true;
+      balao("aluno", pg.pergunta);
+      var d = digitando();
+      esperar(1100, function () {
+        d.remove();
+        balao("tutor", pg.resposta);
+        esperar(1600, function () {
+          // o aluno corrige a linha com a dica
+          linhasCaderno.querySelectorAll("li.apagada").forEach(function (l) { l.remove(); });
+          escreverLinha(pg.correcao, function (li) {
+            esperar(250, function () {
+              li.insertAdjacentHTML("beforeend", sinalCerto);
+              terminar(pg);
+            });
+          });
+        });
+      });
     });
 
-    temporizadores.push(setTimeout(function () {
-      itens.forEach(function (li, i) { if (i >= parar) li.classList.add("ignorada"); });
-      retornoAluno.innerHTML = '<p class="retorno__titulo">O que o aluno recebe</p><p>' + ex.dica + "</p>";
-      retornoProfessor.innerHTML = '<p class="retorno__titulo">O que o professor recebe</p><p>' + ex.professor + "</p>";
-      botaoCorrigir.hidden = true;
-      botaoRecomecar.hidden = false;
-    }, passo * parar + 200));
-  }
-
-  if (listaLinhas) {
-    abas.forEach(function (a) {
-      a.addEventListener("click", function () { mostrar(Number(a.dataset.exercicio)); });
+    abasPaginas.forEach(function (a) {
+      a.addEventListener("click", function () { mudarModo("exemplo"); tocar(Number(a.dataset.pagina)); });
     });
-    botaoCorrigir.addEventListener("click", corrigir);
-    botaoRecomecar.addEventListener("click", function () { mostrar(atual); });
-    mostrar(0);
+    repetir.addEventListener("click", function () { mudarModo("exemplo"); tocar(paginaAtual); });
+
+    /* Modo "Escreva você": desenho livre, sem leitura de verdade nesta prévia */
+    var canvas = document.getElementById("quadro-canvas");
+    var ctx = canvas.getContext("2d");
+    var dicaQuadro = document.getElementById("quadro-dica");
+    var avisoQuadro = document.getElementById("quadro-aviso");
+    var desenhando = false;
+    var ajustarCanvas = function () {
+      var r = canvas.getBoundingClientRect();
+      var escala = window.devicePixelRatio || 1;
+      canvas.width = r.width * escala;
+      canvas.height = r.height * escala;
+      ctx.setTransform(escala, 0, 0, escala, 0, 0);
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#1D2B53";
+    };
+    var ponto = function (e) {
+      var r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    canvas.addEventListener("pointerdown", function (e) {
+      desenhando = true;
+      dicaQuadro.hidden = true;
+      canvas.setPointerCapture(e.pointerId);
+      var p = ponto(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!desenhando) return;
+      var p = ponto(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+      canvas.addEventListener(ev, function () { desenhando = false; });
+    });
+    document.getElementById("quadro-limpar").addEventListener("click", function () {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dicaQuadro.hidden = false;
+      avisoQuadro.hidden = true;
+    });
+    document.getElementById("quadro-conferir").addEventListener("click", function () { avisoQuadro.hidden = false; });
+
+    var mudarModo = function (modo) {
+      var escrever = modo === "escrever";
+      botoesModo.forEach(function (b) {
+        var ativo = b.dataset.modo === modo;
+        b.classList.toggle("ativo", ativo);
+        b.setAttribute("aria-pressed", String(ativo));
+      });
+      quadro.hidden = !escrever;
+      linhasCaderno.hidden = escrever;
+      enunciadoCaderno.hidden = escrever;
+      if (escrever) {
+        parar();
+        ajustarCanvas();
+        statusCaderno.textContent = "Prévia: escreva à vontade";
+      }
+    };
+    botoesModo.forEach(function (b) {
+      b.addEventListener("click", function () {
+        mudarModo(b.dataset.modo);
+        if (b.dataset.modo === "exemplo") tocar(paginaAtual);
+      });
+    });
+
+    // Começa a escrever quando o caderno aparece na tela
+    enunciadoCaderno.textContent = paginas[0].enunciado;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (entradas, obs) {
+        if (entradas[0].isIntersecting && !visto) {
+          visto = true;
+          obs.disconnect();
+          tocar(0);
+        }
+      }, { threshold: 0.35 }).observe(caderno);
+    } else {
+      tocar(0);
+    }
   }
 
   /* Painel do professor com turma fictícia */

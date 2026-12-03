@@ -11,6 +11,7 @@
   <meta name="theme-color" content="#022D94">
   <link rel="icon" href="/img/simbolo.svg" type="image/svg+xml">
   <link rel="preload" href="/fontes/playfair-display-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fontes/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
@@ -140,57 +141,102 @@
     </div>
   </section>
 
-  <!-- Corretor -->
+  <!-- Caderno inteligente (prévia encenada) -->
   <section class="secao" id="corretor">
     <div class="largura">
-      <p class="sobretitulo">Experimente</p>
-      <h2>O corretor acha o erro no meio da conta</h2>
-      <p class="intro">Escolha um exercício e clique em <strong>Corrigir</strong>. Esta demonstração usa exemplos prontos; a correção de resoluções novas, feita pelo nosso modelo, está em fase de testes.</p>
+      <p class="sobretitulo">Prévia do caderno inteligente</p>
+      <h2>O caderno que confere a conta enquanto o aluno escreve.</h2>
+      <p class="intro">O aluno escreve à mão e cada linha é conferida na hora. Quando algo sai errado, o caderno marca a linha e dá uma dica, sem entregar a resposta. <strong>Esta é uma prévia encenada com exemplos prontos</strong>: é assim que o produto vai funcionar.</p>
 
-      <div class="corretor">
-        <div class="corretor__abas" role="tablist" aria-label="Exercícios de exemplo">
-          <button role="tab" aria-selected="true" data-exercicio="0">Juros compostos</button>
-          <button role="tab" aria-selected="false" data-exercicio="1">Aumento e desconto</button>
-          <button role="tab" aria-selected="false" data-exercicio="2">Rentabilidade real</button>
-        </div>
-
-        <div class="corretor__grade">
-          <div class="folha">
-            <p class="folha__enunciado" id="enunciado"></p>
-            <p class="folha__rotulo">Resolução do aluno</p>
-            <ol class="folha__linhas" id="linhas"></ol>
-            <div class="acoes">
-              <button class="botao" id="corrigir">Corrigir</button>
-              <button class="botao botao--contorno" id="recomecar" hidden>Recomeçar</button>
-            </div>
+      <div class="caderno" id="caderno">
+        <div class="caderno__barra">
+          <div class="caderno__janela" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="caderno__paginas" role="tablist" aria-label="Páginas do caderno">
+            <button role="tab" aria-selected="true" data-pagina="0">Juros compostos</button>
+            <button role="tab" aria-selected="false" data-pagina="1">Aumento e desconto</button>
+            <button role="tab" aria-selected="false" data-pagina="2">Rentabilidade real</button>
           </div>
-
-          <div class="retorno">
-            <div class="retorno__bloco" id="retorno-aluno" aria-live="polite">
-              <p class="retorno__titulo">O que o aluno recebe</p>
-              <p class="retorno__vazio">A dica aparece aqui depois da correção.</p>
-            </div>
-            <div class="retorno__bloco retorno__bloco--professor" id="retorno-professor" aria-live="polite">
-              <p class="retorno__titulo">O que o professor recebe</p>
-              <p class="retorno__vazio">O resumo do erro aparece aqui.</p>
-            </div>
+          <div class="caderno__modos" role="group" aria-label="Modo">
+            <button class="ativo" data-modo="exemplo" aria-pressed="true">Exemplo</button>
+            <button data-modo="escrever" aria-pressed="false">Escreva você</button>
           </div>
         </div>
 
-        <div class="entradas">
-          <div class="entrada">
-            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-            <div><strong>Foto da folha</strong><span>O aluno fotografa a resolução feita à mão.</span></div>
+        <div class="caderno__corpo">
+          <div class="caderno__ferramentas" aria-hidden="true">
+            <span title="Caneta"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+            <span title="Borracha"><svg viewBox="0 0 24 24"><path d="M7 19h12M4 15l9-9 6 6-7 7H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+            <span title="Gráfico"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M7 15c3-7 6-7 10-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            <span title="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
           </div>
-          <div class="entrada">
-            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            <div><strong>Caneta na tela</strong><span>Escreve direto no tablet ou no celular.</span></div>
+
+          <div class="folha-caderno" id="folha-caderno">
+            <p class="folha-caderno__enunciado" id="caderno-enunciado"></p>
+            <ol class="escrita" id="caderno-linhas" aria-live="polite"></ol>
+
+            <div class="quadro" id="quadro" hidden>
+              <canvas id="quadro-canvas" aria-label="Área para escrever com o dedo, a caneta ou o mouse"></canvas>
+              <p class="quadro__dica" id="quadro-dica">Escreva aqui uma conta com o dedo, a caneta ou o mouse.</p>
+              <div class="quadro__acoes">
+                <button class="botao botao--contorno botao--pequeno" id="quadro-limpar">Limpar</button>
+                <button class="botao botao--pequeno" id="quadro-conferir">Conferir</button>
+              </div>
+              <p class="quadro__aviso" id="quadro-aviso" hidden>Na versão final, sua escrita é lida e conferida linha por linha aqui. Nesta prévia, a leitura ainda não está ligada: veja o modo Exemplo para o resultado.</p>
+            </div>
           </div>
-          <div class="entrada">
-            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div><strong>Aluno confere a leitura</strong><span>Antes de corrigir, ele vê o texto lido e ajusta se preciso.</span></div>
-          </div>
+
+          <aside class="tutor" id="tutor" aria-live="polite">
+            <p class="tutor__titulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tutor</p>
+            <div class="tutor__conversa" id="tutor-conversa">
+              <p class="tutor__vazio">Quando uma linha tiver erro, você pode perguntar por quê.</p>
+            </div>
+            <button class="botao botao--pequeno" id="tutor-perguntar" hidden>Pergunte por quê</button>
+          </aside>
         </div>
+
+        <div class="caderno__rodape">
+          <span id="caderno-status">Conferindo enquanto escreve</span>
+          <button class="link-botao" id="caderno-repetir">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Ver de novo
+          </button>
+        </div>
+      </div>
+
+      <div class="recursos">
+        <article class="recurso">
+          <div class="recurso__mostra">
+            <span class="mao">1,10<sup>2</sup> = 1,21</span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="digitado">1,10<sup>2</sup> = 1,21</span>
+          </div>
+          <h3>Entende a letra do aluno</h3>
+          <p>Lê a escrita à mão como matemática de verdade, por foto ou caneta na tela.</p>
+        </article>
+        <article class="recurso">
+          <div class="recurso__mostra recurso__mostra--lista">
+            <span>Questão 1 · juros compostos · média</span>
+            <span>Questão 2 · inflação · difícil</span>
+            <span>Questão 3 · porcentagem · fácil</span>
+          </div>
+          <h3>Simulados do próprio caderno</h3>
+          <p>Gera questões no estilo da olimpíada a partir do que o aluno mais erra.</p>
+        </article>
+        <article class="recurso">
+          <div class="recurso__mostra">
+            <span class="busca"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>onde fiz juros compostos?</span>
+          </div>
+          <h3>Busca em tudo que escreveu</h3>
+          <p>O aluno pergunta com as próprias palavras e o caderno mostra a página certa.</p>
+        </article>
+        <article class="recurso">
+          <div class="recurso__mostra recurso__mostra--painel">
+            <span><b>3 alunos</b> erraram potências</span>
+            <span><b>Sugestão:</b> revisar antes da lista 5</span>
+          </div>
+          <h3>Tudo chega ao professor</h3>
+          <p>Diferente de apps só para o aluno, cada erro vira informação no painel da turma.</p>
+        </article>
       </div>
     </div>
   </section>
