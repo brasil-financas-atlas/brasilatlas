@@ -2,7 +2,7 @@
 
 Vitrine para escolas: o que a Brasil Atlas oferece (plataforma de treinamento, corretor passo a passo e painel do professor), com demonstrações que o visitante testa sozinho.
 
-Esta pasta é provisória: o site vai para um repositório próprio assim que ele for criado. Ela não mexe no site da BRHSIC Academy, que fica na raiz deste repositório.
+Este repositório é só do site da empresa. O site feito para a BRHSIC Academy fica em outro repositório (`atlas`).
 
 ## O que tem aqui
 
@@ -10,19 +10,20 @@ Esta pasta é provisória: o site vai para um repositório próprio assim que el
 | :--- | :--- |
 | `index.html` | A página inteira, seção por seção |
 | `estilo.css` | Cores, fontes e layout. As cores da marca ficam no começo do arquivo |
-| `script.js` | Menu do celular, demonstração do corretor, turma de exemplo e equipe |
+| `script.js` | Menu do celular, caderno inteligente encenado, animações, turma de exemplo e equipe |
 | `obrigado.html` | Página mostrada depois que a escola envia o formulário |
 | `functions/api/contato.js` | Recebe o formulário e grava o pedido no banco de dados |
 | `supabase/contatos_escolas.sql` | Cria a tabela dos pedidos (rodar uma vez no Supabase) |
 | `img/logo.svg` | Logotipo em vetor (contorno em amarelo e verde chapados, sem degradê) |
 | `img/simbolo.svg` | Versão só com o mapa, para tamanhos pequenos e ícone da aba |
-| `fontes/` | Playfair Display, a fonte do logotipo, hospedada no próprio site |
+| `fontes/` | Playfair Display (logotipo e títulos) e Caveat (letra à mão do caderno), hospedadas no próprio site |
 
 ## Publicar na Cloudflare
 
 Site estático, sem etapa de construção. No painel da Cloudflare, em Workers & Pages, crie um projeto do Pages ligado a este repositório com:
 
-- Pasta raiz (root directory): `site-empresa`
+- Ramo de produção (production branch): `main`
+- Pasta raiz (root directory): deixar em branco
 - Comando de construção: nenhum
 - Pasta de saída: `.`
 
