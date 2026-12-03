@@ -7,36 +7,49 @@
 const CAMPOS = ["nome", "escola", "cargo", "cidade", "email", "telefone", "mensagem"];
 const LIMITE = 2000;
 
-export async function onRequestPost({ request, env }) {
-  const dados = await request.formData();
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  // Armadilha para robôs: pessoas não veem este campo.
-  if (dados.get("campo-robo")) return Response.redirect(new URL("/obrigado", request.url), 303);
+export async function onRequestPost({ request, env }) {
+  const obrigado = Response.redirect(new URL("/obrigado", request.url), 303);
+  let dados;
+  try {
+    dados = await request.formData();
+  } catch {
+    return pagina(400, "Não conseguimos ler o formulário. Volte e tente de novo.");
+  }
+
+  // Armadilha para robôs: o campo fica fora da tela, fora do Tab e sem preenchimento automático.
+  if (dados.get("campo-robo")) return obrigado;
 
   const registro = {};
   for (const campo of CAMPOS) {
     registro[campo] = String(dados.get(campo) || "").trim().slice(0, LIMITE);
   }
-  if (!registro.nome || !registro.escola || !registro.email.includes("@")) {
+  if (!registro.nome || !registro.escola || !EMAIL.test(registro.email)) {
     return pagina(400, "Faltou preencher nome, escola ou um e-mail válido. Volte e tente de novo.");
   }
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
     return pagina(503, "O formulário ainda está sendo configurado. Tente de novo em breve.");
   }
 
-  const resposta = await fetch(env.SUPABASE_URL + "/rest/v1/contatos_escolas", {
-    method: "POST",
-    headers: {
-      apikey: env.SUPABASE_SERVICE_KEY,
-      Authorization: "Bearer " + env.SUPABASE_SERVICE_KEY,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify(registro),
-  });
-  if (!resposta.ok) return pagina(502, "Não conseguimos registrar o pedido agora. Tente de novo em alguns minutos.");
+  let resposta;
+  try {
+    resposta = await fetch(env.SUPABASE_URL + "/rest/v1/contatos_escolas", {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_KEY,
+        Authorization: "Bearer " + env.SUPABASE_SERVICE_KEY,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify(registro),
+    });
+  } catch {
+    resposta = null;
+  }
+  if (!resposta || !resposta.ok) return pagina(502, "Não conseguimos registrar o pedido agora. Tente de novo em alguns minutos.");
 
-  return Response.redirect(new URL("/obrigado", request.url), 303);
+  return obrigado;
 }
 
 function pagina(status, texto) {

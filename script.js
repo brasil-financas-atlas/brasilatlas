@@ -4,6 +4,9 @@
 (function () {
   "use strict";
 
+  var semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var temObservador = "IntersectionObserver" in window;
+
   /* Menu no celular */
   var menuBotao = document.querySelector(".menu-botao");
   var menu = document.getElementById("menu");
@@ -11,6 +14,13 @@
     menuBotao.addEventListener("click", function () {
       var aberto = menu.classList.toggle("aberto");
       menuBotao.setAttribute("aria-expanded", String(aberto));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("aberto")) {
+        menu.classList.remove("aberto");
+        menuBotao.setAttribute("aria-expanded", "false");
+        menuBotao.focus();
+      }
     });
     menu.addEventListener("click", function (e) {
       if (e.target.tagName === "A") {
@@ -25,7 +35,7 @@
      conferência de cada linha passa a vir do servidor. */
   var paginas = [
     {
-      enunciado: "Você aplica R$ 1.000 a juros compostos de 10% ao ano. Quanto terá depois de 2 anos?",
+      enunciado: "Você aplica R$ 1.000 a juros compostos de 10% ao ano. Quanto terá depois de 2 anos?",
       linhas: [
         { t: "C = 1000 ;  i = 10% ;  t = 2", ok: true },
         { t: "M = 1000 · (1,10)<sup>2</sup>", ok: true },
@@ -36,10 +46,10 @@
       pergunta: "Por que a linha 3 está errada?",
       resposta: "Elevar ao quadrado é multiplicar 1,10 por ele mesmo, e não somar 10% duas vezes. Quanto dá 1,10 × 1,10?",
       correcao: { t: "M = 1000 · 1,21 = 1210" },
-      fim: "Agora sim. Com juros compostos, os juros do 2º ano rendem sobre os juros do 1º."
+      fim: "Agora sim. Com juros compostos, os juros do 2º ano rendem sobre os juros do 1º."
     },
     {
-      enunciado: "Um produto de R$ 200 subiu 10% e depois teve um desconto de 10%. Qual é o preço final?",
+      enunciado: "Um produto de R$ 200 subiu 10% e depois teve um desconto de 10%. Qual é o preço final?",
       linhas: [
         { t: "200 · 1,10 = 220", ok: true },
         { t: "+10% − 10% = 0%", ok: false, nota: "sobre qual valor?" },
@@ -47,7 +57,7 @@
       ],
       alerta: "Linha 2: as duas porcentagens não são calculadas sobre o mesmo valor.",
       pergunta: "Mas 10% menos 10% não dá zero?",
-      resposta: "Só se fossem sobre o mesmo valor. O desconto é sobre os R$ 220 do aumento. Quanto é 10% de 220?",
+      resposta: "Só se fossem sobre o mesmo valor. O desconto é sobre os R$ 220 do aumento. Quanto é 10% de 220?",
       correcao: { t: "220 · 0,90 = 198" },
       fim: "Isso. Aumentos e descontos seguidos se multiplicam: 1,10 × 0,90 = 0,99."
     },
@@ -73,7 +83,7 @@
     var statusCaderno = document.getElementById("caderno-status");
     var repetir = document.getElementById("caderno-repetir");
     var quadro = document.getElementById("quadro");
-    var reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduzido = semMovimento;
     var paginaAtual = 0;
     var relogios = [];
     var visto = false;
@@ -114,8 +124,8 @@
       animCaneta = caneta.animate(quadros, { duration: segundos * 1000, easing: "linear", fill: "forwards" });
     };
 
-    var sinalCerto = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Linha correta"><path d="M6 16l6 6L25 8" fill="none" stroke="#1F7A4D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    var sinalErro = '<svg class="sinal" viewBox="0 0 30 30" aria-label="Erro nesta linha"><path d="M15 6v11" fill="none" stroke="#B3261E" stroke-width="3.4" stroke-linecap="round"/><path d="M15 23v.5" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round"/></svg>';
+    var sinalCerto = '<svg class="sinal" viewBox="0 0 30 30" role="img" aria-label="Linha correta"><path d="M6 16l6 6L25 8" fill="none" stroke="#1F7A4D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var sinalErro = '<svg class="sinal" viewBox="0 0 30 30" role="img" aria-label="Erro nesta linha"><path d="M15 6v11" fill="none" stroke="#B3261E" stroke-width="3.4" stroke-linecap="round"/><path d="M15 23v.5" fill="none" stroke="#B3261E" stroke-width="4" stroke-linecap="round"/></svg>';
 
     var esperar = function (ms, fn) { relogios.push(setTimeout(fn, reduzido ? 0 : ms)); };
     var parar = function () {
@@ -125,7 +135,25 @@
       perguntar.classList.remove("chamando");
       if (animProgresso) { animProgresso.cancel(); animProgresso = null; }
     };
-    var assumir = function () { automatico = false; };
+    var pausar = document.getElementById("caderno-pausar");
+    var mostrarPausa = function () {
+      pausar.setAttribute("aria-pressed", String(!automatico));
+      pausar.querySelector("span").textContent = automatico ? "Pausar" : "Passar sozinho";
+    };
+    var assumir = function () { automatico = false; mostrarPausa(); };
+    if (reduzido) pausar.hidden = true;
+    pausar.addEventListener("click", function () {
+      if (automatico) {
+        assumir();
+        parar();
+        statusCaderno.textContent = "Pausado";
+      } else {
+        automatico = true;
+        mostrarPausa();
+        mudarModo("exemplo");
+        tocar(paginaAtual);
+      }
+    });
 
     var balao = function (tipo, html) {
       var vazio = conversa.querySelector(".tutor__vazio");
@@ -176,7 +204,7 @@
       parar();
       paginaAtual = indice;
       var pg = paginas[indice];
-      abasPaginas.forEach(function (a, i) { a.setAttribute("aria-selected", String(i === indice)); });
+      abasPaginas.forEach(function (a, i) { a.setAttribute("aria-pressed", String(i === indice)); });
       enunciadoCaderno.textContent = pg.enunciado;
       linhasCaderno.innerHTML = "";
       conversa.innerHTML = '<p class="tutor__vazio">Quando uma linha tiver erro, você pode perguntar por quê.</p>';
@@ -225,7 +253,7 @@
       esperar(900, function () {
         var duracao = 5200;
         if (progresso.firstChild.animate) {
-          animProgresso = progresso.firstChild.animate([{ width: "0%" }, { width: "100%" }], { duration: duracao, easing: "linear" });
+          animProgresso = progresso.firstChild.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: duracao, easing: "linear" });
         }
         esperar(duracao, function () { tocar((paginaAtual + 1) % paginas.length); });
       });
@@ -280,6 +308,7 @@
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#1D2B53";
     };
+    window.addEventListener("resize", function () { if (!quadro.hidden) ajustarCanvas(); });
     var ponto = function (e) {
       var r = canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -334,14 +363,22 @@
 
     // Começa a escrever quando o caderno aparece na tela
     enunciadoCaderno.textContent = paginas[0].enunciado;
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entradas, obs) {
-        if (entradas[0].isIntersecting && !visto) {
-          visto = true;
-          obs.disconnect();
-          tocar(0);
-        }
+    // Fora da tela ou com a aba escondida, o ciclo automático para e recomeça na volta
+    var emTela = false;
+    var retomar = function () {
+      if (!visto) { visto = true; tocar(0); return; }
+      if (automatico) tocar(paginaAtual);
+    };
+    if (temObservador) {
+      new IntersectionObserver(function (entradas) {
+        emTela = entradas[0].isIntersecting;
+        if (emTela && !document.hidden) retomar();
+        else if (!emTela && automatico) parar();
       }, { threshold: 0.35 }).observe(caderno);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { if (automatico) parar(); }
+        else if (emTela && automatico) tocar(paginaAtual);
+      });
     } else {
       tocar(0);
     }
@@ -373,10 +410,11 @@
     ["Porcentagens sucessivas somadas", 2],
     ["Inflação subtraída em vez de descontada", 1]
   ];
+  var entregaram = turma.filter(function (a) { return a[1]; }).length;
   var listaErros = document.getElementById("erros-comuns");
   if (listaErros) {
     listaErros.innerHTML = erros.map(function (e) {
-      return "<li>" + e[0] + " <strong>(" + e[1] + (e[1] === 1 ? " aluno" : " alunos") + ")</strong><div><i style=\"width:" + Math.round(e[1] / 7 * 100) + "%\"></i></div></li>";
+      return "<li>" + e[0] + " <strong>(" + e[1] + (e[1] === 1 ? " aluno" : " alunos") + ")</strong><div><i style=\"width:" + Math.round(e[1] / entregaram * 100) + "%\"></i></div></li>";
     }).join("");
   }
 
@@ -390,27 +428,40 @@
     }).join("");
   }
   /* Animações da página: cartão da abertura, números e seções surgindo */
-  var semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var temObservador = "IntersectionObserver" in window;
 
   var cartao = document.querySelector(".cartao-demo");
   if (cartao && !semMovimento) {
     var itens = cartao.querySelectorAll(".linhas-mini li");
     var dica = cartao.querySelector(".dica");
-    cartao.classList.add("animado");
+    // Roda uma vez cada vez que o cartão entra na tela; não fica em ciclo
+    var relogiosCartao = [];
+    var depoisDe = function (ms, fn) { relogiosCartao.push(setTimeout(fn, ms)); };
+    var mostrarTudo = function () {
+      relogiosCartao.forEach(clearTimeout);
+      relogiosCartao = [];
+      itens.forEach(function (li) { li.classList.add("visivel", "marcada"); });
+      dica.classList.add("visivel");
+    };
     var rodar = function () {
+      relogiosCartao.forEach(clearTimeout);
+      relogiosCartao = [];
       itens.forEach(function (li) { li.classList.remove("visivel", "marcada"); });
       dica.classList.remove("visivel");
-      var t = 600;
+      var t = 300;
       itens.forEach(function (li) {
-        setTimeout(function () { li.classList.add("visivel"); }, t);
-        if (li.classList.contains("erro")) setTimeout(function () { li.classList.add("marcada"); }, t + 600);
-        t += li.classList.contains("erro") ? 1500 : 900;
+        depoisDe(t, function () { li.classList.add("visivel"); });
+        if (li.classList.contains("erro")) depoisDe(t + 500, function () { li.classList.add("marcada"); });
+        t += li.classList.contains("erro") ? 1300 : 750;
       });
-      setTimeout(function () { dica.classList.add("visivel"); }, t);
-      setTimeout(rodar, t + 6000);
+      depoisDe(t, function () { dica.classList.add("visivel"); });
     };
-    rodar();
+    if (temObservador) {
+      new IntersectionObserver(function (entradas) {
+        if (entradas[0].isIntersecting) rodar(); else mostrarTudo();
+      }, { threshold: 0.5 }).observe(cartao);
+    } else {
+      mostrarTudo();
+    }
   }
 
   var numeros = document.querySelectorAll(".numeros strong");
@@ -452,7 +503,7 @@
     alvos.forEach(function (el) {
       if (el.matches(grades)) return;
       if (el.parentElement.matches(grades)) {
-        el.style.setProperty("--atraso", (Array.prototype.indexOf.call(el.parentElement.children, el) % 4) * 0.12 + "s");
+        el.style.setProperty("--atraso", [0, 0.05, 0.09, 0.12][Array.prototype.indexOf.call(el.parentElement.children, el) % 4] + "s");
       }
       el.classList.add("revelar");
       obsSecoes.observe(el);

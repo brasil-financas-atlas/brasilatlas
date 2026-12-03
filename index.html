@@ -8,10 +8,10 @@
   <meta property="og:title" content="Brasil Atlas">
   <meta property="og:description" content="Treinamento olímpico com inteligência artificial para escolas.">
   <meta property="og:image" content="/img/caderno.webp">
-  <meta name="theme-color" content="#022D94">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" href="/img/simbolo.svg" type="image/svg+xml">
   <link rel="preload" href="/fontes/playfair-display-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fontes/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-anima");</script>
   <link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
 
 <header class="topo" id="topo">
   <div class="largura topo__linha">
-    <a class="marca" href="#" aria-label="Brasil Atlas, início">
+    <a class="marca" href="/" aria-label="Brasil Atlas, início">
       <img src="/img/simbolo.svg" alt="" width="38" height="38">
       <span>Brasil Atlas</span>
     </a>
@@ -56,19 +56,19 @@
         </div>
       </div>
 
-      <div class="cartao-demo" aria-label="Exemplo de correção passo a passo">
+      <figure class="cartao-demo">
         <div class="cartao-demo__topo">
           <span class="ponto ponto--verde"></span>
-          <span>Correção da resolução</span>
+          <figcaption>Correção da resolução, passo a passo</figcaption>
         </div>
         <ol class="linhas-mini">
-          <li class="ok">M = C · (1 + i)<sup>t</sup></li>
-          <li class="ok">M = 1000 · (1,10)<sup>2</sup></li>
-          <li class="erro">M = 1000 · 1,20</li>
-          <li class="pendente">M = 1200</li>
+          <li class="ok">M = C · (1 + i)<sup>t</sup><span class="visualmente-oculto"> (correta)</span></li>
+          <li class="ok">M = 1000 · (1,10)<sup>2</sup><span class="visualmente-oculto"> (correta)</span></li>
+          <li class="erro">M = 1000 · 1,20<span class="visualmente-oculto"> (erro)</span></li>
+          <li class="pendente">M = 1200<span class="visualmente-oculto"> (não conferida)</span></li>
         </ol>
         <p class="dica"><strong>Dica:</strong> na linha 3, confira quanto dá 1,10 elevado ao quadrado.</p>
-      </div>
+      </figure>
     </div>
   </section>
 
@@ -114,7 +114,7 @@
       <h2>Três peças que funcionam juntas</h2>
       <div class="grade-3">
         <article class="produto">
-          <img src="/img/mesa-de-estudo.webp" alt="Computador, caderno e café sobre uma mesa de madeira" loading="lazy" width="1600" height="1067">
+          <img src="/img/mesa-de-estudo.webp" srcset="/img/mesa-de-estudo-800.webp 800w, /img/mesa-de-estudo.webp 1600w" sizes="(max-width: 960px) 100vw, 380px" alt="Computador, caderno e café sobre uma mesa de madeira" loading="lazy" width="1600" height="1067">
           <div class="produto__corpo">
             <span class="etiqueta etiqueta--pronto">Em uso</span>
             <h3>Plataforma de treinamento</h3>
@@ -122,7 +122,7 @@
           </div>
         </article>
         <article class="produto">
-          <img src="/img/caderno.webp" alt="Pessoa escrevendo à mão num caderno" loading="lazy" width="1600" height="1067">
+          <img src="/img/caderno.webp" srcset="/img/caderno-800.webp 800w, /img/caderno.webp 1600w" sizes="(max-width: 960px) 100vw, 380px" alt="Pessoa escrevendo à mão num caderno" loading="lazy" width="1600" height="1067">
           <div class="produto__corpo">
             <span class="etiqueta">Em demonstração</span>
             <h3>Corretor passo a passo</h3>
@@ -130,7 +130,7 @@
           </div>
         </article>
         <article class="produto">
-          <img src="/img/notebook-e-caderno.webp" alt="Computador aberto ao lado de um caderno de anotações" loading="lazy" width="1600" height="1067">
+          <img src="/img/notebook-e-caderno.webp" srcset="/img/notebook-e-caderno-800.webp 800w, /img/notebook-e-caderno.webp 1600w" sizes="(max-width: 960px) 100vw, 380px" alt="Computador aberto ao lado de um caderno de anotações" loading="lazy" width="1600" height="1067">
           <div class="produto__corpo">
             <span class="etiqueta">Em demonstração</span>
             <h3>Painel do professor</h3>
@@ -151,10 +151,10 @@
       <div class="caderno" id="caderno">
         <div class="caderno__barra">
           <div class="caderno__janela" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="caderno__paginas" role="tablist" aria-label="Páginas do caderno">
-            <button role="tab" aria-selected="true" data-pagina="0">Juros compostos</button>
-            <button role="tab" aria-selected="false" data-pagina="1">Aumento e desconto</button>
-            <button role="tab" aria-selected="false" data-pagina="2">Rentabilidade real</button>
+          <div class="caderno__paginas" role="group" aria-label="Páginas do caderno">
+            <button aria-pressed="true" data-pagina="0">Juros compostos</button>
+            <button aria-pressed="false" data-pagina="1">Aumento e desconto</button>
+            <button aria-pressed="false" data-pagina="2">Rentabilidade real</button>
           </div>
           <div class="caderno__modos" role="group" aria-label="Modo">
             <button class="ativo" data-modo="exemplo" aria-pressed="true">Exemplo</button>
@@ -172,7 +172,7 @@
 
           <div class="folha-caderno" id="folha-caderno">
             <p class="folha-caderno__enunciado" id="caderno-enunciado"></p>
-            <ol class="escrita" id="caderno-linhas" aria-live="polite"></ol>
+            <ol class="escrita" id="caderno-linhas"></ol>
 
             <div class="quadro" id="quadro" hidden>
               <canvas id="quadro-canvas" aria-label="Área para escrever com o dedo, a caneta ou o mouse"></canvas>
@@ -185,7 +185,7 @@
             </div>
           </div>
 
-          <aside class="tutor" id="tutor" aria-live="polite">
+          <aside class="tutor" id="tutor" aria-label="Tutor">
             <p class="tutor__titulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tutor</p>
             <div class="tutor__conversa" id="tutor-conversa">
               <p class="tutor__vazio">Quando uma linha tiver erro, você pode perguntar por quê.</p>
@@ -195,11 +195,17 @@
         </div>
 
         <div class="caderno__rodape">
-          <span id="caderno-status">Conferindo enquanto escreve</span>
+          <span id="caderno-status" role="status">Conferindo enquanto escreve</span>
+          <span class="caderno__controles">
+          <button class="link-botao" id="caderno-pausar" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path class="icone-pausa" d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="icone-tocar" d="M7 5l12 7-12 7z" fill="currentColor"/></svg>
+            <span>Pausar</span>
+          </button>
           <button class="link-botao" id="caderno-repetir">
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Ver de novo
           </button>
+          </span>
         </div>
       </div>
 
@@ -251,7 +257,7 @@
       <div class="painel">
         <div class="painel__cabeca">
           <div>
-            <strong>Turma de exemplo · 2º ano</strong>
+            <strong>Turma de exemplo · 2º ano</strong>
             <span>Lista 4: Juros e inflação · 8 alunos</span>
           </div>
           <div class="painel__resumo">
@@ -261,8 +267,9 @@
         </div>
 
         <div class="painel__grade">
-          <div class="tabela-rolagem">
+          <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Desempenho da turma">
             <table>
+              <caption class="visualmente-oculto">Desempenho de cada aluno na lista 4</caption>
               <thead>
                 <tr><th scope="col">Aluno</th><th scope="col">Entregue</th><th scope="col">Passos corretos</th><th scope="col">Onde travou</th></tr>
               </thead>
@@ -314,12 +321,12 @@
   <!-- Caso -->
   <section class="secao">
     <div class="largura caso">
-      <img src="/img/estudo-em-grupo.webp" alt="Estudantes estudando juntos com caderno e tablet" loading="lazy" width="1600" height="1067">
+      <img src="/img/estudo-em-grupo.webp" srcset="/img/estudo-em-grupo-800.webp 800w, /img/estudo-em-grupo.webp 1600w" sizes="(max-width: 960px) 100vw, 560px" alt="Estudantes estudando juntos com caderno e tablet" loading="lazy" width="1600" height="1067">
       <div>
         <p class="sobretitulo">Caso</p>
         <h2>BRHSIC Academy</h2>
         <p>Construímos a plataforma de preparação para a olimpíada de investimentos BRHSIC: matemática financeira, mercado de capitais e análise de empresas, com aulas, exercícios comentados e simulados. É o modelo que levamos para outras olimpíadas.</p>
-        <a class="link-seta" href="https://atlas-c2i.pages.dev/" target="_blank" rel="noopener">Conhecer a plataforma
+        <a class="link-seta" href="https://atlas-c2i.pages.dev/" target="_blank" rel="noopener">Conhecer a plataforma<span class="visualmente-oculto"> (abre em nova aba)</span>
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </a>
       </div>
@@ -342,13 +349,13 @@
         <p class="sobretitulo">Contato</p>
         <h2>Leve o Brasil Atlas para a sua escola</h2>
         <p>Conte um pouco sobre a escola e marcamos uma apresentação de 30 minutos, com demonstração ao vivo.</p>
-        <img src="/img/livro.webp" alt="Livro aberto sobre a mesa" loading="lazy" width="1600" height="1067">
+        <img src="/img/livro.webp" srcset="/img/livro-800.webp 800w, /img/livro.webp 1600w" sizes="(max-width: 960px) 100vw, 560px" alt="Livro aberto sobre a mesa" loading="lazy" width="1600" height="1067">
       </div>
 
       <form class="formulario" name="contato-escola" method="POST" action="/api/contato">
-        <p class="escondido"><label>Não preencha: <input name="campo-robo"></label></p>
+        <p class="escondido" aria-hidden="true"><label>Não preencha: <input name="campo-robo" tabindex="-1" autocomplete="off"></label></p>
         <label>Seu nome<input name="nome" required autocomplete="name"></label>
-        <label>Escola<input name="escola" required></label>
+        <label>Escola<input name="escola" required autocomplete="organization"></label>
         <label>Cargo
           <select name="cargo" required>
             <option value="">Escolha</option>
@@ -358,10 +365,10 @@
             <option>Outro</option>
           </select>
         </label>
-        <label>Cidade e estado<input name="cidade" required></label>
-        <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
-        <label>Telefone ou WhatsApp<input type="tel" name="telefone" autocomplete="tel"></label>
-        <label class="inteiro">Mensagem<textarea name="mensagem" rows="4" placeholder="Quantos alunos, quais olimpíadas interessam, melhor horário para conversar"></textarea></label>
+        <label>Cidade e estado<input name="cidade" required autocomplete="address-level2"></label>
+        <label>E-mail<input type="email" name="email" required autocomplete="email" spellcheck="false"></label>
+        <label>Telefone ou WhatsApp <span class="opcional">(opcional)</span><input type="tel" name="telefone" autocomplete="tel"></label>
+        <label class="inteiro">Mensagem <span class="opcional">(opcional)</span><textarea name="mensagem" rows="4" placeholder="Quantos alunos, quais olimpíadas interessam, melhor horário para conversar…"></textarea></label>
         <button class="botao inteiro" type="submit">Pedir apresentação</button>
       </form>
     </div>
@@ -370,7 +377,7 @@
 
 <footer class="rodape">
   <div class="largura rodape__linha">
-    <a class="marca marca--clara" href="#">
+    <a class="marca marca--clara" href="/">
       <img src="/img/simbolo.svg" alt="" width="34" height="34">
       <span>Brasil Atlas</span>
     </a>
