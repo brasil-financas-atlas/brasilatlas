@@ -467,14 +467,15 @@
   var numeros = document.querySelectorAll(".numeros strong");
   var contar = function (el) {
     var alvo = el.textContent;
-    var m = alvo.match(/^(\D*)(\d+)(.*)$/);
+    var m = alvo.match(/^(\D*)([\d.]+)(.*)$/);
     if (!m) return;
-    var fim = Number(m[2]);
+    var fim = Number(m[2].replace(/\./g, ""));
+    var formatar = function (n) { return n.toLocaleString("pt-BR"); };
     var inicio = performance.now();
     var passo = function (agora) {
       var p = Math.min(1, (agora - inicio) / 1600);
       var suave = 1 - Math.pow(1 - p, 3);
-      el.textContent = m[1] + Math.round(fim * suave) + m[3];
+      el.textContent = m[1] + formatar(Math.round(fim * suave)) + m[3];
       if (p < 1) requestAnimationFrame(passo);
     };
     el.textContent = m[1] + "0" + m[3];

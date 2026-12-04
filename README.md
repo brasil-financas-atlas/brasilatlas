@@ -2,7 +2,7 @@
 
 Vitrine para escolas: o que a Brasil Atlas oferece (plataforma de treinamento, corretor passo a passo e painel do professor), com demonstrações que o visitante testa sozinho.
 
-Este repositório é só do site da empresa. O site feito para a BRHSIC Academy fica em outro repositório (`atlas`).
+Este repositório é só do site da empresa.
 
 ## O que tem aqui
 
@@ -38,7 +38,7 @@ E rode `supabase/contatos_escolas.sql` no editor de SQL do Supabase.
 
 - Fotos: tiradas do Picsum, um serviço de fotos livres para exemplo. Trocar por fotos reais.
 - Equipe: nomes e fotos a preencher em `script.js`.
-- Números: conferir antes de divulgar.
+- Números da faixa azul: provisórios, marcados com um comentário em `index.html`. Trocar pelos números reais da Brasil Atlas antes de divulgar.
 - Corretor e painel: demonstração com exemplos prontos. A correção de verdade entra quando o modelo estiver no ar.
 
 ## Regras do projeto
