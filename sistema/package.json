@@ -1,0 +1,11 @@
+{
+  "name": "brasilatlas-sistema",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "tipos": "pnpm -r run tipos",
+    "testar": "pnpm -r run testar",
+    "dev": "pnpm --filter @atlas/api dev"
+  }
+}

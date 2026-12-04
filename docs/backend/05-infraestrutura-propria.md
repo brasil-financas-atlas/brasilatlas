@@ -4,6 +4,8 @@ Pesquisa feita em 4 de dezembro de 2026. Preços em dólares americanos (US$) qu
 
 Este documento substitui a recomendação de plataforma do documento 01 (Supabase), que o fundador recusou. Também muda dois pontos dos documentos 02 e 03: a fila de tarefas deixa de ser a do Supabase e passa a ser uma fila nossa dentro do Postgres, e o login deixa de ser o Supabase Auth e passa a ser código nosso com a biblioteca aberta Better Auth (a alternativa já apontada no documento 03).
 
+> **Decisão do dono, 4 de dezembro de 2026.** Ficam documentados os dois desenhos: o **desenho completo** (seção 4.2), para quando a empresa chegar perto desse tamanho, e o **desenho barato de agora** (seção 4.3), com menos garantias, que é o que o piloto usa. Os dois rodam as mesmas imagens de contêiner, o mesmo banco Postgres e os mesmos arquivos de infraestrutura em OpenTofu, só com tamanhos diferentes; a seção 5.2 diz quando e como passar de um para o outro. A leitura da letra não usa o Mathpix: a equipe está construindo um leitor próprio (seção "Leitor próprio" em `02-correcao-com-ia.md`). Onde este documento cita o Mathpix, leia "leitor próprio".
+
 ## 1. Resumo e recomendação
 
 **Recomendação principal: AWS (Amazon Web Services, a nuvem da Amazon) na região de São Paulo, usando só peças comuns e trocáveis.** O nosso código roda em contêineres (pacotes padronizados de programa, que rodam em qualquer nuvem) no ECS Fargate; o banco é um Postgres comum gerenciado pelo RDS, com cópias de segurança automáticas; as fotos ficam no S3, o armazenamento de arquivos da AWS; os e-mails saem pelo SES, o serviço de e-mail da AWS, também em São Paulo. Tudo descrito em código com OpenTofu e publicado por GitHub Actions.
@@ -227,6 +229,29 @@ Se a empresa precisar sair da AWS em qualquer fase: as imagens de contêiner rod
 5. Medições pelo padrão aberto OpenTelemetry.
 6. Toda a infraestrutura descrita em OpenTofu, no repositório.
 7. Nada de funções exclusivas da nuvem (como Lambda) no caminho principal do produto.
+
+### 5.2 Do desenho barato ao completo sem reescrever
+
+O desenho barato é o completo "encolhido". Para a passagem ser só uma troca de configuração, o desenho barato já nasce assim:
+
+| Regra desde o primeiro dia | Por quê |
+| :--- | :--- |
+| O servidor e o trabalhador saem como imagens de contêiner publicadas no repositório de imagens da AWS (ECR) | O Fargate roda as mesmas imagens; nada é instalado à mão na máquina |
+| Nenhum dado fica no disco da máquina: banco no RDS, fotos no S3, segredos no gerenciador de segredos | A máquina pode ser destruída e recriada a qualquer momento |
+| O servidor não guarda sessão na memória; tudo fica no banco | Permite várias cópias atrás de um balanceador |
+| As tarefas de fundo ficam na fila dentro do Postgres | Várias cópias do trabalhador dividem a fila sem mudança |
+| A infraestrutura está em OpenTofu, com um módulo por peça e o tamanho como variável | A passagem é trocar o módulo "uma máquina" pelo módulo "Fargate e balanceador" |
+| Endereço do sistema atrás de um nome de domínio nosso, com o certificado do cadeado renovado automaticamente | A troca de máquina para balanceador é só mudar para onde o nome aponta |
+| Verificação de saúde (`/saude`) e registros em formato padronizado desde já | O balanceador e os alarmes usam o mesmo caminho |
+
+**Quando passar para o desenho completo** (o que vier primeiro):
+
+1. Uma escola exige disponibilidade em contrato (por exemplo, sistema no ar durante todo o horário de aula).
+2. Mais de 5 escolas ou mais de 1.500 alunos ativos.
+3. O processador da máquina passa de 60% em média no horário de aula por duas semanas seguidas.
+4. O sistema caiu mais de uma vez num mês por falha da máquina.
+
+**Como passar** (cerca de um dia de trabalho, sem mudar código): criar o ambiente de testes separado; aplicar o módulo do Fargate com balanceador apontando para as mesmas imagens; subir o banco de `db.t4g.micro` para `db.t4g.small` (alguns minutos fora do ar, feito à noite); apontar o domínio para o balanceador; desligar a máquina antiga uma semana depois.
 
 ## 6. Riscos
 

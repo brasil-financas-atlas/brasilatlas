@@ -1,0 +1,71 @@
+# Ambiente local completo: banco, migrações, dados fictícios, armazenamento de fotos, e-mail falso e servidor.
+# Uso (na pasta sistema/): docker compose -f infra/compose.yaml --env-file .env up --build
+# Todas as portas ficam presas a 127.0.0.1: nada fica aberto para a rede.
+name: atlas
+
+services:
+  banco:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      ATLAS_API_SENHA: ${ATLAS_API_SENHA:?defina no .env}
+    volumes:
+      - banco:/var/lib/postgresql
+      - ./dev/criar-login.sh:/docker-entrypoint-initdb.d/10-criar-login.sh:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d atlas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migracoes:
+    image: ghcr.io/amacneil/dbmate:2
+    command: ["--wait", "--no-dump-schema", "up"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@banco:5432/atlas?sslmode=disable
+      DBMATE_MIGRATIONS_DIR: /db/migracoes
+    volumes: ["../banco:/db:ro"]
+    depends_on:
+      banco: { condition: service_healthy }
+
+  sementes:
+    image: postgres:18
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/db/sementes/dev.sql"]
+    environment:
+      PGHOST: banco
+      PGUSER: postgres
+      PGDATABASE: atlas
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["../banco:/db:ro"]
+    depends_on:
+      migracoes: { condition: service_completed_successfully }
+
+  armazenamento:
+    # Compatível com o padrão S3, como o S3 da AWS em produção.
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-s3", "-dir=/data"]
+    volumes: ["armazenamento:/data"]
+    ports: ["127.0.0.1:8333:8333"]
+
+  email:
+    # Recebe todos os e-mails enviados no ambiente local; caixa em http://localhost:8025
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      DATABASE_URL: postgres://atlas_api_login:${ATLAS_API_SENHA}@banco:5432/atlas
+      PORT: "3000"
+      NODE_ENV: production
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      sementes: { condition: service_completed_successfully }
+
+volumes:
+  banco:
+  armazenamento:

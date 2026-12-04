@@ -1,0 +1,69 @@
+# Automação do sistema (pasta sistema/). Roda a cada mudança nessa pasta.
+# Ações fixadas por commit (não por etiqueta) para ninguém trocar o código delas por baixo.
+name: sistema
+
+on:
+  push:
+    branches: [main]
+    paths: ["sistema/**", ".github/workflows/sistema.yml"]
+  pull_request:
+    paths: ["sistema/**", ".github/workflows/sistema.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sistema-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: sistema
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências (exatamente as do arquivo de travamento)
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar tipos
+        run: pnpm tipos
+
+      - name: Testes (isolamento entre escolas, catálogo de segurança, rotas, OpenAPI atualizado)
+        run: pnpm testar
+
+      - name: Migrações sobem, descem e sobem de novo
+        run: |
+          docker network create migracoes
+          docker run -d --name pg --network migracoes -e POSTGRES_PASSWORD=descartavel -e POSTGRES_DB=atlas postgres:18
+          dbmate() {
+            docker run --rm --network migracoes -v "$PWD/banco:/db:ro" \
+              -e DATABASE_URL="postgres://postgres:descartavel@pg:5432/atlas?sslmode=disable" \
+              -e DBMATE_MIGRATIONS_DIR=/db/migracoes \
+              ghcr.io/amacneil/dbmate:2 --no-dump-schema "$@"
+          }
+          dbmate --wait up
+          dbmate rollback
+          dbmate up
+
+      - name: Auditoria de dependências
+        run: pnpm audit --audit-level high
+
+      - name: Construir a imagem do servidor
+        run: docker build -f infra/docker/api.Dockerfile -t atlas-api:ci .

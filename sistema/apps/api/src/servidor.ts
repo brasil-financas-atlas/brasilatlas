@@ -1,0 +1,33 @@
+import { serve } from "@hono/node-server";
+import { criarApp } from "./app.js";
+import { criarBanco } from "./banco.js";
+import { lerConfig } from "./config.js";
+import { criarRegistro } from "./registro.js";
+import { semLogin } from "./sessao.js";
+
+const config = lerConfig();
+const registro = criarRegistro(config.LOG_LEVEL);
+const banco = criarBanco(config.DATABASE_URL);
+
+// Fase 0: sem login. Todo pedido protegido recebe 401 até a Better Auth entrar (fase 1).
+const app = criarApp({ banco, registro, buscarSessao: semLogin });
+
+const servidor = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
+  registro.info({ porta: info.port }, "servidor no ar");
+});
+
+// Desligamento limpo: para de aceitar pedidos, termina os que estão em andamento e fecha o banco.
+let desligando = false;
+function desligar(sinal: string) {
+  if (desligando) return;
+  desligando = true;
+  registro.info({ sinal }, "desligando");
+  const limite = setTimeout(() => process.exit(1), 10_000);
+  limite.unref();
+  servidor.close(async () => {
+    await banco.destroy();
+    process.exit(0);
+  });
+}
+process.on("SIGTERM", () => desligar("SIGTERM"));
+process.on("SIGINT", () => desligar("SIGINT"));

@@ -2,7 +2,7 @@
 
 Vitrine para escolas: o que a Brasil Atlas oferece (plataforma de treinamento, corretor passo a passo e painel do professor), com demonstrações que o visitante testa sozinho.
 
-Este repositório é só do site da empresa.
+Este repositório é do site da empresa. Por enquanto ele guarda também o código do sistema (pasta `sistema/`, ver `sistema/README.md`) e a pesquisa que levou a ele (`docs/backend/`), até o sistema ganhar repositório próprio.
 
 ## O que tem aqui
 
@@ -13,6 +13,10 @@ Este repositório é só do site da empresa.
 | `script.js` | Menu do celular, caderno inteligente encenado, animações, turma de exemplo e equipe |
 | `obrigado.html` | Página mostrada depois que a escola envia o formulário |
 | `functions/api/contato.js` | Recebe o formulário e grava o pedido no banco de dados |
+| `functions/_middleware.js` e `_routes.json` | Fazem a Cloudflare servir só o site: `sistema/`, `docs/`, `.claude/`, `.github/`, `supabase/` e este README devolvem 404. Arquivo público novo na raiz precisa entrar nas duas listas |
+| `sistema/` | Código do sistema próprio (fase 0), com guia próprio |
+| `docs/backend/` | Pesquisa e decisões do sistema |
+| `.github/workflows/sistema.yml` | Automação do sistema; roda só quando `sistema/` muda |
 | `supabase/contatos_escolas.sql` | Cria a tabela dos pedidos (rodar uma vez no Supabase) |
 | `img/logo.svg` | Logotipo em vetor (contorno em amarelo e verde chapados, sem degradê) |
 | `img/simbolo.svg` | Versão só com o mapa, para tamanhos pequenos e ícone da aba |

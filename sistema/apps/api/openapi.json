@@ -1,0 +1,180 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Brasil Atlas",
+    "version": "0.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Saude": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "falha"
+            ]
+          },
+          "banco": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "falha"
+            ]
+          }
+        },
+        "required": [
+          "estado",
+          "banco"
+        ]
+      },
+      "Membro": {
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "direcao",
+              "professor",
+              "aluno",
+              "responsavel"
+            ]
+          }
+        },
+        "required": [
+          "pessoaId",
+          "nome",
+          "papel"
+        ]
+      },
+      "Problema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "pedido": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/saude": {
+      "get": {
+        "tags": [
+          "operacao"
+        ],
+        "summary": "Verificação de saúde usada pelo balanceador e pelos alarmes",
+        "responses": {
+          "200": {
+            "description": "Tudo certo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco fora do ar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/membros": {
+      "get": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Membros da escola da sessão",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limite",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Membros, em ordem de nome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "membros": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Membro"
+                      }
+                    }
+                  },
+                  "required": [
+                    "membros"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem acesso",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

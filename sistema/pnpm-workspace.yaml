@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+
+# Programas de instalação de dependências só rodam se listados aqui (proteção contra pacotes maliciosos).
+allowBuilds:
+  esbuild: true
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+
+# Espera 3 dias antes de aceitar uma versão nova publicada (reduz risco de pacote sequestrado).
+minimumReleaseAge: 4320

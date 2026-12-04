@@ -2,6 +2,8 @@
 
 > **Atualização de 4 de dezembro de 2026.** O sistema não vai usar o Supabase. Onde este documento fala da "fila do Supabase", leia "fila do nosso próprio sistema" (definida em `06-aplicacao-propria.md`); o desenho do fluxo continua o mesmo. Decisões do dono: a máquina do fundador tem placa de jogos de até 32 gigabytes, então o piloto usa um modelo menor (Nemotron Nano ajustado) e não o Super; o piloto atende ensino médio e também do 6º ao 9º ano, com dicas só em atividades abertas pelo professor; o treino do modelo usa só dados públicos ou produzidos pela equipe, sem material de alunos menores.
 
+> **Decisão do dono, 4 de dezembro de 2026: leitor próprio, sem Mathpix.** A leitura da letra será feita por um leitor construído pela própria equipe (trabalho em andamento do fundador, fora deste repositório). Isso mantém as fotos dos alunos fora de empresas no exterior e resolve a pendência 5 da seção 7 para a leitura. O restante do fluxo não muda: o leitor entra na etapa B, entrega texto e fórmulas por linha com uma nota de confiança, e o verificador SymPy continua decidindo se cada linha está certa. Onde este documento recomenda o Mathpix, leia "leitor próprio"; a comparação da seção 3.1 serve como referência de qualidade para testar o nosso. Antes do piloto, o leitor próprio deve passar pela avaliação da fase 0 (seção 5), num conjunto de 200 a 300 soluções escritas à mão por adultos da equipe e professores voluntários.
+
 Pesquisa feita em 4 de dezembro de 2026. Preços em dólares, como as empresas publicam; para reais, use a cotação do dia. Onde um número é estimativa nossa, e não dado publicado, está escrito "estimativa".
 
 ## 1. Resumo e recomendação

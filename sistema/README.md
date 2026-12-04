@@ -1,0 +1,105 @@
+# Sistema da Brasil Atlas
+
+Código do sistema próprio: contas e escolas, correção com inteligência artificial e painel do professor. As decisões e a pesquisa estão em `../docs/backend/` (comece por `00-decisoes.md`).
+
+Esta pasta está organizada como um repositório à parte, para poder virar o repositório `brasilatlas-app` sem mudanças quando o dono criar (comando `git subtree split --prefix sistema`). Enquanto estiver aqui, o filtro `functions/_middleware.js` do site impede que a Cloudflare Pages publique qualquer arquivo desta pasta.
+
+## Situação: fase 0 (fundações)
+
+| Pronto | Peça |
+| :--- | :--- |
+| Sim | Banco Postgres 18 com segurança por linha ligada e forçada em todas as tabelas, papel próprio do servidor sem poderes de dono |
+| Sim | Primeira migração: escolas, pessoas, membros (pessoa numa escola com um papel) e auditoria que só aceita acréscimos |
+| Sim | Função `comEscopo`: toda consulta em nome de uma pessoa roda numa transação que grava a escola e a pessoa do pedido |
+| Sim | Testes das duas escolas e teste do catálogo de segurança, num Postgres real em contêiner (32 testes) |
+| Sim | Servidor base (Hono): verificação de saúde, rota de exemplo protegida, descrição OpenAPI gerada das rotas, registros em JSON sem dados pessoais, respostas de erro padronizadas, desligamento limpo |
+| Sim | Ambiente local com Docker Compose: banco, migrações, dados fictícios, armazenamento compatível com S3 (SeaweedFS), e-mail falso (Mailpit) e servidor |
+| Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
+| Fase 1 | Login (Better Auth), código de turma, turmas, convites. Até lá o servidor recusa todo pedido protegido com 401 |
+| Fase 1 | Aplicativo web (React e Vite) em `apps/web` |
+| Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
+| Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros, ambiente de testes publicado |
+
+## Pastas
+
+```
+sistema/
+  apps/api/            servidor (TypeScript, Hono, Kysely)
+    src/               código
+    testes/            isolamento entre escolas, catálogo de segurança, rotas
+    openapi.json       descrição da interface, gerada pelas rotas (não editar à mão)
+  banco/
+    migracoes/         arquivos SQL do dbmate, um por mudança, em ordem de data
+    sementes/dev.sql   duas escolas fictícias para o ambiente local
+  infra/
+    compose.yaml       ambiente local completo
+    docker/            receitas de contêiner
+    dev/               script que cria o usuário de login do servidor no banco local
+  trabalhadores/       (fase 2) correção e dicas, em Python
+  docs/                registros curtos de decisão
+```
+
+## Subir na sua máquina (menos de 30 minutos)
+
+Precisa de: Docker (com Docker Compose), Node.js 24 e o `corepack` (já vem com o Node).
+
+1. Copie o arquivo de exemplo de configuração e troque as duas senhas por valores longos e aleatórios. O `.env` nunca vai para o Git.
+
+```bash
+cp .env.exemplo .env
+```
+
+2. Suba tudo: banco, migrações, dados fictícios, armazenamento, e-mail falso e servidor.
+
+```bash
+docker compose -f infra/compose.yaml --env-file .env up --build
+```
+
+3. Confira: `http://localhost:3000/saude` deve responder `{"estado":"ok","banco":"ok"}`; `http://localhost:3000/openapi.json` mostra a interface; a caixa de e-mails falsos fica em `http://localhost:8025`.
+
+Para programar com recarga automática (o servidor roda fora do contêiner e usa o banco do Compose):
+
+```bash
+corepack pnpm install
+```
+
+```bash
+corepack pnpm dev
+```
+
+Para apagar tudo, inclusive os dados locais:
+
+```bash
+docker compose -f infra/compose.yaml --env-file .env down -v
+```
+
+## Testes
+
+```bash
+corepack pnpm testar
+```
+
+Os testes sobem um Postgres 18 novo em contêiner (precisa do Docker ligado), aplicam as migrações e criam duas escolas fictícias. Eles provam, entre outras coisas, que:
+
+- sem escopo, o servidor não vê nenhuma linha;
+- a escola A não vê, não altera, não apaga e não cria nada na escola B, nem sabendo o identificador;
+- a auditoria não pode ser alterada nem apagada, e ninguém grava em nome de outra pessoa;
+- o escopo some ao fim de cada pedido, mesmo quando dá erro;
+- toda tabela do esquema `app` tem segurança por linha ligada e forçada e ao menos uma regra, nenhuma regra vale para todos, e o papel do servidor não é dono de nada nem superusuário;
+- a rota protegida devolve 401 sem sessão, 403 para aluno ou para quem não é da escola, e só os membros da escola da sessão;
+- o `openapi.json` guardado está igual ao gerado pelas rotas.
+
+## Regras para mudanças
+
+1. **Toda tabela nova** no esquema `app` precisa, na mesma migração: `enable` e `force row level security`, regras com `to atlas_api` e permissões (`grant`) só do que o servidor usa. O teste do catálogo falha se faltar.
+2. **Toda consulta em nome de uma pessoa** passa por `comEscopo`. Fora dela o servidor não vê nada, e é assim que tem que ser.
+3. **Migração é só acréscimo.** Nunca editar uma migração que já foi para a branch principal; criar outra. Cada arquivo tem a parte `migrate:down` que desfaz.
+4. **Mudou uma rota?** Rode `corepack pnpm --filter @atlas/api openapi` e guarde o `openapi.json` novo.
+5. **Registros só com identificadores** (escola, pessoa, pedido). Nunca nome, e-mail, texto da resolução ou foto.
+6. **Nunca dados reais de alunos** no ambiente local ou nos testes.
+7. **Dependências novas** esperam 3 dias depois de publicadas (regra em `pnpm-workspace.yaml`) e programas de instalação só rodam se aprovados lá.
+
+## Observações
+
+- A auditoria de dependências aponta 3 alertas de gravidade média em bibliotecas usadas só pelos testes (`glob` e `minimatch`, dentro do Testcontainers). Não vão para a imagem do servidor.
+- O usuário de login do servidor (`atlas_api_login` no ambiente local) é criado fora das migrações, porque a senha muda por ambiente. Em produção, a senha fica no gerenciador de segredos da nuvem.
