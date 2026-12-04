@@ -1,0 +1,250 @@
+"""Testes do verificador simbólico. Rodar com: python -m pytest src/caderno/cas"""
+
+import pytest
+
+from cas import ErroLeitura, normalizar, verificar
+
+
+def estados(res):
+    return [l["estado"] for l in res["linhas"]]
+
+
+# --- leitura -----------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "entrada, esperado",
+    [
+        ("1,1", "1.1"),
+        ("1.000,50", "1000.50"),
+        ("R$ 2.500", "2500"),
+        ("10%", "(10/100)"),
+        ("12,5\\%", "(12.5/100)"),
+        ("\\frac{7-3}{2}", "((7-3)/(2))"),
+        ("2 \\cdot 3", "2 * 3"),
+        ("x^2", "x**2"),
+    ],
+)
+def test_normalizar(entrada, esperado):
+    assert normalizar(entrada) == esperado
+
+
+def test_comando_latex_desconhecido_vira_ilegivel():
+    with pytest.raises(ErroLeitura):
+        normalizar("\\int x dx")
+
+
+# --- passos de álgebra ---------------------------------------------------------
+
+def test_equacao_linear_certa():
+    r = verificar(["2x + 3 = 7", "2x = 4", "x = 2"])
+    assert estados(r) == ["inicio", "ok", "ok"]
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "sem_gabarito"
+
+
+def test_erro_de_sinal_ao_passar_para_o_outro_lado():
+    r = verificar(["2x + 3 = 7", "2x = 7 + 3", "x = 5"])
+    assert r["primeiro_erro"] == 2
+    assert r["linhas"][1]["estado"] == "erro"
+
+
+def test_passar_para_o_outro_lado_sem_trocar_o_sinal():
+    r = verificar(["2x + 3 = 7", "2x = 7 + 3"])
+    assert r["tipo_erro"] == "sinal"
+    r = verificar(["5x - 2 = 3x + 8", "5x + 3x = 8 + 2"])
+    assert r["tipo_erro"] == "sinal"
+
+
+def test_passo_errado_que_nao_e_sinal_vira_algebra():
+    r = verificar(["2(x + 3) = 10", "2x + 3 = 10"])
+    assert r["tipo_erro"] == "algebra"
+
+
+def test_continuacao_depois_de_variavel_igual_a_conta():
+    r = verificar(["M = 2000(1 + 0,1)^2", "= 2000 * 1,21", "= 2420"], gabarito="R$ 2.420,00")
+    assert estados(r) == ["inicio", "ok", "ok"]
+    assert r["final"] == "confere"
+    r = verificar(["M = 2000(1 + 0,1)^2", "= 2000 * 1,21", "= 2240"])
+    assert r["primeiro_erro"] == 3
+
+
+def test_aponta_o_primeiro_erro_e_nao_o_ultimo():
+    r = verificar(["3x - 5 = 10", "3x = 5", "x = 5/3"])
+    assert r["primeiro_erro"] == 2
+
+
+def test_sinal_trocado_na_resposta():
+    r = verificar(["x + 4 = 1", "x = 3"])
+    assert r["primeiro_erro"] == 2
+    assert r["tipo_erro"] == "sinal"
+
+
+def test_dividir_por_x_perde_solucao():
+    r = verificar(["x^2 = 2x", "x = 2"])
+    assert r["linhas"][1]["estado"] == "erro"
+    assert r["tipo_erro"] == "perdeu_solucoes"
+
+
+def test_elevar_ao_quadrado_e_so_aviso_mas_raiz_falsa_no_final_e_erro():
+    # sqrt(x+2) = x  -> x + 2 = x^2 (ganha x = -1) -> resposta com as duas raízes
+    r = verificar(["\\sqrt{x+2} = x", "x + 2 = x^2", "x = 2 ou x = -1"])
+    assert r["linhas"][1]["estado"] == "aviso"
+    assert r["linhas"][1]["tipo"] == "ganhou_solucoes"
+    assert r["linhas"][2]["estado"] == "erro"
+    assert r["linhas"][2]["tipo"] == "raiz_falsa"
+    assert r["final"] == "raiz_falsa"
+
+
+def test_elevar_ao_quadrado_e_descartar_a_raiz_falsa_esta_certo():
+    r = verificar(["\\sqrt{x+2} = x", "x + 2 = x^2", "x = 2"])
+    assert r["primeiro_erro"] is None
+
+
+def test_mais_ou_menos():
+    r = verificar(["x^2 = 9", "x = \\pm 3"])
+    assert estados(r) == ["inicio", "ok"]
+
+
+def test_esquecer_a_raiz_negativa():
+    r = verificar(["x^2 = 9", "x = 3"])
+    assert r["linhas"][1]["estado"] == "erro"
+    assert r["tipo_erro"] == "perdeu_solucoes"
+
+
+def test_distributiva_errada():
+    r = verificar(["2(x + 3) = 10", "2x + 3 = 10"])
+    assert r["primeiro_erro"] == 2
+
+
+def test_fracao_em_latex():
+    r = verificar(["2x + 3 = 7", "x = \\frac{7-3}{2}"])
+    assert estados(r) == ["inicio", "ok"]
+
+
+# --- contas com dinheiro ---------------------------------------------------------
+
+def test_juros_compostos_com_virgula_e_gabarito():
+    r = verificar(["M = 2000(1,1)^2", "M = 2000 \\cdot 1,21", "M = 2420"], gabarito="R$ 2.420,00")
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+
+
+def test_corrente_de_igualdades_na_mesma_linha():
+    r = verificar(["M = 2000(1,1)^2 = 2000 \\cdot 1,21 = 2420"], gabarito="R$ 2.420")
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+
+
+def test_conta_errada_dentro_da_linha():
+    r = verificar(["M = 2000(1,1)^2 = 2000 \\cdot 1,21 = 2240"])
+    assert r["primeiro_erro"] == 1
+    assert r["linhas"][0]["tipo"] == "conta"
+
+
+def test_arredondar_cedo_dentro_da_linha():
+    r = verificar(["M = 2000(1,1)^2 = 2000 \\cdot 1,2 = 2400"])
+    assert r["primeiro_erro"] == 1
+    assert r["linhas"][0]["tipo"] == "arredondamento"
+
+
+def test_continuacao_com_igual_no_comeco():
+    r = verificar(["1000 \\cdot 1,01^{24}", "= 1269,73"], gabarito="R$ 1.269,73")
+    assert estados(r) == ["inicio", "ok"]
+    assert r["linhas"][1]["nota"] == "arredondamento"
+    assert r["final"] == "confere"
+
+
+def test_arredondar_centavos_e_aceito_mas_arredondar_cedo_demais_nao():
+    assert verificar(["1000 \\cdot 1,01^{24}", "= 1269,73"])["primeiro_erro"] is None
+    r = verificar(["1000 \\cdot 1,01^{24}", "= 1270"])
+    assert r["primeiro_erro"] == 2
+    assert r["tipo_erro"] == "arredondamento"
+
+
+def test_desconto_sucessivo_somado_em_vez_de_composto():
+    certo = verificar(["250 \\cdot 0,90 \\cdot 0,95", "= 213,75"], gabarito="R$ 213,75")
+    assert certo["final"] == "confere"
+    errado = verificar(["250 \\cdot (1 - 15\\%)", "= 212,50"], gabarito="R$ 213,75")
+    assert errado["primeiro_erro"] is None  # a conta está certa...
+    assert errado["final"] == "nao_confere"  # ...mas a montagem não bate com o gabarito
+
+
+def test_porcentagem_trocada_por_cem():
+    r = verificar(["0,05 \\cdot 300", "= 1500"])
+    assert r["tipo_erro"] == "porcentagem"
+
+
+def test_virgula_no_lugar_errado():
+    r = verificar(["2,5 \\cdot 4", "= 100"])
+    assert r["tipo_erro"] == "virgula"
+
+
+def test_porcentagem_no_gabarito():
+    r = verificar(["(1,12 / 1,04) - 1", "= 0,0769"], gabarito="7,69% ao ano")
+    assert r["final"] == "confere"
+
+
+def test_letras_que_o_sympy_usaria_como_constantes_viram_variaveis():
+    # E, S, N, I e O não podem virar constante, função ou unidade imaginária.
+    r = verificar(["S = 2E + I", "S - 2E = I"])
+    assert estados(r) == ["inicio", "ok"]
+
+
+def test_formula_com_varias_letras_reescrita():
+    r = verificar(["M = C(1 + i)^n", "C = M/(1 + i)^n"])
+    assert estados(r) == ["inicio", "ok"]
+
+
+def test_substituir_dados_nao_e_marcado_como_erro():
+    r = verificar(["M = C(1 + i)^n", "M = 2000(1 + 0,1)^2", "M = 2420"])
+    assert r["linhas"][1]["estado"] == "indeciso"
+    assert r["primeiro_erro"] is None
+
+
+# --- casos de borda ---------------------------------------------------------------
+
+def test_linha_ilegivel_nao_derruba_as_outras():
+    r = verificar(["2x + 3 = 7", "2x = )(", "x = 2"])
+    assert r["linhas"][1]["estado"] == "ilegivel"
+    assert r["linhas"][2]["estado"] == "inicio"  # sem linha anterior entendida, recomeça
+
+
+def test_linha_vazia_e_ignorada():
+    r = verificar(["2x + 3 = 7", "", "x = 2"])
+    assert estados(r) == ["inicio", "vazia", "ok"]
+
+
+def test_gera_latex_para_mostrar():
+    r = verificar(["M = 2000(1,1)^2"])
+    assert "2000" in r["linhas"][0]["latex"]
+    assert "{,}" in r["linhas"][0]["latex"]
+
+
+# --- problemas de exemplo do aplicativo (src/problemas.ts) ---------------------------
+
+@pytest.mark.parametrize(
+    "linhas, gabarito",
+    [
+        (["M = 2000(1 + 10%)^2", "= 2000 * 1,21", "= 2420"], "R$ 2.420,00"),
+        (["M = 1000 * 1,01^24", "= 1269,73"], "R$ 1.269,73"),
+        (["250 * 0,90", "= 225", "225 * 0,95", "= 213,75"], "R$ 213,75"),
+        (["1,12 / 1,04 - 1", "= 0,0769"], "7,69%"),
+        (["5x - 2 = 3x + 8", "2x = 10", "x = 5"], "x = 5"),
+        (["\\sqrt{x + 2} = x", "x + 2 = x^2", "x^2 - x - 2 = 0", "x = 2 ou x = -1", "x = 2"], "x = 2"),
+    ],
+)
+def test_resolucoes_certas_dos_problemas_de_exemplo(linhas, gabarito):
+    r = verificar(linhas, gabarito=gabarito)
+    assert r["primeiro_erro"] is None, r
+    assert r["final"] == "confere", r
+
+
+def test_conta_nova_que_parte_do_resultado_de_cima():
+    r = verificar(["250 * 0,90", "= 225", "225 * 0,95", "= 213,75"])
+    assert r["linhas"][2]["estado"] == "inicio"
+    assert r["linhas"][2]["nota"] == "nova_conta"
+
+
+def test_simplificacao_errada_sem_usar_o_resultado_continua_erro():
+    r = verificar(["2 * 3 + 4", "2 * 8"])
+    assert r["primeiro_erro"] == 2

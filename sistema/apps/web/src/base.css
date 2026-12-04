@@ -1,0 +1,51 @@
+/* Aplicativo da Brasil Atlas. Cores do logotipo, chapadas: sem degradê e sem emoji. */
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fontes/playfair-display-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --azul: #022D94;
+  --azul-escuro: #011E66;
+  --ambar: #D6AE0C;
+  --tinta: #1B2430;
+  --cinza: #5B6676;
+  --linha: #DDE2E9;
+  --fundo: #FFFFFF;
+  --fundo-claro: #F4F6F9;
+  --raio: 14px;
+  --serifa: "Playfair Display", Georgia, "Times New Roman", serif;
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--fonte); color: var(--tinta); background: var(--fundo); line-height: 1.6; }
+h1, h2 { font-family: var(--serifa); line-height: 1.2; text-wrap: balance; }
+a { color: var(--azul); }
+:focus-visible { outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
+
+.topo {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .9rem 1.25rem;
+  border-bottom: 1px solid var(--linha);
+}
+.topo a { display: inline-flex; align-items: center; gap: .5rem; color: var(--tinta); font-weight: 700; text-decoration: none; }
+.topo img { width: 28px; height: 28px; }
+
+.inicio { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.inicio ul { list-style: none; padding: 0; display: grid; gap: .75rem; }
+.inicio li a {
+  display: block;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  color: var(--tinta);
+  text-decoration: none;
+}
+.inicio li a:hover { border-color: var(--azul); }
+.inicio .tema { font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
