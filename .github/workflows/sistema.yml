@@ -65,5 +65,23 @@ jobs:
       - name: Auditoria de dependências
         run: pnpm audit --audit-level high
 
+      - name: Construir o aplicativo web
+        run: pnpm --filter @atlas/web construir
+
       - name: Construir a imagem do servidor
         run: docker build -f infra/docker/api.Dockerfile -t atlas-api:ci .
+
+  verificador:
+    # Verificador simbólico do caderno (Python, SymPy). No navegador ele roda pelo Pyodide.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      # A mesma versão do SymPy que o Pyodide 314.0.8 carrega no navegador.
+      - run: pip install sympy==1.14.0 pytest==9.*
+      - run: python -m pytest -q apps/web/src/caderno/cas

@@ -16,7 +16,7 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Sim | Ambiente local com Docker Compose: banco, migrações, dados fictícios, armazenamento compatível com S3 (SeaweedFS), e-mail falso (Mailpit) e servidor |
 | Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
 | Fase 1 | Login (Better Auth), código de turma, turmas, convites. Até lá o servidor recusa todo pedido protegido com 401 |
-| Fase 1 | Aplicativo web (React e Vite) em `apps/web` |
+| Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
 | Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros, ambiente de testes publicado |
 
@@ -24,6 +24,8 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 
 ```
 sistema/
+  apps/web/            aplicativo do aluno e do professor (React, Vite)
+    src/caderno/       caderno inteligente; cas/ tem o verificador em Python e os testes dele
   apps/api/            servidor (TypeScript, Hono, Kysely)
     src/               código
     testes/            isolamento entre escolas, catálogo de segurança, rotas
@@ -55,7 +57,19 @@ cp .env.exemplo .env
 docker compose -f infra/compose.yaml --env-file .env up --build
 ```
 
-3. Confira: `http://localhost:3000/saude` deve responder `{"estado":"ok","banco":"ok"}`; `http://localhost:3000/openapi.json` mostra a interface; a caixa de e-mails falsos fica em `http://localhost:8025`.
+3. Para o aplicativo web (não precisa do Docker):
+
+```bash
+corepack pnpm --filter @atlas/web dev
+```
+
+Ele abre em `http://localhost:5173`. Os testes do verificador do caderno rodam em Python, com `sympy==1.14.0` e `pytest` instalados:
+
+```bash
+python -m pytest -q apps/web/src/caderno/cas
+```
+
+4. Confira: `http://localhost:3000/saude` deve responder `{"estado":"ok","banco":"ok"}`; `http://localhost:3000/openapi.json` mostra a interface; a caixa de e-mails falsos fica em `http://localhost:8025`.
 
 Para programar com recarga automática (o servidor roda fora do contêiner e usa o banco do Compose):
 

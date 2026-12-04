@@ -22,6 +22,7 @@ Resumo de 4 de dezembro de 2026. Junta as conclusões dos relatórios desta past
 7. **Dois desenhos de infraestrutura.** O piloto usa o desenho barato (uma máquina pequena e o menor banco gerenciado, com menos garantias); o desenho completo fica documentado para quando a empresa chegar perto desse tamanho. A passagem é só configuração, sem mudar código (`05-infraestrutura-propria.md`, seção 5.2).
 8. **Leitor de letra próprio**, construído pela equipe (trabalho do fundador em andamento, fora deste repositório). Sem Mathpix: as fotos dos alunos não saem para empresas no exterior.
 9. **Fase 0 da construção começou** na pasta `sistema/` deste repositório (ver `sistema/README.md`).
+10. **Inteligência artificial fica para depois.** O primeiro módulo do aplicativo é o caderno inteligente digitado (`sistema/apps/web/src/caderno/`): o verificador SymPy roda no navegador e aponta o primeiro erro de conta ou de álgebra com uma dica pronta, sem modelo de linguagem e sem enviar nada para fora do aparelho.
 
 ## O desenho recomendado
 
