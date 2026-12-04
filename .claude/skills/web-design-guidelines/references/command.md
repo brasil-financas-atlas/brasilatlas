@@ -185,7 +185,7 @@ src/Modal.tsx:34 - "..." → "…"
 
 ## src/Card.tsx
 
-✓ pass
+[yes] pass
 ```
 
 State issue + location. Skip explanation unless fix non-obvious. No preamble.

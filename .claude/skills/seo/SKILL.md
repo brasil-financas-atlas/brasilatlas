@@ -48,7 +48,7 @@ Disallow: /api/
 Disallow: /private/
 
 # Don't block resources needed for rendering
-# ❌ Disallow: /static/
+# [bad] Disallow: /static/
 
 Sitemap: https://example.com/sitemap.xml
 ```
@@ -111,11 +111,11 @@ Sitemap: https://example.com/sitemap.xml
 ### URL structure
 
 ```
-✅ Good URLs:
+[good] Good URLs:
 https://example.com/products/blue-widget
 https://example.com/blog/how-to-use-widgets
 
-❌ Poor URLs:
+[bad] Poor URLs:
 https://example.com/p?id=12345
 https://example.com/products/item/category/subcategory/blue-widget-2024-sale-discount
 ```
@@ -152,11 +152,11 @@ X-Frame-Options: DENY
 ### Title tags
 
 ```html
-<!-- ❌ Missing or generic -->
+<!-- [bad] Missing or generic -->
 <title>Page</title>
 <title>Home</title>
 
-<!-- ✅ Descriptive with primary keyword -->
+<!-- [good] Descriptive with primary keyword -->
 <title>Blue Widgets for Sale | Premium Quality | Example Store</title>
 ```
 
@@ -172,10 +172,10 @@ Treat title-link rewriting separately from truncation. Google may build a differ
 ### Meta descriptions
 
 ```html
-<!-- ❌ Missing or duplicate -->
+<!-- [bad] Missing or duplicate -->
 <meta name="description" content="">
 
-<!-- ✅ Compelling and unique -->
+<!-- [good] Compelling and unique -->
 <meta name="description" content="Shop premium blue widgets with free shipping. 30-day returns. Rated 4.9/5 by 10,000+ customers. Order today and save 20%.">
 ```
 
@@ -189,12 +189,12 @@ Treat title-link rewriting separately from truncation. Google may build a differ
 ### Heading structure
 
 ```html
-<!-- ❌ Poor structure -->
+<!-- [bad] Poor structure -->
 <h2>Welcome to Our Store</h2>
 <h4>Products</h4>
 <h1>Contact Us</h1>
 
-<!-- ✅ Proper hierarchy -->
+<!-- [good] Proper hierarchy -->
 <h1>Blue Widgets - Premium Quality</h1>
   <h2>Product Features</h2>
     <h3>Durability</h3>
@@ -212,10 +212,10 @@ Treat title-link rewriting separately from truncation. Google may build a differ
 ### Image SEO
 
 ```html
-<!-- ❌ Poor image SEO -->
+<!-- [bad] Poor image SEO -->
 <img src="IMG_12345.jpg">
 
-<!-- ✅ Optimized image -->
+<!-- [good] Optimized image -->
 <img src="blue-widget-product-photo.webp"
      alt="Blue widget with chrome finish, side view showing control panel"
      width="800"
@@ -233,11 +233,11 @@ Treat title-link rewriting separately from truncation. Google may build a differ
 ### Internal linking
 
 ```html
-<!-- ❌ Non-descriptive -->
+<!-- [bad] Non-descriptive -->
 <a href="/products">Click here</a>
 <a href="/widgets">Read more</a>
 
-<!-- ✅ Descriptive anchor text -->
+<!-- [good] Descriptive anchor text -->
 <a href="/products/blue-widgets">Browse our blue widget collection</a>
 <a href="/guides/widget-maintenance">Learn how to maintain your widgets</a>
 ```
@@ -293,23 +293,23 @@ Training controls such as `GPTBot` and `ClaudeBot` are distinct from search and 
 ### Responsive design
 
 ```html
-<!-- ❌ Not mobile-friendly -->
+<!-- [bad] Not mobile-friendly -->
 <meta name="viewport" content="width=1024">
 
-<!-- ✅ Responsive viewport -->
+<!-- [good] Responsive viewport -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ```
 
 ### Tap targets
 
 ```css
-/* ❌ Too small for mobile */
+/* [bad] Too small for mobile */
 .small-link {
   padding: 4px;
   font-size: 12px;
 }
 
-/* ✅ Adequate tap target */
+/* [good] Adequate tap target */
 .mobile-friendly-link {
   padding: 12px;
   font-size: 16px;
@@ -321,12 +321,12 @@ Training controls such as `GPTBot` and `ClaudeBot` are distinct from search and 
 ### Font sizes
 
 ```css
-/* ❌ Too small on mobile */
+/* [bad] Too small on mobile */
 body {
   font-size: 10px;
 }
 
-/* ✅ Readable without zooming */
+/* [good] Readable without zooming */
 body {
   font-size: 16px;
   line-height: 1.5;

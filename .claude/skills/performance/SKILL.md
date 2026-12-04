@@ -120,11 +120,11 @@ if (user.isPremium) {
 
 **Tree shaking best practices:**
 ```javascript
-// ❌ Imports entire library
+// [bad] Imports entire library
 import _ from 'lodash';
 _.debounce(fn, 300);
 
-// ✅ Imports only what's needed
+// [good] Imports only what's needed
 import debounce from 'lodash/debounce';
 debounce(fn, 300);
 ```
@@ -269,13 +269,13 @@ self.addEventListener('fetch', (event) => {
 
 ### Avoid layout thrashing
 ```javascript
-// ❌ Forces multiple reflows
+// [bad] Forces multiple reflows
 elements.forEach(el => {
   const height = el.offsetHeight; // Read
   el.style.height = height + 10 + 'px'; // Write
 });
 
-// ✅ Batch reads, then batch writes
+// [good] Batch reads, then batch writes
 const heights = elements.map(el => el.offsetHeight); // All reads
 elements.forEach((el, i) => {
   el.style.height = heights[i] + 10 + 'px'; // All writes
@@ -298,10 +298,10 @@ window.addEventListener('scroll', debounce(handleScroll, 100));
 
 ### Use requestAnimationFrame
 ```javascript
-// ❌ May cause jank
+// [bad] May cause jank
 setInterval(animate, 16);
 
-// ✅ Synced with display refresh
+// [good] Synced with display refresh
 function animate() {
   // Animation logic
   requestAnimationFrame(animate);
@@ -348,13 +348,13 @@ Pair this with Speculation Rules (above) for instant + animated navigations.
 
 ### Load strategies
 ```javascript
-// ❌ Blocks main thread
+// [bad] Blocks main thread
 <script src="https://analytics.example.com/script.js"></script>
 
-// ✅ Async loading
+// [good] Async loading
 <script async src="https://analytics.example.com/script.js"></script>
 
-// ✅ Delay until interaction
+// [good] Delay until interaction
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const observer = new IntersectionObserver((entries) => {

@@ -39,11 +39,11 @@ At minimum:
 ### Doctype declaration
 
 ```html
-<!-- ❌ Missing or invalid doctype -->
+<!-- [bad] Missing or invalid doctype -->
 <HTML>
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN">
 
-<!-- ✅ HTML5 doctype -->
+<!-- [good] HTML5 doctype -->
 <!DOCTYPE html>
 <html lang="en">
 ```
@@ -51,14 +51,14 @@ At minimum:
 ### Character encoding
 
 ```html
-<!-- ❌ Missing or late charset -->
+<!-- [bad] Missing or late charset -->
 <html>
 <head>
   <title>Page</title>
   <meta charset="UTF-8">
 </head>
 
-<!-- ✅ Charset as first element in head -->
+<!-- [good] Charset as first element in head -->
 <html>
 <head>
   <meta charset="UTF-8">
@@ -69,12 +69,12 @@ At minimum:
 ### Viewport meta tag
 
 ```html
-<!-- ❌ Missing viewport -->
+<!-- [bad] Missing viewport -->
 <head>
   <title>Page</title>
 </head>
 
-<!-- ✅ Responsive viewport -->
+<!-- [good] Responsive viewport -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,19 +85,19 @@ At minimum:
 ### Feature detection
 
 ```javascript
-// ❌ Browser detection (brittle)
+// [bad] Browser detection (brittle)
 if (navigator.userAgent.includes('Chrome')) {
   // Chrome-specific code
 }
 
-// ✅ Feature detection
+// [good] Feature detection
 if ('IntersectionObserver' in window) {
   // Use IntersectionObserver
 } else {
   // Fallback
 }
 
-// ✅ Using @supports in CSS
+// [good] Using @supports in CSS
 @supports (display: grid) {
   .container {
     display: grid;
@@ -137,25 +137,25 @@ If you must load a polyfill at runtime, append a script element — never use `d
 ### Avoid these
 
 ```javascript
-// ❌ document.write (blocks parsing)
+// [bad] document.write (blocks parsing)
 document.write('<script src="..."></script>');
 
-// ✅ Dynamic script loading
+// [good] Dynamic script loading
 const script = document.createElement('script');
 script.src = '...';
 document.head.appendChild(script);
 
-// ❌ Synchronous XHR (blocks main thread)
+// [bad] Synchronous XHR (blocks main thread)
 const xhr = new XMLHttpRequest();
 xhr.open('GET', url, false); // false = synchronous
 
-// ✅ Async fetch
+// [good] Async fetch
 const response = await fetch(url);
 
-// ❌ Application Cache (deprecated)
+// [bad] Application Cache (deprecated)
 <html manifest="cache.manifest">
 
-// ✅ Service Workers
+// [good] Service Workers
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js');
 }
@@ -164,15 +164,15 @@ if ('serviceWorker' in navigator) {
 ### Event listener passive
 
 ```javascript
-// ❌ Non-passive touch/wheel (may block scrolling)
+// [bad] Non-passive touch/wheel (may block scrolling)
 element.addEventListener('touchstart', handler);
 element.addEventListener('wheel', handler);
 
-// ✅ Passive listeners (allows smooth scrolling)
+// [good] Passive listeners (allows smooth scrolling)
 element.addEventListener('touchstart', handler, { passive: true });
 element.addEventListener('wheel', handler, { passive: true });
 
-// ✅ If you need preventDefault, be explicit
+// [good] If you need preventDefault, be explicit
 element.addEventListener('touchstart', handler, { passive: false });
 ```
 
@@ -183,11 +183,11 @@ element.addEventListener('touchstart', handler, { passive: false });
 ### No console errors
 
 ```javascript
-// ❌ Errors in production
+// [bad] Errors in production
 console.log('Debug info'); // Remove in production
 throw new Error('Unhandled'); // Catch all errors
 
-// ✅ Proper error handling
+// [good] Proper error handling
 try {
   riskyOperation();
 } catch (error) {
@@ -247,18 +247,18 @@ window.addEventListener('unhandledrejection', (event) => {
 ### Production configuration
 
 ```javascript
-// ❌ Source maps exposed in production
+// [bad] Source maps exposed in production
 // webpack.config.js
 module.exports = {
   devtool: 'source-map', // Exposes source code
 };
 
-// ✅ Hidden source maps (uploaded to error tracker)
+// [good] Hidden source maps (uploaded to error tracker)
 module.exports = {
   devtool: 'hidden-source-map',
 };
 
-// ✅ Or no source maps in production
+// [good] Or no source maps in production
 module.exports = {
   devtool: process.env.NODE_ENV === 'production' ? false : 'source-map',
 };
@@ -275,16 +275,16 @@ For Vite, prefer `sourcemap: 'hidden'` over `'true'` so the `//# sourceMappingUR
 ### Avoid blocking patterns
 
 ```javascript
-// ❌ Blocking script
+// [bad] Blocking script
 <script src="heavy-library.js"></script>
 
-// ✅ Deferred script
+// [good] Deferred script
 <script defer src="heavy-library.js"></script>
 
-// ❌ Blocking CSS import
+// [bad] Blocking CSS import
 @import url('other-styles.css');
 
-// ✅ Link tags (parallel loading)
+// [good] Link tags (parallel loading)
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="other-styles.css">
 ```
@@ -292,12 +292,12 @@ For Vite, prefer `sourcemap: 'hidden'` over `'true'` so the `//# sourceMappingUR
 ### Efficient event handlers
 
 ```javascript
-// ❌ Handler on every element
+// [bad] Handler on every element
 items.forEach(item => {
   item.addEventListener('click', handleClick);
 });
 
-// ✅ Event delegation
+// [good] Event delegation
 container.addEventListener('click', (e) => {
   if (e.target.matches('.item')) {
     handleClick(e);
@@ -308,18 +308,18 @@ container.addEventListener('click', (e) => {
 ### Memory management
 
 ```javascript
-// ❌ Memory leak (never removed)
+// [bad] Memory leak (never removed)
 const handler = () => { /* ... */ };
 window.addEventListener('resize', handler);
 
-// ✅ Cleanup when done
+// [good] Cleanup when done
 const handler = () => { /* ... */ };
 window.addEventListener('resize', handler);
 
 // Later, when component unmounts:
 window.removeEventListener('resize', handler);
 
-// ✅ Using AbortController
+// [good] Using AbortController
 const controller = new AbortController();
 window.addEventListener('resize', handler, { signal: controller.signal });
 
@@ -334,7 +334,7 @@ controller.abort();
 ### Valid HTML
 
 ```html
-<!-- ❌ Invalid HTML -->
+<!-- [bad] Invalid HTML -->
 <div id="header">
 <div id="header"> <!-- Duplicate ID -->
 
@@ -344,7 +344,7 @@ controller.abort();
 
 <a href="/"><button>Click</button></a> <!-- Invalid nesting -->
 
-<!-- ✅ Valid HTML -->
+<!-- [good] Valid HTML -->
 <header id="site-header">
 </header>
 
@@ -358,7 +358,7 @@ controller.abort();
 ### Semantic HTML
 
 ```html
-<!-- ❌ Non-semantic -->
+<!-- [bad] Non-semantic -->
 <div class="header">
   <div class="nav">
     <div class="nav-item">Home</div>
@@ -370,7 +370,7 @@ controller.abort();
   </div>
 </div>
 
-<!-- ✅ Semantic HTML5 -->
+<!-- [good] Semantic HTML5 -->
 <header>
   <nav>
     <a href="/">Home</a>
@@ -386,15 +386,15 @@ controller.abort();
 ### Image aspect ratios
 
 ```html
-<!-- ❌ Distorted images -->
+<!-- [bad] Distorted images -->
 <img src="photo.jpg" width="300" height="100">
 <!-- If actual ratio is 4:3, this squishes the image -->
 
-<!-- ✅ Preserve aspect ratio -->
+<!-- [good] Preserve aspect ratio -->
 <img src="photo.jpg" width="300" height="225">
 <!-- Actual 4:3 dimensions -->
 
-<!-- ✅ CSS object-fit for flexibility -->
+<!-- [good] CSS object-fit for flexibility -->
 <img src="photo.jpg" style="width: 300px; height: 200px; object-fit: cover;">
 ```
 
@@ -405,10 +405,10 @@ controller.abort();
 ### Request permissions properly
 
 ```javascript
-// ❌ Request on page load (bad UX, often denied)
+// [bad] Request on page load (bad UX, often denied)
 navigator.geolocation.getCurrentPosition(success, error);
 
-// ✅ Request in context, after user action
+// [good] Request in context, after user action
 findNearbyButton.addEventListener('click', async () => {
   // Explain why you need it
   if (await showPermissionExplanation()) {

@@ -33,14 +33,14 @@
 Instead of stating problems, ask questions to encourage thinking:
 
 ```markdown
-❌ "This will fail if the list is empty."
-✅ "What happens if `items` is an empty array?"
+[bad] "This will fail if the list is empty."
+[good] "What happens if `items` is an empty array?"
 
-❌ "You need error handling here."
-✅ "How should this behave if the API call fails?"
+[bad] "You need error handling here."
+[good] "How should this behave if the API call fails?"
 
-❌ "This is inefficient."
-✅ "I see this loops through all users. Have we considered
+[bad] "This is inefficient."
+[good] "I see this loops through all users. Have we considered
 the performance impact with 100k users?"
 ```
 
@@ -49,8 +49,8 @@ the performance impact with 100k users?"
 ````markdown
 ## Use Collaborative Language
 
-❌ "You must change this to use async/await"
-✅ "Suggestion: async/await might make this more readable:
+[bad] "You must change this to use async/await"
+[good] "Suggestion: async/await might make this more readable:
 ```typescript
     async function fetchUser(id: string) {
         const user = await db.query('SELECT * FROM users WHERE id = ?', id);
@@ -59,8 +59,8 @@ the performance impact with 100k users?"
 ```
 What do you think?"
 
-❌ "Extract this into a function"
-✅ "This logic appears in 3 places. Would it make sense to
+[bad] "Extract this into a function"
+[good] "This logic appears in 3 places. Would it make sense to
 extract it into a shared utility function?"
 ````
 
@@ -69,18 +69,18 @@ extract it into a shared utility function?"
 ```markdown
 Use labels to indicate priority:
 
-🔴 [blocking] - Must fix before merge
-🟡 [important] - Should fix, discuss if disagree
-🟢 [nit] - Nice to have, not blocking
-💡 [suggestion] - Alternative approach to consider
-📚 [learning] - Educational comment, no action needed
-🎉 [praise] - Good work, keep it up!
+[blocking] - Must fix before merge
+[important] - Should fix, discuss if disagree
+[nit] - Nice to have, not blocking
+[suggestion] - Alternative approach to consider
+[learning] - Educational comment, no action needed
+[praise] - Good work, keep it up!
 
 Example:
-"🔴 [blocking] This SQL query is vulnerable to injection.
+"[blocking] This SQL query is vulnerable to injection.
 Please use parameterized queries."
 
-"🟢 [nit] Consider renaming `data` to `userData` for clarity."
+"[nit] Consider renaming `data` to `userData` for clarity."
 
-"🎉 [praise] Excellent test coverage! This will catch edge cases."
+"[praise] Excellent test coverage! This will catch edge cases."
 ```

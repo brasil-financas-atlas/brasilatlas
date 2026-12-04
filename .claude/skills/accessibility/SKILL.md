@@ -47,16 +47,16 @@ If the live tools are unavailable, use Lighthouse CLI or axe for automated cover
 
 **Images require alt text:**
 ```html
-<!-- ❌ Missing alt -->
+<!-- [bad] Missing alt -->
 <img src="chart.png">
 
-<!-- ✅ Descriptive alt -->
+<!-- [good] Descriptive alt -->
 <img src="chart.png" alt="Bar chart showing 40% increase in Q3 sales">
 
-<!-- ✅ Decorative image (empty alt) -->
+<!-- [good] Decorative image (empty alt) -->
 <img src="decorative-border.png" alt="" role="presentation">
 
-<!-- ✅ Complex image with longer description -->
+<!-- [good] Complex image with longer description -->
 <figure>
   <img src="infographic.png" alt="2024 market trends infographic" 
        aria-describedby="infographic-desc">
@@ -68,15 +68,15 @@ If the live tools are unavailable, use Lighthouse CLI or axe for automated cover
 
 **Icon buttons need accessible names:**
 ```html
-<!-- ❌ No accessible name -->
+<!-- [bad] No accessible name -->
 <button><svg><!-- menu icon --></svg></button>
 
-<!-- ✅ Using aria-label -->
+<!-- [good] Using aria-label -->
 <button aria-label="Open menu">
   <svg aria-hidden="true"><!-- menu icon --></svg>
 </button>
 
-<!-- ✅ Using visually hidden text -->
+<!-- [good] Using visually hidden text -->
 <button>
   <svg aria-hidden="true"><!-- menu icon --></svg>
   <span class="visually-hidden">Open menu</span>
@@ -107,19 +107,19 @@ If the live tools are unavailable, use Lighthouse CLI or axe for automated cover
 | UI components & graphics | 3:1 | 3:1 |
 
 ```css
-/* ❌ Low contrast (2.5:1) */
+/* [bad] Low contrast (2.5:1) */
 .low-contrast {
   color: #999;
   background: #fff;
 }
 
-/* ✅ Sufficient contrast (7:1) */
+/* [good] Sufficient contrast (7:1) */
 .high-contrast {
   color: #333;
   background: #fff;
 }
 
-/* ✅ Focus states need contrast too (3:1 against background, WCAG 1.4.11) */
+/* [good] Focus states need contrast too (3:1 against background, WCAG 1.4.11) */
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
@@ -128,11 +128,11 @@ If the live tools are unavailable, use Lighthouse CLI or axe for automated cover
 
 **Don't rely on color alone:**
 ```html
-<!-- ❌ Only color indicates error -->
+<!-- [bad] Only color indicates error -->
 <input class="error-border">
 <style>.error-border { border-color: red; }</style>
 
-<!-- ✅ Color + icon + text -->
+<!-- [good] Color + icon + text -->
 <div class="field-error">
   <input aria-invalid="true" aria-describedby="email-error">
   <span id="email-error" class="error-message">
@@ -171,15 +171,15 @@ If the live tools are unavailable, use Lighthouse CLI or axe for automated cover
 **All functionality must be keyboard accessible.** Prefer native interactive elements — `<button>`, `<a href>`, and form controls handle Enter/Space activation, focus, and assistive-tech semantics for free. Only add manual keyboard handling when you cannot use a native element.
 
 ```html
-<!-- ❌ Non-interactive element with click only: not focusable, no keyboard activation -->
+<!-- [bad] Non-interactive element with click only: not focusable, no keyboard activation -->
 <div class="card" onclick="handleAction()">Open</div>
 
-<!-- ✅ Best: use a native button -->
+<!-- [good] Best: use a native button -->
 <button type="button" onclick="handleAction()">Open</button>
 ```
 
 ```javascript
-// ✅ When you MUST use a non-interactive element (e.g. div with role="button"),
+// [good] When you MUST use a non-interactive element (e.g. div with role="button"),
 // make it focusable AND handle keyboard activation. Do NOT add this to a native
 // <button> — Enter/Space already fire click, so you'd double-trigger.
 element.setAttribute('role', 'button');
@@ -198,10 +198,10 @@ element.addEventListener('keydown', (e) => {
 ### Focus visible (2.4.7)
 
 ```css
-/* ❌ Never remove focus outlines */
+/* [bad] Never remove focus outlines */
 *:focus { outline: none; }
 
-/* ✅ Use :focus-visible for keyboard-only focus */
+/* [good] Use :focus-visible for keyboard-only focus */
 :focus {
   outline: none;
 }
@@ -211,7 +211,7 @@ element.addEventListener('keydown', (e) => {
   outline-offset: 2px;
 }
 
-/* ✅ Or pick a brand color and verify ≥3:1 contrast against every background it lands on */
+/* [good] Or pick a brand color and verify ≥3:1 contrast against every background it lands on */
 button:focus-visible {
   box-shadow: 0 0 0 3px rgba(0, 95, 204, 0.5);
 }
@@ -222,12 +222,12 @@ button:focus-visible {
 When an element receives keyboard focus, it must not be entirely hidden by other author-created content such as sticky headers, footers, or overlapping panels. At Level AAA (2.4.12), no part of the focused element may be hidden.
 
 ```css
-/* ✅ Account for sticky headers when scrolling to focused elements */
+/* [good] Account for sticky headers when scrolling to focused elements */
 :target {
   scroll-margin-top: 80px;
 }
 
-/* ✅ Ensure focused items clear fixed/sticky bars */
+/* [good] Ensure focused items clear fixed/sticky bars */
 :focus {
   scroll-margin-top: 80px;
   scroll-margin-bottom: 60px;
@@ -243,7 +243,7 @@ Provide a skip link so keyboard users can bypass repetitive navigation. See the 
 Interactive targets must be at least **24 × 24 CSS pixels** (AA). Exceptions: inline text links, elements where the browser controls the size, and targets where a 24px circle centered on the bounding box does not overlap another target.
 
 ```css
-/* ✅ Minimum target size */
+/* [good] Minimum target size */
 button,
 [role="button"],
 input[type="checkbox"] + label,
@@ -252,7 +252,7 @@ input[type="radio"] + label {
   min-height: 24px;
 }
 
-/* ✅ Comfortable target size (recommended 44×44) */
+/* [good] Comfortable target size (recommended 44×44) */
 .touch-target {
   min-width: 44px;
   min-height: 44px;
@@ -306,13 +306,13 @@ function showSessionWarning() {
 ### Page language (3.1.1)
 
 ```html
-<!-- ❌ No language specified -->
+<!-- [bad] No language specified -->
 <html>
 
-<!-- ✅ Language specified -->
+<!-- [good] Language specified -->
 <html lang="en">
 
-<!-- ✅ Language changes within page -->
+<!-- [good] Language changes within page -->
 <p>The French word for hello is <span lang="fr">bonjour</span>.</p>
 ```
 
@@ -346,7 +346,7 @@ Announce errors to screen readers with `role="alert"` or `aria-live`, set `aria-
 Don't force users to re-enter information they already provided in the same session. Auto-populate from earlier steps, or let users select from previously entered values. Exceptions: security re-confirmation and content that has expired.
 
 ```html
-<!-- ✅ Auto-fill shipping address from billing -->
+<!-- [good] Auto-fill shipping address from billing -->
 <fieldset>
   <legend>Shipping address</legend>
   <label>
@@ -365,10 +365,10 @@ Login flows must not rely on cognitive function tests (e.g., remembering a passw
 - The test uses object recognition or personal content (AA only; AAA removes this exception)
 
 ```html
-<!-- ✅ Allow paste in password fields -->
+<!-- [good] Allow paste in password fields -->
 <input type="password" id="password" autocomplete="current-password">
 
-<!-- ✅ Offer passwordless alternatives -->
+<!-- [good] Offer passwordless alternatives -->
 <button type="button">Sign in with passkey</button>
 <button type="button">Email me a login link</button>
 ```
@@ -381,16 +381,16 @@ Login flows must not rely on cognitive function tests (e.g., remembering a passw
 
 **Prefer native elements:**
 ```html
-<!-- ❌ ARIA role on div -->
+<!-- [bad] ARIA role on div -->
 <div role="button" tabindex="0">Click me</div>
 
-<!-- ✅ Native button -->
+<!-- [good] Native button -->
 <button>Click me</button>
 
-<!-- ❌ ARIA checkbox -->
+<!-- [bad] ARIA checkbox -->
 <div role="checkbox" aria-checked="false">Option</div>
 
-<!-- ✅ Native checkbox -->
+<!-- [good] Native checkbox -->
 <label><input type="checkbox"> Option</label>
 ```
 

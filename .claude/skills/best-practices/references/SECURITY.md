@@ -4,11 +4,11 @@
 
 **Enforce HTTPS:**
 ```html
-<!-- ❌ Mixed content -->
+<!-- [bad] Mixed content -->
 <img src="http://example.com/image.jpg">
 <script src="http://cdn.example.com/script.js"></script>
 
-<!-- ✅ HTTPS only -->
+<!-- [good] HTTPS only -->
 <img src="https://example.com/image.jpg">
 <script src="https://cdn.example.com/script.js"></script>
 ```
@@ -68,10 +68,10 @@ const escape = trustedTypes.createPolicy('default', {
   createHTML: (s) => DOMPurify.sanitize(s, { RETURN_TRUSTED_TYPE: false })
 });
 
-// ❌ This now throws TypeError under enforcement
+// [bad] This now throws TypeError under enforcement
 element.innerHTML = userInput;
 
-// ✅ Goes through the policy
+// [good] Goes through the policy
 element.innerHTML = escape.createHTML(userInput);
 ```
 
@@ -142,7 +142,7 @@ npm ls lodash
 
 **Known vulnerable patterns to avoid:**
 ```javascript
-// ❌ Recursive merges of untrusted input can pollute Object.prototype
+// [bad] Recursive merges of untrusted input can pollute Object.prototype
 //    via __proto__, constructor, or prototype keys.
 _.merge(target, userInput);          // lodash <4.17.20
 $.extend(true, {}, target, userInput); // jQuery deep extend
@@ -150,28 +150,28 @@ Object.assign(target, ...userInputs); // safe by itself (shallow), but unsafe
                                       // when target IS Object.prototype-derived
                                       // and userInput contains __proto__
 
-// ✅ For untrusted bags, use a null-prototype object so __proto__ is just a key
+// [good] For untrusted bags, use a null-prototype object so __proto__ is just a key
 const safe = Object.create(null);
 Object.assign(safe, userInput); // shallow, no recursion → safe by construction
 
-// ✅ For deep copies, structuredClone drops __proto__ and functions
+// [good] For deep copies, structuredClone drops __proto__ and functions
 const deepSafe = structuredClone(userInput);
 
-// ✅ For deep merges, use a library that explicitly blocks dangerous keys
+// [good] For deep merges, use a library that explicitly blocks dangerous keys
 //    (e.g. lodash ≥4.17.21 _.mergeWith with a customizer, or deepmerge-ts).
 ```
 
 ## Input sanitization
 
 ```javascript
-// ❌ XSS vulnerable
+// [bad] XSS vulnerable
 element.innerHTML = userInput;
 document.write(userInput);
 
-// ✅ Safe text content
+// [good] Safe text content
 element.textContent = userInput;
 
-// ✅ If HTML needed, sanitize
+// [good] If HTML needed, sanitize
 import DOMPurify from 'dompurify';
 element.innerHTML = DOMPurify.sanitize(userInput);
 ```
@@ -179,10 +179,10 @@ element.innerHTML = DOMPurify.sanitize(userInput);
 ## Secure cookies
 
 ```javascript
-// ❌ Insecure cookie
+// [bad] Insecure cookie
 document.cookie = "session=abc123";
 
-// ✅ Secure cookie (server-side)
+// [good] Secure cookie (server-side)
 Set-Cookie: session=abc123; Secure; HttpOnly; SameSite=Strict; Path=/
 ```
 

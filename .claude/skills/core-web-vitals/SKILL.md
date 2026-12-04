@@ -51,10 +51,10 @@ Fix: CDN, caching, optimized backend, edge rendering
 
 **2. Render-blocking resources**
 ```html
-<!-- ❌ Blocks rendering -->
+<!-- [bad] Blocks rendering -->
 <link rel="stylesheet" href="/all-styles.css">
 
-<!-- ✅ Critical CSS inlined, rest deferred -->
+<!-- [good] Critical CSS inlined, rest deferred -->
 <style>/* Critical above-fold CSS */</style>
 <link rel="preload" href="/styles.css" as="style" 
       onload="this.onload=null;this.rel='stylesheet'">
@@ -62,10 +62,10 @@ Fix: CDN, caching, optimized backend, edge rendering
 
 **3. Slow resource load times**
 ```html
-<!-- ❌ LCP image is discovered only after a stylesheet loads -->
+<!-- [bad] LCP image is discovered only after a stylesheet loads -->
 <div class="hero"></div>
 
-<!-- ✅ Discoverable in initial HTML and prioritized -->
+<!-- [good] Discoverable in initial HTML and prioritized -->
 <link rel="preload" href="/hero.webp" as="image" fetchpriority="high">
 <img src="/hero.webp" alt="Hero" fetchpriority="high">
 ```
@@ -74,12 +74,12 @@ Prefer a discoverable `<img>` with `fetchpriority="high"`. Add the preload only 
 
 **4. Client-side rendering delays**
 ```javascript
-// ❌ Content loads after JavaScript
+// [bad] Content loads after JavaScript
 useEffect(() => {
   fetch('/api/hero-text').then(r => r.json()).then(setHeroText);
 }, []);
 
-// ✅ Server-side or static rendering
+// [good] Server-side or static rendering
 // Use SSR, SSG, or streaming to send HTML with content
 export async function getServerSideProps() {
   const heroText = await fetchHeroText();

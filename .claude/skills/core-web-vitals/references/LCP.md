@@ -90,13 +90,13 @@ res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300');
 
 **Defer JavaScript:**
 ```html
-<!-- ❌ Blocks parsing -->
+<!-- [bad] Blocks parsing -->
 <script src="/app.js"></script>
 
-<!-- ✅ Deferred (runs after HTML parsed) -->
+<!-- [good] Deferred (runs after HTML parsed) -->
 <script defer src="/app.js"></script>
 
-<!-- ✅ Module (deferred by default) -->
+<!-- [good] Module (deferred by default) -->
 <script type="module" src="/app.mjs"></script>
 ```
 

@@ -5,36 +5,36 @@
 ```python
 # Check for Python-specific issues
 
-# ❌ Mutable default arguments
+# [bad] Mutable default arguments
 def add_item(item, items=[]):  # Bug! Shared across calls
     items.append(item)
     return items
 
-# ✅ Use None as default
+# [good] Use None as default
 def add_item(item, items=None):
     if items is None:
         items = []
     items.append(item)
     return items
 
-# ❌ Catching too broad
+# [bad] Catching too broad
 try:
     result = risky_operation()
 except:  # Catches everything, even KeyboardInterrupt!
     pass
 
-# ✅ Catch specific exceptions
+# [good] Catch specific exceptions
 try:
     result = risky_operation()
 except ValueError as e:
     logger.error(f"Invalid value: {e}")
     raise
 
-# ❌ Using mutable class attributes
+# [bad] Using mutable class attributes
 class User:
     permissions = []  # Shared across all instances!
 
-# ✅ Initialize in __init__
+# [good] Initialize in __init__
 class User:
     def __init__(self):
         self.permissions = []
@@ -45,12 +45,12 @@ class User:
 ```typescript
 // Check for TypeScript-specific issues
 
-// ❌ Using any defeats type safety
+// [bad] Using any defeats type safety
 function processData(data: any) {  // Avoid any
     return data.value;
 }
 
-// ✅ Use proper types
+// [good] Use proper types
 interface DataPayload {
     value: string;
 }
@@ -58,13 +58,13 @@ function processData(data: DataPayload) {
     return data.value;
 }
 
-// ❌ Not handling async errors
+// [bad] Not handling async errors
 async function fetchUser(id: string) {
     const response = await fetch(`/api/users/${id}`);
     return response.json();  // What if network fails?
 }
 
-// ✅ Handle errors properly
+// [good] Handle errors properly
 async function fetchUser(id: string): Promise<User> {
     try {
         const response = await fetch(`/api/users/${id}`);
@@ -78,13 +78,13 @@ async function fetchUser(id: string): Promise<User> {
     }
 }
 
-// ❌ Mutation of props
+// [bad] Mutation of props
 function UserProfile({ user }: Props) {
     user.lastViewed = new Date();  // Mutating prop!
     return <div>{user.name}</div>;
 }
 
-// ✅ Don't mutate props
+// [good] Don't mutate props
 function UserProfile({ user, onView }: Props) {
     useEffect(() => {
         onView(user.id);  // Notify parent to update
@@ -120,7 +120,7 @@ When reviewing significant changes:
 ### Pattern 2: Test Quality Review
 
 ```typescript
-// ❌ Poor test: Implementation detail testing
+// [bad] Poor test: Implementation detail testing
 test('increments counter variable', () => {
     const component = render(<Counter />);
     const button = component.getByRole('button');
@@ -128,7 +128,7 @@ test('increments counter variable', () => {
     expect(component.state.counter).toBe(1);  // Testing internal state
 });
 
-// ✅ Good test: Behavior testing
+// [good] Good test: Behavior testing
 test('displays incremented count when clicked', () => {
     render(<Counter />);
     const button = screen.getByRole('button', { name: /increment/i });

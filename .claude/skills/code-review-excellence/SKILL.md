@@ -49,16 +49,16 @@ Transform code reviews from gatekeeping to knowledge sharing through constructiv
 - Prioritized (critical vs nice-to-have)
 
 ```markdown
-❌ Bad: "This is wrong."
-✅ Good: "This could cause a race condition when multiple users
+[bad] Bad: "This is wrong."
+[good] Good: "This could cause a race condition when multiple users
 access simultaneously. Consider using a mutex here."
 
-❌ Bad: "Why didn't you use X pattern?"
-✅ Good: "Have you considered the Repository pattern? It would
+[bad] Bad: "Why didn't you use X pattern?"
+[good] Good: "Have you considered the Repository pattern? It would
 make this easier to test. Here's an example: [link]"
 
-❌ Bad: "Rename this variable."
-✅ Good: "[nit] Consider `userCount` instead of `uc` for
+[bad] Bad: "Rename this variable."
+[good] Good: "[nit] Consider `userCount` instead of `uc` for
 clarity. Not blocking if you prefer to keep it."
 ```
 
@@ -152,9 +152,9 @@ For each file:
 1. Summarize key concerns
 2. Highlight what you liked
 3. Make clear decision:
-   - ✅ Approve
-   - 💬 Comment (minor suggestions)
-   - 🔄 Request Changes (must address)
+   - [good] Approve
+   - [comment] Comment (minor suggestions)
+   - [rework] Request Changes (must address)
 4. Offer to pair if complex
 ```
 
@@ -247,20 +247,20 @@ When author disagrees with your feedback:
 
 ## Required Changes
 
-🔴 [Blocking issue 1]
-🔴 [Blocking issue 2]
+[Blocking issue 1]
+[Blocking issue 2]
 
 ## Suggestions
 
-💡 [Improvement 1]
-💡 [Improvement 2]
+[Improvement 1]
+[Improvement 2]
 
 ## Questions
 
-❓ [Clarification needed on X]
-❓ [Alternative approach consideration]
+[Clarification needed on X]
+[Alternative approach consideration]
 
 ## Verdict
 
-✅ Approve after addressing required changes
+[good] Approve after addressing required changes
 ```

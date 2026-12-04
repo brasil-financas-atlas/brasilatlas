@@ -111,21 +111,21 @@ form.addEventListener('submit', (e) => {
 Every input needs an associated label—either explicit (`for`/`id`) or implicit (wrapping `<label>`).
 
 ```html
-<!-- ❌ No label association -->
+<!-- [bad] No label association -->
 <input type="email" placeholder="Email">
 
-<!-- ✅ Explicit label -->
+<!-- [good] Explicit label -->
 <label for="email">Email address</label>
 <input type="email" id="email" name="email"
        autocomplete="email" required>
 
-<!-- ✅ Implicit label -->
+<!-- [good] Implicit label -->
 <label>
   Email address
   <input type="email" name="email" autocomplete="email" required>
 </label>
 
-<!-- ✅ With instructions -->
+<!-- [good] With instructions -->
 <label for="password">Password</label>
 <input type="password" id="password"
        aria-describedby="password-requirements">
@@ -141,13 +141,13 @@ Every input needs an associated label—either explicit (`for`/`id`) or implicit
 Any action triggered by dragging must offer a single-pointer alternative (WCAG 2.5.7).
 
 ```html
-<!-- ❌ Drag-only reorder -->
+<!-- [bad] Drag-only reorder -->
 <ul class="sortable-list" draggable="true">
   <li>Item 1</li>
   <li>Item 2</li>
 </ul>
 
-<!-- ✅ Drag + button alternatives -->
+<!-- [good] Drag + button alternatives -->
 <ul class="sortable-list">
   <li>
     <span>Item 1</span>
