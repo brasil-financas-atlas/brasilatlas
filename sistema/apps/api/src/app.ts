@@ -8,6 +8,7 @@ import type { Autenticacao } from "./autenticacao.js";
 import type { EnviarEmail } from "./email.js";
 import { exigirRepasse } from "./repasse.js";
 import { rotasAlunos } from "./rotas/alunos.js";
+import { rotasAtividades } from "./rotas/atividades.js";
 import { rotasConvites } from "./rotas/convites.js";
 import { rotasEu } from "./rotas/eu.js";
 import { rotasMembros } from "./rotas/membros.js";
@@ -63,6 +64,7 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
   app.route("/", rotasConvites(banco, buscarSessao, enviarEmail, urlAplicativo));
   app.route("/", rotasTurmas(banco, buscarSessao));
   app.route("/", rotasAlunos(banco, buscarSessao, pimentaCodigos));
+  app.route("/", rotasAtividades(banco, buscarSessao));
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
