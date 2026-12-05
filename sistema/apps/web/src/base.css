@@ -50,3 +50,17 @@ a { color: var(--azul); }
 }
 .inicio li a:hover { border-color: var(--azul); }
 .inicio .tema { font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
+
+/* Faixa da demonstração da área da escola (dados fictícios). */
+.faixa-demonstracao {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem;
+  padding: .6rem 1.25rem; background: #FFF6D6; border-bottom: 1px solid var(--ambar);
+  color: var(--tinta); font-size: .92rem;
+}
+.faixa-demonstracao button {
+  border: 1px solid var(--tinta); background: transparent; color: var(--tinta);
+  border-radius: 999px; padding: .25rem .8rem; font: inherit; font-weight: 600; cursor: pointer;
+}
+.topo a { white-space: nowrap; }
+@media (max-width: 520px) { .topo-escola-demo { display: none; } }
+.escola-pagina--estreita .escola-ajuda + .escola-lista { margin-top: 1.25rem; }

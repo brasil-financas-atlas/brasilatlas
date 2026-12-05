@@ -1,4 +1,5 @@
 /* Chamadas ao servidor. O cookie de sessão vai sozinho (mesmo endereço do aplicativo). */
+import { demonstracao, emDemonstracao } from "./demonstracao";
 
 export type Papel = "direcao" | "professor" | "aluno" | "responsavel";
 export type Etapa = "anos_iniciais" | "anos_finais" | "ensino_medio";
@@ -69,7 +70,7 @@ async function chamar<T>(
   return dados as T;
 }
 
-export const api = {
+const apiServidor = {
   /** `verificacao`: resposta do Turnstile, quando a verificação contra robôs estiver ligada. */
   pedirLink: (email: string, verificacao?: string) =>
     chamar<{ status: boolean }>(
@@ -92,6 +93,11 @@ export const api = {
     chamar<Convite>("/v1/escola/convites", "POST", c),
   cancelarConvite: (id: string) => chamar<void>(`/v1/escola/convites/${id}`, "DELETE"),
 };
+
+/** Na demonstração (#/demonstracao), as mesmas chamadas respondem com dados fictícios, sem servidor. */
+export const api: typeof apiServidor = new Proxy(apiServidor, {
+  get: (alvo, nome: keyof typeof apiServidor) => (emDemonstracao() ? demonstracao : alvo)[nome],
+});
 
 export const NOMES_PAPEL: Record<Papel, string> = {
   direcao: "Direção",

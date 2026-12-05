@@ -1,13 +1,16 @@
 import { lazy, Suspense } from "react";
 import { useRota } from "./rota";
 import { PROBLEMAS } from "./problemas";
+import { emDemonstracao, encerrarDemonstracao } from "./escola/demonstracao";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
 const CadernoPage = lazy(() => import("./caderno/CadernoPage"));
 const EntrarPage = lazy(() => import("./escola/EntrarPage"));
 const EscolaPage = lazy(() => import("./escola/EscolaPage"));
+const DemonstracaoPage = lazy(() => import("./escola/DemonstracaoPage"));
 
-// O acesso das escolas precisa do servidor. A vitrine publicada só com o caderno não mostra o link.
+// O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
+// o link leva à demonstração com dados fictícios.
 const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
 
 function Inicio() {
@@ -46,12 +49,25 @@ export default function App() {
           <img src="/simbolo.svg" alt="" width="28" height="28" />
           Brasil Atlas
         </a>
-        {COM_ESCOLAS && (
-          <a className="topo-escola" href="#/escola">
-            Área da escola
-          </a>
-        )}
+        <a className="topo-escola" href={COM_ESCOLAS ? "#/escola" : "#/demonstracao"}>
+          Área da escola
+          {!COM_ESCOLAS && <span className="topo-escola-demo"> (demonstração)</span>}
+        </a>
       </header>
+      {emDemonstracao() && caminho !== "/" && caminho !== "/caderno" && (
+        <div className="faixa-demonstracao" role="note">
+          <span>Demonstração com dados fictícios. Nada é enviado nem gravado.</span>
+          <button
+            type="button"
+            onClick={() => {
+              encerrarDemonstracao();
+              window.location.hash = "#/";
+            }}
+          >
+            Encerrar demonstração
+          </button>
+        </div>
+      )}
       <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
         {caminho === "/caderno" ? (
           <CadernoPage problemaId={parametros.get("problema")} />
@@ -59,6 +75,8 @@ export default function App() {
           <EntrarPage />
         ) : caminho === "/escola" ? (
           <EscolaPage />
+        ) : caminho === "/demonstracao" ? (
+          <DemonstracaoPage />
         ) : (
           <Inicio />
         )}

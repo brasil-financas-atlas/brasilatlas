@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, NOMES_ETAPA, NOMES_PAPEL, type Convite, type Etapa, type Eu, type Membro, type Turma } from "./api";
+import { emDemonstracao } from "./demonstracao";
 import "./escola.css";
 
 /* Área da escola: aceitar convites, escolher a escola, turmas e (para a direção) convites. */
@@ -65,7 +66,7 @@ export default function EscolaPage() {
     try {
       await api.sair();
     } finally {
-      window.location.hash = "#/entrar";
+      window.location.hash = emDemonstracao() ? "#/demonstracao" : "#/entrar";
     }
   };
 
