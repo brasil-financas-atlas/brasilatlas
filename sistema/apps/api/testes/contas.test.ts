@@ -34,6 +34,7 @@ const app = criarApp({
     caixa.push(m);
   },
   urlAplicativo: URL_APP,
+  pimentaCodigos: "segredo-de-teste-com-mais-de-32-caracteres",
   auth,
 });
 

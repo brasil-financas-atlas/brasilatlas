@@ -71,7 +71,7 @@ export function rotasTurmas(banco: Banco, buscarSessao: BuscarSessao) {
   const app = new OpenAPIHono<AmbienteApp>();
   // Atenção: no Hono, "/turmas/*" também casa com "/turmas"; por isso o caminho com :id.
   app.use("/v1/escola/turmas", exigirEscopo(banco, buscarSessao, ["direcao", "professor"]));
-  app.use("/v1/escola/turmas/:id/*", exigirEscopo(banco, buscarSessao, ["direcao"]));
+  app.use("/v1/escola/turmas/:id/professores", exigirEscopo(banco, buscarSessao, ["direcao"]));
 
   app.openapi(rotaListar, async (c) => {
     const linhas = await comEscopo(banco, c.get("escopo"), (tx) =>
@@ -96,8 +96,8 @@ export function rotasTurmas(banco: Banco, buscarSessao: BuscarSessao) {
       await tx.insertInto("app.turmas").values({ id, escola_id: escopo.escolaId, nome, serie, etapa, ano_letivo: anoLetivo }).execute();
       if (ehProfessor) {
         await tx
-          .insertInto("app.membros_turma")
-          .values({ turma_id: id, escola_id: escopo.escolaId, pessoa_id: escopo.pessoaId, papel: "professor" })
+          .insertInto("app.professores_turma")
+          .values({ turma_id: id, escola_id: escopo.escolaId, pessoa_id: escopo.pessoaId })
           .execute();
       }
       await tx
@@ -123,8 +123,8 @@ export function rotasTurmas(banco: Banco, buscarSessao: BuscarSessao) {
         .executeTakeFirst();
       if (!turma || !professor) return false;
       await tx
-        .insertInto("app.membros_turma")
-        .values({ turma_id: id, escola_id: escopo.escolaId, pessoa_id: pessoaId, papel: "professor" })
+        .insertInto("app.professores_turma")
+        .values({ turma_id: id, escola_id: escopo.escolaId, pessoa_id: pessoaId })
         .onConflict((oc) => oc.doNothing())
         .execute();
       await tx

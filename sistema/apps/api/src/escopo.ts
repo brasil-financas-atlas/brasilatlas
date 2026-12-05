@@ -28,7 +28,8 @@ export function exigirEscopo(banco: Banco, buscarSessao: BuscarSessao, aceitos?:
       return problema(c, 403, "Sem permissão para esta ação");
     }
 
-    c.set("escopo", sessao);
+    // Direção e professores leem os membros da escola; aluno só vê a si mesmo (regra membros_ler).
+    c.set("escopo", { ...sessao, equipe: papeis.some((p) => p === "direcao" || p === "professor") });
     c.set("papeis", papeis);
     c.set("registro", c.get("registro").child({ escola_id: sessao.escolaId, pessoa_id: sessao.pessoaId }));
     await next();

@@ -9,6 +9,7 @@ export interface Tabelas {
     escola_id: string;
     pessoa_id: string;
     papel: Papel;
+    matricula: string | null;
     criado_em: Generated<Date>;
   };
   "app.auditoria": {
@@ -40,11 +41,16 @@ export interface Tabelas {
     ano_letivo: number;
     criada_em: Generated<Date>;
   };
-  "app.membros_turma": {
+  "app.professores_turma": {
     turma_id: string;
     escola_id: string;
     pessoa_id: string;
-    papel: Papel;
+    criado_em: Generated<Date>;
+  };
+  "app.alunos_turma": {
+    turma_id: string;
+    escola_id: string;
+    pessoa_id: string;
     situacao: Generated<"pendente" | "ativo">;
     criado_em: Generated<Date>;
   };
@@ -57,6 +63,27 @@ export interface Tabelas {
     atualizado_em: Generated<Date>;
   };
   "auth.sessao": { id: string; usuario_id: string; escola_id: string | null; expira_em: Date };
+  "auth.codigo_aluno": {
+    id: Generated<string>;
+    usuario_id: string;
+    escola_id: string;
+    seletor: string;
+    sal: Buffer;
+    resumo: Buffer;
+    erros: Generated<number>;
+    bloqueado_em: Date | null;
+    revogado_em: Date | null;
+    criado_em: Generated<Date>;
+  };
+  "auth.codigo_turma": {
+    turma_id: string;
+    escola_id: string;
+    codigo: string;
+    ativo: Generated<boolean>;
+    expira_em: Date;
+    criado_em: Generated<Date>;
+  };
+  "auth.pedido_entrada": { id: Generated<string>; turma_id: string; escola_id: string; nome: string; criado_em: Generated<Date> };
 }
 
 export const papeis = ["direcao", "professor", "aluno", "responsavel"] as const;
@@ -83,6 +110,8 @@ export function criarBanco(url: string, maxConexoes = 10): Banco {
 export interface Escopo {
   escolaId: string;
   pessoaId: string;
+  /** Direção ou professor (conferido em app.membros). Libera a leitura dos membros da escola. */
+  equipe?: boolean;
 }
 
 /** Quem entrou, antes de escolher a escola. E-mail já verificado pela Better Auth. */
@@ -133,7 +162,9 @@ export async function comEscopo<T>(
   if (!UUID.test(escopo.escolaId) || !UUID.test(escopo.pessoaId)) {
     throw new Error("Escopo inválido");
   }
-  return comVariaveis(banco, { "app.escola_id": escopo.escolaId, "app.pessoa_id": escopo.pessoaId }, trabalho);
+  const variaveis: Record<string, string> = { "app.escola_id": escopo.escolaId, "app.pessoa_id": escopo.pessoaId };
+  if (escopo.equipe) variaveis["app.equipe"] = "1";
+  return comVariaveis(banco, variaveis, trabalho);
 }
 
 /**

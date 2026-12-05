@@ -9,7 +9,9 @@ const ids = inject("ids");
 const banco = criarBanco(inject("urlApi"), 1); // uma conexão só: prova que o escopo não vaza entre pedidos
 afterAll(() => banco.destroy());
 
-const escopoA: Escopo = { escolaId: ids.escolaA, pessoaId: ids.professorA };
+// Professor é da equipe: o servidor marca app.equipe (escopo.ts) e ele lê os membros da escola.
+const escopoA: Escopo = { escolaId: ids.escolaA, pessoaId: ids.professorA, equipe: true };
+const escopoAlunoA: Escopo = { escolaId: ids.escolaA, pessoaId: ids.alunoA };
 
 describe("sem escopo", () => {
   it("não vê nenhuma linha de nenhuma tabela do esquema app (lista tirada do catálogo)", async () => {
@@ -23,7 +25,7 @@ describe("sem escopo", () => {
     const contagens = await dono.query<{ n: string }>("select count(*) as n from app.membros");
     await dono.end();
     expect(Number(contagens.rows[0]!.n)).toBeGreaterThan(0);
-    expect(rows.map((r) => r.tabela)).toEqual(expect.arrayContaining(["convites", "turmas", "membros_turma"]));
+    expect(rows.map((r) => r.tabela)).toEqual(expect.arrayContaining(["convites", "turmas", "professores_turma", "alunos_turma"]));
     for (const { tabela } of rows) {
       const linhas = await sql`select * from ${sql.table(`app.${tabela}`)}`.execute(banco);
       expect(linhas.rows, tabela).toHaveLength(0);
@@ -82,7 +84,7 @@ describe("turmas por papel", () => {
     ).rejects.toThrow(/row-level security/);
   });
 
-  it("o professor não põe outra pessoa numa turma", async () => {
+  it("o professor não põe outra pessoa como professora de uma turma", async () => {
     const turma = crypto.randomUUID();
     await comEscopo(banco, { escolaId: ids.escolaA, pessoaId: ids.diretoraAB }, (tx) =>
       tx
@@ -93,8 +95,8 @@ describe("turmas por papel", () => {
     await expect(
       comEscopo(banco, escopoA, (tx) =>
         tx
-          .insertInto("app.membros_turma")
-          .values({ turma_id: turma, escola_id: ids.escolaA, pessoa_id: ids.alunoA, papel: "aluno" })
+          .insertInto("app.professores_turma")
+          .values({ turma_id: turma, escola_id: ids.escolaA, pessoa_id: ids.alunoA })
           .execute(),
       ),
     ).rejects.toThrow(/row-level security/);
@@ -158,12 +160,80 @@ describe("escopo da escola A", () => {
   });
 });
 
+describe("aluno com sessão", () => {
+  it("vê só a si mesmo entre membros e pessoas", async () => {
+    const r = await comEscopo(banco, escopoAlunoA, async (tx) => ({
+      membros: await tx.selectFrom("app.membros").select("pessoa_id").execute(),
+      pessoas: await tx.selectFrom("app.pessoas").select("id").execute(),
+    }));
+    expect(r.membros.map((m) => m.pessoa_id)).toEqual([ids.alunoA]);
+    expect(r.pessoas.map((p) => p.id)).toEqual([ids.alunoA]);
+  });
+
+  it("a marca de equipe não vale se o servidor não a puser (aluno sem equipe não lê ninguém)", async () => {
+    const semMarca = await comEscopo(banco, { ...escopoA, equipe: false }, (tx) =>
+      tx.selectFrom("app.membros").select("pessoa_id").execute(),
+    );
+    expect(semMarca.map((m) => m.pessoa_id)).toEqual([ids.professorA]);
+  });
+
+  it("não lê convites nem auditoria da escola", async () => {
+    const r = await comEscopo(banco, escopoAlunoA, async (tx) => ({
+      convites: await tx.selectFrom("app.convites").select("id").execute(),
+      auditoria: await tx.selectFrom("app.auditoria").select("id").execute(),
+    }));
+    expect(r.convites).toEqual([]);
+    expect(r.auditoria).toEqual([]);
+  });
+
+  it("não se põe na escola com outro papel nem põe ninguém", async () => {
+    await expect(
+      comEscopo(banco, escopoAlunoA, (tx) =>
+        tx.insertInto("app.membros").values({ escola_id: ids.escolaA, pessoa_id: ids.alunoA, papel: "direcao" }).execute(),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      comEscopo(banco, escopoAlunoA, (tx) =>
+        tx.insertInto("app.membros").values({ escola_id: ids.escolaA, pessoa_id: ids.professorB, papel: "aluno" }).execute(),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("não cria convite", async () => {
+    await expect(
+      comEscopo(banco, escopoAlunoA, (tx) =>
+        tx
+          .insertInto("app.convites")
+          .values({ escola_id: ids.escolaA, email: "x@exemplo.invalid", nome: "X", papel: "direcao", expira_em: new Date(Date.now() + 1e6) })
+          .execute(),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("professor", () => {
+  it("não lê a auditoria (só a direção)", async () => {
+    const r = await comEscopo(banco, escopoA, (tx) => tx.selectFrom("app.auditoria").select("id").execute());
+    expect(r).toEqual([]);
+  });
+
+  it("não põe ninguém como direção", async () => {
+    await expect(
+      comEscopo(banco, escopoA, (tx) =>
+        tx.insertInto("app.membros").values({ escola_id: ids.escolaA, pessoa_id: ids.alunoA, papel: "direcao" }).execute(),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+});
+
 describe("auditoria", () => {
   it("grava em nome da própria pessoa e da própria escola", async () => {
     await comEscopo(banco, escopoA, (tx) =>
       tx.insertInto("app.auditoria").values({ escola_id: ids.escolaA, pessoa_id: ids.professorA, acao: "teste" }).execute(),
     );
-    const vistas = await comEscopo(banco, escopoA, (tx) => tx.selectFrom("app.auditoria").select("acao").execute());
+    const vistas = await comEscopo(banco, { escolaId: ids.escolaA, pessoaId: ids.diretoraAB, equipe: true }, (tx) =>
+      tx.selectFrom("app.auditoria").select("acao").execute(),
+    );
     expect(vistas.map((v) => v.acao)).toContain("teste");
   });
 

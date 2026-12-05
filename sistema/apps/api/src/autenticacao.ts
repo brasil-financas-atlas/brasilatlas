@@ -4,6 +4,7 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { sql } from "kysely";
 import type { Banco } from "./banco.js";
 import type { EnviarEmail } from "./email.js";
+import { DOMINIO_ALUNO, loginAluno } from "./login-aluno.js";
 
 export interface OpcoesAutenticacao {
   banco: Banco;
@@ -48,7 +49,8 @@ export function criarAutenticacao({
 }: OpcoesAutenticacao) {
   const temConta = async (email: string) => {
     const r = await sql<{ existe: boolean }>`
-      select exists (select 1 from auth.usuario where email = lower(${email})) as existe`.execute(banco);
+      select exists (select 1 from auth.usuario
+                     where email = lower(${email}) and email not like ${"%@" + DOMINIO_ALUNO}) as existe`.execute(banco);
     return r.rows[0]?.existe === true;
   };
 
@@ -131,6 +133,8 @@ export function criarAutenticacao({
       },
     },
     plugins: [
+      // Alunos entram com código pessoal, sem e-mail (login-aluno.ts).
+      loginAluno(banco, segredo),
       ...(turnstile
         ? [
             captcha({

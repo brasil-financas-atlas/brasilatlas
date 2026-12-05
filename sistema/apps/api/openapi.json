@@ -317,6 +317,141 @@
           "etapa",
           "anoLetivo"
         ]
+      },
+      "Aluno": {
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "matricula": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "sem_codigo",
+              "ativo",
+              "bloqueado"
+            ]
+          }
+        },
+        "required": [
+          "pessoaId",
+          "nome",
+          "matricula",
+          "codigo"
+        ]
+      },
+      "CodigoTurma": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "codigo",
+          "ativo",
+          "expiraEm"
+        ]
+      },
+      "CodigoGerado": {
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pessoaId",
+          "nome",
+          "codigo"
+        ]
+      },
+      "PedidoEntrada": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "criadoEm"
+        ]
+      },
+      "LinhaImportacao": {
+        "type": "object",
+        "properties": {
+          "linha": {
+            "type": "integer"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "turma": {
+            "type": "string"
+          },
+          "matricula": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "novo",
+              "entra_na_turma",
+              "sem_mudanca",
+              "erro"
+            ]
+          },
+          "erro": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "linha",
+          "nome",
+          "turma",
+          "matricula",
+          "resultado"
+        ]
       }
     },
     "parameters": {}
@@ -912,6 +1047,671 @@
           },
           "404": {
             "description": "Turma ou professor não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno": {
+      "get": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Tela inicial do aluno: nome, escola e turmas",
+        "responses": {
+          "200": {
+            "description": "O aluno",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nome": {
+                      "type": "string"
+                    },
+                    "escola": {
+                      "type": "string"
+                    },
+                    "turmas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "nome": {
+                            "type": "string"
+                          },
+                          "serie": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "nome",
+                          "serie"
+                        ]
+                      }
+                    },
+                    "sessaoVenceEm": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "nome",
+                    "escola",
+                    "turmas",
+                    "sessaoVenceEm"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/alunos": {
+      "get": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Alunos da turma, com a situação do código de cada um",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alunos, código da turma e pedidos pendentes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alunos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Aluno"
+                      }
+                    },
+                    "codigoTurma": {
+                      "$ref": "#/components/schemas/CodigoTurma"
+                    },
+                    "pendentes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "alunos",
+                    "codigoTurma",
+                    "pendentes"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma não encontrada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/codigos": {
+      "post": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Gera códigos pessoais novos (anula os anteriores). Os códigos aparecem só nesta resposta.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pessoaIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Códigos novos, para a folha de impressão",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "codigos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CodigoGerado"
+                      }
+                    }
+                  },
+                  "required": [
+                    "codigos"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma não encontrada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/codigo-turma": {
+      "put": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Liga, desliga ou troca o código da turma",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ativo": {
+                    "type": "boolean"
+                  },
+                  "trocar": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ativo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Código da turma",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigoTurma"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma não encontrada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O ano letivo da turma já acabou",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/pedidos": {
+      "get": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Pedidos de entrada pelo código da turma, esperando resposta",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pedidos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PedidoEntrada"
+                      }
+                    }
+                  },
+                  "required": [
+                    "pedidos"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma não encontrada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/pedidos/{pedidoId}/aprovar": {
+      "post": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Aprova o pedido: o aluno entra na turma e recebe um código pessoal (mostrado só agora)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "pedidoId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aluno criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodigoGerado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/pedidos/{pedidoId}": {
+      "delete": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Recusa o pedido de entrada",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "pedidoId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pedido recusado"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pedido não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/importacao": {
+      "post": {
+        "tags": [
+          "alunos"
+        ],
+        "summary": "Importa a planilha de alunos (CSV). Com confirmar=false só mostra a prévia, sem gravar nada.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "csv": {
+                    "type": "string",
+                    "maxLength": 1000000
+                  },
+                  "confirmar": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "csv",
+                  "confirmar"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prévia ou resultado. Linhas com erro nunca são gravadas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gravado": {
+                      "type": "boolean"
+                    },
+                    "resumo": {
+                      "type": "object",
+                      "properties": {
+                        "novos": {
+                          "type": "integer"
+                        },
+                        "entramNaTurma": {
+                          "type": "integer"
+                        },
+                        "semMudanca": {
+                          "type": "integer"
+                        },
+                        "erros": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "novos",
+                        "entramNaTurma",
+                        "semMudanca",
+                        "erros"
+                      ]
+                    },
+                    "linhas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LinhaImportacao"
+                      }
+                    }
+                  },
+                  "required": [
+                    "gravado",
+                    "resumo",
+                    "linhas"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Planilha sem as colunas necessárias",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
             "content": {
               "application/problem+json": {
                 "schema": {

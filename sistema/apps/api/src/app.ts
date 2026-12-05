@@ -7,6 +7,7 @@ import { problema } from "./problema.js";
 import type { Autenticacao } from "./autenticacao.js";
 import type { EnviarEmail } from "./email.js";
 import { exigirRepasse } from "./repasse.js";
+import { rotasAlunos } from "./rotas/alunos.js";
 import { rotasConvites } from "./rotas/convites.js";
 import { rotasEu } from "./rotas/eu.js";
 import { rotasMembros } from "./rotas/membros.js";
@@ -21,13 +22,15 @@ export interface Dependencias {
   buscarConta: BuscarConta;
   enviarEmail: EnviarEmail;
   urlAplicativo: string;
+  /** Chave do servidor misturada ao resumo dos códigos dos alunos (a mesma AUTH_SEGREDO do login). */
+  pimentaCodigos: string;
   /** Login (Better Auth). Ausente só ao gerar o openapi.json e em testes sem login real. */
   auth?: Autenticacao;
   /** Segredo do repasse da Cloudflare Pages. Quando existe, pedidos sem ele são recusados. */
   segredoRepasse?: string;
 }
 
-export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, auth, segredoRepasse }: Dependencias) {
+export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, pimentaCodigos, auth, segredoRepasse }: Dependencias) {
   const buscarSessao = sessaoDaConta(buscarConta);
   const app = new OpenAPIHono<AmbienteApp>({
     // Erros de validação viram 400 sem repetir o que foi enviado.
@@ -59,6 +62,7 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
   app.route("/", rotasMembros(banco, buscarSessao));
   app.route("/", rotasConvites(banco, buscarSessao, enviarEmail, urlAplicativo));
   app.route("/", rotasTurmas(banco, buscarSessao));
+  app.route("/", rotasAlunos(banco, buscarSessao, pimentaCodigos));
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
