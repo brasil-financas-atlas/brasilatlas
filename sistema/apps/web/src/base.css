@@ -64,3 +64,4 @@ a { color: var(--azul); }
 .topo a { white-space: nowrap; }
 @media (max-width: 520px) { .topo-escola-demo { display: none; } }
 .escola-pagina--estreita .escola-ajuda + .escola-lista { margin-top: 1.25rem; }
+.roteiro-espaco { height: 16rem; }

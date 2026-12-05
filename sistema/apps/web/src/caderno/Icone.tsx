@@ -44,6 +44,89 @@ const DESENHOS = {
       <line x1="6" y1="12" x2="16" y2="12" />
     </>
   ),
+  imprimir: (
+    <>
+      <path d="M7 9V3h10v6" />
+      <rect x="3" y="9" width="18" height="8" rx="2" />
+      <path d="M7 14h10v7H7z" />
+    </>
+  ),
+  planilha: (
+    <>
+      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+      <polyline points="14 3 14 8 19 8" />
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="16" y2="17" />
+      <line x1="12" y1="11" x2="12" y2="19" />
+    </>
+  ),
+  chave: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.8 12.2L20 3" />
+      <path d="M17 6l2.5 2.5" />
+      <path d="M14.5 8.5L16.5 10.5" />
+    </>
+  ),
+  cadeado: (
+    <>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  voltar: (
+    <>
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="11 6 5 12 11 18" />
+    </>
+  ),
+  seta: (
+    <>
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="13 6 19 12 13 18" />
+    </>
+  ),
+  relogio: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 15.5 14" />
+    </>
+  ),
+  enviar: (
+    <>
+      <path d="M12 16V4" />
+      <polyline points="7 9 12 4 17 9" />
+      <path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    </>
+  ),
+  alerta: (
+    <>
+      <path d="M12 3l10 18H2z" />
+      <line x1="12" y1="10" x2="12" y2="14" />
+      <line x1="12" y1="17.5" x2="12" y2="17.6" />
+    </>
+  ),
+  caderno: (
+    <>
+      <path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" />
+      <line x1="9" y1="3" x2="9" y2="21" />
+      <line x1="12" y1="8" x2="16" y2="8" />
+      <line x1="12" y1="12" x2="16" y2="12" />
+    </>
+  ),
+  mapa: (
+    <>
+      <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+      <line x1="9" y1="3" x2="9" y2="18" />
+      <line x1="15" y1="6" x2="15" y2="21" />
+    </>
+  ),
+  fechar: (
+    <>
+      <line x1="6" y1="6" x2="18" y2="18" />
+      <line x1="18" y1="6" x2="6" y2="18" />
+    </>
+  ),
 } as const;
 
 export type NomeIcone = keyof typeof DESENHOS;

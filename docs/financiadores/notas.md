@@ -6,6 +6,8 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 
 - **Caderno inteligente de matemática, sem inteligência artificial**, publicado em `brasilatlas.pages.dev`. O aluno resolve linha por linha e o caderno confere cada passo com álgebra simbólica (a biblioteca SymPy, rodando no próprio navegador). Ele aponta o passo errado, reconhece o erro de sinal ao mudar um termo de lado, a solução perdida ou ganha, a raiz falsa, os erros com dinheiro (vírgula, porcentagem, centavos, arredondamento cedo demais) e confere a resposta final. Dá dicas em forma de pergunta, sem entregar a resposta.
 - **Contas e turmas das escolas** (pronto, em revisão para entrar na versão principal): direção e professores entram por um link enviado ao e-mail, sem senha; só entra quem a escola convida; a direção organiza as turmas e põe os professores nelas.
+- **Alunos no sistema, sem e-mail e sem senha** (pronto, no mesmo pedido em revisão): a secretaria manda a planilha que já tem, o sistema mostra uma prévia e grava sem duplicar; cada aluno recebe um código impresso numa folha para recortar; o aluno fora da planilha pede entrada com o código da turma e o professor aprova. Pensado para o computador compartilhado da escola: a sessão do aluno acaba no fim do dia e, ao sair, o aparelho fica limpo.
+- **Demonstração guiada no site**, sem servidor e com dados fictícios: em seis passos a pessoa faz o papel da direção, do professor e do aluno. Serve para mostrar o produto em reunião sem depender de nada publicado.
 - **Pronto para publicar os testes na internet de graça**, assim que as contas dos fornecedores forem criadas (cerca de meio dia de trabalho).
 
 ## 2. Por que a base é sólida (argumentos para quem avalia tecnologia)
@@ -15,7 +17,8 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 - **Proteções contra ataques já no código**: limite de tentativas, verificação contra robôs, servidor escondido atrás da rede da Cloudflare (que absorve ataques de derrubada sem custo), procura automática de senhas esquecidas no código, atualização automática de bibliotecas com falhas conhecidas.
 - **Dados no Brasil** (São Paulo) desde o piloto com escolas reais.
 - **Sem amarra a fornecedor**: as mesmas peças comuns (contêiner e banco Postgres) rodam no Google, na Amazon ou numa nuvem brasileira. Trocar de fornecedor não exige reescrever o produto.
-- **69 testes automáticos** no servidor e 47 no verificador de matemática, rodando a cada mudança.
+- **Criança sem e-mail e código que não vaza**: o banco guarda só uma versão embaralhada do código do aluno, misturada com uma chave que não fica no banco; o código bloqueia depois de 10 erros seguidos; aluno com sessão não vê colegas, convites nem registros da escola (garantido pelo banco, não só pelo programa).
+- **107 testes automáticos** no servidor e 47 no verificador de matemática, rodando a cada mudança.
 
 ## 3. Quanto custa (resumo para conversa)
 
@@ -34,7 +37,7 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 
 1. **Créditos de nuvem.** Perguntar se a organização é parceira do **AWS Activate** (até US$ 200 mil em créditos com o código de organização do parceiro) ou do **Google for Startups** (até US$ 200 mil a 350 mil nos níveis maiores, que exigem investimento comprovado). Com isso a infraestrutura fica praticamente paga por 1 a 2 anos.
 2. **Indicação de advogado** de proteção de dados e direito educacional, de preferência com experiência em produtos usados por menores de idade.
-3. **Escolas para o piloto**: 1 a 3 escolas dispostas a testar, com uma pessoa da direção e um professor de matemática.
+3. **Escolas para o piloto**: 1 a 3 escolas dispostas a testar, com uma pessoa da direção e um professor de matemática. Ajuda saber quais usam Moodle ou Google Sala de Aula, para a ligação com esses sistemas já nascer testada numa escola de verdade.
 4. **Contatos de empresas de teste de invasão** e de corretoras de seguro contra incidentes cibernéticos.
 
 ## 5. Riscos que um financiador vai perguntar, e a resposta
@@ -51,17 +54,21 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 ## 6. Próximos marcos
 
 1. Testes publicados na internet, com escolas de mentira (depende só da criação das contas grátis).
-2. Alunos entrando no sistema: código da turma, código pessoal sem e-mail, importação da planilha da secretaria (fase 1, parte B).
-3. Piloto com a primeira escola real, depois do advogado.
-4. Correção no servidor e painel do professor (fases 2 e 3).
-5. Leitor de letra próprio (para o aluno escrever à mão).
+2. Alunos entrando no sistema (pronto em 5 de dezembro de 2026, em revisão).
+3. Ligação com o Moodle (norma aberta LTI 1.3) e com o Google Sala de Aula: a escola não precisa trocar o que já usa.
+4. Piloto com a primeira escola real, depois do advogado.
+5. Correção no servidor e painel do professor (fases 2 e 3).
+6. Leitor de letra próprio (para o aluno escrever à mão).
 
 ## 7. Números para citar
 
-- Testes automáticos: 69 no servidor, 47 no verificador de matemática (dezembro de 2026).
+- Testes automáticos: 107 no servidor, 47 no verificador de matemática (dezembro de 2026).
+- Código do aluno: 8 caracteres, mais de 150 bilhões de combinações, bloqueio após 10 erros.
+- Planilha da secretaria: até 2.000 alunos por arquivo.
 - Custo de infraestrutura hoje: R$ 0.
 - Tempo para um link de entrada vencer: 15 minutos.
 
 ## 8. Registro por data
 
 - **5 de dezembro de 2026.** Contas, convites e turmas prontos e em revisão. Estudo de custos feito: testes de graça agora; piloto por cerca de R$ 380 a 540 por mês. Peças de segurança para publicar os testes prontas e ensaiadas de ponta a ponta. Pendência que trava a publicação dos testes: criar contas grátis (Neon, Google Cloud, Resend) e comprar o domínio.
+- **5 de dezembro de 2026 (tarde).** Alunos no sistema: planilha da secretaria, código pessoal impresso, código da turma com aprovação do professor, telas do aluno. Regras de segurança do banco apertadas para quando há alunos com sessão. Demonstração guiada no site. Próximas frentes: acabamento de todas as telas, página de apresentação, ligação com Moodle e Google Sala de Aula. Pedido ao dono: abrir o cadastro do aplicativo no Google (demora semanas para aprovar).
