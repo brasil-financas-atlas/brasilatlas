@@ -1,0 +1,3 @@
+# Falsos alarmes da verificação de segredos (gitleaks). Cada linha: commit:arquivo:regra:linha.
+# Valor de exemplo ("troque-por-32-ou-mais-caracteres-aleatorios"), não é segredo.
+4d59d2f3184e1c3d16e7d24fc05b270711ebcb60:sistema/.env.exemplo:generic-api-key:9

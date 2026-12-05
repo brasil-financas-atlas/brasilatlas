@@ -62,9 +62,14 @@ services:
       DATABASE_URL: postgres://atlas_api_login:${ATLAS_API_SENHA}@banco:5432/atlas
       PORT: "3000"
       NODE_ENV: production
+      AUTH_SEGREDO: ${AUTH_SEGREDO:?defina no .env}
+      URL_APLICATIVO: ${URL_APLICATIVO:-http://localhost:5173}
+      SMTP_URL: smtp://email:1025
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-Brasil Atlas <nao-responda@brasilatlas.local>}
     ports: ["127.0.0.1:3000:3000"]
     depends_on:
       sementes: { condition: service_completed_successfully }
+      email: { condition: service_started }
 
 volumes:
   banco:

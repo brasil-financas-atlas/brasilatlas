@@ -29,6 +29,128 @@
           "banco"
         ]
       },
+      "Eu": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "escolaAtual": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "escolas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscolaMinha"
+            }
+          },
+          "convites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConviteMeu"
+            }
+          }
+        },
+        "required": [
+          "email",
+          "nome",
+          "escolaAtual",
+          "escolas",
+          "convites"
+        ]
+      },
+      "EscolaMinha": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "papeis": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "direcao",
+                "professor",
+                "aluno",
+                "responsavel"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "papeis"
+        ]
+      },
+      "ConviteMeu": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "escola": {
+            "type": "string"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "direcao",
+              "professor",
+              "aluno",
+              "responsavel"
+            ]
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "escola",
+          "papel",
+          "expiraEm"
+        ]
+      },
+      "Problema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "pedido": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ]
+      },
       "Membro": {
         "type": "object",
         "properties": {
@@ -55,26 +177,145 @@
           "papel"
         ]
       },
-      "Problema": {
+      "Convite": {
         "type": "object",
         "properties": {
-          "type": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
             "type": "string"
           },
-          "title": {
+          "nome": {
             "type": "string"
           },
-          "status": {
-            "type": "integer"
+          "papel": {
+            "type": "string",
+            "enum": [
+              "direcao",
+              "professor"
+            ]
           },
-          "pedido": {
-            "type": "string"
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "aberto",
+              "aceito",
+              "vencido"
+            ]
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "type",
-          "title",
-          "status"
+          "id",
+          "email",
+          "nome",
+          "papel",
+          "situacao",
+          "criadoEm",
+          "expiraEm"
+        ]
+      },
+      "NovoConvite": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email"
+          },
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "direcao",
+              "professor"
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "nome",
+          "papel"
+        ]
+      },
+      "Turma": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "serie": {
+            "type": "string"
+          },
+          "etapa": {
+            "type": "string",
+            "enum": [
+              "anos_iniciais",
+              "anos_finais",
+              "ensino_medio"
+            ]
+          },
+          "anoLetivo": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "serie",
+          "etapa",
+          "anoLetivo"
+        ]
+      },
+      "NovaTurma": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "serie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "etapa": {
+            "type": "string",
+            "enum": [
+              "anos_iniciais",
+              "anos_finais",
+              "ensino_medio"
+            ]
+          },
+          "anoLetivo": {
+            "type": "integer",
+            "minimum": 2020,
+            "maximum": 2100
+          }
+        },
+        "required": [
+          "nome",
+          "serie",
+          "etapa",
+          "anoLetivo"
         ]
       }
     },
@@ -104,6 +345,158 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/eu": {
+      "get": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Quem entrou, suas escolas e convites em aberto",
+        "responses": {
+          "200": {
+            "description": "Conta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eu"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem login",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/eu/escola": {
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Escolhe a escola em que vai trabalhar nesta sessão",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "escolaId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "escolaId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Escola escolhida"
+          },
+          "401": {
+            "description": "Sem login",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Não faz parte desta escola",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/eu/convites/{id}/aceitar": {
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Aceita um convite feito ao seu e-mail e passa a trabalhar nessa escola",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Convite aceito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "escolaId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "escolaId"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem login",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Convite não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Convite vencido ou já usado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
                 }
               }
             }
@@ -164,6 +557,361 @@
           },
           "403": {
             "description": "Sem acesso",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/convites": {
+      "get": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Convites da escola (só direção)",
+        "responses": {
+          "200": {
+            "description": "Convites, mais novos primeiro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "convites": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Convite"
+                      }
+                    }
+                  },
+                  "required": [
+                    "convites"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Convida um adulto para a escola (só direção)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoConvite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Convite criado e enviado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Convite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já existe um convite em aberto para este e-mail",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/convites/{id}": {
+      "delete": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Cancela um convite ainda não aceito (só direção)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Convite cancelado"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Convite não encontrado ou já aceito",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas": {
+      "get": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Turmas que a pessoa pode ver",
+        "responses": {
+          "200": {
+            "description": "Turmas, do ano mais recente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "turmas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Turma"
+                      }
+                    }
+                  },
+                  "required": [
+                    "turmas"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Cria uma turma (direção ou professor)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaTurma"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Turma criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turma"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/professores": {
+      "post": {
+        "tags": [
+          "escola"
+        ],
+        "summary": "Põe um professor da escola numa turma (só direção)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pessoaId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "pessoaId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Professor na turma"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Turma ou professor não encontrado",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -1,0 +1,31 @@
+# Procura senhas e chaves coladas por engano em qualquer parte do repositório,
+# em todo o histórico. Usa o gitleaks (ferramenta aberta) por imagem fixada.
+# Falsos alarmes conhecidos ficam em .gitleaksignore.
+name: segredos
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: segredos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Procurar segredos
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            git /repo --redact --no-banner --gitleaks-ignore-path /repo/.gitleaksignore

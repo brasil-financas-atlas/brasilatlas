@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { comEscopo, type Banco, type Papel } from "./banco.js";
-import type { BuscarSessao } from "./sessao.js";
+import type { BuscarConta, BuscarSessao } from "./sessao.js";
 import type { AmbienteApp } from "./tipos-app.js";
 import { problema } from "./problema.js";
 
@@ -18,6 +18,7 @@ export function exigirEscopo(banco: Banco, buscarSessao: BuscarSessao, aceitos?:
       tx
         .selectFrom("app.membros")
         .select("papel")
+        .where("escola_id", "=", sessao.escolaId)
         .where("pessoa_id", "=", sessao.pessoaId)
         .execute(),
     );
@@ -30,6 +31,17 @@ export function exigirEscopo(banco: Banco, buscarSessao: BuscarSessao, aceitos?:
     c.set("escopo", sessao);
     c.set("papeis", papeis);
     c.set("registro", c.get("registro").child({ escola_id: sessao.escolaId, pessoa_id: sessao.pessoaId }));
+    await next();
+  });
+}
+
+/** Protege as rotas da própria conta (/v1/eu): exige login, mas não escola escolhida. */
+export function exigirConta(buscarConta: BuscarConta) {
+  return createMiddleware<AmbienteApp>(async (c, next) => {
+    const conta = await buscarConta(c);
+    if (!conta) return problema(c, 401, "É preciso entrar");
+    c.set("conta", conta);
+    c.set("registro", c.get("registro").child({ usuario_id: conta.usuarioId }));
     await next();
   });
 }

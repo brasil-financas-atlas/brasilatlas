@@ -1,10 +1,10 @@
 import { Kysely, PostgresDialect, sql, type Generated, type Transaction } from "kysely";
 import pg from "pg";
 
-// Tipos das tabelas. Na fase 1 passam a ser gerados pelo kysely-codegen a partir do banco.
+// Tipos das tabelas usadas pelo nosso código (as do esquema auth são da Better Auth).
 export interface Tabelas {
   "app.escolas": { id: Generated<string>; nome: string; criada_em: Generated<Date> };
-  "app.pessoas": { id: Generated<string>; nome: string; criada_em: Generated<Date> };
+  "app.pessoas": { id: Generated<string>; nome: string; usuario_id: string | null; criada_em: Generated<Date> };
   "app.membros": {
     escola_id: string;
     pessoa_id: string;
@@ -19,10 +19,51 @@ export interface Tabelas {
     alvo: string | null;
     quando: Generated<Date>;
   };
+  "app.convites": {
+    id: Generated<string>;
+    escola_id: string;
+    email: string;
+    nome: string;
+    papel: Papel;
+    convidado_por: string | null;
+    expira_em: Date;
+    aceito_em: Date | null;
+    aceito_por: string | null;
+    criado_em: Generated<Date>;
+  };
+  "app.turmas": {
+    id: string;
+    escola_id: string;
+    nome: string;
+    serie: string;
+    etapa: Etapa;
+    ano_letivo: number;
+    criada_em: Generated<Date>;
+  };
+  "app.membros_turma": {
+    turma_id: string;
+    escola_id: string;
+    pessoa_id: string;
+    papel: Papel;
+    situacao: Generated<"pendente" | "ativo">;
+    criado_em: Generated<Date>;
+  };
+  "auth.usuario": {
+    id: Generated<string>;
+    nome: Generated<string>;
+    email: string;
+    email_verificado: Generated<boolean>;
+    criado_em: Generated<Date>;
+    atualizado_em: Generated<Date>;
+  };
+  "auth.sessao": { id: string; usuario_id: string; escola_id: string | null; expira_em: Date };
 }
 
 export const papeis = ["direcao", "professor", "aluno", "responsavel"] as const;
 export type Papel = (typeof papeis)[number];
+
+export const etapas = ["anos_iniciais", "anos_finais", "ensino_medio"] as const;
+export type Etapa = (typeof etapas)[number];
 
 export type Banco = Kysely<Tabelas>;
 export type Tx = Transaction<Tabelas>;
@@ -44,10 +85,42 @@ export interface Escopo {
   pessoaId: string;
 }
 
+/** Quem entrou, antes de escolher a escola. E-mail já verificado pela Better Auth. */
+export interface ContextoConta {
+  usuarioId: string;
+  email: string;
+  pessoaId?: string | null;
+  escolaId?: string | null;
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const ehUuid = (valor: string) => UUID.test(valor);
+
 /**
- * Toda consulta feita em nome de uma pessoa passa por aqui.
+ * Grava variáveis do pedido dentro de uma transação já aberta (valem até o fim dela).
+ * Uso fora de comEscopo e comConta só em fluxos que descobrem a escola no meio
+ * do caminho, como aceitar um convite.
+ */
+export async function gravarVariaveis(tx: Tx, variaveis: Record<string, string>) {
+  const chamadas = Object.entries(variaveis).map(([nome, valor]) => {
+    if (!nome.startsWith("app.")) throw new Error("Variável inválida");
+    return sql`set_config(${nome}, ${valor}, true)`;
+  });
+  // Uma ida ao banco só; valores sempre como parâmetros, nunca colados no texto.
+  await sql`select ${sql.join(chamadas)}`.execute(tx);
+}
+
+/** Abre a transação, grava as variáveis do pedido e roda o trabalho. */
+async function comVariaveis<T>(banco: Banco, variaveis: Record<string, string>, trabalho: (tx: Tx) => Promise<T>) {
+  return banco.transaction().execute(async (tx) => {
+    await gravarVariaveis(tx, variaveis);
+    return trabalho(tx);
+  });
+}
+
+/**
+ * Toda consulta feita em nome de uma pessoa numa escola passa por aqui.
  * Abre uma transação, grava a escola e a pessoa do pedido (só valem dentro dela)
  * e roda o trabalho. A segurança por linha do banco usa esses valores.
  * Fora desta função, o papel do servidor não vê nenhuma linha.
@@ -60,11 +133,25 @@ export async function comEscopo<T>(
   if (!UUID.test(escopo.escolaId) || !UUID.test(escopo.pessoaId)) {
     throw new Error("Escopo inválido");
   }
-  return banco.transaction().execute(async (tx) => {
-    await sql`select set_config('app.escola_id', ${escopo.escolaId}, true),
-                     set_config('app.pessoa_id', ${escopo.pessoaId}, true)`.execute(tx);
-    return trabalho(tx);
-  });
+  return comVariaveis(banco, { "app.escola_id": escopo.escolaId, "app.pessoa_id": escopo.pessoaId }, trabalho);
+}
+
+/**
+ * Para o que a pessoa faz em nome da própria conta, antes de ter (ou de escolher) uma escola:
+ * achar a si mesma, listar as próprias escolas e os próprios convites.
+ * Grava a conta e o e-mail; pessoa e escola só se vierem.
+ */
+export async function comConta<T>(
+  banco: Banco,
+  conta: ContextoConta,
+  trabalho: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  const ids = [conta.usuarioId, conta.pessoaId, conta.escolaId].filter((v): v is string => !!v);
+  if (!ids.every((v) => UUID.test(v)) || !conta.email.includes("@")) throw new Error("Escopo inválido");
+  const variaveis: Record<string, string> = { "app.usuario_id": conta.usuarioId, "app.email": conta.email };
+  if (conta.pessoaId) variaveis["app.pessoa_id"] = conta.pessoaId;
+  if (conta.escolaId) variaveis["app.escola_id"] = conta.escolaId;
+  return comVariaveis(banco, variaveis, trabalho);
 }
 
 /** Confere se o banco responde. Não lê nenhuma tabela. */

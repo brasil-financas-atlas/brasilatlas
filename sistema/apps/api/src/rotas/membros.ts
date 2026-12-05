@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { comEscopo, papeis, type Banco } from "../banco.js";
 import { exigirEscopo } from "../escopo.js";
+import { respostaProblema } from "../problema.js";
 import type { BuscarSessao } from "../sessao.js";
 import type { AmbienteApp } from "../tipos-app.js";
 
@@ -10,10 +11,6 @@ import type { AmbienteApp } from "../tipos-app.js";
 const Membro = z
   .object({ pessoaId: z.uuid(), nome: z.string(), papel: z.enum(papeis) })
   .openapi("Membro");
-
-const Problema = z
-  .object({ type: z.string(), title: z.string(), status: z.number().int(), pedido: z.string().optional() })
-  .openapi("Problema");
 
 const rota = createRoute({
   method: "get",
@@ -28,8 +25,8 @@ const rota = createRoute({
       description: "Membros, em ordem de nome",
       content: { "application/json": { schema: z.object({ membros: z.array(Membro) }) } },
     },
-    401: { description: "Sem sessão", content: { "application/problem+json": { schema: Problema } } },
-    403: { description: "Sem acesso", content: { "application/problem+json": { schema: Problema } } },
+    401: respostaProblema("Sem sessão"),
+    403: respostaProblema("Sem acesso"),
   },
 });
 
@@ -43,6 +40,7 @@ export function rotasMembros(banco: Banco, buscarSessao: BuscarSessao) {
         .selectFrom("app.membros as m")
         .innerJoin("app.pessoas as p", "p.id", "m.pessoa_id")
         .select(["m.pessoa_id as pessoaId", "p.nome", "m.papel"])
+        .where("m.escola_id", "=", c.get("escopo").escolaId)
         .orderBy("p.nome")
         .orderBy("m.pessoa_id")
         .limit(limite)

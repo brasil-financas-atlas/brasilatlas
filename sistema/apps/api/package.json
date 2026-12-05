@@ -8,13 +8,16 @@
     "iniciar": "node dist/servidor.js",
     "tipos": "tsc --noEmit",
     "testar": "vitest run",
-    "openapi": "tsx src/gerar-openapi.ts"
+    "openapi": "tsx src/gerar-openapi.ts",
+    "criar-escola": "tsx --env-file=../../.env src/criar-escola.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.3",
+    "better-auth": "1.7.29",
     "hono": "^4.13.23",
     "kysely": "^0.29.9",
+    "nodemailer": "^10.6.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
@@ -22,6 +25,7 @@
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

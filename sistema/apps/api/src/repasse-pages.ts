@@ -1,0 +1,75 @@
+/**
+ * Repasse da Cloudflare Pages para o servidor do produto.
+ *
+ * Este arquivo não roda no servidor: roda na Cloudflare, importado pelas funções em
+ * sistema/functions. Fica aqui para ser testado junto com o servidor. Sem dependências.
+ *
+ * O aplicativo web e o servidor precisam estar no mesmo endereço para o cookie de
+ * login valer. Na publicação de testes o servidor roda no Google Cloud Run; estas
+ * funções da Cloudflare Pages (pasta sistema/functions) repassam /api e /v1 para ele.
+ *
+ * Variáveis no painel da Cloudflare Pages (nunca no código):
+ * - API_ORIGEM: endereço do servidor, por exemplo https://atlas-api-xxxx.southamerica-east1.run.app
+ * - SEGREDO_REPASSE: o mesmo valor configurado no servidor; sem ele, o servidor recusa o pedido.
+ *
+ * Sem as duas variáveis (a vitrine de hoje), responde que o acesso ainda não existe.
+ */
+
+export interface AmbienteRepasse {
+  API_ORIGEM?: string;
+  SEGREDO_REPASSE?: string;
+}
+
+/** Cabeçalhos que só o repasse pode gravar; os que vierem do navegador são apagados. */
+const CABECALHOS_DO_REPASSE = ["x-atlas-repasse", "x-atlas-ip"];
+
+function indisponivel() {
+  return new Response(
+    JSON.stringify({
+      type: "about:blank",
+      title: "O acesso das escolas ainda não está disponível neste endereço.",
+      status: 503,
+    }),
+    { status: 503, headers: { "content-type": "application/problem+json", "cache-control": "no-store" } },
+  );
+}
+
+export async function repassar(
+  pedido: Request,
+  ambiente: AmbienteRepasse,
+  buscar: typeof fetch = fetch,
+): Promise<Response> {
+  if (!ambiente.API_ORIGEM || !ambiente.SEGREDO_REPASSE) return indisponivel();
+
+  const entrada = new URL(pedido.url);
+  const origem = new URL(ambiente.API_ORIGEM);
+  if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") {
+    return indisponivel(); // nunca repassar cookies por conexão sem cadeado
+  }
+  const destino = new URL(entrada.pathname + entrada.search, origem);
+
+  const cabecalhos = new Headers(pedido.headers);
+  for (const nome of CABECALHOS_DO_REPASSE) cabecalhos.delete(nome);
+  cabecalhos.delete("host");
+  cabecalhos.set("x-atlas-repasse", ambiente.SEGREDO_REPASSE);
+  // Endereço real de quem pediu, informado pela própria Cloudflare.
+  const ip = pedido.headers.get("cf-connecting-ip");
+  if (ip) cabecalhos.set("x-atlas-ip", ip);
+
+  const temCorpo = pedido.method !== "GET" && pedido.method !== "HEAD";
+  let resposta: Response;
+  try {
+    resposta = await buscar(destino, {
+      method: pedido.method,
+      headers: cabecalhos,
+      body: temCorpo ? await pedido.arrayBuffer() : null,
+      // O link de entrada responde com um redirecionamento: ele vai para o navegador como está.
+      redirect: "manual",
+    });
+  } catch {
+    return indisponivel();
+  }
+  const saida = new Response(resposta.body, resposta);
+  saida.headers.set("cache-control", "no-store");
+  return saida;
+}

@@ -4,24 +4,33 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { criarApp } from "../src/app.js";
 import { criarBanco } from "../src/banco.js";
 import { criarRegistro } from "../src/registro.js";
-import type { Sessao } from "../src/sessao.js";
+import type { Conta } from "../src/sessao.js";
 
 const ids = inject("ids");
 const banco = criarBanco(inject("urlApi"), 2);
 afterAll(() => banco.destroy());
 
 // A sessão falsa vem de um cabeçalho só nos testes; o servidor real usa a Better Auth.
-const sessoes: Record<string, Sessao> = {
-  professorA: { pessoaId: ids.professorA, escolaId: ids.escolaA },
-  alunoA: { pessoaId: ids.alunoA, escolaId: ids.escolaA },
-  professorBnaEscolaA: { pessoaId: ids.professorB, escolaId: ids.escolaA },
-  diretoraNaB: { pessoaId: ids.diretoraAB, escolaId: ids.escolaB },
+const conta = (pessoaId: string, escolaId: string): Conta => ({
+  usuarioId: "01900000-0000-7000-8000-0000000000ff",
+  sessaoId: "01900000-0000-7000-8000-0000000000fe",
+  email: "teste@exemplo.invalid",
+  pessoaId,
+  escolaId,
+});
+const sessoes: Record<string, Conta> = {
+  professorA: conta(ids.professorA, ids.escolaA),
+  alunoA: conta(ids.alunoA, ids.escolaA),
+  professorBnaEscolaA: conta(ids.professorB, ids.escolaA),
+  diretoraNaB: conta(ids.diretoraAB, ids.escolaB),
 };
 
 const app = criarApp({
   banco,
   registro: criarRegistro("silent"),
-  buscarSessao: async (c) => sessoes[c.req.header("x-teste-sessao") ?? ""] ?? null,
+  buscarConta: async (c) => sessoes[c.req.header("x-teste-sessao") ?? ""] ?? null,
+  enviarEmail: async () => {},
+  urlAplicativo: "http://localhost:5173",
 });
 
 const pedir = (caminho: string, sessao?: string) =>

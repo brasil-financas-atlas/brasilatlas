@@ -3,14 +3,33 @@ import { criarApp } from "./app.js";
 import { criarBanco } from "./banco.js";
 import { lerConfig } from "./config.js";
 import { criarRegistro } from "./registro.js";
-import { semLogin } from "./sessao.js";
+import { criarAutenticacao } from "./autenticacao.js";
+import { criarEnvioSmtp } from "./email.js";
+import { CABECALHO_IP } from "./repasse.js";
+import { contaBetterAuth } from "./sessao.js";
 
 const config = lerConfig();
 const registro = criarRegistro(config.LOG_LEVEL);
 const banco = criarBanco(config.DATABASE_URL);
 
-// Fase 0: sem login. Todo pedido protegido recebe 401 até a Better Auth entrar (fase 1).
-const app = criarApp({ banco, registro, buscarSessao: semLogin });
+const enviarEmail = criarEnvioSmtp(config.SMTP_URL, config.EMAIL_REMETENTE);
+const auth = criarAutenticacao({
+  banco,
+  segredo: config.AUTH_SEGREDO,
+  urlAplicativo: config.URL_APLICATIVO,
+  enviarEmail,
+  ...(config.SEGREDO_REPASSE ? { cabecalhoIp: CABECALHO_IP } : {}),
+  ...(config.TURNSTILE_SEGREDO ? { turnstile: { segredo: config.TURNSTILE_SEGREDO } } : {}),
+});
+const app = criarApp({
+  banco,
+  registro,
+  buscarConta: contaBetterAuth(auth, banco),
+  enviarEmail,
+  urlAplicativo: config.URL_APLICATIVO,
+  auth,
+  ...(config.SEGREDO_REPASSE ? { segredoRepasse: config.SEGREDO_REPASSE } : {}),
+});
 
 const servidor = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   registro.info({ porta: info.port }, "servidor no ar");

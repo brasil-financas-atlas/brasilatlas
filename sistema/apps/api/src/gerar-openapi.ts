@@ -10,7 +10,9 @@ import { semLogin } from "./sessao.js";
 const app = criarApp({
   banco: {} as Kysely<Tabelas>,
   registro: criarRegistro("silent"),
-  buscarSessao: semLogin,
+  buscarConta: semLogin,
+  enviarEmail: async () => {},
+  urlAplicativo: "http://localhost:5173",
 });
 const resposta = await app.request("/openapi.json");
 const doc = await resposta.json();
