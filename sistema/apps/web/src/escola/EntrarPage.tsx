@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor } from "./api";
+import { emDemonstracao } from "./demonstracao";
 import { carregarTurnstile, CHAVE_TURNSTILE } from "./turnstile";
 import "./escola.css";
 
 /* Entrar com o link enviado ao e-mail. Só adultos convidados pela escola têm conta. */
 export default function EntrarPage() {
+  // Na demonstração não há servidor para conferir a verificação contra robôs.
+  const chaveVerificacao = emDemonstracao() ? undefined : CHAVE_TURNSTILE;
   const [email, setEmail] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -20,14 +23,14 @@ export default function EntrarPage() {
   const idVerificacao = useRef<string | null>(null);
   const [verificacao, setVerificacao] = useState("");
   useEffect(() => {
-    if (!CHAVE_TURNSTILE || enviado || !caixaVerificacao.current) return;
+    if (!chaveVerificacao || enviado || !caixaVerificacao.current) return;
     const caixa = caixaVerificacao.current;
     let ativo = true;
     carregarTurnstile()
       .then((t) => {
         if (!ativo) return;
         idVerificacao.current = t.render(caixa, {
-          sitekey: CHAVE_TURNSTILE,
+          sitekey: chaveVerificacao,
           language: "pt-br",
           callback: (resposta: string) => setVerificacao(resposta),
           "expired-callback": () => setVerificacao(""),
@@ -41,11 +44,11 @@ export default function EntrarPage() {
       idVerificacao.current = null;
       setVerificacao("");
     };
-  }, [enviado]);
+  }, [enviado, chaveVerificacao]);
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (CHAVE_TURNSTILE && !verificacao) {
+    if (chaveVerificacao && !verificacao) {
       setErro("Espere a verificação de segurança terminar.");
       return;
     }
@@ -75,6 +78,11 @@ export default function EntrarPage() {
             Se <strong>{email.trim()}</strong> tiver um convite ou uma conta, um link de entrada chegou nesse e-mail. Ele
             vale por 15 minutos e uma vez só. Confira também a caixa de spam.
           </p>
+          {emDemonstracao() && (
+            <a className="escola-botao" href="#/escola">
+              Abrir o link (na demonstração, nenhum e-mail é enviado)
+            </a>
+          )}
           <button type="button" className="escola-link" onClick={() => setEnviado(false)}>
             Usar outro e-mail
           </button>
@@ -95,7 +103,7 @@ export default function EntrarPage() {
               placeholder="nome@escola.br"
             />
           </label>
-          {CHAVE_TURNSTILE && <div ref={caixaVerificacao} className="escola-verificacao" />}
+          {chaveVerificacao && <div ref={caixaVerificacao} className="escola-verificacao" />}
           <button type="submit" className="escola-botao" disabled={enviando}>
             <Icone nome="envelope" />
             {enviando ? "Enviando..." : "Receber link de entrada"}

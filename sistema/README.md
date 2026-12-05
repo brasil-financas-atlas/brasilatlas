@@ -16,7 +16,7 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Sim | Ambiente local com Docker Compose: banco, migrações, dados fictícios, armazenamento compatível com S3 (SeaweedFS), e-mail falso (Mailpit) e servidor |
 | Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
 | Sim | Fase 1, parte A: login de adultos por link no e-mail (Better Auth), convites como única porta de entrada, escolha da escola, turmas, telas no aplicativo (`#/entrar` e `#/escola`). Decisões em `docs/0002-contas-e-turmas.md` |
-| Fase 1, parte B | Alunos: código da turma com aprovação do professor, código pessoal sem e-mail, importação da planilha da secretaria, folha de códigos |
+| Sim | Fase 1, parte B: alunos com código pessoal sem e-mail, código da turma com aprovação do professor, importação da planilha da secretaria, folha de códigos para imprimir, telas do aluno (`#/aluno/entrar`, `#/aluno`) e roteiro guiado na demonstração. Decisões em `docs/0004-alunos.md` |
 | Fase 1, parte C | Login com Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis |
 | Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |

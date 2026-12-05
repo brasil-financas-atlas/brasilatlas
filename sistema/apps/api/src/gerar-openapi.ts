@@ -13,6 +13,7 @@ const app = criarApp({
   buscarConta: semLogin,
   enviarEmail: async () => {},
   urlAplicativo: "http://localhost:5173",
+  pimentaCodigos: "apenas-para-gerar-o-documento",
 });
 const resposta = await app.request("/openapi.json");
 const doc = await resposta.json();

@@ -145,3 +145,168 @@
 .escola-verificacao {
   min-height: 65px;
 }
+
+/* ------------------------------------------------------------------------
+   Movimento: discreto e curto. Some para quem pede menos movimento no sistema.
+   ------------------------------------------------------------------------ */
+@keyframes atlas-surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes atlas-pulsar { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes atlas-tracar { to { stroke-dashoffset: 0; } }
+.surgir { animation: atlas-surgir .28s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@media (prefers-reduced-motion: reduce) {
+  .surgir, .esqueleto, .conferido path { animation: none !important; }
+  .conferido path { stroke-dashoffset: 0 !important; }
+}
+
+/* Esqueleto: lugar reservado enquanto carrega (sem brilho em degradê, só pulsação). */
+.esqueleto { display: grid; gap: .6rem; }
+.esqueleto span {
+  display: block; height: 3.1rem; border-radius: var(--raio); background: var(--fundo-claro);
+  animation: atlas-pulsar 1.4s ease-in-out infinite;
+}
+.esqueleto span:nth-child(2) { animation-delay: .15s; }
+.esqueleto span:nth-child(3) { animation-delay: .3s; }
+
+/* Visto desenhado ao concluir. */
+.conferido path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: atlas-tracar .45s .1s ease-out forwards; }
+
+.escola-voltar {
+  display: inline-flex; align-items: center; gap: .35rem; margin-bottom: 1rem;
+  color: var(--cinza); font-weight: 600; text-decoration: none; font-size: .92rem;
+}
+.escola-voltar:hover { color: var(--azul); }
+
+.escola-acoes { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+.escola-item--link { text-decoration: none; transition: border-color .15s, transform .15s; }
+.escola-item--link:hover { border-color: var(--azul); transform: translateY(-1px); }
+.escola-item--link .escola-seta { margin-left: auto; color: var(--cinza); transition: transform .15s, color .15s; }
+.escola-item--link:hover .escola-seta { color: var(--azul); transform: translateX(3px); }
+
+.escola-selo--ativo { background: #D1FAE5; color: #065F46; }
+.escola-selo--bloqueado { background: #FEE2E2; color: #991B1B; }
+.escola-selo--sem_codigo { background: var(--fundo-claro); color: var(--cinza); }
+.escola-selo--novo { background: #DBEAFE; color: #1E3A8A; }
+.escola-selo--entra_na_turma { background: #EDE9FE; color: #5B21B6; }
+.escola-selo--sem_mudanca { background: var(--fundo-claro); color: var(--cinza); }
+.escola-selo--erro { background: #FEE2E2; color: #991B1B; }
+
+/* Números de resumo (prévia da planilha, turma). */
+.escola-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.escola-numero { padding: .8rem 1rem; border: 1px solid var(--linha); border-radius: var(--raio); }
+.escola-numero strong { display: block; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--tinta); }
+.escola-numero span { font-size: .82rem; color: var(--cinza); font-weight: 600; }
+.escola-numero--destaque { border-color: var(--azul); }
+.escola-numero--destaque strong { color: var(--azul); }
+.escola-numero--alerta strong { color: #B91C1C; }
+
+/* Tabela (alunos, prévia da planilha). Vira lista empilhada em tela estreita. */
+.escola-tabela { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.escola-tabela th {
+  text-align: left; font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--cinza);
+  padding: .5rem .75rem; border-bottom: 1px solid var(--linha);
+}
+.escola-tabela td { padding: .6rem .75rem; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+.escola-tabela tr:last-child td { border-bottom: 0; }
+.escola-tabela .num { font-variant-numeric: tabular-nums; color: var(--cinza); width: 1%; white-space: nowrap; }
+.escola-tabela .acao { text-align: right; white-space: nowrap; }
+.escola-tabela-moldura { border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: 60vh; }
+@media (max-width: 600px) {
+  .escola-tabela thead { display: none; }
+  .escola-tabela tr { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; padding: .6rem .75rem; border-bottom: 1px solid var(--linha); }
+  .escola-tabela td { padding: 0; border: 0; }
+  .escola-tabela .acao { grid-column: 1 / -1; text-align: left; }
+}
+
+/* Área para soltar o arquivo da planilha. */
+.escola-soltar {
+  display: grid; justify-items: center; gap: .5rem; padding: 2rem 1rem; text-align: center;
+  border: 1.5px dashed var(--linha); border-radius: var(--raio); background: var(--fundo);
+  transition: border-color .15s, background-color .15s; cursor: pointer;
+}
+.escola-soltar:hover, .escola-soltar--ativa { border-color: var(--azul); background: #F3F6FD; }
+.escola-soltar svg { color: var(--azul); }
+.escola-soltar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* Código da turma em destaque. */
+.codigo-grande {
+  font-family: var(--font-mono); font-size: 2rem; font-weight: 700; letter-spacing: .2em;
+  color: var(--azul-escuro); font-variant-numeric: tabular-nums;
+}
+.escola-painel {
+  display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid var(--linha); border-radius: var(--raio);
+}
+.escola-painel--destaque { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(2, 45, 148, .08); }
+
+/* Interruptor (liga/desliga) com rótulo. */
+.interruptor { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; cursor: pointer; }
+.interruptor input { appearance: none; width: 42px; height: 24px; margin: 0; border-radius: 999px; background: var(--linha); position: relative; cursor: pointer; transition: background-color .15s; }
+.interruptor input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .18s; }
+.interruptor input:checked { background: var(--azul); }
+.interruptor input:checked::after { transform: translateX(18px); }
+.interruptor input:focus-visible { outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
+
+/* Aviso com ícone. */
+.escola-aviso {
+  display: flex; gap: .6rem; align-items: flex-start; padding: .8rem 1rem; border-radius: var(--raio);
+  background: #FFF6D6; border: 1px solid #F2D675; color: var(--tinta); font-size: .92rem;
+}
+.escola-aviso svg { color: #92400E; flex: none; margin-top: .15rem; }
+.escola-aviso p { margin: 0; }
+
+/* ------------------------------------------------------------------------
+   Folha de códigos para recortar e entregar (tela e impressão).
+   ------------------------------------------------------------------------ */
+.folha { margin-top: 1rem; }
+.folha-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0; border: 1px dashed #9AA3AF; }
+.folha-cartao {
+  display: grid; gap: .3rem; padding: 1rem 1.1rem; border: 1px dashed #9AA3AF; break-inside: avoid; page-break-inside: avoid;
+}
+.folha-cartao .folha-escola { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
+.folha-cartao .folha-nome { font-weight: 700; font-size: 1rem; }
+.folha-cartao .folha-codigo { font-family: var(--font-mono); font-size: 1.55rem; font-weight: 700; letter-spacing: .14em; color: #000; }
+.folha-cartao .folha-instrucao { font-size: .78rem; color: #374151; line-height: 1.4; }
+.folha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  /* Só a folha vai para o papel: o resto sai do desenho (não só fica invisível). */
+  .topo, .faixa-demonstracao, .roteiro, .roteiro-espaco, .nao-imprimir { display: none !important; }
+  .escola-pagina > *:not(.folha) { display: none !important; }
+  .escola-pagina { padding: 0; max-width: none; }
+  .folha { margin: 0; padding: 0; border: 0; animation: none; }
+  .folha-grade { grid-template-columns: repeat(2, 1fr); margin-top: 0 !important; }
+}
+
+/* Roteiro guiado da demonstração: cartão fixo no canto (embaixo, em tela estreita). */
+.roteiro {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 20; width: min(380px, calc(100vw - 2.5rem));
+  display: grid; gap: .6rem; padding: 1rem 1.1rem 1.1rem; border-radius: 16px; background: var(--fundo);
+  border: 1px solid var(--linha); box-shadow: 0 12px 32px rgba(16, 24, 40, .16), 0 2px 6px rgba(16, 24, 40, .06);
+  animation: atlas-surgir .3s cubic-bezier(.2, .7, .2, 1) both;
+}
+.roteiro h2 { font-size: 1.15rem; margin: 0 0 .35rem; }
+.roteiro p { margin: 0; color: var(--cinza); font-size: .93rem; }
+.roteiro-topo { display: flex; justify-content: space-between; align-items: center; }
+.roteiro-etapa { display: inline-flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
+.roteiro-papel { padding: .1rem .5rem; border-radius: 999px; background: var(--ambar); color: var(--tinta); letter-spacing: .02em; }
+.roteiro-icone { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--cinza); cursor: pointer; }
+.roteiro-icone:hover { background: var(--fundo-claro); color: var(--tinta); }
+.roteiro-progresso { display: grid; grid-auto-flow: column; gap: 4px; }
+.roteiro-progresso span { height: 4px; border-radius: 2px; background: var(--linha); transition: background-color .25s; }
+.roteiro-progresso span.feito { background: var(--azul); }
+.roteiro-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: .25rem; }
+.roteiro-acoes .escola-link { margin-right: auto; }
+.roteiro--recolhido {
+  width: auto; display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-radius: 999px;
+  font: inherit; font-weight: 700; color: var(--azul); cursor: pointer;
+}
+@media (max-width: 560px) {
+  .roteiro { right: .75rem; left: .75rem; bottom: .75rem; width: auto; }
+  .roteiro--recolhido { left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .roteiro { animation: none; } }
+
+.escola-turma-link { font-weight: 700; color: var(--tinta); text-decoration: none; }
+.escola-turma-link:hover { color: var(--azul); text-decoration: underline; }
+.escola-item--principal { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(2, 45, 148, .08); }

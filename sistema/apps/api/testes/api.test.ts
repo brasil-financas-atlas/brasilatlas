@@ -31,6 +31,7 @@ const app = criarApp({
   buscarConta: async (c) => sessoes[c.req.header("x-teste-sessao") ?? ""] ?? null,
   enviarEmail: async () => {},
   urlAplicativo: "http://localhost:5173",
+  pimentaCodigos: "pimenta-de-teste",
 });
 
 const pedir = (caminho: string, sessao?: string) =>

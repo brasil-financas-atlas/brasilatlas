@@ -27,6 +27,7 @@ const app = criarApp({
   buscarConta: contaBetterAuth(auth, banco),
   enviarEmail,
   urlAplicativo: config.URL_APLICATIVO,
+  pimentaCodigos: config.AUTH_SEGREDO,
   auth,
   ...(config.SEGREDO_REPASSE ? { segredoRepasse: config.SEGREDO_REPASSE } : {}),
 });

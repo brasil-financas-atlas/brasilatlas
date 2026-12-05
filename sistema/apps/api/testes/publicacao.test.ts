@@ -42,6 +42,7 @@ function montar(opcoes: { turnstile?: boolean } = {}) {
     buscarConta: contaBetterAuth(auth, banco),
     enviarEmail: async () => {},
     urlAplicativo: URL_APP,
+    pimentaCodigos: "segredo-de-teste-com-mais-de-32-caracteres",
     auth,
     segredoRepasse: SEGREDO_REPASSE,
   });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, NOMES_ETAPA, NOMES_PAPEL, type Convite, type Etapa, type Eu, type Membro, type Turma } from "./api";
+import { emDemonstracao } from "./demonstracao";
 import "./escola.css";
 
 /* Área da escola: aceitar convites, escolher a escola, turmas e (para a direção) convites. */
@@ -35,7 +36,17 @@ export default function EscolaPage() {
     void recarregar();
   }, [recarregar]);
 
-  if (estado.tipo === "carregando") return <main className="escola-pagina">Carregando...</main>;
+  if (estado.tipo === "carregando") {
+    return (
+      <main className="escola-pagina">
+        <div className="esqueleto" role="status" aria-label="Carregando">
+          <span />
+          <span />
+          <span />
+        </div>
+      </main>
+    );
+  }
   if (estado.tipo === "sem_login") {
     return (
       <main className="escola-pagina escola-pagina--estreita">
@@ -65,7 +76,7 @@ export default function EscolaPage() {
     try {
       await api.sair();
     } finally {
-      window.location.hash = "#/entrar";
+      window.location.hash = emDemonstracao() ? "#/demonstracao" : "#/entrar";
     }
   };
 
@@ -191,26 +202,48 @@ function Painel({ ehDirecao }: { ehDirecao: boolean }) {
   return (
     <>
       <section className="escola-secao" aria-labelledby="turmas">
-        <h2 id="turmas">{ehDirecao ? "Turmas da escola" : "Minhas turmas"}</h2>
+        <div className="escola-barra" style={{ marginBottom: ".75rem" }}>
+          <h2 id="turmas" style={{ margin: 0 }}>
+            {ehDirecao ? "Turmas da escola" : "Minhas turmas"}
+          </h2>
+          {ehDirecao && (
+            <a className="escola-botao" href="#/escola/importar">
+              <Icone nome="planilha" />
+              Importar planilha de alunos
+            </a>
+          )}
+        </div>
         {erro && (
           <p className="escola-erro" role="alert">
             {erro}
           </p>
         )}
+        {!turmas && !erro && (
+          <div className="esqueleto" role="status" aria-label="Carregando as turmas">
+            <span />
+            <span />
+          </div>
+        )}
         {turmas && turmas.length === 0 && <p className="escola-ajuda">Nenhuma turma ainda. Crie a primeira abaixo.</p>}
         {turmas && turmas.length > 0 && (
           <ul className="escola-lista">
-            {turmas.map((t) => (
-              <li key={t.id} className="escola-item">
+            {turmas.map((t, i) => (
+              <li key={t.id} className="escola-item surgir" style={{ ["--i" as string]: i }}>
                 <Icone nome="turma" />
                 <div>
-                  <strong>{t.nome}</strong>
+                  <a className="escola-turma-link" href={`#/escola/turma?id=${encodeURIComponent(t.id)}`}>
+                    {t.nome}
+                  </a>
                   <span className="escola-ajuda">
                     {" "}
                     · {t.serie} · {NOMES_ETAPA[t.etapa]} · {t.anoLetivo}
                   </span>
                 </div>
                 {ehDirecao && professores.length > 0 && <PorProfessor turma={t} professores={professores} />}
+                <a className="escola-botao escola-botao--secundario" href={`#/escola/turma?id=${encodeURIComponent(t.id)}`}>
+                  Alunos
+                  <Icone nome="seta" />
+                </a>
               </li>
             ))}
           </ul>

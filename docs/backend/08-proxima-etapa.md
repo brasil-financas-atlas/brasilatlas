@@ -1,6 +1,8 @@
 # Próxima etapa: publicar os testes e pôr os alunos no sistema
 
-Plano de 5 de dezembro de 2026. Continua a fase 1 do documento 06 (seção 8). A parte A (adultos, convites, turmas) está pronta no pedido de junção 3 do `brasilatlas`.
+Plano de 5 de dezembro de 2026. Continua a fase 1 do documento 06 (seção 8). A parte A (adultos, convites, turmas) foi juntada ao `main` pelo pedido de junção 3 do `brasilatlas`.
+
+**Atualização (5 de dezembro de 2026, mais tarde):** a etapa 2 (alunos) ficou pronta no branch `claude/fase-1-contas`, aguardando um novo pedido de junção, com as decisões registradas em `sistema/docs/0004-alunos.md`. Diferenças em relação ao plano abaixo: o resumo do código é scrypt com pimenta do servidor, e não Argon2id (vem no Node.js, sem biblioteca nativa); o código tem cerca de 37 bits; o limite por endereço é de 150 tentativas a cada 10 minutos (uma escola inteira sai por um endereço só), e o que segura a tentativa em massa é o bloqueio do código após 10 erros. As novas frentes estão na seção "Depois dos alunos", no fim.
 
 ## Visão geral
 
@@ -58,6 +60,20 @@ A etapa 2 é a principal e pode começar já, em paralelo com a 1.
 - Teste no navegador (Playwright): direção importa a planilha, imprime a folha, aluno entra com o código, sai, e o aparelho fica limpo; aluno pelo código da turma, professor aprova.
 - Os testes de isolamento entre escolas cobrem as tabelas novas sozinhos (a lista vem do catálogo do banco).
 - Critério do documento 06: uma escola de teste é configurada do zero sem ajuda da equipe.
+
+## Depois dos alunos: as próximas frentes
+
+O dono pediu que o site funcione também como vitrine para convencer escolas, com acabamento profissional (bem feito, sem ser sem graça e sem animação chamativa), e que o sistema converse com o que as escolas já usam.
+
+| Frente | O que entrega | Depende de | Tamanho (estimativa) |
+| :--- | :--- | :--- | :--- |
+| A. Acabamento de todas as telas | Mesma linguagem visual nas telas novas (já feitas) levada ao caderno, à página de apresentação, às telas da escola, aos e-mails, aos estados vazios, de erro e de carregamento; revisão de acessibilidade e de Chromebook e celular; página de segurança e privacidade para a escola ler | Nada | 1 a 2 pessoa-semanas |
+| B. Página de apresentação | Página inicial que explica o produto para a direção e a secretaria de educação, com a demonstração guiada como chamada principal | Textos e números aprovados pelo dono | 1 pessoa-semana |
+| C. Moodle e semelhantes (LTI 1.3) | Norma aberta de ligação entre plataformas de ensino: o aluno abre o caderno de dentro do Moodle já identificado, e a nota volta para o Moodle. Testável aqui com um Moodle em contêiner | Nada para construir e testar; a escola cadastra a ferramenta no Moodle dela | 2 a 3 pessoa-semanas |
+| D. Google Sala de Aula | Importar turmas e alunos da Sala de Aula (em vez da planilha) e publicar atividades lá | Cadastro do aplicativo no Google e verificação dos escopos pelo Google (pendência do dono; pode levar semanas) | 2 pessoa-semanas depois da aprovação |
+| E. Caderno ligado à conta do aluno | Resoluções guardadas no servidor, abre a fase 2 (correção no servidor) e o painel do professor | Nada | 2 a 3 pessoa-semanas |
+
+Ordem sugerida: A e C em paralelo (nenhuma depende do dono), o dono abre já o cadastro no Google para D, depois E.
 
 ## O que fica para depois desta etapa
 
