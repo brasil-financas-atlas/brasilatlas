@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor } from "./api";
+import { carregarTurnstile, CHAVE_TURNSTILE } from "./turnstile";
 import "./escola.css";
 
 /* Entrar com o link enviado ao e-mail. Só adultos convidados pela escola têm conta. */
@@ -14,15 +15,50 @@ export default function EntrarPage() {
       : "",
   );
 
+  // Verificação contra robôs (só quando a chave do Turnstile existe na montagem).
+  const caixaVerificacao = useRef<HTMLDivElement>(null);
+  const idVerificacao = useRef<string | null>(null);
+  const [verificacao, setVerificacao] = useState("");
+  useEffect(() => {
+    if (!CHAVE_TURNSTILE || enviado || !caixaVerificacao.current) return;
+    const caixa = caixaVerificacao.current;
+    let ativo = true;
+    carregarTurnstile()
+      .then((t) => {
+        if (!ativo) return;
+        idVerificacao.current = t.render(caixa, {
+          sitekey: CHAVE_TURNSTILE,
+          language: "pt-br",
+          callback: (resposta: string) => setVerificacao(resposta),
+          "expired-callback": () => setVerificacao(""),
+          "error-callback": () => setVerificacao(""),
+        });
+      })
+      .catch(() => setErro("Não foi possível carregar a verificação de segurança. Recarregue a página."));
+    return () => {
+      ativo = false;
+      if (idVerificacao.current) window.turnstile?.remove(idVerificacao.current);
+      idVerificacao.current = null;
+      setVerificacao("");
+    };
+  }, [enviado]);
+
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
+    if (CHAVE_TURNSTILE && !verificacao) {
+      setErro("Espere a verificação de segurança terminar.");
+      return;
+    }
     setEnviando(true);
     setErro("");
     try {
-      await api.pedirLink(email.trim());
+      await api.pedirLink(email.trim(), verificacao || undefined);
       setEnviado(true);
     } catch (falha) {
       setErro(falha instanceof ErroServidor ? falha.message : "Não foi possível enviar agora.");
+      // Cada resposta da verificação vale uma vez só.
+      if (idVerificacao.current) window.turnstile?.reset(idVerificacao.current);
+      setVerificacao("");
     } finally {
       setEnviando(false);
     }
@@ -59,6 +95,7 @@ export default function EntrarPage() {
               placeholder="nome@escola.br"
             />
           </label>
+          {CHAVE_TURNSTILE && <div ref={caixaVerificacao} className="escola-verificacao" />}
           <button type="submit" className="escola-botao" disabled={enviando}>
             <Icone nome="envelope" />
             {enviando ? "Enviando..." : "Receber link de entrada"}

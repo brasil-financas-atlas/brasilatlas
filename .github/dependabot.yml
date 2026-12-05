@@ -1,0 +1,21 @@
+# Pedidos automáticos de atualização de dependências, uma vez por semana,
+# agrupados para não encher a caixa. Correções de segurança chegam assim que saem.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /sistema
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      dependencias:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      acoes:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /sistema/infra/docker
+    schedule: { interval: weekly, day: monday }

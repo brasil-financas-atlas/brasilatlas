@@ -6,6 +6,7 @@ import type { Banco } from "./banco.js";
 import { problema } from "./problema.js";
 import type { Autenticacao } from "./autenticacao.js";
 import type { EnviarEmail } from "./email.js";
+import { exigirRepasse } from "./repasse.js";
 import { rotasConvites } from "./rotas/convites.js";
 import { rotasEu } from "./rotas/eu.js";
 import { rotasMembros } from "./rotas/membros.js";
@@ -22,9 +23,11 @@ export interface Dependencias {
   urlAplicativo: string;
   /** Login (Better Auth). Ausente só ao gerar o openapi.json e em testes sem login real. */
   auth?: Autenticacao;
+  /** Segredo do repasse da Cloudflare Pages. Quando existe, pedidos sem ele são recusados. */
+  segredoRepasse?: string;
 }
 
-export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, auth }: Dependencias) {
+export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, auth, segredoRepasse }: Dependencias) {
   const buscarSessao = sessaoDaConta(buscarConta);
   const app = new OpenAPIHono<AmbienteApp>({
     // Erros de validação viram 400 sem repetir o que foi enviado.
@@ -36,6 +39,7 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
 
   app.use(requestId({ limitLength: 64 }));
   app.use(secureHeaders());
+  if (segredoRepasse) app.use(exigirRepasse(segredoRepasse));
   app.use(async (c, next) => {
     const inicio = performance.now();
     c.set("registro", registro.child({ pedido: c.get("requestId") }));

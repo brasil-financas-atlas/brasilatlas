@@ -41,13 +41,18 @@ export class ErroServidor extends Error {
   }
 }
 
-async function chamar<T>(caminho: string, metodo = "GET", corpo?: unknown): Promise<T> {
+async function chamar<T>(
+  caminho: string,
+  metodo = "GET",
+  corpo?: unknown,
+  extras: Record<string, string> = {},
+): Promise<T> {
   let r: Response;
   try {
     r = await fetch(caminho, {
       method: metodo,
       credentials: "same-origin",
-      headers: corpo === undefined ? {} : { "content-type": "application/json" },
+      headers: { ...(corpo === undefined ? {} : { "content-type": "application/json" }), ...extras },
       body: corpo === undefined ? null : JSON.stringify(corpo),
     });
   } catch {
@@ -65,12 +70,14 @@ async function chamar<T>(caminho: string, metodo = "GET", corpo?: unknown): Prom
 }
 
 export const api = {
-  pedirLink: (email: string) =>
-    chamar<{ status: boolean }>("/api/auth/sign-in/magic-link", "POST", {
-      email,
-      callbackURL: "/#/escola",
-      errorCallbackURL: "/#/entrar",
-    }),
+  /** `verificacao`: resposta do Turnstile, quando a verificação contra robôs estiver ligada. */
+  pedirLink: (email: string, verificacao?: string) =>
+    chamar<{ status: boolean }>(
+      "/api/auth/sign-in/magic-link",
+      "POST",
+      { email, callbackURL: "/#/escola", errorCallbackURL: "/#/entrar" },
+      verificacao ? { "x-captcha-response": verificacao } : {},
+    ),
   sair: () => chamar<unknown>("/api/auth/sign-out", "POST", {}),
   eu: () => chamar<Eu>("/v1/eu"),
   escolher: (escolaId: string) => chamar<void>("/v1/eu/escola", "POST", { escolaId }),

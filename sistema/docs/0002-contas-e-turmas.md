@@ -22,7 +22,7 @@ O caderno funciona sozinho no aparelho, mas tudo o que vem depois (atividades do
 - Parte B: alunos (código da turma com aprovação, código pessoal, planilha da secretaria). Junto, o professor passar a ver os alunos da própria turma, o que pede uma regra sem referência circular entre `turmas` e `membros_turma`.
 - Parte C: Google e Microsoft (depende do cadastro do aplicativo nos dois, pendência do dono), exportar e apagar um aluno, aviso aos responsáveis.
 - Serviço de e-mail de produção (pendência do dono). No ambiente local os e-mails vão para o Mailpit.
-- Limite de tentativas guardado no banco quando houver mais de uma máquina do servidor (hoje fica na memória).
+- Limite de tentativas guardado no banco: feito em 5 de dezembro de 2026 (`0003-publicacao-de-testes.md`).
 
 ## Consequências
 

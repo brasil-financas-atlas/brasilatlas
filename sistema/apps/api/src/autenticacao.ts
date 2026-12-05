@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { captcha } from "better-auth/plugins/captcha";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { sql } from "kysely";
 import type { Banco } from "./banco.js";
@@ -11,7 +12,18 @@ export interface OpcoesAutenticacao {
   enviarEmail: EnviarEmail;
   /** Limite de tentativas por endereço. Desligado só nos testes. */
   limitarTentativas?: boolean;
+  /**
+   * Cabeçalho com o endereço de internet de quem pediu. Atrás do repasse da
+   * Cloudflare é "x-atlas-ip", que só o repasse grava (o servidor recusa pedidos
+   * sem o segredo do repasse). Sem repasse, o padrão (x-forwarded-for).
+   */
+  cabecalhoIp?: string;
+  /** Verificação contra robôs (Cloudflare Turnstile) ao pedir o link de entrada. */
+  turnstile?: { segredo: string; enderecoVerificacao?: string };
 }
+
+/** Pedidos de link por endereço de internet: no máximo 5 a cada 10 minutos. */
+export const LIMITE_PEDIDOS_LINK = { window: 600, max: 5 };
 
 /** Validade do link de entrada enviado por e-mail. */
 export const VALIDADE_LINK_MINUTOS = 15;
@@ -25,7 +37,15 @@ export const VALIDADE_LINK_MINUTOS = 15;
  * - Tabelas no esquema auth, com nomes em português (migração 20261205120000).
  * - Telemetria da Better Auth desligada.
  */
-export function criarAutenticacao({ banco, segredo, urlAplicativo, enviarEmail, limitarTentativas = true }: OpcoesAutenticacao) {
+export function criarAutenticacao({
+  banco,
+  segredo,
+  urlAplicativo,
+  enviarEmail,
+  limitarTentativas = true,
+  cabecalhoIp,
+  turnstile,
+}: OpcoesAutenticacao) {
   const temConta = async (email: string) => {
     const r = await sql<{ existe: boolean }>`
       select exists (select 1 from auth.usuario where email = lower(${email})) as existe`.execute(banco);
@@ -44,8 +64,18 @@ export function criarAutenticacao({ banco, segredo, urlAplicativo, enviarEmail, 
       cookiePrefix: "atlas",
       // Identificadores UUID gerados pelo próprio Postgres (uuidv7, padrão das colunas).
       database: { generateId: "uuid" },
+      ...(cabecalhoIp ? { ipAddress: { ipAddressHeaders: [cabecalhoIp] } } : {}),
     },
-    rateLimit: { enabled: limitarTentativas, storage: "memory", window: 60, max: 60 },
+    // Guardado no banco: com várias cópias do servidor, todas contam juntas.
+    rateLimit: {
+      enabled: limitarTentativas,
+      storage: "database",
+      modelName: "limite_tentativas",
+      fields: { key: "chave", count: "contagem", lastRequest: "ultimo_pedido" },
+      window: 60,
+      max: 60,
+      customRules: { "/sign-in/magic-link": LIMITE_PEDIDOS_LINK },
+    },
     emailAndPassword: { enabled: false },
     user: {
       modelName: "usuario",
@@ -101,6 +131,16 @@ export function criarAutenticacao({ banco, segredo, urlAplicativo, enviarEmail, 
       },
     },
     plugins: [
+      ...(turnstile
+        ? [
+            captcha({
+              provider: "cloudflare-turnstile",
+              secretKey: turnstile.segredo,
+              endpoints: ["/sign-in/magic-link"],
+              ...(turnstile.enderecoVerificacao ? { siteVerifyURLOverride: turnstile.enderecoVerificacao } : {}),
+            }),
+          ]
+        : []),
       magicLink({
         disableSignUp: true,
         expiresIn: VALIDADE_LINK_MINUTOS * 60,

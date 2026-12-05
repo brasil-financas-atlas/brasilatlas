@@ -11,7 +11,7 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Sim | Banco Postgres 18 com segurança por linha ligada e forçada em todas as tabelas, papel próprio do servidor sem poderes de dono |
 | Sim | Primeira migração: escolas, pessoas, membros (pessoa numa escola com um papel) e auditoria que só aceita acréscimos |
 | Sim | Função `comEscopo`: toda consulta em nome de uma pessoa roda numa transação que grava a escola e a pessoa do pedido |
-| Sim | Testes das duas escolas, do catálogo de segurança e do fluxo de login, num Postgres real em contêiner (58 testes) |
+| Sim | Testes das duas escolas, do catálogo de segurança e do fluxo de login, do repasse, do limite de tentativas e da verificação contra robôs, num Postgres real em contêiner (69 testes) |
 | Sim | Servidor base (Hono): verificação de saúde, rota de exemplo protegida, descrição OpenAPI gerada das rotas, registros em JSON sem dados pessoais, respostas de erro padronizadas, desligamento limpo |
 | Sim | Ambiente local com Docker Compose: banco, migrações, dados fictícios, armazenamento compatível com S3 (SeaweedFS), e-mail falso (Mailpit) e servidor |
 | Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
@@ -20,7 +20,9 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Fase 1, parte C | Login com Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis |
 | Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
-| Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros, ambiente de testes publicado |
+| Sim | Peças para publicar os testes de graça (Cloudflare Pages, Cloud Run, Neon): repasse com segredo em `functions/`, limite de tentativas no banco, verificação contra robôs. Passo a passo em `docs/0003-publicacao-de-testes.md` |
+| Dono | Publicar os testes: criar as contas grátis (Neon, Google Cloud, Resend) e o domínio |
+| Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros |
 
 ## Pastas
 
@@ -39,6 +41,7 @@ sistema/
     compose.yaml       ambiente local completo
     docker/            receitas de contêiner
     dev/               script que cria o usuário de login do servidor no banco local
+  functions/           repasse da Cloudflare Pages para o servidor (/api e /v1)
   trabalhadores/       (fase 2) correção e dicas, em Python
   docs/                registros curtos de decisão
 ```
