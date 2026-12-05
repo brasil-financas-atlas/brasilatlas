@@ -58,13 +58,15 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 - Ambiente local com Docker Compose (`sistema/infra/compose.yaml`): banco, migrações, dados fictícios, armazenamento SeaweedFS, e-mail falso Mailpit e servidor.
 - Automação `.github/workflows/sistema.yml`.
 
-### Sistema, fase 1, parte A (branch `claude/fase-1-contas`)
+### Sistema, fase 1, parte A (branch `claude/fase-1-contas`, pedido de junção 3)
 
 - Login de adultos por link enviado ao e-mail (Better Auth), sem senha e sem cadastro aberto: a conta nasce no convite.
 - Convites (só a direção convida), escolha da escola, turmas (a direção vê todas, o professor só as suas).
 - Script da equipe para criar uma escola: `corepack pnpm --filter @atlas/api criar-escola`.
 - Telas no aplicativo: `#/entrar` e `#/escola`. O link "Área da escola" só aparece no ambiente local, porque a vitrine publicada não tem servidor.
-- 58 testes do servidor, incluindo o fluxo completo de login e o isolamento das tabelas novas. Decisões em `sistema/docs/0002-contas-e-turmas.md`.
+- 69 testes do servidor, incluindo o fluxo completo de login e o isolamento das tabelas novas. Decisões em `sistema/docs/0002-contas-e-turmas.md`.
+- Peças para publicar os testes de graça (repasse da Cloudflare Pages com segredo, limite de tentativas no banco, verificação contra robôs), ensaiadas de ponta a ponta. Passo a passo em `sistema/docs/0003-publicacao-de-testes.md`; custos em `docs/backend/07-custos-e-opcoes.md`.
+- Notas vivas para os financiadores em `docs/financiadores/notas.md`: **atualizar a cada sessão**. Plano da próxima etapa em `docs/backend/08-proxima-etapa.md`.
 
 ### Caderno inteligente digitado, sem inteligência artificial (no `main`, pelo pedido de junção #1)
 
@@ -92,6 +94,8 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 8. Demais pendências de `docs/backend/00-decisoes.md` (prazo de guarda das fotos, responsável pelas atualizações de segurança, cadastro do aplicativo no Google e na Microsoft, encarregado de dados).
 
 ### Técnico (próximas sessões)
+
+0. **Próxima etapa planejada** em `docs/backend/08-proxima-etapa.md`: publicar os testes (depende das contas grátis do dono) e a fase 1, parte B (alunos).
 
 1. **Prévia do caderno na Cloudflare Pages:** feita, no projeto `brasilatlas` (`brasilatlas.pages.dev`). O site da empresa, quando for para a Cloudflare, precisa de outro projeto e outro nome.
 2. **Caderno:** escrita com caneta num canvas pautado (eventos de ponteiro, pressão, celular e Chromebook); service worker para funcionar sem internet; problemas vindos das atividades do professor; ligar o leitor de letra próprio quando existir; usar o mesmo `cas.py` no trabalhador de correção do servidor.

@@ -1,0 +1,67 @@
+# Notas para os financiadores
+
+Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem financia o projeto (o que ficou pronto, quanto custa, o que precisamos, quais riscos existem). A seção 8 é o registro por data. Os números de custo vêm de `docs/backend/05-infraestrutura-propria.md` e `docs/backend/07-custos-e-opcoes.md`; "estimativa" quer dizer cálculo nosso.
+
+## 1. O que existe hoje (dezembro de 2026)
+
+- **Caderno inteligente de matemática, sem inteligência artificial**, publicado em `brasilatlas.pages.dev`. O aluno resolve linha por linha e o caderno confere cada passo com álgebra simbólica (a biblioteca SymPy, rodando no próprio navegador). Ele aponta o passo errado, reconhece o erro de sinal ao mudar um termo de lado, a solução perdida ou ganha, a raiz falsa, os erros com dinheiro (vírgula, porcentagem, centavos, arredondamento cedo demais) e confere a resposta final. Dá dicas em forma de pergunta, sem entregar a resposta.
+- **Contas e turmas das escolas** (pronto, em revisão para entrar na versão principal): direção e professores entram por um link enviado ao e-mail, sem senha; só entra quem a escola convida; a direção organiza as turmas e põe os professores nelas.
+- **Pronto para publicar os testes na internet de graça**, assim que as contas dos fornecedores forem criadas (cerca de meio dia de trabalho).
+
+## 2. Por que a base é sólida (argumentos para quem avalia tecnologia)
+
+- **Isolamento entre escolas dentro do próprio banco de dados**, não só no programa: mesmo com um erro no código, uma escola não consegue ler dados de outra. Testes automáticos tentam furar esse isolamento a cada mudança.
+- **Sem senhas para vazar**: entrada por link de uso único, válido por 15 minutos.
+- **Proteções contra ataques já no código**: limite de tentativas, verificação contra robôs, servidor escondido atrás da rede da Cloudflare (que absorve ataques de derrubada sem custo), procura automática de senhas esquecidas no código, atualização automática de bibliotecas com falhas conhecidas.
+- **Dados no Brasil** (São Paulo) desde o piloto com escolas reais.
+- **Sem amarra a fornecedor**: as mesmas peças comuns (contêiner e banco Postgres) rodam no Google, na Amazon ou numa nuvem brasileira. Trocar de fornecedor não exige reescrever o produto.
+- **69 testes automáticos** no servidor e 47 no verificador de matemática, rodando a cada mudança.
+
+## 3. Quanto custa (resumo para conversa)
+
+| Fase | Custo mensal | Custo único |
+| :--- | :--- | :--- |
+| Testes com dados de mentira (agora) | R$ 0 (domínio: R$ 40 por ano) | Nenhum |
+| Piloto com 1 a 3 escolas reais | Cerca de R$ 380 a 540 (nuvem, e-mail da empresa, ferramentas), boa parte coberta por créditos no primeiro ano | Advogado de proteção de dados: R$ 3 mil a 10 mil (estimativa) |
+| Produto vendido, 10 escolas (3 mil alunos) | Cerca de US$ 560 a 940 | Teste de invasão por empresa especializada: R$ 5 mil a 25 mil (preço de mercado citado por terceiros); seguro contra incidentes a partir de R$ 1,5 mil por ano |
+| 50 escolas (15 mil alunos) | Cerca de US$ 1.300 a 1.900 | |
+
+**Custo por aluno por mês** (estimativa, sem salários): cerca de R$ 1,50 com uma escola, R$ 1,05 a 1,70 com 10 escolas, R$ 0,50 a 0,70 com 50 escolas. O custo por aluno cai com a escala.
+
+**Orçamento de infraestrutura, lei e segurança para os primeiros 12 meses** (estimativa, sem salários da equipe): de **R$ 13 mil a 44 mil**. Composição: piloto por 10 meses (R$ 3,8 mil a 5,4 mil), advogado (R$ 3 mil a 10 mil), teste de invasão (R$ 5 mil a 25 mil), seguro (R$ 1,5 mil a 3 mil), domínio. A faixa larga vem quase toda do teste de invasão; três propostas fecham o número.
+
+## 4. O que pedir aos financiadores, além de dinheiro
+
+1. **Créditos de nuvem.** Perguntar se a organização é parceira do **AWS Activate** (até US$ 200 mil em créditos com o código de organização do parceiro) ou do **Google for Startups** (até US$ 200 mil a 350 mil nos níveis maiores, que exigem investimento comprovado). Com isso a infraestrutura fica praticamente paga por 1 a 2 anos.
+2. **Indicação de advogado** de proteção de dados e direito educacional, de preferência com experiência em produtos usados por menores de idade.
+3. **Escolas para o piloto**: 1 a 3 escolas dispostas a testar, com uma pessoa da direção e um professor de matemática.
+4. **Contatos de empresas de teste de invasão** e de corretoras de seguro contra incidentes cibernéticos.
+
+## 5. Riscos que um financiador vai perguntar, e a resposta
+
+| Risco | Resposta |
+| :--- | :--- |
+| Vazamento de dados de crianças | Isolamento dentro do banco, sem senhas, dados no Brasil, teste de invasão antes do primeiro contrato grande, seguro, contrato com a escola dizendo o que fazemos com os dados |
+| Lei de proteção de dados (LGPD) | Advogado antes da primeira escola real; a escola é a dona dos dados e nós operamos por contrato; dados mínimos do aluno (o desenho prevê aluno sem e-mail e sem data de nascimento) |
+| Uso de inteligência artificial com menores | O caderno atual não usa inteligência artificial. Quando usar, só fornecedores cujos termos aceitam menores de idade, e nunca usando o conteúdo dos alunos para treinar modelos de terceiros |
+| Custo explodir com o crescimento | Custo por aluno cai com a escala (seção 3); pagamos só pelo que usamos; avisos de gasto configurados |
+| Dependência de um fornecedor | Peças comuns, trocáveis sem reescrever o produto |
+| Equipe pequena operando a infraestrutura | Peças gerenciadas onde importa (banco com cópias automáticas), monitor de queda, testes automáticos em toda mudança |
+
+## 6. Próximos marcos
+
+1. Testes publicados na internet, com escolas de mentira (depende só da criação das contas grátis).
+2. Alunos entrando no sistema: código da turma, código pessoal sem e-mail, importação da planilha da secretaria (fase 1, parte B).
+3. Piloto com a primeira escola real, depois do advogado.
+4. Correção no servidor e painel do professor (fases 2 e 3).
+5. Leitor de letra próprio (para o aluno escrever à mão).
+
+## 7. Números para citar
+
+- Testes automáticos: 69 no servidor, 47 no verificador de matemática (dezembro de 2026).
+- Custo de infraestrutura hoje: R$ 0.
+- Tempo para um link de entrada vencer: 15 minutos.
+
+## 8. Registro por data
+
+- **5 de dezembro de 2026.** Contas, convites e turmas prontos e em revisão. Estudo de custos feito: testes de graça agora; piloto por cerca de R$ 380 a 540 por mês. Peças de segurança para publicar os testes prontas e ensaiadas de ponta a ponta. Pendência que trava a publicação dos testes: criar contas grátis (Neon, Google Cloud, Resend) e comprar o domínio.
