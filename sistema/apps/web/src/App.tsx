@@ -2,8 +2,13 @@ import { lazy, Suspense } from "react";
 import { useRota } from "./rota";
 import { PROBLEMAS } from "./problemas";
 
-// O caderno carrega só quando aberto (traz o KaTeX e o verificador).
+// Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
 const CadernoPage = lazy(() => import("./caderno/CadernoPage"));
+const EntrarPage = lazy(() => import("./escola/EntrarPage"));
+const EscolaPage = lazy(() => import("./escola/EscolaPage"));
+
+// O acesso das escolas precisa do servidor. A vitrine publicada só com o caderno não mostra o link.
+const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
 
 function Inicio() {
   return (
@@ -41,14 +46,23 @@ export default function App() {
           <img src="/simbolo.svg" alt="" width="28" height="28" />
           Brasil Atlas
         </a>
+        {COM_ESCOLAS && (
+          <a className="topo-escola" href="#/escola">
+            Área da escola
+          </a>
+        )}
       </header>
-      {caminho === "/caderno" ? (
-        <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo o caderno...</p>}>
+      <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
+        {caminho === "/caderno" ? (
           <CadernoPage problemaId={parametros.get("problema")} />
-        </Suspense>
-      ) : (
-        <Inicio />
-      )}
+        ) : caminho === "/entrar" ? (
+          <EntrarPage />
+        ) : caminho === "/escola" ? (
+          <EscolaPage />
+        ) : (
+          <Inicio />
+        )}
+      </Suspense>
     </>
   );
 }

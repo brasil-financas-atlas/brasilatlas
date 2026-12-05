@@ -36,6 +36,7 @@ a { color: var(--azul); }
 }
 .topo a { display: inline-flex; align-items: center; gap: .5rem; color: var(--tinta); font-weight: 700; text-decoration: none; }
 .topo img { width: 28px; height: 28px; }
+.topo a.topo-escola { margin-left: auto; font-weight: 600; color: var(--azul); }
 
 .inicio { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 .inicio ul { list-style: none; padding: 0; display: grid; gap: .75rem; }

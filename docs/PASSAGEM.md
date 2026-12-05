@@ -1,6 +1,6 @@
 # Passagem de sessão: tudo o que foi feito e o que falta
 
-Atualizado em 4 de dezembro de 2026. Leia este arquivo primeiro numa sessão nova. Os detalhes de cada decisão estão em `docs/backend/` (comece por `00-decisoes.md`) e em `sistema/README.md`.
+Atualizado em 5 de dezembro de 2026. Leia este arquivo primeiro numa sessão nova. Os detalhes de cada decisão estão em `docs/backend/` (comece por `00-decisoes.md`) e em `sistema/README.md`.
 
 ## 1. Regras de trabalho (valem sempre)
 
@@ -58,6 +58,14 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 - Ambiente local com Docker Compose (`sistema/infra/compose.yaml`): banco, migrações, dados fictícios, armazenamento SeaweedFS, e-mail falso Mailpit e servidor.
 - Automação `.github/workflows/sistema.yml`.
 
+### Sistema, fase 1, parte A (branch `claude/fase-1-contas`)
+
+- Login de adultos por link enviado ao e-mail (Better Auth), sem senha e sem cadastro aberto: a conta nasce no convite.
+- Convites (só a direção convida), escolha da escola, turmas (a direção vê todas, o professor só as suas).
+- Script da equipe para criar uma escola: `corepack pnpm --filter @atlas/api criar-escola`.
+- Telas no aplicativo: `#/entrar` e `#/escola`. O link "Área da escola" só aparece no ambiente local, porque a vitrine publicada não tem servidor.
+- 58 testes do servidor, incluindo o fluxo completo de login e o isolamento das tabelas novas. Decisões em `sistema/docs/0002-contas-e-turmas.md`.
+
 ### Caderno inteligente digitado, sem inteligência artificial (no `main`, pelo pedido de junção #1)
 
 - `sistema/apps/web`: aplicativo React, Vite e TypeScript. Tela inicial com 6 problemas de exemplo (`src/problemas.ts`) e a rota `#/caderno`.
@@ -85,9 +93,9 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 
 ### Técnico (próximas sessões)
 
-1. **Prévia do caderno na Cloudflare Pages:** o dono vai criar um segundo projeto, só para o aplicativo web (configuração na seção 6). O projeto do site (`brasil-atlas`) continua separado.
+1. **Prévia do caderno na Cloudflare Pages:** feita, no projeto `brasilatlas` (`brasilatlas.pages.dev`). O site da empresa, quando for para a Cloudflare, precisa de outro projeto e outro nome.
 2. **Caderno:** escrita com caneta num canvas pautado (eventos de ponteiro, pressão, celular e Chromebook); service worker para funcionar sem internet; problemas vindos das atividades do professor; ligar o leitor de letra próprio quando existir; usar o mesmo `cas.py` no trabalhador de correção do servidor.
-3. **Fase 1 do sistema** (`docs/backend/06-aplicacao-propria.md`, seção 8): Better Auth com Google, Microsoft e link por e-mail; código de turma e código pessoal; convites de professores; turmas; importação da planilha da secretaria; exportar e apagar um aluno.
+3. **Fase 1 do sistema** (`docs/backend/06-aplicacao-propria.md`, seção 8): parte A pronta (login por link no e-mail, convites, turmas). Falta a parte B (alunos: código da turma, código pessoal, planilha da secretaria) e a parte C (Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis). A parte C depende do cadastro do aplicativo no Google e na Microsoft.
 4. **Fases 2 e 3:** fila de correção e trabalhadores Python; painel do professor (o professor confirma cada nota, sem botão "aprovar tudo").
 5. **Publicar o aplicativo web** num endereço próprio (por exemplo, `app.` no domínio da empresa) quando a fase 1 estiver pronta.
 6. **Inteligência artificial fica para depois**, por decisão do dono. Quando voltar: a camada do modelo fica atrás de uma interface trocável. **Atenção:** os termos do Gemini e do Google Cloud proíbem uso em serviço acessado por menores de 18 anos, então o Gemini só serve para uso interno com dados da equipe adulta. Para os alunos: modelo aberto hospedado pela equipe ou fornecedor cujos termos aceitem menores.

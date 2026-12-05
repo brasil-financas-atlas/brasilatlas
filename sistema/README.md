@@ -4,18 +4,20 @@ Código do sistema próprio: contas e escolas, correção com inteligência arti
 
 Esta pasta está organizada como um repositório à parte, para poder virar o repositório `brasilatlas-app` sem mudanças quando o dono criar (comando `git subtree split --prefix sistema`). Enquanto estiver aqui, o filtro `functions/_middleware.js` do site impede que a Cloudflare Pages publique qualquer arquivo desta pasta.
 
-## Situação: fase 0 (fundações)
+## Situação: fase 0 pronta; fase 1 em andamento (parte A pronta)
 
 | Pronto | Peça |
 | :--- | :--- |
 | Sim | Banco Postgres 18 com segurança por linha ligada e forçada em todas as tabelas, papel próprio do servidor sem poderes de dono |
 | Sim | Primeira migração: escolas, pessoas, membros (pessoa numa escola com um papel) e auditoria que só aceita acréscimos |
 | Sim | Função `comEscopo`: toda consulta em nome de uma pessoa roda numa transação que grava a escola e a pessoa do pedido |
-| Sim | Testes das duas escolas e teste do catálogo de segurança, num Postgres real em contêiner (32 testes) |
+| Sim | Testes das duas escolas, do catálogo de segurança e do fluxo de login, num Postgres real em contêiner (58 testes) |
 | Sim | Servidor base (Hono): verificação de saúde, rota de exemplo protegida, descrição OpenAPI gerada das rotas, registros em JSON sem dados pessoais, respostas de erro padronizadas, desligamento limpo |
 | Sim | Ambiente local com Docker Compose: banco, migrações, dados fictícios, armazenamento compatível com S3 (SeaweedFS), e-mail falso (Mailpit) e servidor |
 | Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
-| Fase 1 | Login (Better Auth), código de turma, turmas, convites. Até lá o servidor recusa todo pedido protegido com 401 |
+| Sim | Fase 1, parte A: login de adultos por link no e-mail (Better Auth), convites como única porta de entrada, escolha da escola, turmas, telas no aplicativo (`#/entrar` e `#/escola`). Decisões em `docs/0002-contas-e-turmas.md` |
+| Fase 1, parte B | Alunos: código da turma com aprovação do professor, código pessoal sem e-mail, importação da planilha da secretaria, folha de códigos |
+| Fase 1, parte C | Login com Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis |
 | Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
 | Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros, ambiente de testes publicado |
@@ -69,7 +71,15 @@ Ele abre em `http://localhost:5173`. Os testes do verificador do caderno rodam e
 python -m pytest -q apps/web/src/caderno/cas
 ```
 
-4. Confira: `http://localhost:3000/saude` deve responder `{"estado":"ok","banco":"ok"}`; `http://localhost:3000/openapi.json` mostra a interface; a caixa de e-mails falsos fica em `http://localhost:8025`.
+4. Crie uma escola de teste e o convite da direção (só a equipe faz isso; o servidor não tem permissão):
+
+```bash
+corepack pnpm --filter @atlas/api criar-escola --escola "Escola Teste (fictícia)" --email direcao@teste.invalid --nome "Diretora Teste"
+```
+
+Abra `http://localhost:5173/#/entrar`, peça o link com esse e-mail, abra o link que chega em `http://localhost:8025` e aceite o convite.
+
+5. Confira: `http://localhost:3000/saude` deve responder `{"estado":"ok","banco":"ok"}`; `http://localhost:3000/openapi.json` mostra a interface; a caixa de e-mails falsos fica em `http://localhost:8025`.
 
 Para programar com recarga automática (o servidor roda fora do contêiner e usa o banco do Compose):
 
@@ -101,12 +111,15 @@ Os testes sobem um Postgres 18 novo em contêiner (precisa do Docker ligado), ap
 - o escopo some ao fim de cada pedido, mesmo quando dá erro;
 - toda tabela do esquema `app` tem segurança por linha ligada e forçada e ao menos uma regra, nenhuma regra vale para todos, e o papel do servidor não é dono de nada nem superusuário;
 - a rota protegida devolve 401 sem sessão, 403 para aluno ou para quem não é da escola, e só os membros da escola da sessão;
+- o login de verdade funciona: o link vale uma vez só, e-mail sem convite não recebe link, a direção convida, o professor aceita, cada um só vê as turmas que pode, e tudo fica na auditoria;
+- a migração tem todas as tabelas e colunas que a Better Auth espera;
+- com uma escola escolhida, nem a própria participação da pessoa em outra escola aparece;
 - o `openapi.json` guardado está igual ao gerado pelas rotas.
 
 ## Regras para mudanças
 
 1. **Toda tabela nova** no esquema `app` precisa, na mesma migração: `enable` e `force row level security`, regras com `to atlas_api` e permissões (`grant`) só do que o servidor usa. O teste do catálogo falha se faltar.
-2. **Toda consulta em nome de uma pessoa** passa por `comEscopo`. Fora dela o servidor não vê nada, e é assim que tem que ser.
+2. **Toda consulta em nome de uma pessoa** passa por `comEscopo` (com escola) ou `comConta` (antes de escolher a escola). Fora delas o servidor não vê nada, e é assim que tem que ser.
 3. **Migração é só acréscimo.** Nunca editar uma migração que já foi para a branch principal; criar outra. Cada arquivo tem a parte `migrate:down` que desfaz.
 4. **Mudou uma rota?** Rode `corepack pnpm --filter @atlas/api openapi` e guarde o `openapi.json` novo.
 5. **Registros só com identificadores** (escola, pessoa, pedido). Nunca nome, e-mail, texto da resolução ou foto.
