@@ -203,48 +203,32 @@ create table app.turmas (
 );
 create index turmas_escola_idx on app.turmas (escola_id, ano_letivo desc, nome);
 
--- Quem leciona em cada turma.
-create table app.professores_turma (
+create table app.membros_turma (
   turma_id   uuid not null,
   escola_id  uuid not null,
   pessoa_id  uuid not null references app.pessoas (id) on delete restrict,
+  papel      app.papel not null check (papel in ('professor', 'aluno')),
+  situacao   app.situacao_membro not null default 'ativo',
   criado_em  timestamptz not null default now(),
   primary key (turma_id, pessoa_id),
   -- A turma precisa ser da mesma escola da linha.
   foreign key (turma_id, escola_id) references app.turmas (id, escola_id) on delete cascade
 );
-create index professores_turma_pessoa_idx on app.professores_turma (escola_id, pessoa_id);
+create index membros_turma_pessoa_idx on app.membros_turma (escola_id, pessoa_id);
 
--- Alunos de cada turma. Quem entra pelo código da turma fica "pendente" até o professor aprovar.
-create table app.alunos_turma (
-  turma_id   uuid not null,
-  escola_id  uuid not null,
-  pessoa_id  uuid not null references app.pessoas (id) on delete restrict,
-  situacao   app.situacao_membro not null default 'ativo',
-  criado_em  timestamptz not null default now(),
-  primary key (turma_id, pessoa_id),
-  foreign key (turma_id, escola_id) references app.turmas (id, escola_id) on delete cascade
-);
-create index alunos_turma_pessoa_idx on app.alunos_turma (escola_id, pessoa_id);
+alter table app.turmas        enable row level security;
+alter table app.turmas        force  row level security;
+alter table app.membros_turma enable row level security;
+alter table app.membros_turma force  row level security;
 
-alter table app.turmas            enable row level security;
-alter table app.turmas            force  row level security;
-alter table app.professores_turma enable row level security;
-alter table app.professores_turma force  row level security;
-alter table app.alunos_turma      enable row level security;
-alter table app.alunos_turma      force  row level security;
-
--- Direção vê todas as turmas da escola; professor, as que leciona; aluno, as suas.
--- (Sem referência circular: as regras de professores_turma e alunos_turma não consultam turmas.)
+-- Direção vê todas as turmas da escola; professor e aluno só as próprias.
 create policy turmas_ler on app.turmas
   for select to atlas_api
   using (escola_id = (select app.escola_atual())
          and ((select app.tem_papel('direcao'))
-              or exists (select 1 from app.professores_turma pt
-                         where pt.turma_id = turmas.id and pt.pessoa_id = (select app.pessoa_atual()))
-              or exists (select 1 from app.alunos_turma at
-                         where at.turma_id = turmas.id and at.pessoa_id = (select app.pessoa_atual())
-                           and at.situacao = 'ativo')));
+              or exists (select 1 from app.membros_turma mt
+                         where mt.turma_id = turmas.id
+                           and mt.pessoa_id = (select app.pessoa_atual()))));
 
 -- Direção e professores criam turmas na própria escola.
 create policy turmas_criar on app.turmas
@@ -252,39 +236,28 @@ create policy turmas_criar on app.turmas
   with check (escola_id = (select app.escola_atual())
               and ((select app.tem_papel('direcao')) or (select app.tem_papel('professor'))));
 
--- Direção vê quem leciona em todas as turmas; o professor vê as próprias linhas.
-create policy professores_turma_ler on app.professores_turma
+-- Direção vê todos os vínculos; cada pessoa vê os seus.
+-- (Professor ver os alunos da própria turma entra na parte B.)
+create policy membros_turma_ler on app.membros_turma
   for select to atlas_api
   using (escola_id = (select app.escola_atual())
          and ((select app.tem_papel('direcao')) or pessoa_id = (select app.pessoa_atual())));
 
 -- Direção põe qualquer professor; o professor só põe a si mesmo (ao criar a turma).
-create policy professores_turma_criar on app.professores_turma
+create policy membros_turma_criar on app.membros_turma
   for insert to atlas_api
   with check (escola_id = (select app.escola_atual())
               and ((select app.tem_papel('direcao'))
-                   or (pessoa_id = (select app.pessoa_atual()) and (select app.tem_papel('professor')))));
+                   or (pessoa_id = (select app.pessoa_atual()) and papel = 'professor'
+                       and (select app.tem_papel('professor')))));
 
 grant select, insert (id, escola_id, nome, serie, etapa, ano_letivo) on app.turmas to atlas_api;
--- Direção vê todos os alunos; o professor, os das turmas que leciona; o aluno, as próprias linhas.
-create policy alunos_turma_ler on app.alunos_turma
-  for select to atlas_api
-  using (escola_id = (select app.escola_atual())
-         and ((select app.tem_papel('direcao'))
-              or pessoa_id = (select app.pessoa_atual())
-              or exists (select 1 from app.professores_turma pt
-                         where pt.turma_id = alunos_turma.turma_id
-                           and pt.pessoa_id = (select app.pessoa_atual()))));
-
-grant select, insert (turma_id, escola_id, pessoa_id) on app.professores_turma to atlas_api;
-grant select on app.alunos_turma to atlas_api;
--- Gravar em alunos_turma vem com os alunos (migração 20261207120000).
+grant select, insert (turma_id, escola_id, pessoa_id, papel, situacao) on app.membros_turma to atlas_api;
 
 -- migrate:down
 
 drop policy turmas_ler on app.turmas;
-drop table app.alunos_turma;
-drop table app.professores_turma;
+drop table app.membros_turma;
 drop table app.turmas;
 drop type app.situacao_membro;
 drop type app.etapa;
