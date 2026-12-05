@@ -6,7 +6,22 @@
  * lugar nenhum. Serve para mostrar as telas enquanto o servidor não está publicado.
  */
 import { lerPlanilha, semAcento } from "../../../api/src/planilha";
+import { conferirFinal } from "../../../api/src/conferencia";
+import { DICAS_PRONTAS, dicaPronta } from "../../../api/src/dicas-prontas";
+import { PROBLEMAS } from "../problemas";
 import type {
+  AtividadeAluno,
+  AtividadeEntrada,
+  AtividadeProfessor,
+  DicaVista,
+  LinhaGuardada,
+  PainelAtividade,
+  ResolucaoProfessor,
+  ResultadoSalvar,
+  ResumoAtividade,
+  ResumoAtividadeAluno,
+  SituacaoQuestao,
+  TipoErroGuardado,
   AlunoEu,
   AlunosDaTurma,
   CodigoGerado,
@@ -47,6 +62,23 @@ interface Estado {
   codigosTurma: Record<string, CodigoTurma>;
   pedidos: (PedidoEntrada & { turmaId: string })[];
   alunoConectado: string | null;
+  /** Ausentes em demonstrações abertas antes das atividades existirem. */
+  atividades?: AtividadeDemo[];
+  resolucoes?: ResolucaoDemo[];
+}
+
+interface AtividadeDemo extends AtividadeProfessor {
+  criadaEm: string;
+}
+interface ResolucaoDemo {
+  questaoId: string;
+  alunoId: string;
+  versao: number;
+  linhas: LinhaGuardada[];
+  final: "confere" | "nao_confere" | null;
+  tentativas: number;
+  atualizadaEm: string;
+  dicas: DicaVista[];
 }
 
 /** Mesmo alfabeto do servidor: sem 0/O, 1/I/L, 2/Z, 5/S, 8/B. */
@@ -111,11 +143,128 @@ function estadoInicial(papel: Estado["papel"]): Estado {
       { pessoaId: "demo-a1", nome: "Igor Ferreira (fictício)", matricula: "23011", turmas: ["demo-t2"], codigo: "K4P9-7RXH", bloqueado: false },
       { pessoaId: "demo-a2", nome: "Júlia Prado (fictícia)", matricula: "23012", turmas: ["demo-t2"], codigo: "M3QA-9TCE", bloqueado: false },
       { pessoaId: "demo-a3", nome: "Lucas Teixeira (fictício)", matricula: "23013", turmas: ["demo-t2"], codigo: null, bloqueado: false },
+      { pessoaId: "demo-a4", nome: "Marina Costa (fictícia)", matricula: "23014", turmas: ["demo-t2"], codigo: "P7HC-4WQN", bloqueado: false },
+      { pessoaId: "demo-a5", nome: "Otávio Reis (fictício)", matricula: "23015", turmas: ["demo-t2"], codigo: "T9EV-6KMA", bloqueado: false },
+      { pessoaId: "demo-a6", nome: "Rafaela Moura (fictícia)", matricula: "23016", turmas: ["demo-t2"], codigo: "W4DJ-3FYP", bloqueado: false },
     ],
+    ...atividadesIniciais(),
     codigosTurma: {},
     pedidos: [],
     alunoConectado: null,
   };
+}
+
+/* ------------------------------------------------------------ atividades fictícias */
+
+const minutosAtras = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+const L = (texto: string, estado: LinhaGuardada["estado"] = "ok", tipo: TipoErroGuardado | null = null): LinhaGuardada => ({
+  texto,
+  estado,
+  tipo,
+});
+const dicaVista = (linha: number, tipo: TipoErroGuardado, minutos: number): DicaVista => ({
+  linha,
+  tipoErro: tipo,
+  texto: DICAS_PRONTAS[tipo].dica,
+  origem: "pronta",
+  mostradaEm: minutosAtras(minutos),
+});
+
+/** Uma atividade publicada no 9º B, com alunos em situações diferentes, para o painel não abrir vazio. */
+function atividadesIniciais(): Pick<Estado, "atividades" | "resolucoes"> {
+  const escolher = (id: string) => PROBLEMAS.find((p) => p.id === id)!;
+  const fontes = [escolher("juros-compostos-1"), escolher("desconto-sucessivo"), escolher("equacao-1")];
+  const atividade: AtividadeDemo = {
+    id: "demo-at1",
+    turmaId: "demo-t2",
+    titulo: "Porcentagem e juros: revisão",
+    situacao: "publicada",
+    abreEm: null,
+    fechaEm: daquiA(5),
+    criadaEm: minutosAtras(60 * 26),
+    questoes: fontes.map((p, i) => ({ id: `demo-q${i + 1}`, ordem: i + 1, tema: p.tema, enunciado: p.enunciado, gabarito: p.gabarito })),
+  };
+  const r = (questaoId: string, alunoId: string, linhas: LinhaGuardada[], final: ResolucaoDemo["final"], minutos: number, dicas: DicaVista[] = []): ResolucaoDemo => ({
+    questaoId,
+    alunoId,
+    versao: linhas.length,
+    linhas,
+    final,
+    tentativas: final ? 1 : 0,
+    atualizadaEm: minutosAtras(minutos),
+    dicas,
+  });
+  const q1Certa = [L("M = 2000(1 + 0,1)^2", "inicio"), L("M = 2000 * 1,21"), L("M = 2420")];
+  return {
+    atividades: [atividade],
+    resolucoes: [
+      r("demo-q1", "demo-a1", q1Certa, "confere", 50),
+      r("demo-q2", "demo-a1", [L("250 - 10% = 225", "inicio"), L("225 - 5% = 213,75")], "confere", 41),
+      r("demo-q3", "demo-a1", [L("5x - 2 = 3x + 8", "inicio"), L("5x - 3x = 8 - 2", "erro", "sinal"), L("2x = 6", "erro")], null, 12, [
+        dicaVista(2, "sinal", 12),
+      ]),
+      r("demo-q1", "demo-a2", [L("M = 2000 + 10% * 2", "inicio"), L("M = 2000 * 1,2", "erro", "porcentagem")], null, 18, [
+        dicaVista(2, "porcentagem", 17),
+      ]),
+      r("demo-q1", "demo-a4", q1Certa, "confere", 33),
+      r("demo-q2", "demo-a4", [L("250 * 0,85 = 212,5", "inicio")], "nao_confere", 25),
+      r("demo-q3", "demo-a4", [L("5x - 2 = 3x + 8", "inicio"), L("5x - 3x = 8 - 2", "erro", "sinal")], null, 9, [dicaVista(2, "sinal", 9)]),
+      r("demo-q1", "demo-a5", [L("M = 2000(1 + 0,1)^2", "inicio"), L("M = 2000 * 1,21")], null, 4),
+      r("demo-q1", "demo-a6", q1Certa, "confere", 70),
+      r("demo-q2", "demo-a6", [L("250 * 0,9 = 225", "inicio"), L("225 * 0,95 = 218,75", "erro", "conta")], null, 22, [
+        dicaVista(2, "conta", 21),
+      ]),
+    ],
+  };
+}
+
+function situacaoDe(r: ResolucaoDemo | undefined): SituacaoQuestao {
+  if (!r) return "nao_comecou";
+  if (r.linhas.some((l) => l.estado === "erro")) return "travou";
+  if (r.final === "confere") return "conferida";
+  if (r.final === "nao_confere") return "nao_confere";
+  return "fazendo";
+}
+
+const abertaDemo = (a: AtividadeProfessor) =>
+  a.situacao === "publicada" &&
+  (!a.abreEm || new Date(a.abreEm) <= new Date()) &&
+  (!a.fechaEm || new Date(a.fechaEm) > new Date());
+
+function atividadesDe(e: Estado) {
+  if (!e.atividades || !e.resolucoes) Object.assign(e, atividadesIniciais());
+  return { atividades: e.atividades!, resolucoes: e.resolucoes! };
+}
+
+function atividadeVisivel(e: Estado, id: string) {
+  const a = atividadesDe(e).atividades.find((x) => x.id === id);
+  if (!a) throw new ErroServidor(404, "Atividade não encontrada");
+  turmaVisivel(e, a.turmaId);
+  return a;
+}
+
+const alunosDaTurmaDemo = (e: Estado, turmaId: string) =>
+  e.alunos.filter((a) => a.turmas.includes(turmaId)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+
+function questaoDoAlunoDemo(e: Estado, questaoId: string) {
+  const aluno = e.alunos.find((a) => a.pessoaId === e.alunoConectado);
+  if (!aluno) throw new ErroServidor(401, "É preciso entrar");
+  const a = atividadesDe(e).atividades.find(
+    (x) => x.situacao !== "rascunho" && aluno.turmas.includes(x.turmaId) && x.questoes.some((q) => q.id === questaoId),
+  );
+  if (!a) throw new ErroServidor(404, "Questão não encontrada");
+  if (!abertaDemo(a)) throw new ErroServidor(403, "A atividade não está aberta");
+  return { aluno, atividade: a, questao: a.questoes.find((q) => q.id === questaoId)! };
+}
+
+/** Na demonstração o aluno também precisa estar conectado (sem a parte da equipe). */
+async function comAluno<T>(trabalho: (e: Estado) => T): Promise<T> {
+  await esperar();
+  const e = ler();
+  if (!e || !e.alunoConectado) throw new ErroServidor(401, "É preciso entrar");
+  const r = trabalho(e);
+  gravar(e);
+  return r;
 }
 
 function ler(): Estado | null {
@@ -435,6 +584,240 @@ export const demonstracao = {
     }
     return undefined as unknown;
   },
+  // ------------------------------------------------------------ atividades
+  atividades: (turmaId: string) =>
+    comEstado((e) => {
+      turmaVisivel(e, turmaId);
+      const { atividades, resolucoes } = atividadesDe(e);
+      const alunos = alunosDaTurmaDemo(e, turmaId).length;
+      return {
+        atividades: atividades
+          .filter((a) => a.turmaId === turmaId)
+          .map(
+            (a): ResumoAtividade => ({
+              id: a.id,
+              turmaId: a.turmaId,
+              titulo: a.titulo,
+              situacao: a.situacao,
+              abreEm: a.abreEm,
+              fechaEm: a.fechaEm,
+              questoes: a.questoes.length,
+              alunos,
+              conferidas: resolucoes.filter((r) => r.final === "confere" && a.questoes.some((q) => q.id === r.questaoId)).length,
+              criadaEm: a.criadaEm,
+            }),
+          ),
+      };
+    }),
+  criarAtividade: (turmaId: string, entrada: AtividadeEntrada) =>
+    comEstado((e): AtividadeProfessor => {
+      const t = turmaVisivel(e, turmaId);
+      if (!t.professores.includes("demo-eu")) throw new ErroServidor(403, "Só o professor da turma cria atividades");
+      const id = `demo-at${++e.contador}`;
+      const nova: AtividadeDemo = {
+        id,
+        turmaId,
+        titulo: entrada.titulo.trim(),
+        situacao: entrada.publicar ? "publicada" : "rascunho",
+        abreEm: entrada.abreEm ?? null,
+        fechaEm: entrada.fechaEm ?? null,
+        criadaEm: new Date().toISOString(),
+        questoes: entrada.questoes.map((q, i) => ({
+          id: `${id}-q${i + 1}`,
+          ordem: i + 1,
+          tema: q.tema ?? null,
+          enunciado: q.enunciado.trim(),
+          gabarito: q.gabarito.trim(),
+        })),
+      };
+      atividadesDe(e).atividades.unshift(nova);
+      const { criadaEm: _, ...resto } = nova;
+      return resto;
+    }),
+  atividade: (id: string) =>
+    comEstado((e): AtividadeProfessor => {
+      const { criadaEm: _, ...a } = atividadeVisivel(e, id);
+      return a;
+    }),
+  editarAtividade: (id: string, entrada: AtividadeEntrada) =>
+    comEstado((e): AtividadeProfessor => {
+      const a = atividadeVisivel(e, id);
+      if (a.situacao !== "rascunho") throw new ErroServidor(409, "Só rascunho pode ser editado");
+      a.titulo = entrada.titulo.trim();
+      a.abreEm = entrada.abreEm ?? null;
+      a.fechaEm = entrada.fechaEm ?? null;
+      a.questoes = entrada.questoes.map((q, i) => ({
+        id: `${id}-q${i + 1}`,
+        ordem: i + 1,
+        tema: q.tema ?? null,
+        enunciado: q.enunciado.trim(),
+        gabarito: q.gabarito.trim(),
+      }));
+      if (entrada.publicar) a.situacao = "publicada";
+      const { criadaEm: _, ...resto } = a;
+      return resto;
+    }),
+  mudarSituacao: (id: string, situacao: "publicada" | "encerrada") =>
+    comEstado((e): AtividadeProfessor => {
+      const a = atividadeVisivel(e, id);
+      a.situacao = situacao;
+      const { criadaEm: _, ...resto } = a;
+      return resto;
+    }),
+  apagarAtividade: (id: string) =>
+    comEstado((e) => {
+      const a = atividadeVisivel(e, id);
+      if (a.situacao !== "rascunho") throw new ErroServidor(409, "Só rascunho pode ser apagado");
+      e.atividades = atividadesDe(e).atividades.filter((x) => x.id !== id);
+      return undefined;
+    }),
+  painel: (id: string) =>
+    comEstado((e): PainelAtividade => {
+      const a = atividadeVisivel(e, id);
+      const { resolucoes } = atividadesDe(e);
+      const alunos = alunosDaTurmaDemo(e, a.turmaId);
+      const res = (q: string, al: string) => resolucoes.find((r) => r.questaoId === q && r.alunoId === al);
+      const contagem = new Map<string, { questaoId: string; ordem: number; tipoErro: TipoErroGuardado; alunos: Set<string> }>();
+      for (const q of a.questoes) {
+        for (const r of resolucoes.filter((x) => x.questaoId === q.id)) {
+          for (const d of r.dicas) {
+            const tipo = d.tipoErro as TipoErroGuardado | null;
+            if (!tipo) continue;
+            const chave = `${q.id}:${tipo}`;
+            const item = contagem.get(chave) ?? { questaoId: q.id, ordem: q.ordem, tipoErro: tipo, alunos: new Set<string>() };
+            item.alunos.add(r.alunoId);
+            contagem.set(chave, item);
+          }
+        }
+      }
+      return {
+        atividade: { id: a.id, titulo: a.titulo, situacao: a.situacao, fechaEm: a.fechaEm },
+        questoes: a.questoes.map(({ gabarito: _, ...q }) => q),
+        alunos: alunos.map((al) => ({
+          pessoaId: al.pessoaId,
+          nome: al.nome,
+          questoes: a.questoes.map((q) => {
+            const r = res(q.id, al.pessoaId);
+            return {
+              questaoId: q.id,
+              situacao: situacaoDe(r),
+              tipoErro: (r?.linhas.find((l) => l.estado === "erro")?.tipo ?? null) as TipoErroGuardado | null,
+              dicas: r?.dicas.length ?? 0,
+            };
+          }),
+        })),
+        errosComuns: [...contagem.values()]
+          .map((c) => ({ questaoId: c.questaoId, ordem: c.ordem, tipoErro: c.tipoErro, nome: DICAS_PRONTAS[c.tipoErro].nome, alunos: c.alunos.size }))
+          .sort((x, y) => y.alunos - x.alunos || x.ordem - y.ordem)
+          .slice(0, 8),
+      };
+    }),
+  resolucaoDoAluno: (id: string, alunoId: string) =>
+    comEstado((e): ResolucaoProfessor => {
+      const a = atividadeVisivel(e, id);
+      const aluno = alunosDaTurmaDemo(e, a.turmaId).find((x) => x.pessoaId === alunoId);
+      if (!aluno) throw new ErroServidor(404, "Aluno não encontrado nesta turma");
+      const { resolucoes } = atividadesDe(e);
+      return {
+        aluno: { pessoaId: aluno.pessoaId, nome: aluno.nome },
+        questoes: a.questoes.map((q) => {
+          const r = resolucoes.find((x) => x.questaoId === q.id && x.alunoId === alunoId);
+          const i = r ? r.linhas.findIndex((l) => l.estado === "erro") : -1;
+          return {
+            questaoId: q.id,
+            ordem: q.ordem,
+            enunciado: q.enunciado,
+            situacao: situacaoDe(r),
+            linhas: r?.linhas ?? [],
+            primeiraErrada: i < 0 ? null : i + 1,
+            tipoErro: i < 0 ? null : ((r!.linhas[i]!.tipo ?? null) as TipoErroGuardado | null),
+            atualizadaEm: r?.atualizadaEm ?? null,
+            dicas: r?.dicas ?? [],
+          };
+        }),
+      };
+    }),
+
+  paraFazer: () =>
+    comAluno((e) => {
+      const aluno = e.alunos.find((a) => a.pessoaId === e.alunoConectado)!;
+      const { atividades, resolucoes } = atividadesDe(e);
+      return {
+        atividades: atividades
+          .filter((a) => a.situacao !== "rascunho" && aluno.turmas.includes(a.turmaId))
+          .map((a): ResumoAtividadeAluno => {
+            const minhas = resolucoes.filter((r) => r.alunoId === aluno.pessoaId && a.questoes.some((q) => q.id === r.questaoId));
+            return {
+              id: a.id,
+              titulo: a.titulo,
+              turma: e.turmas.find((t) => t.id === a.turmaId)?.nome ?? "",
+              aberta: abertaDemo(a),
+              fechaEm: a.fechaEm,
+              questoes: a.questoes.length,
+              conferidas: minhas.filter((r) => r.final === "confere").length,
+              comecadas: minhas.length,
+            };
+          }),
+      };
+    }),
+  atividadeDoAluno: (id: string) =>
+    comAluno((e): AtividadeAluno => {
+      const aluno = e.alunos.find((a) => a.pessoaId === e.alunoConectado)!;
+      const { atividades, resolucoes } = atividadesDe(e);
+      const a = atividades.find((x) => x.id === id && x.situacao !== "rascunho" && aluno.turmas.includes(x.turmaId));
+      if (!a) throw new ErroServidor(404, "Atividade não encontrada");
+      return {
+        id: a.id,
+        titulo: a.titulo,
+        situacao: a.situacao,
+        aberta: abertaDemo(a),
+        abreEm: a.abreEm,
+        fechaEm: a.fechaEm,
+        turma: e.turmas.find((t) => t.id === a.turmaId)?.nome ?? "",
+        questoes: a.questoes.map((q) => {
+          const r = resolucoes.find((x) => x.questaoId === q.id && x.alunoId === aluno.pessoaId);
+          return { id: q.id, ordem: q.ordem, tema: q.tema, enunciado: q.enunciado, situacao: situacaoDe(r), versao: r?.versao ?? 0, linhas: r?.linhas ?? [] };
+        }),
+      };
+    }),
+  salvarResolucao: (questaoId: string, versao: number, linhas: LinhaGuardada[]) =>
+    comAluno((e): ResultadoSalvar => {
+      const { aluno } = questaoDoAlunoDemo(e, questaoId);
+      const { resolucoes } = atividadesDe(e);
+      const atual = resolucoes.find((r) => r.questaoId === questaoId && r.alunoId === aluno.pessoaId);
+      if (!atual) {
+        if (versao !== 0) return { conflito: { versao: 0, linhas: [] } };
+        resolucoes.push({ questaoId, alunoId: aluno.pessoaId, versao: 1, linhas, final: null, tentativas: 0, atualizadaEm: new Date().toISOString(), dicas: [] });
+        return { versao: 1 };
+      }
+      const igual = JSON.stringify(atual.linhas) === JSON.stringify(linhas);
+      if (versao === atual.versao - 1 && igual) return { versao: atual.versao };
+      if (versao !== atual.versao) return { conflito: { versao: atual.versao, linhas: atual.linhas } };
+      if (!igual) atual.final = null;
+      atual.linhas = linhas;
+      atual.versao += 1;
+      atual.atualizadaEm = new Date().toISOString();
+      return { versao: atual.versao };
+    }),
+  terminar: (questaoId: string, resposta: string) =>
+    comAluno((e) => {
+      const { aluno, questao } = questaoDoAlunoDemo(e, questaoId);
+      const r = atividadesDe(e).resolucoes.find((x) => x.questaoId === questaoId && x.alunoId === aluno.pessoaId);
+      if (!r) throw new ErroServidor(409, "Guarde a resolução antes de terminar");
+      if (r.tentativas >= 20) throw new ErroServidor(429, "Tentativas demais nesta questão. Fale com o professor.");
+      r.tentativas += 1;
+      r.final = conferirFinal(resposta, questao.gabarito);
+      return { final: r.final };
+    }),
+  pedirDica: (questaoId: string, linha: number, tipoErro: TipoErroGuardado | null) =>
+    comAluno((e) => {
+      const { aluno } = questaoDoAlunoDemo(e, questaoId);
+      const r = atividadesDe(e).resolucoes.find((x) => x.questaoId === questaoId && x.alunoId === aluno.pessoaId);
+      if (!r) throw new ErroServidor(409, "Guarde a resolução antes de pedir dica");
+      const texto = dicaPronta(tipoErro);
+      r.dicas.push({ linha, tipoErro, texto, origem: "pronta", mostradaEm: new Date().toISOString() });
+      return { texto, origem: "pronta" as const };
+    }),
 };
 
 function turmaVisivel(e: Estado, turmaId: string) {

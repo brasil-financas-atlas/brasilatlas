@@ -8,7 +8,7 @@ import "./inicio.css";
  * Página de apresentação: o que o caderno faz (mostrado em movimento na abertura),
  * que erros ele percebe, como funciona, o que a escola e o professor ganham, como os
  * dados ficam guardados e, no fim, os problemas para praticar.
- * O que ainda não existe aparece marcado como "em construção".
+ * O que ainda não existe fica fora da lista ou marcado como "em construção".
  */
 
 const ordem = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -47,12 +47,6 @@ const Certo = () => (
 const Xis = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
-);
-const EmBreve = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
   </svg>
 );
 
@@ -322,12 +316,9 @@ export default function InicioPage() {
                   <Certo />
                   <span>Liga o código da turma no quadro e aprova quem pediu para entrar.</span>
                 </li>
-                <li className="ap-em-breve">
-                  <EmBreve />
-                  <span>
-                    Painel com a primeira linha errada de cada aluno
-                    <span className="ap-etiqueta">em construção</span>
-                  </span>
+                <li>
+                  <Certo />
+                  <span>Publica atividades e vê no painel quem travou, em que linha e com qual erro.</span>
                 </li>
               </ul>
               <a className="ap-link-seta" href="#/demonstracao">

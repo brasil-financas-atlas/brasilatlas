@@ -1,5 +1,6 @@
 /* Chamadas ao servidor. O cookie de sessão vai sozinho (mesmo endereço do aplicativo). */
 import { demonstracao, emDemonstracao } from "./demonstracao";
+import type { TIPOS_ERRO } from "../../../api/src/dicas-prontas";
 
 export type Papel = "direcao" | "professor" | "aluno" | "responsavel";
 export type Etapa = "anos_iniciais" | "anos_finais" | "ensino_medio";
@@ -80,6 +81,115 @@ export interface AlunoEu {
   sessaoVenceEm: string | null;
 }
 
+// ------------------------------------------------------------------ atividades
+
+export type SituacaoAtividade = "rascunho" | "publicada" | "encerrada";
+/** Situação de um aluno numa questão, como o painel mostra (indicação, não nota). */
+export type SituacaoQuestao = "nao_comecou" | "fazendo" | "travou" | "nao_confere" | "conferida";
+export type EstadoLinhaGuardada = "ok" | "erro" | "aviso" | "indeciso" | "inicio" | "ilegivel" | "vazia";
+export type TipoErroGuardado = (typeof TIPOS_ERRO)[number];
+
+export interface LinhaGuardada {
+  texto: string;
+  estado: EstadoLinhaGuardada;
+  tipo: TipoErroGuardado | null;
+}
+export interface QuestaoEntrada {
+  tema?: string | null;
+  enunciado: string;
+  gabarito: string;
+}
+export interface AtividadeEntrada {
+  titulo: string;
+  abreEm?: string | null;
+  fechaEm?: string | null;
+  questoes: QuestaoEntrada[];
+  publicar?: boolean;
+}
+export interface ResumoAtividade {
+  id: string;
+  turmaId: string;
+  titulo: string;
+  situacao: SituacaoAtividade;
+  abreEm: string | null;
+  fechaEm: string | null;
+  questoes: number;
+  alunos: number;
+  conferidas: number;
+  criadaEm: string;
+}
+export interface AtividadeProfessor {
+  id: string;
+  turmaId: string;
+  titulo: string;
+  situacao: SituacaoAtividade;
+  abreEm: string | null;
+  fechaEm: string | null;
+  questoes: { id: string; ordem: number; tema: string | null; enunciado: string; gabarito: string }[];
+}
+export interface PainelAtividade {
+  atividade: { id: string; titulo: string; situacao: SituacaoAtividade; fechaEm: string | null };
+  questoes: { id: string; ordem: number; tema: string | null; enunciado: string }[];
+  alunos: {
+    pessoaId: string;
+    nome: string;
+    questoes: { questaoId: string; situacao: SituacaoQuestao; tipoErro: TipoErroGuardado | null; dicas: number }[];
+  }[];
+  errosComuns: { questaoId: string; ordem: number; tipoErro: TipoErroGuardado; nome: string; alunos: number }[];
+}
+export interface DicaVista {
+  linha: number;
+  tipoErro: string | null;
+  texto: string;
+  origem: "pronta" | "gerada";
+  mostradaEm: string;
+}
+export interface ResolucaoProfessor {
+  aluno: { pessoaId: string; nome: string };
+  questoes: {
+    questaoId: string;
+    ordem: number;
+    enunciado: string;
+    situacao: SituacaoQuestao;
+    linhas: LinhaGuardada[];
+    primeiraErrada: number | null;
+    tipoErro: TipoErroGuardado | null;
+    atualizadaEm: string | null;
+    dicas: DicaVista[];
+  }[];
+}
+export interface ResumoAtividadeAluno {
+  id: string;
+  titulo: string;
+  turma: string;
+  aberta: boolean;
+  fechaEm: string | null;
+  questoes: number;
+  conferidas: number;
+  comecadas: number;
+}
+export interface QuestaoAluno {
+  id: string;
+  ordem: number;
+  tema: string | null;
+  enunciado: string;
+  situacao: SituacaoQuestao;
+  versao: number;
+  linhas: LinhaGuardada[];
+}
+export interface AtividadeAluno {
+  id: string;
+  titulo: string;
+  situacao: SituacaoAtividade;
+  aberta: boolean;
+  abreEm: string | null;
+  fechaEm: string | null;
+  turma: string;
+  questoes: QuestaoAluno[];
+}
+/** Resultado de guardar: a versão nova, ou o que está no servidor quando outro aparelho gravou antes. */
+export type ResultadoSalvar = { versao: number } | { conflito: { versao: number; linhas: LinhaGuardada[] } };
+
 /** Erro com a mensagem que o servidor mandou (formato "problem details"). */
 export class ErroServidor extends Error {
   constructor(
@@ -120,6 +230,25 @@ async function chamar<T>(
     throw new ErroServidor(r.status, title ?? message ?? "Algo deu errado.");
   }
   return dados as T;
+}
+
+/** Guardar a resolução: o 409 não é erro, traz a versão que já está no servidor. */
+async function salvarNoServidor(questaoId: string, versao: number, linhas: LinhaGuardada[]): Promise<ResultadoSalvar> {
+  let r: Response;
+  try {
+    r = await fetch(`/v1/aluno/questoes/${questaoId}/resolucao`, {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ versao, linhas }),
+    });
+  } catch {
+    throw new ErroServidor(0, "Sem conexão. A resolução fica guardada neste aparelho e vai quando a internet voltar.");
+  }
+  const dados = (r.headers.get("content-type") ?? "").includes("json") ? await r.json() : {};
+  if (r.ok) return dados as { versao: number };
+  if (r.status === 409) return { conflito: dados as { versao: number; linhas: LinhaGuardada[] } };
+  throw new ErroServidor(r.status, (dados as { title?: string }).title ?? "Não foi possível guardar.");
 }
 
 const apiServidor = {
@@ -164,6 +293,28 @@ const apiServidor = {
   alunoEu: () => chamar<AlunoEu>("/v1/aluno"),
   /** A mesma saída do servidor; na demonstração, encerra só a sessão do aluno. */
   sairAluno: () => chamar<unknown>("/api/auth/sign-out", "POST", {}),
+
+  // Atividades (professor e direção)
+  atividades: (turmaId: string) => chamar<{ atividades: ResumoAtividade[] }>(`/v1/escola/turmas/${turmaId}/atividades`),
+  criarAtividade: (turmaId: string, a: AtividadeEntrada) =>
+    chamar<AtividadeProfessor>(`/v1/escola/turmas/${turmaId}/atividades`, "POST", a),
+  atividade: (id: string) => chamar<AtividadeProfessor>(`/v1/escola/atividades/${id}`),
+  editarAtividade: (id: string, a: AtividadeEntrada) => chamar<AtividadeProfessor>(`/v1/escola/atividades/${id}`, "PUT", a),
+  mudarSituacao: (id: string, situacao: "publicada" | "encerrada") =>
+    chamar<AtividadeProfessor>(`/v1/escola/atividades/${id}/situacao`, "POST", { situacao }),
+  apagarAtividade: (id: string) => chamar<void>(`/v1/escola/atividades/${id}`, "DELETE"),
+  painel: (id: string) => chamar<PainelAtividade>(`/v1/escola/atividades/${id}/painel`),
+  resolucaoDoAluno: (id: string, alunoId: string) =>
+    chamar<ResolucaoProfessor>(`/v1/escola/atividades/${id}/alunos/${alunoId}`),
+
+  // Atividades (aluno)
+  paraFazer: () => chamar<{ atividades: ResumoAtividadeAluno[] }>("/v1/aluno/atividades"),
+  atividadeDoAluno: (id: string) => chamar<AtividadeAluno>(`/v1/aluno/atividades/${id}`),
+  salvarResolucao: salvarNoServidor,
+  terminar: (questaoId: string, resposta: string) =>
+    chamar<{ final: "confere" | "nao_confere" }>(`/v1/aluno/questoes/${questaoId}/terminar`, "POST", { resposta }),
+  pedirDica: (questaoId: string, linha: number, tipoErro: TipoErroGuardado | null) =>
+    chamar<{ texto: string; origem: "pronta" | "gerada" }>(`/v1/aluno/questoes/${questaoId}/dica`, "POST", { linha, tipoErro }),
 };
 
 /** Na demonstração (#/demonstracao), as mesmas chamadas respondem com dados fictícios, sem servidor. */

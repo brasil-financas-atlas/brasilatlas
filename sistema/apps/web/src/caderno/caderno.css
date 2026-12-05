@@ -216,3 +216,50 @@
   .caderno-linha { grid-template-columns: 2rem 1fr 1.75rem 1.75rem; }
   .caderno-nova-linha { margin-left: 2.25rem; }
 }
+
+/* ------------------------------------------------------------------------
+   Modo atividade: trilha, aviso de envio, conflito entre aparelhos.
+   ------------------------------------------------------------------------ */
+.caderno-trilha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .5rem; }
+.caderno-trilha a {
+  display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; font-weight: 700; color: var(--cinza); text-decoration: none;
+}
+.caderno-trilha a:hover { color: var(--azul); }
+.caderno-trilha span {
+  padding: .15rem .65rem; border-radius: 999px; background: #E8EEFB; color: var(--azul-escuro); font-size: .8rem; font-weight: 800;
+}
+
+.caderno-envio {
+  display: inline-flex; align-items: center; gap: .35rem; margin-left: auto; padding: .2rem .65rem; border-radius: 999px;
+  font-size: .8rem; font-weight: 700; background: var(--fundo-claro); color: var(--cinza); transition: background-color .2s, color .2s;
+}
+.caderno-envio--guardado { background: #E7F6EF; color: #065F46; }
+.caderno-envio--guardando svg { animation: caderno-pulsar 1s ease-in-out infinite; }
+.caderno-envio--sem_rede, .caderno-envio--conflito { background: #FFF7ED; color: #92400E; }
+.caderno-envio--erro { background: #FEE2E2; color: #991B1B; }
+@keyframes caderno-pulsar { 50% { opacity: .35; } }
+
+.caderno-conflito {
+  display: grid; gap: .6rem; margin-bottom: 1rem; padding: 1rem 1.15rem; border: 1.5px solid #B45309; border-radius: var(--raio);
+  background: #FFF7ED;
+}
+.caderno-conflito p { margin: 0; }
+.caderno-conflito .caderno-acoes { margin: .25rem 0 0; }
+.caderno-conflito__linhas {
+  margin: 0; padding: .6rem .9rem .6rem 2.2rem; border-radius: 10px; background: var(--fundo); border: 1px solid #F3D9B1;
+  font-family: var(--font-mono); font-size: .92rem;
+}
+
+.caderno-fechada {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; padding: .7rem 1rem; border-radius: var(--raio);
+  background: var(--fundo-claro); color: var(--cinza); font-weight: 600;
+}
+
+.caderno-entrada[readonly] { color: var(--cinza); }
+.caderno-remover:disabled, .caderno-link:disabled { opacity: .45; cursor: not-allowed; }
+
+.caderno-seguir { margin: .25rem 0 0; }
+.caderno-seguir .caderno-botao { text-decoration: none; }
+.caderno-paginacao { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
+
+@media (prefers-reduced-motion: reduce) { .caderno-envio--guardando svg { animation: none; } }

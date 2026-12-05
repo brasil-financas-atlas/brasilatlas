@@ -164,9 +164,6 @@
 .ap-lista { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; gap: .75rem; }
 .ap-lista li { display: grid; grid-template-columns: 22px 1fr; gap: .6rem; align-items: start; }
 .ap-lista svg { color: var(--verde); margin-top: .2rem; }
-.ap-lista .ap-em-breve { color: var(--cinza); }
-.ap-lista .ap-em-breve svg { color: #A3ADBC; }
-.ap-etiqueta { display: inline-block; margin-left: .35rem; padding: .05rem .5rem; border-radius: 999px; background: var(--fundo-claro); border: 1px solid var(--linha); font-size: .72rem; font-weight: 700; color: var(--cinza); vertical-align: .1em; }
 .ap-link-seta { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; text-decoration: none; }
 .ap-link-seta svg { transition: transform .18s ease; }
 .ap-link-seta:hover svg { transform: translateX(4px); }
