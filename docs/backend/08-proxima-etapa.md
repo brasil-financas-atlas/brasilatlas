@@ -2,7 +2,7 @@
 
 Plano de 5 de dezembro de 2026. Continua a fase 1 do documento 06 (seção 8). A parte A (adultos, convites, turmas) foi juntada ao `main` pelo pedido de junção 3 do `brasilatlas`.
 
-**Atualização (5 de dezembro de 2026, mais tarde):** a etapa 2 (alunos) ficou pronta no branch `claude/fase-1-contas`, aguardando um novo pedido de junção, com as decisões registradas em `sistema/docs/0004-alunos.md`. Diferenças em relação ao plano abaixo: o resumo do código é scrypt com pimenta do servidor, e não Argon2id (vem no Node.js, sem biblioteca nativa); o código tem cerca de 37 bits; o limite por endereço é de 150 tentativas a cada 10 minutos (uma escola inteira sai por um endereço só), e o que segura a tentativa em massa é o bloqueio do código após 10 erros. As novas frentes estão na seção "Depois dos alunos", no fim.
+**Atualização (5 de dezembro de 2026, mais tarde):** a etapa 2 (alunos) ficou pronta no branch `claude/fase-1-contas`, no pedido de junção 6, com as decisões registradas em `sistema/docs/0004-alunos.md`. Diferenças em relação ao plano abaixo: o resumo do código é scrypt com pimenta do servidor, e não Argon2id (vem no Node.js, sem biblioteca nativa); o código tem cerca de 37 bits; o limite por endereço é de 150 tentativas a cada 10 minutos (uma escola inteira sai por um endereço só), e o que segura a tentativa em massa é o bloqueio do código após 10 erros. As novas frentes estão na seção "Depois dos alunos", no fim.
 
 ## Visão geral
 
@@ -74,6 +74,8 @@ O dono pediu que o site funcione também como vitrine para convencer escolas, co
 | E. Caderno ligado à conta do aluno | Resoluções guardadas no servidor, abre a fase 2 (correção no servidor) e o painel do professor | Nada | 2 a 3 pessoa-semanas |
 
 Ordem sugerida: A e C em paralelo (nenhuma depende do dono), o dono abre já o cadastro no Google para D, depois E.
+
+**Atualização (5 de dezembro de 2026, noite):** a página de apresentação (frente B) ficou pronta. O dono escolheu a frente E como próxima, com dicas escritas pelo Claude; o plano detalhado e as decisões estão em `09-atividades-painel-e-dicas.md`.
 
 ## O que fica para depois desta etapa
 

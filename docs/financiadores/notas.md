@@ -55,10 +55,11 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 
 1. Testes publicados na internet, com escolas de mentira (depende só da criação das contas grátis).
 2. Alunos entrando no sistema (pronto em 5 de dezembro de 2026, em revisão).
-3. Ligação com o Moodle (norma aberta LTI 1.3) e com o Google Sala de Aula: a escola não precisa trocar o que já usa.
-4. Piloto com a primeira escola real, depois do advogado.
-5. Correção no servidor e painel do professor (fases 2 e 3).
-6. Leitor de letra próprio (para o aluno escrever à mão).
+3. Atividades do professor, caderno guardando o trabalho do aluno e painel da turma; depois, dica escrita pelo Claude (inteligência artificial da Anthropic), com a álgebra decidindo o que está errado e filtro para nunca entregar a resposta.
+4. Ligação com o Moodle (norma aberta LTI 1.3) e com o Google Sala de Aula: a escola não precisa trocar o que já usa.
+5. Piloto com a primeira escola real, depois do advogado.
+6. Correção no servidor e nota validada pelo professor (fases 2 e 3).
+7. Leitor de letra próprio (para o aluno escrever à mão).
 
 ## 7. Números para citar
 
@@ -72,3 +73,4 @@ Arquivo vivo: cada sessão de trabalho acrescenta aqui o que vale contar a quem 
 
 - **5 de dezembro de 2026.** Contas, convites e turmas prontos e em revisão. Estudo de custos feito: testes de graça agora; piloto por cerca de R$ 380 a 540 por mês. Peças de segurança para publicar os testes prontas e ensaiadas de ponta a ponta. Pendência que trava a publicação dos testes: criar contas grátis (Neon, Google Cloud, Resend) e comprar o domínio.
 - **5 de dezembro de 2026 (tarde).** Alunos no sistema: planilha da secretaria, código pessoal impresso, código da turma com aprovação do professor, telas do aluno. Regras de segurança do banco apertadas para quando há alunos com sessão. Demonstração guiada no site. Próximas frentes: acabamento de todas as telas, página de apresentação, ligação com Moodle e Google Sala de Aula. Pedido ao dono: abrir o cadastro do aplicativo no Google (demora semanas para aprovar).
+- **5 de dezembro de 2026 (noite).** Página de apresentação nova no site: mostra em movimento o caderno achando o erro e fazendo uma pergunta, sem dar a resposta. Plano da próxima etapa aprovado (documento `docs/backend/09-atividades-painel-e-dicas.md`): atividades, painel do professor e dica escrita pelo Claude. Custo estimado da dica com o modelo menor: menos de 1 centavo de dólar por aluno por mês. Para financiadores: o uso de inteligência artificial é controlado (a álgebra decide o certo e o errado; a máquina só escreve a pergunta; dados de identificação nunca saem; anos iniciais só com dica revisada por pessoas).

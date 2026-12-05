@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { useRota } from "./rota";
-import { PROBLEMAS } from "./problemas";
+import InicioPage from "./inicio/InicioPage";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/demonstracao";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
@@ -17,33 +17,6 @@ const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
 // o link leva à demonstração com dados fictícios.
 const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
-
-function Inicio() {
-  return (
-    <main className="inicio">
-      <h1>Escolha um problema</h1>
-      <p>Resolva passo a passo no caderno. Cada linha é conferida e, se houver erro, você recebe uma pergunta que ajuda a achar.</p>
-      <ul>
-        {PROBLEMAS.map((p) => (
-          <li key={p.id}>
-            <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
-              <span className="tema">{p.tema}</span>
-              <br />
-              {p.enunciado}
-            </a>
-          </li>
-        ))}
-        <li>
-          <a href="#/caderno">
-            <span className="tema">Livre</span>
-            <br />
-            Resolver outro problema
-          </a>
-        </li>
-      </ul>
-    </main>
-  );
-}
 
 export default function App() {
   const { caminho, parametros } = useRota();
@@ -95,7 +68,7 @@ export default function App() {
         ) : caminho === "/demonstracao" ? (
           <DemonstracaoPage />
         ) : (
-          <Inicio />
+          <InicioPage />
         )}
         {comRoteiro && (
           <>
