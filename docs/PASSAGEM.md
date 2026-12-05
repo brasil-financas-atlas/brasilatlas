@@ -58,7 +58,7 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 - Ambiente local com Docker Compose (`sistema/infra/compose.yaml`): banco, migrações, dados fictícios, armazenamento SeaweedFS, e-mail falso Mailpit e servidor.
 - Automação `.github/workflows/sistema.yml`.
 
-### Sistema, fase 1, parte A (branch `claude/fase-1-contas`, pedido de junção 3)
+### Sistema, fase 1, partes A e B (branch `claude/fase-1-contas`; parte A juntada ao `main` pelo pedido de junção 3)
 
 - Login de adultos por link enviado ao e-mail (Better Auth), sem senha e sem cadastro aberto: a conta nasce no convite.
 - Convites (só a direção convida), escolha da escola, turmas (a direção vê todas, o professor só as suas).
@@ -66,7 +66,7 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 - Telas no aplicativo: `#/entrar` e `#/escola`. O link "Área da escola" só aparece no ambiente local, porque a vitrine publicada não tem servidor.
 - 69 testes do servidor, incluindo o fluxo completo de login e o isolamento das tabelas novas. Decisões em `sistema/docs/0002-contas-e-turmas.md`.
 - Peças para publicar os testes de graça (repasse da Cloudflare Pages com segredo, limite de tentativas no banco, verificação contra robôs), ensaiadas de ponta a ponta. Passo a passo em `sistema/docs/0003-publicacao-de-testes.md`; custos em `docs/backend/07-custos-e-opcoes.md`.
-- **Parte B, alunos** (mesmo pedido de junção): código pessoal `K4P9-7RXH` sem e-mail (resumo scrypt com pimenta do servidor, bloqueio após 10 erros, sessão até 23h59 sem renovação), código da turma com aprovação do professor, importação da planilha CSV com prévia e sem duplicar, folha de códigos para imprimir. Regras do banco apertadas: aluno com sessão vê só a si; convites e auditoria só para a direção. 107 testes do servidor. Decisões em `sistema/docs/0004-alunos.md`.
+- **Parte B, alunos** (pedido de junção 4, em revisão): código pessoal `K4P9-7RXH` sem e-mail (resumo scrypt com pimenta do servidor, bloqueio após 10 erros, sessão até 23h59 sem renovação), código da turma com aprovação do professor, importação da planilha CSV com prévia e sem duplicar, folha de códigos para imprimir. Regras do banco apertadas: aluno com sessão vê só a si; convites e auditoria só para a direção. 107 testes do servidor. Decisões em `sistema/docs/0004-alunos.md`.
 - Demonstração sem servidor em `#/demonstracao`, com roteiro guiado de seis passos (direção importa a planilha, imprime os códigos, aluno entra, professor aprova quem ficou de fora).
 - Notas vivas para os financiadores em `docs/financiadores/notas.md`: **atualizar a cada sessão**. Plano da próxima etapa em `docs/backend/08-proxima-etapa.md`.
 

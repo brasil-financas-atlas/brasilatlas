@@ -1,8 +1,8 @@
 # Próxima etapa: publicar os testes e pôr os alunos no sistema
 
-Plano de 5 de dezembro de 2026. Continua a fase 1 do documento 06 (seção 8). A parte A (adultos, convites, turmas) está pronta no pedido de junção 3 do `brasilatlas`.
+Plano de 5 de dezembro de 2026. Continua a fase 1 do documento 06 (seção 8). A parte A (adultos, convites, turmas) foi juntada ao `main` pelo pedido de junção 3 do `brasilatlas`.
 
-**Atualização (5 de dezembro de 2026, mais tarde):** a etapa 2 (alunos) ficou pronta no mesmo pedido de junção 3, com as decisões registradas em `sistema/docs/0004-alunos.md`. Diferenças em relação ao plano abaixo: o resumo do código é scrypt com pimenta do servidor, e não Argon2id (vem no Node.js, sem biblioteca nativa); o código tem cerca de 37 bits; o limite por endereço é de 150 tentativas a cada 10 minutos (uma escola inteira sai por um endereço só), e o que segura a tentativa em massa é o bloqueio do código após 10 erros. As novas frentes estão na seção "Depois dos alunos", no fim.
+**Atualização (5 de dezembro de 2026, mais tarde):** a etapa 2 (alunos) ficou pronta no pedido de junção 4, com as decisões registradas em `sistema/docs/0004-alunos.md`. Diferenças em relação ao plano abaixo: o resumo do código é scrypt com pimenta do servidor, e não Argon2id (vem no Node.js, sem biblioteca nativa); o código tem cerca de 37 bits; o limite por endereço é de 150 tentativas a cada 10 minutos (uma escola inteira sai por um endereço só), e o que segura a tentativa em massa é o bloqueio do código após 10 erros. As novas frentes estão na seção "Depois dos alunos", no fim.
 
 ## Visão geral
 
