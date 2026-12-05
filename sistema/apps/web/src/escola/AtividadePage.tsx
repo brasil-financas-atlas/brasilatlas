@@ -1,0 +1,338 @@
+import { useEffect, useState, type FormEvent } from "react";
+import Icone from "../caderno/Icone";
+import { PROBLEMAS } from "../problemas";
+import { api, ErroServidor, type AtividadeProfessor, type QuestaoEntrada, type Turma } from "./api";
+import { FUSO, NOMES_SITUACAO_ATIVIDADE } from "./atividades";
+import "./escola.css";
+import "./atividades.css";
+
+/*
+ * Criar ou editar uma atividade (professor da turma). Rascunho pode mudar à vontade;
+ * depois de publicada, a atividade só é encerrada ou reaberta, para não mexer no que
+ * os alunos já resolveram.
+ */
+
+const mensagem = (falha: unknown) => (falha instanceof ErroServidor ? falha.message : "Algo deu errado. Tente de novo.");
+
+/** "2026-12-10T18:00" (campo do formulário, horário do aparelho) para ISO e de volta. */
+const paraIso = (local: string) => (local ? new Date(local).toISOString() : null);
+function paraCampo(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}T${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
+interface QuestaoForm extends QuestaoEntrada {
+  chave: number;
+  /** Problema pronto de onde veio (só para marcar no seletor). */
+  origem: string | null;
+}
+
+let contador = 0;
+const vazia = (): QuestaoForm => ({ chave: ++contador, tema: "", enunciado: "", gabarito: "", origem: null });
+
+export default function AtividadePage({ id, turmaId }: { id: string | null; turmaId: string | null }) {
+  const [atividade, setAtividade] = useState<AtividadeProfessor | null>(null);
+  const [turma, setTurma] = useState<Turma | null>(null);
+  const [titulo, setTitulo] = useState("");
+  const [abreEm, setAbreEm] = useState("");
+  const [fechaEm, setFechaEm] = useState("");
+  const [questoes, setQuestoes] = useState<QuestaoForm[]>([]);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [carregando, setCarregando] = useState(!!id);
+
+  const idTurma = atividade?.turmaId ?? turmaId;
+  const editavel = !atividade || atividade.situacao === "rascunho";
+
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      try {
+        const a = id ? await api.atividade(id) : null;
+        const { turmas } = await api.turmas();
+        if (!vivo) return;
+        if (a) {
+          setAtividade(a);
+          setTitulo(a.titulo);
+          setAbreEm(paraCampo(a.abreEm));
+          setFechaEm(paraCampo(a.fechaEm));
+          setQuestoes(
+            a.questoes.map((q) => ({
+              chave: ++contador,
+              tema: q.tema ?? "",
+              enunciado: q.enunciado,
+              gabarito: q.gabarito,
+              origem: PROBLEMAS.find((p) => p.enunciado === q.enunciado)?.id ?? null,
+            })),
+          );
+        }
+        setTurma(turmas.find((t) => t.id === (a?.turmaId ?? turmaId)) ?? null);
+      } catch (falha) {
+        if (falha instanceof ErroServidor && falha.status === 401) window.location.hash = "#/escola";
+        else if (vivo) setErro(mensagem(falha));
+      } finally {
+        if (vivo) setCarregando(false);
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [id, turmaId]);
+
+  const escolhidos = new Set(questoes.map((q) => q.origem).filter(Boolean));
+
+  const alternarPronto = (problemaId: string) => {
+    if (escolhidos.has(problemaId)) {
+      setQuestoes((lista) => lista.filter((q) => q.origem !== problemaId));
+      return;
+    }
+    const p = PROBLEMAS.find((x) => x.id === problemaId)!;
+    setQuestoes((lista) => [
+      // Uma questão vazia no fim é substituída pela escolhida.
+      ...lista.filter((q) => q.enunciado.trim() || q.gabarito.trim()),
+      { chave: ++contador, tema: p.tema, enunciado: p.enunciado, gabarito: p.gabarito, origem: p.id },
+    ]);
+  };
+
+  const mudar = (chave: number, campo: "tema" | "enunciado" | "gabarito", valor: string) =>
+    setQuestoes((lista) => lista.map((q) => (q.chave === chave ? { ...q, [campo]: valor, origem: null } : q)));
+
+  const mover = (i: number, passo: -1 | 1) =>
+    setQuestoes((lista) => {
+      const nova = [...lista];
+      const [q] = nova.splice(i, 1);
+      nova.splice(i + passo, 0, q!);
+      return nova;
+    });
+
+  const guardar = async (publicar: boolean) => {
+    setErro("");
+    const prontas = questoes.filter((q) => q.enunciado.trim() || q.gabarito.trim());
+    if (!titulo.trim()) return setErro("Dê um título à atividade.");
+    if (prontas.length === 0) return setErro("Inclua pelo menos uma questão.");
+    const incompleta = prontas.findIndex((q) => !q.enunciado.trim() || !q.gabarito.trim());
+    if (incompleta >= 0) return setErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`);
+    if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) return setErro("O prazo precisa ser depois da abertura.");
+    if (!idTurma) return;
+    const corpo = {
+      titulo: titulo.trim(),
+      abreEm: paraIso(abreEm),
+      fechaEm: paraIso(fechaEm),
+      questoes: prontas.map((q) => ({ tema: q.tema?.trim() || null, enunciado: q.enunciado.trim(), gabarito: q.gabarito.trim() })),
+      publicar,
+    };
+    setOcupado(true);
+    try {
+      const salva = atividade ? await api.editarAtividade(atividade.id, corpo) : await api.criarAtividade(idTurma, corpo);
+      window.location.hash = publicar ? `#/escola/painel?id=${salva.id}` : `#/escola/turma?id=${idTurma}`;
+    } catch (falha) {
+      setErro(mensagem(falha));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    void guardar(true);
+  };
+
+  const apagar = async () => {
+    if (!atividade || !window.confirm("Apagar este rascunho? Não dá para desfazer.")) return;
+    setOcupado(true);
+    try {
+      await api.apagarAtividade(atividade.id);
+      window.location.hash = `#/escola/turma?id=${atividade.turmaId}`;
+    } catch (falha) {
+      setErro(mensagem(falha));
+      setOcupado(false);
+    }
+  };
+
+  if (carregando) {
+    return (
+      <main className="escola-pagina">
+        <div className="esqueleto" role="status" aria-label="Carregando">
+          <span />
+          <span />
+          <span />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="escola-pagina">
+      {idTurma && (
+        <a className="escola-voltar" href={`#/escola/turma?id=${idTurma}`}>
+          <Icone nome="voltar" tamanho={16} />
+          {turma ? turma.nome : "Turma"}
+        </a>
+      )}
+      <p className="escola-sobretitulo">{atividade ? NOMES_SITUACAO_ATIVIDADE[atividade.situacao] : "Nova atividade"}</p>
+      <h1>{atividade ? atividade.titulo : `Atividade para ${turma?.nome ?? "a turma"}`}</h1>
+
+      {!editavel && atividade && (
+        <div className="escola-aviso surgir" role="note" style={{ marginTop: "1rem" }}>
+          <Icone nome="cadeado" />
+          <p>
+            Publicada: as questões não mudam mais, para não alterar o que os alunos já resolveram.{" "}
+            <a href={`#/escola/painel?id=${atividade.id}`}>Abrir o painel da turma</a>.
+          </p>
+        </div>
+      )}
+
+      <form className="atividade-form" onSubmit={enviar}>
+        <fieldset disabled={!editavel || ocupado}>
+          <div className="escola-form">
+            <label>
+              Título
+              <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="ex.: Juros compostos, lista 2" required />
+            </label>
+            <div className="atividade-datas">
+              <label>
+                <span>
+                  Abre em <span className="opcional">(vazio: assim que publicar)</span>
+                </span>
+                <input type="datetime-local" value={abreEm} onChange={(e) => setAbreEm(e.target.value)} />
+              </label>
+              <label>
+                <span>
+                  Prazo <span className="opcional">(vazio: sem prazo)</span>
+                </span>
+                <input type="datetime-local" value={fechaEm} onChange={(e) => setFechaEm(e.target.value)} />
+              </label>
+            </div>
+          </div>
+
+          <section className="escola-secao" aria-labelledby="questoes">
+            <h2 id="questoes">Questões</h2>
+            {editavel && (
+              <>
+                <p className="escola-ajuda">Escolha problemas prontos ou escreva os seus. A resposta certa nunca aparece para o aluno.</p>
+                <div className="atividade-prontos" role="group" aria-label="Problemas prontos">
+                  {PROBLEMAS.map((p) => (
+                    <button
+                      type="button"
+                      key={p.id}
+                      className={`atividade-pronto${escolhidos.has(p.id) ? " atividade-pronto--escolhido" : ""}`}
+                      aria-pressed={escolhidos.has(p.id)}
+                      onClick={() => alternarPronto(p.id)}
+                    >
+                      <span className="tema">
+                        {escolhidos.has(p.id) && <Icone nome="conferir" tamanho={14} />}
+                        {p.tema}
+                      </span>
+                      <span className="texto">{p.enunciado}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <ol className="atividade-questoes">
+              {questoes.map((q, i) => (
+                <li key={q.chave} className="atividade-questao surgir">
+                  <div className="atividade-questao__topo">
+                    <span className="atividade-numero">{i + 1}</span>
+                    <input
+                      className="atividade-tema"
+                      value={q.tema ?? ""}
+                      onChange={(e) => mudar(q.chave, "tema", e.target.value)}
+                      placeholder="Tema (opcional)"
+                      maxLength={60}
+                      aria-label={`Tema da questão ${i + 1}`}
+                    />
+                    {editavel && (
+                      <div className="atividade-questao__acoes">
+                        <button type="button" className="atividade-icone" onClick={() => mover(i, -1)} disabled={i === 0} aria-label={`Subir questão ${i + 1}`}>
+                          <span className="seta-cima" aria-hidden="true">
+                            <Icone nome="seta" tamanho={16} />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="atividade-icone"
+                          onClick={() => mover(i, 1)}
+                          disabled={i === questoes.length - 1}
+                          aria-label={`Descer questão ${i + 1}`}
+                        >
+                          <span className="seta-baixo" aria-hidden="true">
+                            <Icone nome="seta" tamanho={16} />
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="atividade-icone"
+                          onClick={() => setQuestoes((lista) => lista.filter((x) => x.chave !== q.chave))}
+                          aria-label={`Tirar questão ${i + 1}`}
+                        >
+                          <Icone nome="lixeira" tamanho={16} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <label className="atividade-campo">
+                    <span>Enunciado</span>
+                    <textarea rows={2} value={q.enunciado} onChange={(e) => mudar(q.chave, "enunciado", e.target.value)} maxLength={1000} />
+                  </label>
+                  <label className="atividade-campo atividade-campo--gabarito">
+                    <span>
+                      <Icone nome="cadeado" tamanho={14} /> Resposta certa (só você vê)
+                    </span>
+                    <input
+                      value={q.gabarito}
+                      onChange={(e) => mudar(q.chave, "gabarito", e.target.value)}
+                      maxLength={200}
+                      placeholder="ex.: R$ 2.420,00 · x = 5 · x = 2 ou x = -3"
+                    />
+                  </label>
+                </li>
+              ))}
+            </ol>
+            {editavel && (
+              <button type="button" className="escola-botao escola-botao--secundario" onClick={() => setQuestoes((l) => [...l, vazia()])}>
+                <Icone nome="mais" />
+                Escrever uma questão
+              </button>
+            )}
+            <p className="escola-ajuda" style={{ marginTop: ".75rem" }}>
+              A resposta final do aluno é conferida no servidor, com tolerância de centavos e aceitando as soluções de uma
+              equação em qualquer ordem. O aluno recebe só "confere" ou "não confere".
+            </p>
+          </section>
+        </fieldset>
+
+        {erro && (
+          <p className="escola-erro" role="alert">
+            {erro}
+          </p>
+        )}
+
+        {editavel && (
+          <div className="atividade-rodape">
+            {atividade && (
+              <button type="button" className="escola-link atividade-apagar" onClick={apagar} disabled={ocupado}>
+                Apagar rascunho
+              </button>
+            )}
+            <button type="button" className="escola-botao escola-botao--secundario" disabled={ocupado} onClick={() => guardar(false)}>
+              Guardar rascunho
+            </button>
+            <button type="submit" className="escola-botao" disabled={ocupado}>
+              <Icone nome="enviar" />
+              {ocupado ? "Guardando..." : "Publicar para a turma"}
+            </button>
+          </div>
+        )}
+      </form>
+      {abreEm || fechaEm ? (
+        <p className="escola-ajuda" style={{ marginTop: ".75rem" }}>
+          Datas no horário deste aparelho ({Intl.DateTimeFormat().resolvedOptions().timeZone === FUSO.timeZone ? "Brasília" : "fuso local"}).
+        </p>
+      ) : null}
+    </main>
+  );
+}

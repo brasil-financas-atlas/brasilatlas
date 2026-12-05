@@ -70,6 +70,14 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 - Demonstração sem servidor em `#/demonstracao`, com roteiro guiado de seis passos (direção importa a planilha, imprime os códigos, aluno entra, professor aprova quem ficou de fora).
 - Notas vivas para os financiadores em `docs/financiadores/notas.md`: **atualizar a cada sessão**. Plano da próxima etapa em `docs/backend/08-proxima-etapa.md`.
 
+### Atividades, resolução guardada e painel do professor (passo 1 do documento 09; commit local sobre o pedido de junção 7)
+
+- Plano e decisões do dono em `docs/backend/09-atividades-painel-e-dicas.md`; o que foi feito em `sistema/docs/0005-atividades.md`.
+- Banco: `app.atividades`, `app.questoes`, `app.resolucoes`, `app.dicas_mostradas`; gabarito em `privado.gabaritos`, fora do alcance das regras de `app`.
+- Servidor: `src/rotas/atividades.ts` (professor e aluno), `src/conferencia.ts` (resposta final), `src/dicas-prontas.ts` (texto único das dicas). 127 testes.
+- Aplicativo: `#/escola/atividade`, `#/escola/painel`, "Para fazer" em `#/aluno`, `#/aluno/atividade` e o caderno em modo atividade (`src/caderno/guardar.ts`). Demonstração com atividade fictícia e um passo novo no roteiro.
+- **Passo 2 (dica do Claude)** entra na rota `POST /v1/aluno/questoes/{id}/dica`, que hoje devolve sempre a dica pronta. Depende da conta na Anthropic e do advogado.
+
 ### Caderno inteligente digitado, sem inteligência artificial (no `main`, pelo pedido de junção #1)
 
 - `sistema/apps/web`: aplicativo React, Vite e TypeScript. Tela inicial com 6 problemas de exemplo (`src/problemas.ts`) e a rota `#/caderno`.
@@ -104,7 +112,7 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 3. **Fase 1 do sistema** (`docs/backend/06-aplicacao-propria.md`, seção 8): parte A pronta (login por link no e-mail, convites, turmas). Falta a parte B (alunos: código da turma, código pessoal, planilha da secretaria) e a parte C (Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis). A parte C depende do cadastro do aplicativo no Google e na Microsoft.
 4. **Fases 2 e 3:** fila de correção e trabalhadores Python; painel do professor (o professor confirma cada nota, sem botão "aprovar tudo").
 5. **Publicar o aplicativo web** num endereço próprio (por exemplo, `app.` no domínio da empresa) quando a fase 1 estiver pronta.
-6. **Inteligência artificial fica para depois**, por decisão do dono. Quando voltar: a camada do modelo fica atrás de uma interface trocável. **Atenção:** os termos do Gemini e do Google Cloud proíbem uso em serviço acessado por menores de 18 anos, então o Gemini só serve para uso interno com dados da equipe adulta. Para os alunos: modelo aberto hospedado pela equipe ou fornecedor cujos termos aceitem menores.
+6. **Inteligência artificial**: o dono decidiu usar o Claude só para escrever a dica em forma de pergunta, com a álgebra decidindo o certo e o errado (regras em `docs/backend/09-atividades-painel-e-dicas.md`, passo 2). O texto abaixo é o registro de antes dessa decisão. Quando voltar: a camada do modelo fica atrás de uma interface trocável. **Atenção:** os termos do Gemini e do Google Cloud proíbem uso em serviço acessado por menores de 18 anos, então o Gemini só serve para uso interno com dados da equipe adulta. Para os alunos: modelo aberto hospedado pela equipe ou fornecedor cujos termos aceitem menores.
 
 ## 5. Como rodar e testar
 

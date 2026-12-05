@@ -1,4 +1,4 @@
-import { Kysely, PostgresDialect, sql, type Generated, type Transaction } from "kysely";
+import { Kysely, PostgresDialect, sql, type ColumnType, type Generated, type Transaction } from "kysely";
 import pg from "pg";
 
 // Tipos das tabelas usadas pelo nosso código (as do esquema auth são da Better Auth).
@@ -54,6 +54,59 @@ export interface Tabelas {
     situacao: Generated<"pendente" | "ativo">;
     criado_em: Generated<Date>;
   };
+  "app.atividades": {
+    id: Generated<string>;
+    escola_id: string;
+    turma_id: string;
+    autor_id: string;
+    titulo: string;
+    situacao: Generated<SituacaoAtividade>;
+    abre_em: Date | null;
+    fecha_em: Date | null;
+    dica_gerada: Generated<boolean>;
+    criada_em: Generated<Date>;
+    atualizada_em: Generated<Date>;
+  };
+  "app.questoes": {
+    id: Generated<string>;
+    escola_id: string;
+    atividade_id: string;
+    ordem: number;
+    tema: string | null;
+    enunciado: string;
+  };
+  "privado.gabaritos": { questao_id: string; escola_id: string; atividade_id: string; gabarito: string };
+  "app.resolucoes": {
+    id: Generated<string>;
+    escola_id: string;
+    turma_id: string;
+    atividade_id: string;
+    questao_id: string;
+    aluno_id: string;
+    linhas: ColumnType<LinhaGuardada[], string, string>;
+    versao: Generated<number>;
+    primeira_errada: number | null;
+    tipo_erro: string | null;
+    final: "confere" | "nao_confere" | null;
+    final_em: Date | null;
+    tentativas_final: Generated<number>;
+    criada_em: Generated<Date>;
+    atualizada_em: Generated<Date>;
+  };
+  "app.dicas_mostradas": {
+    id: Generated<string>;
+    escola_id: string;
+    turma_id: string;
+    aluno_id: string;
+    resolucao_id: string;
+    linha: number;
+    tipo_erro: string | null;
+    texto: string;
+    origem: "pronta" | "gerada";
+    modelo: string | null;
+    recusada: Generated<boolean>;
+    mostrada_em: Generated<Date>;
+  };
   "auth.usuario": {
     id: Generated<string>;
     nome: Generated<string>;
@@ -91,6 +144,15 @@ export type Papel = (typeof papeis)[number];
 
 export const etapas = ["anos_iniciais", "anos_finais", "ensino_medio"] as const;
 export type Etapa = (typeof etapas)[number];
+
+export type SituacaoAtividade = "rascunho" | "publicada" | "encerrada";
+
+/** Uma linha do caderno como fica guardada: o texto e o resultado da conferência feita no aparelho. */
+export interface LinhaGuardada {
+  texto: string;
+  estado: string;
+  tipo: string | null;
+}
 
 export type Banco = Kysely<Tabelas>;
 export type Tx = Transaction<Tabelas>;

@@ -4,7 +4,7 @@ Código do sistema próprio: contas e escolas, correção com inteligência arti
 
 Esta pasta está organizada como um repositório à parte, para poder virar o repositório `brasilatlas-app` sem mudanças quando o dono criar (comando `git subtree split --prefix sistema`). Enquanto estiver aqui, o filtro `functions/_middleware.js` do site impede que a Cloudflare Pages publique qualquer arquivo desta pasta.
 
-## Situação: fase 0 pronta; fase 1 em andamento (parte A pronta)
+## Situação: fase 0 pronta; fase 1 em andamento (partes A e B prontas); atividades e painel (passo 1) prontos
 
 | Pronto | Peça |
 | :--- | :--- |
@@ -17,6 +17,8 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Sim | Automação no GitHub: tipos, testes, migrações que sobem e descem, auditoria de dependências e construção da imagem |
 | Sim | Fase 1, parte A: login de adultos por link no e-mail (Better Auth), convites como única porta de entrada, escolha da escola, turmas, telas no aplicativo (`#/entrar` e `#/escola`). Decisões em `docs/0002-contas-e-turmas.md` |
 | Sim | Fase 1, parte B: alunos com código pessoal sem e-mail, código da turma com aprovação do professor, importação da planilha da secretaria, folha de códigos para imprimir, telas do aluno (`#/aluno/entrar`, `#/aluno`) e roteiro guiado na demonstração. Decisões em `docs/0004-alunos.md` |
+| Sim | Atividades e painel do professor: o professor publica atividades; o caderno guarda a resolução no servidor (com fila sem internet e conflito entre aparelhos); a resposta final é conferida no servidor, sem o gabarito sair de lá; painel com os erros mais comuns e a resolução de cada aluno. Decisões em `docs/0005-atividades.md` |
+| Passo 2 | Dica escrita pelo Claude na mesma rota de dica (depende da conta na Anthropic e do advogado). Plano em `../docs/backend/09-atividades-painel-e-dicas.md` |
 | Fase 1, parte C | Login com Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis |
 | Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
@@ -117,6 +119,9 @@ Os testes sobem um Postgres 18 novo em contêiner (precisa do Docker ligado), ap
 - o login de verdade funciona: o link vale uma vez só, e-mail sem convite não recebe link, a direção convida, o professor aceita, cada um só vê as turmas que pode, e tudo fica na auditoria;
 - a migração tem todas as tabelas e colunas que a Better Auth espera;
 - com uma escola escolhida, nem a própria participação da pessoa em outra escola aparece;
+- o aluno não vê atividade de outra turma nem resolução de colega; o professor só vê as turmas em que dá aula; o gabarito não aparece em nenhuma resposta para o aluno;
+- guardar com versão velha dá conflito, e o mesmo envio repetido não duplica;
+- a resposta final confere com vírgula, R$, porcentagem e soluções em qualquer ordem;
 - o `openapi.json` guardado está igual ao gerado pelas rotas.
 
 ## Regras para mudanças

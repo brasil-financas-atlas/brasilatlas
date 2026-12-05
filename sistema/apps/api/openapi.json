@@ -452,6 +452,824 @@
           "matricula",
           "resultado"
         ]
+      },
+      "ResumoAtividade": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turmaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "publicada",
+              "encerrada"
+            ]
+          },
+          "abreEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fechaEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questoes": {
+            "type": "integer"
+          },
+          "alunos": {
+            "type": "integer"
+          },
+          "conferidas": {
+            "type": "integer"
+          },
+          "criadaEm": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "turmaId",
+          "titulo",
+          "situacao",
+          "abreEm",
+          "fechaEm",
+          "questoes",
+          "alunos",
+          "conferidas",
+          "criadaEm"
+        ]
+      },
+      "AtividadeProfessor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "turmaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "publicada",
+              "encerrada"
+            ]
+          },
+          "abreEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fechaEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestaoProfessor"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "turmaId",
+          "titulo",
+          "situacao",
+          "abreEm",
+          "fechaEm",
+          "questoes"
+        ]
+      },
+      "QuestaoProfessor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordem": {
+            "type": "integer"
+          },
+          "tema": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enunciado": {
+            "type": "string"
+          },
+          "gabarito": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ordem",
+          "tema",
+          "enunciado",
+          "gabarito"
+        ]
+      },
+      "AtividadeEntrada": {
+        "type": "object",
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "abreEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "fechaEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tema": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "enunciado": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "gabarito": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "enunciado",
+                "gabarito"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 30
+          },
+          "publicar": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "titulo",
+          "questoes"
+        ]
+      },
+      "PainelAtividade": {
+        "type": "object",
+        "properties": {
+          "atividade": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "titulo": {
+                "type": "string"
+              },
+              "situacao": {
+                "type": "string",
+                "enum": [
+                  "rascunho",
+                  "publicada",
+                  "encerrada"
+                ]
+              },
+              "fechaEm": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "titulo",
+              "situacao",
+              "fechaEm"
+            ]
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordem": {
+                  "type": "integer"
+                },
+                "tema": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "enunciado": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "ordem",
+                "tema",
+                "enunciado"
+              ]
+            }
+          },
+          "alunos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pessoaId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "questoes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "questaoId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "situacao": {
+                        "type": "string",
+                        "enum": [
+                          "nao_comecou",
+                          "fazendo",
+                          "travou",
+                          "nao_confere",
+                          "conferida"
+                        ]
+                      },
+                      "tipoErro": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "sinal",
+                          "porcentagem",
+                          "virgula",
+                          "arredondamento",
+                          "conta",
+                          "algebra",
+                          "perdeu_solucoes",
+                          "ganhou_solucoes",
+                          "raiz_falsa",
+                          "faltou_solucao",
+                          null
+                        ]
+                      },
+                      "dicas": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "questaoId",
+                      "situacao",
+                      "tipoErro",
+                      "dicas"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "pessoaId",
+                "nome",
+                "questoes"
+              ]
+            }
+          },
+          "errosComuns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "questaoId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordem": {
+                  "type": "integer"
+                },
+                "tipoErro": {
+                  "type": "string",
+                  "enum": [
+                    "sinal",
+                    "porcentagem",
+                    "virgula",
+                    "arredondamento",
+                    "conta",
+                    "algebra",
+                    "perdeu_solucoes",
+                    "ganhou_solucoes",
+                    "raiz_falsa",
+                    "faltou_solucao"
+                  ]
+                },
+                "nome": {
+                  "type": "string"
+                },
+                "alunos": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "questaoId",
+                "ordem",
+                "tipoErro",
+                "nome",
+                "alunos"
+              ]
+            }
+          }
+        },
+        "required": [
+          "atividade",
+          "questoes",
+          "alunos",
+          "errosComuns"
+        ]
+      },
+      "ResolucaoProfessor": {
+        "type": "object",
+        "properties": {
+          "aluno": {
+            "type": "object",
+            "properties": {
+              "pessoaId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "nome": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pessoaId",
+              "nome"
+            ]
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "questaoId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordem": {
+                  "type": "integer"
+                },
+                "enunciado": {
+                  "type": "string"
+                },
+                "situacao": {
+                  "type": "string",
+                  "enum": [
+                    "nao_comecou",
+                    "fazendo",
+                    "travou",
+                    "nao_confere",
+                    "conferida"
+                  ]
+                },
+                "linhas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "texto": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "estado": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "erro",
+                          "aviso",
+                          "indeciso",
+                          "inicio",
+                          "ilegivel",
+                          "vazia"
+                        ]
+                      },
+                      "tipo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "sinal",
+                          "porcentagem",
+                          "virgula",
+                          "arredondamento",
+                          "conta",
+                          "algebra",
+                          "perdeu_solucoes",
+                          "ganhou_solucoes",
+                          "raiz_falsa",
+                          "faltou_solucao",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "texto",
+                      "estado",
+                      "tipo"
+                    ]
+                  }
+                },
+                "primeiraErrada": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "tipoErro": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "sinal",
+                    "porcentagem",
+                    "virgula",
+                    "arredondamento",
+                    "conta",
+                    "algebra",
+                    "perdeu_solucoes",
+                    "ganhou_solucoes",
+                    "raiz_falsa",
+                    "faltou_solucao",
+                    null
+                  ]
+                },
+                "atualizadaEm": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dicas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "linha": {
+                        "type": "integer"
+                      },
+                      "tipoErro": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "texto": {
+                        "type": "string"
+                      },
+                      "origem": {
+                        "type": "string",
+                        "enum": [
+                          "pronta",
+                          "gerada"
+                        ]
+                      },
+                      "mostradaEm": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "linha",
+                      "tipoErro",
+                      "texto",
+                      "origem",
+                      "mostradaEm"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "questaoId",
+                "ordem",
+                "enunciado",
+                "situacao",
+                "linhas",
+                "primeiraErrada",
+                "tipoErro",
+                "atualizadaEm",
+                "dicas"
+              ]
+            }
+          }
+        },
+        "required": [
+          "aluno",
+          "questoes"
+        ]
+      },
+      "ResumoAtividadeAluno": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "turma": {
+            "type": "string"
+          },
+          "aberta": {
+            "type": "boolean"
+          },
+          "fechaEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "questoes": {
+            "type": "integer"
+          },
+          "conferidas": {
+            "type": "integer"
+          },
+          "comecadas": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "turma",
+          "aberta",
+          "fechaEm",
+          "questoes",
+          "conferidas",
+          "comecadas"
+        ]
+      },
+      "AtividadeAluno": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "publicada",
+              "encerrada"
+            ]
+          },
+          "aberta": {
+            "type": "boolean"
+          },
+          "abreEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fechaEm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turma": {
+            "type": "string"
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordem": {
+                  "type": "integer"
+                },
+                "tema": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "enunciado": {
+                  "type": "string"
+                },
+                "situacao": {
+                  "type": "string",
+                  "enum": [
+                    "nao_comecou",
+                    "fazendo",
+                    "travou",
+                    "nao_confere",
+                    "conferida"
+                  ]
+                },
+                "versao": {
+                  "type": "integer"
+                },
+                "linhas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "texto": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "estado": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "erro",
+                          "aviso",
+                          "indeciso",
+                          "inicio",
+                          "ilegivel",
+                          "vazia"
+                        ]
+                      },
+                      "tipo": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "enum": [
+                          "sinal",
+                          "porcentagem",
+                          "virgula",
+                          "arredondamento",
+                          "conta",
+                          "algebra",
+                          "perdeu_solucoes",
+                          "ganhou_solucoes",
+                          "raiz_falsa",
+                          "faltou_solucao",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "texto",
+                      "estado",
+                      "tipo"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "ordem",
+                "tema",
+                "enunciado",
+                "situacao",
+                "versao",
+                "linhas"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "situacao",
+          "aberta",
+          "abreEm",
+          "fechaEm",
+          "turma",
+          "questoes"
+        ]
+      },
+      "SalvarResolucao": {
+        "type": "object",
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "linhas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "texto": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "erro",
+                    "aviso",
+                    "indeciso",
+                    "inicio",
+                    "ilegivel",
+                    "vazia"
+                  ]
+                },
+                "tipo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "sinal",
+                    "porcentagem",
+                    "virgula",
+                    "arredondamento",
+                    "conta",
+                    "algebra",
+                    "perdeu_solucoes",
+                    "ganhou_solucoes",
+                    "raiz_falsa",
+                    "faltou_solucao",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "texto",
+                "estado",
+                "tipo"
+              ]
+            },
+            "maxItems": 60
+          }
+        },
+        "required": [
+          "versao",
+          "linhas"
+        ]
       }
     },
     "parameters": {}
@@ -1712,6 +2530,1081 @@
           },
           "403": {
             "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/turmas/{id}/atividades": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Atividades da turma, com quantos alunos já conferiram",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "atividades": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ResumoAtividade"
+                      }
+                    }
+                  },
+                  "required": [
+                    "atividades"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Cria uma atividade (rascunho, ou já publicada) para a turma em que a pessoa leciona",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtividadeEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Atividade criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeProfessor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/atividades/{id}": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "A atividade com as questões e os gabaritos (só para a equipe)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeProfessor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Troca título, datas e questões de um rascunho",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtividadeEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atividade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeProfessor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Só rascunho pode ser editado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Apaga um rascunho (publicada se encerra, para não sumir com o trabalho dos alunos)",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Apagada"
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Só rascunho pode ser apagado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/atividades/{id}/situacao": {
+      "post": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Publica, encerra ou reabre a atividade",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "situacao": {
+                    "type": "string",
+                    "enum": [
+                      "publicada",
+                      "encerrada"
+                    ]
+                  }
+                },
+                "required": [
+                  "situacao"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atividade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeProfessor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/atividades/{id}/painel": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Painel da turma: situação de cada aluno em cada questão e os erros mais comuns",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Painel (indicação, não nota)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelAtividade"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/escola/atividades/{id}/alunos/{alunoId}": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "A resolução de um aluno, linha por linha, com as dicas que ele viu",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "alunoId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolução",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolucaoProfessor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/atividades": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Atividades da turma do aluno (abertas primeiro)",
+        "responses": {
+          "200": {
+            "description": "Atividades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "atividades": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ResumoAtividadeAluno"
+                      }
+                    }
+                  },
+                  "required": [
+                    "atividades"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/atividades/{id}": {
+      "get": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "A atividade com as questões (sem gabarito) e o que o aluno já escreveu",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtividadeAluno"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/questoes/{id}/resolucao": {
+      "put": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Guarda o que o aluno escreveu. Recusa (409) se o servidor já tem uma versão mais nova.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarResolucao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Guardado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versao": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "versao"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A atividade não está aberta",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Outro aparelho guardou uma versão mais nova",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versao": {
+                      "type": "integer"
+                    },
+                    "linhas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "texto": {
+                            "type": "string",
+                            "maxLength": 300
+                          },
+                          "estado": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "erro",
+                              "aviso",
+                              "indeciso",
+                              "inicio",
+                              "ilegivel",
+                              "vazia"
+                            ]
+                          },
+                          "tipo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "sinal",
+                              "porcentagem",
+                              "virgula",
+                              "arredondamento",
+                              "conta",
+                              "algebra",
+                              "perdeu_solucoes",
+                              "ganhou_solucoes",
+                              "raiz_falsa",
+                              "faltou_solucao",
+                              null
+                            ]
+                          }
+                        },
+                        "required": [
+                          "texto",
+                          "estado",
+                          "tipo"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "versao",
+                    "linhas"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/questoes/{id}/terminar": {
+      "post": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Confere a resposta final no servidor. Devolve só se confere; o gabarito nunca vem.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resposta": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "resposta"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "final": {
+                      "type": "string",
+                      "enum": [
+                        "confere",
+                        "nao_confere"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "final"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A atividade não está aberta",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Guarde a resolução antes de terminar",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tentativas demais nesta questão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/questoes/{id}/dica": {
+      "post": {
+        "tags": [
+          "atividades"
+        ],
+        "summary": "Dica para a linha errada (ou ajuda sem erro). Fica registrada para o professor.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "linha": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  },
+                  "tipoErro": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "sinal",
+                      "porcentagem",
+                      "virgula",
+                      "arredondamento",
+                      "conta",
+                      "algebra",
+                      "perdeu_solucoes",
+                      "ganhou_solucoes",
+                      "raiz_falsa",
+                      "faltou_solucao",
+                      null
+                    ]
+                  }
+                },
+                "required": [
+                  "linha",
+                  "tipoErro"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dica",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "texto": {
+                      "type": "string"
+                    },
+                    "origem": {
+                      "type": "string",
+                      "enum": [
+                        "pronta",
+                        "gerada"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "texto",
+                    "origem"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A atividade não está aberta",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Guarde a resolução antes de pedir dica",
             "content": {
               "application/problem+json": {
                 "schema": {

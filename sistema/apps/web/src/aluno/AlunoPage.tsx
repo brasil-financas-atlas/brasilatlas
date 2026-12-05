@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
-import { api, ErroServidor, limparAparelho, type AlunoEu } from "../escola/api";
+import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
+import { prazo } from "../escola/atividades";
+import { enviarPendentes } from "../caderno/guardar";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
 import "./aluno.css";
@@ -12,8 +14,13 @@ import "./aluno.css";
 export default function AlunoPage() {
   const [eu, setEu] = useState<AlunoEu | null>(null);
   const [erro, setErro] = useState("");
+  const [atividades, setAtividades] = useState<ResumoAtividadeAluno[] | null>(null);
 
   useEffect(() => {
+    api
+      .paraFazer()
+      .then((r) => setAtividades(r.atividades))
+      .catch(() => setAtividades([]));
     api
       .alunoEu()
       .then(setEu)
@@ -25,6 +32,9 @@ export default function AlunoPage() {
   }, []);
 
   const sair = async () => {
+    // Antes de apagar o que está no aparelho, tenta enviar o que ainda não chegou ao servidor.
+    const faltam = await enviarPendentes();
+    if (faltam > 0 && !window.confirm("Há resolução que ainda não foi enviada (sem internet). Sair mesmo assim e perder essa parte?")) return;
     try {
       await api.sairAluno();
     } finally {
@@ -82,8 +92,10 @@ export default function AlunoPage() {
           </ul>
         )}
 
+        <ParaFazer atividades={atividades} />
+
         <section className="escola-secao" aria-labelledby="praticar">
-          <h2 id="praticar">Praticar no caderno</h2>
+          <h2 id="praticar">Praticar por conta própria</h2>
           <p className="escola-ajuda">
             Resolva passo a passo. Cada linha é conferida e, se houver erro, você recebe uma pergunta que ajuda a achar.
           </p>
@@ -108,5 +120,74 @@ export default function AlunoPage() {
         )}
       </main>
     </>
+  );
+}
+
+function ParaFazer({ atividades }: { atividades: ResumoAtividadeAluno[] | null }) {
+  if (atividades === null) return null;
+  const abertas = atividades.filter((a) => a.aberta);
+  const fechadas = atividades.filter((a) => !a.aberta);
+  return (
+    <section className="escola-secao" aria-labelledby="para-fazer">
+      <h2 id="para-fazer">Para fazer</h2>
+      {abertas.length === 0 ? (
+        <p className="escola-ajuda">Nenhuma atividade aberta agora. Quando o professor publicar, ela aparece aqui.</p>
+      ) : (
+        <ul className="aluno-atividades">
+          {abertas.map((a, i) => {
+            const feito = a.questoes > 0 && a.conferidas === a.questoes;
+            const vence = prazo(a.fechaEm);
+            return (
+              <li key={a.id} className="surgir" style={{ ["--i" as string]: i }}>
+                <a href={`#/aluno/atividade?id=${a.id}`} className={feito ? "feita" : undefined}>
+                  <span className="aluno-atividade__topo">
+                    <span className="tema">{a.turma}</span>
+                    {feito && (
+                      <span className="aluno-feita">
+                        <Icone nome="conferir" tamanho={14} />
+                        Tudo conferido
+                      </span>
+                    )}
+                  </span>
+                  <strong>{a.titulo}</strong>
+                  <span className="aluno-progresso" aria-label={`${a.conferidas} de ${a.questoes} questões conferidas`}>
+                    {Array.from({ length: a.questoes }, (_, k) => (
+                      <span key={k} className={k < a.conferidas ? "ok" : k < a.comecadas ? "comecou" : undefined} />
+                    ))}
+                  </span>
+                  <span className="aluno-atividade__rodape">
+                    <span>
+                      {a.conferidas} de {a.questoes} {a.questoes === 1 ? "questão conferida" : "questões conferidas"}
+                    </span>
+                    {vence && (
+                      <span className="prazo">
+                        <Icone nome="relogio" tamanho={14} />
+                        {vence}
+                      </span>
+                    )}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {fechadas.length > 0 && (
+        <details className="aluno-encerradas">
+          <summary>Encerradas ({fechadas.length})</summary>
+          <ul>
+            {fechadas.map((a) => (
+              <li key={a.id}>
+                <a href={`#/aluno/atividade?id=${a.id}`}>{a.titulo}</a>
+                <span className="escola-ajuda">
+                  {" "}
+                  · {a.conferidas} de {a.questoes} conferidas
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }

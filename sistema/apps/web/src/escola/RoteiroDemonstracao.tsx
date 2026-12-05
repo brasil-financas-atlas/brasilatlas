@@ -26,7 +26,7 @@ const PASSOS: Passo[] = [
     papel: null,
     titulo: "Como os alunos entram no sistema",
     texto:
-      "Em cinco passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.",
+      "Em seis passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.",
   },
   {
     papel: "Direção",
@@ -57,10 +57,17 @@ const PASSOS: Passo[] = [
     acao: { rotulo: "Abrir a turma como professor", ir: () => ir("#/escola/turma?id=demo-t1", "professor") },
   },
   {
+    papel: "Professor",
+    titulo: "O painel da atividade",
+    texto:
+      "Uma revisão já está publicada no 9º B. Veja quem travou e em que erro, os erros mais comuns da turma e, tocando no nome de um aluno, a resolução linha por linha com as dicas que ele viu.",
+    acao: { rotulo: "Abrir o painel", ir: () => ir("#/escola/painel?id=demo-at1", "professor") },
+  },
+  {
     papel: null,
     titulo: "O que vem a seguir",
     texto:
-      "Ligação com o Google Sala de Aula e com o Moodle (turmas e alunos vindos do sistema que a escola já usa), o caderno guardando o trabalho na conta do aluno e o painel do professor com o andamento da turma.",
+      "A dica escrita pelo Claude, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
   },
 ];
 

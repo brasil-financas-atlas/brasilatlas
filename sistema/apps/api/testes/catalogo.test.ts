@@ -79,13 +79,13 @@ describe("catálogo de segurança", () => {
     expect(abertos).toEqual([]);
   });
 
-  it("as tabelas de login (esquema auth) só são acessíveis ao servidor", async () => {
+  it("as tabelas de login (auth) e o gabarito (privado) só são acessíveis ao servidor", async () => {
     const abertos = await linhas<{ objeto: string; quem: string }>(`
       select c.relname as objeto, coalesce(r.rolname, 'PUBLIC') as quem
         from pg_class c join pg_namespace n on n.oid = c.relnamespace,
              aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
         left join pg_roles r on r.oid = a.grantee
-       where n.nspname = 'auth' and c.relkind = 'r'
+       where n.nspname in ('auth', 'privado') and c.relkind = 'r'
          and a.grantee <> c.relowner and coalesce(r.rolname, 'PUBLIC') <> 'atlas_api'`);
     expect(abertos).toEqual([]);
   });
