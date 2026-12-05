@@ -1,6 +1,6 @@
 # Receita do contêiner do servidor. A mesma imagem roda no ambiente local,
 # na máquina única do desenho barato e no Fargate do desenho completo.
-FROM node:24-alpine AS base
+FROM node:25-alpine AS base
 RUN corepack enable
 WORKDIR /repo
 
@@ -12,7 +12,7 @@ COPY apps/api apps/api
 RUN pnpm --filter @atlas/api construir \
  && pnpm --filter @atlas/api deploy --prod --legacy /saida
 
-FROM node:24-alpine
+FROM node:25-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=construir /saida/package.json ./
