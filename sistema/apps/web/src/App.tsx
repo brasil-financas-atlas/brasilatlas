@@ -12,6 +12,9 @@ const TurmaPage = lazy(() => import("./escola/TurmaPage"));
 const ImportarPage = lazy(() => import("./escola/ImportarPage"));
 const EntrarAlunoPage = lazy(() => import("./aluno/EntrarAlunoPage"));
 const AlunoPage = lazy(() => import("./aluno/AlunoPage"));
+const AtividadePage = lazy(() => import("./escola/AtividadePage"));
+const PainelPage = lazy(() => import("./escola/PainelPage"));
+const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
 
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
@@ -20,7 +23,8 @@ const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === 
 
 export default function App() {
   const { caminho, parametros } = useRota();
-  const areaDoAluno = caminho.startsWith("/aluno");
+  const emAtividade = caminho === "/caderno" && parametros.has("atividade");
+  const areaDoAluno = caminho.startsWith("/aluno") || emAtividade;
   const comRoteiro = emDemonstracao() && passoDoRoteiro() !== null;
   return (
     <>
@@ -36,7 +40,7 @@ export default function App() {
           </a>
         )}
       </header>
-      {emDemonstracao() && caminho !== "/" && caminho !== "/caderno" && (
+      {emDemonstracao() && caminho !== "/" && (caminho !== "/caderno" || emAtividade) && (
         <div className="faixa-demonstracao" role="note">
           <span>Demonstração com dados fictícios. Nada é enviado nem gravado.</span>
           <button
@@ -52,17 +56,28 @@ export default function App() {
       )}
       <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
         {caminho === "/caderno" ? (
-          <CadernoPage problemaId={parametros.get("problema")} />
+          <CadernoPage
+            key={parametros.toString()}
+            problemaId={parametros.get("problema")}
+            atividadeId={parametros.get("atividade")}
+            questaoId={parametros.get("questao")}
+          />
         ) : caminho === "/entrar" ? (
           <EntrarPage />
         ) : caminho === "/escola" ? (
           <EscolaPage key={parametros.toString()} />
         ) : caminho === "/escola/turma" ? (
           <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
+        ) : caminho === "/escola/atividade" ? (
+          <AtividadePage key={parametros.toString()} id={parametros.get("id")} turmaId={parametros.get("turma")} />
+        ) : caminho === "/escola/painel" ? (
+          <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
         ) : caminho === "/escola/importar" ? (
           <ImportarPage key={parametros.toString()} />
         ) : caminho === "/aluno/entrar" ? (
           <EntrarAlunoPage key={parametros.toString()} />
+        ) : caminho === "/aluno/atividade" ? (
+          <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
         ) : caminho === "/aluno" ? (
           <AlunoPage />
         ) : caminho === "/demonstracao" ? (

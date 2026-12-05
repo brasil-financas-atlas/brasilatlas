@@ -6,10 +6,13 @@ import {
   type AlunosDaTurma,
   type CodigoGerado,
   type PedidoEntrada,
+  type ResumoAtividade,
   type SituacaoCodigo,
   type Turma,
 } from "./api";
+import { dataCurta, NOMES_SITUACAO_ATIVIDADE, prazo } from "./atividades";
 import "./escola.css";
+import "./atividades.css";
 
 /*
  * Uma turma vista pela equipe: alunos e situação dos códigos, gerar e imprimir códigos,
@@ -118,6 +121,8 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
               <span>pedidos esperando</span>
             </div>
           </div>
+
+          <AtividadesDaTurma turmaId={turmaId} />
 
           <section className="escola-secao" aria-labelledby="alunos">
             <div className="escola-barra">
@@ -388,6 +393,85 @@ function Pedidos({ turmaId, quantos, aoMudar }: { turmaId: string; quantos: numb
         <p className="escola-erro" role="alert">
           {erro}
         </p>
+      )}
+    </section>
+  );
+}
+
+function AtividadesDaTurma({ turmaId }: { turmaId: string }) {
+  const [atividades, setAtividades] = useState<ResumoAtividade[] | null>(null);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    api
+      .atividades(turmaId)
+      .then((r) => setAtividades(r.atividades))
+      .catch((falha: unknown) => setErro(mensagem(falha)));
+  }, [turmaId]);
+
+  return (
+    <section className="escola-secao" aria-labelledby="atividades">
+      <div className="escola-barra">
+        <h2 id="atividades">Atividades</h2>
+        <a className="escola-botao" href={`#/escola/atividade?turma=${turmaId}`}>
+          <Icone nome="mais" />
+          Nova atividade
+        </a>
+      </div>
+      {erro && (
+        <p className="escola-erro" role="alert">
+          {erro}
+        </p>
+      )}
+      {atividades && atividades.length === 0 && (
+        <div className="escola-cartao surgir">
+          <Icone nome="caderno" tamanho={24} />
+          <p>
+            <strong>Nenhuma atividade ainda.</strong>
+            <br />
+            Crie uma com problemas prontos ou escritos por você. Os alunos resolvem no caderno e você acompanha pelo painel.
+          </p>
+        </div>
+      )}
+      {atividades && atividades.length > 0 && (
+        <ul className="escola-lista">
+          {atividades.map((a, i) => {
+            const rascunho = a.situacao === "rascunho";
+            const total = a.questoes * a.alunos;
+            const vence = a.situacao === "publicada" ? prazo(a.fechaEm) : null;
+            return (
+              <li key={a.id} className="surgir" style={{ ["--i" as string]: i }}>
+                <a
+                  className="escola-item escola-item--link atividade-item"
+                  href={rascunho ? `#/escola/atividade?id=${a.id}` : `#/escola/painel?id=${a.id}`}
+                >
+                  <Icone nome={rascunho ? "caderno" : "grade"} />
+                  <div>
+                    <strong>{a.titulo}</strong>
+                    <span className="escola-ajuda atividade-item__meta">
+                      <span className={`escola-selo atividade-selo--${a.situacao}`}>{NOMES_SITUACAO_ATIVIDADE[a.situacao]}</span>
+                      {a.questoes} {a.questoes === 1 ? "questão" : "questões"}
+                      {vence ? ` · ${vence}` : rascunho ? ` · criada em ${dataCurta(a.criadaEm)}` : ""}
+                    </span>
+                  </div>
+                  {!rascunho && total > 0 && (
+                    <span className="atividade-progresso" title={`${a.conferidas} de ${total} respostas conferidas`}>
+                      <span className="atividade-progresso__barra" aria-hidden="true">
+                        <span style={{ width: `${Math.round((a.conferidas / total) * 100)}%` }} />
+                      </span>
+                      <span className="atividade-progresso__texto">
+                        {a.conferidas}/{total}
+                      </span>
+                    </span>
+                  )}
+                  <span className="escola-seta">
+                    <Icone nome="seta" />
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
