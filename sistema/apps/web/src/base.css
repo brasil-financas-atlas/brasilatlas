@@ -38,18 +38,6 @@ a { color: var(--azul); }
 .topo img { width: 28px; height: 28px; }
 .topo a.topo-escola { margin-left: auto; font-weight: 600; color: var(--azul); }
 
-.inicio { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-.inicio ul { list-style: none; padding: 0; display: grid; gap: .75rem; }
-.inicio li a {
-  display: block;
-  padding: 1rem 1.15rem;
-  border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  color: var(--tinta);
-  text-decoration: none;
-}
-.inicio li a:hover { border-color: var(--azul); }
-.inicio .tema { font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
 
 /* Faixa da demonstração da área da escola (dados fictícios). */
 .faixa-demonstracao {
