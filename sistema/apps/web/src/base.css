@@ -17,7 +17,22 @@
   font-weight: 700;
   font-display: swap;
 }
-/* Letra de mão (Caveat), só na correção a caneta da página de apresentação. */
+/* Letra de mão do aluno (Kalam), nas contas da página de apresentação. Os símbolos
+   que ela não tem (raiz e "aproximadamente") vêm de um recorte da Playpen Sans. */
+@font-face {
+  font-family: "Kalam";
+  src: url("/fontes/kalam-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atlas Simbolos";
+  src: url("/fontes/playpen-sans-simbolos-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+221A, U+2248;
+}
+/* Letra de mão do professor (Caveat), só na correção a caneta da página de apresentação. */
 @font-face {
   font-family: "Caveat";
   src: url("/fontes/caveat-latin-500-normal.woff2") format("woff2");

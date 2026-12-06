@@ -15,6 +15,7 @@
   --vermelho: #C0262D;
   --vermelho-claro: #FDECEC;
   --tinta-conta: #1A2A55;
+  --mao-aluno: "Kalam", "Atlas Simbolos", "Segoe Print", cursive;
   overflow-x: clip;
 }
 .ap-faixa { max-width: var(--largura); margin: 0 auto; padding: 0 1.25rem; }
@@ -96,7 +97,7 @@
 .cena-linhas { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--pauta); }
 .cena-linha {
   position: relative; display: flex; align-items: center; gap: .75rem; min-height: 2.9rem; border-bottom: 1px solid var(--pauta);
-  font-family: var(--serifa); font-size: 1.32rem; letter-spacing: .01em; color: var(--tinta-conta); font-variant-numeric: lining-nums;
+  font-family: var(--mao-aluno); font-size: 1.42rem; letter-spacing: 0; color: var(--tinta-conta); font-variant-numeric: lining-nums;
   animation: ap-linha-entra .35s ease-out both;
 }
 .cena-num { position: absolute; left: -2.55rem; width: 1.6rem; text-align: right; font-size: .78rem; color: #A3ADBC; font-family: var(--fonte); }
@@ -138,7 +139,7 @@
 .sv-opcoes { border: 0; margin: 1.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; min-inline-size: 0; }
 .sv-opcoes legend { padding: 0; margin-bottom: .55rem; font-weight: 700; font-size: .95rem; color: var(--tinta); }
 .sv-opcao {
-  font-family: var(--serifa); font-size: 1.12rem; color: var(--tinta-conta); font-variant-numeric: lining-nums;
+  font-family: var(--mao-aluno); font-size: 1.2rem; color: var(--tinta-conta); font-variant-numeric: lining-nums;
   background: #fff; border: 1px solid #C9D3E3; border-radius: 8px; padding: .45rem .85rem; min-height: 44px; cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease;
 }
@@ -160,7 +161,7 @@
   gap: 0 1.25rem; min-height: 64px;
 }
 .fc-num { position: absolute; left: -3.6rem; width: 2rem; text-align: right; color: #A3ADBC; font-size: .85rem; }
-.fc-conta { font-family: var(--serifa); font-size: clamp(1.2rem, 2vw, 1.45rem); color: var(--tinta-conta); font-variant-numeric: lining-nums; white-space: nowrap; }
+.fc-conta { font-family: var(--mao-aluno); font-size: clamp(1.3rem, 2vw, 1.55rem); color: var(--tinta-conta); font-variant-numeric: lining-nums; white-space: nowrap; }
 .fc-conta sup { font-size: .6em; }
 .fc-conta s { text-decoration: none; position: relative; }
 /* O traço de caneta que risca a parte errada. */

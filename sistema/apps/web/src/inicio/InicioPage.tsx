@@ -118,7 +118,7 @@ const ERROS: { titulo: string; texto: string; conta: ReactNode }[] = [
     texto: "Dividir os dois lados por x fez uma solução sumir.",
     conta: (
       <>
-        x² = 3x ⇒ <s>x = 3</s>
+        x² = 3x, logo <s>x = 3</s>
       </>
     ),
   },
@@ -127,7 +127,7 @@ const ERROS: { titulo: string; texto: string; conta: ReactNode }[] = [
     texto: "O caderno testa a resposta no enunciado antes de aceitar.",
     conta: (
       <>
-        √(x + 2) = x ⇒ <s>x = −1</s>
+        √(x + 2) = x, logo <s>x = −1</s>
       </>
     ),
   },
