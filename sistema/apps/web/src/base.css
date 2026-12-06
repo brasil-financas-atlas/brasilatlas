@@ -5,6 +5,46 @@
   font-weight: 700;
   font-display: swap;
 }
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fontes/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fontes/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+/* Letra de mão do aluno (Kalam), nas contas da página de apresentação. Os símbolos
+   que ela não tem (raiz e "aproximadamente") vêm de um recorte da Playpen Sans. */
+@font-face {
+  font-family: "Kalam";
+  src: url("/fontes/kalam-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atlas Simbolos";
+  src: url("/fontes/playpen-sans-simbolos-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+221A, U+2248;
+}
+/* Letra de mão do professor (Caveat), só na correção a caneta da página de apresentação. */
+@font-face {
+  font-family: "Caveat";
+  src: url("/fontes/caveat-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("/fontes/caveat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
 
 :root {
   --azul: #022D94;
@@ -17,7 +57,7 @@
   --fundo-claro: #F4F6F9;
   --raio: 14px;
   --serifa: "Playfair Display", Georgia, "Times New Roman", serif;
-  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --fonte: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
