@@ -6,6 +6,8 @@ export interface Problema {
   tema: string;
   enunciado: string;
   gabarito: string;
+  /** "desafio": contas de várias etapas ou com conceito novo (logaritmo, tabela Price). */
+  nivel?: "desafio";
 }
 
 export const PROBLEMAS: Problema[] = [
@@ -24,13 +26,15 @@ export const PROBLEMAS: Problema[] = [
   {
     id: "desconto-sucessivo",
     tema: "Porcentagem",
-    enunciado: "Um produto de R$ 250 teve um desconto de 10% e, depois, mais um desconto de 5% sobre o novo preço. Qual o preço final?",
+    enunciado:
+      "Um produto de R$ 250 teve um desconto de 10% e, depois, mais um desconto de 5% sobre o novo preço. Qual o preço final?",
     gabarito: "R$ 213,75",
   },
   {
     id: "juros-reais",
     tema: "Inflação",
-    enunciado: "Uma aplicação rendeu 12% no ano e a inflação foi de 4%. Qual foi o rendimento real, descontada a inflação?",
+    enunciado:
+      "Uma aplicação rendeu 12% no ano e a inflação foi de 4%. Qual foi o rendimento real, descontada a inflação?",
     gabarito: "7,69%",
   },
   {
@@ -44,5 +48,42 @@ export const PROBLEMAS: Problema[] = [
     tema: "Equações",
     enunciado: "Resolva: raiz quadrada de (x + 2) = x.",
     gabarito: "x = 2",
+  },
+  {
+    id: "segundo-grau",
+    tema: "Equação do 2º grau",
+    enunciado: "Resolva: x² - 5x + 6 = 0.",
+    gabarito: "x = 2 ou x = 3",
+    nivel: "desafio",
+  },
+  {
+    id: "juros-dobrar",
+    tema: "Logaritmo e juros",
+    enunciado:
+      "Em quantos anos um dinheiro aplicado a juros compostos de 10% ao ano dobra de valor? Use logaritmo e arredonde para duas casas.",
+    gabarito: "7,27",
+    nivel: "desafio",
+  },
+  {
+    id: "taxa-equivalente",
+    tema: "Taxa equivalente",
+    enunciado: "Uma taxa de 1% ao mês, com juros compostos, equivale a quantos por cento ao ano?",
+    gabarito: "12,68%",
+    nivel: "desafio",
+  },
+  {
+    id: "parcela-price",
+    tema: "Financiamento",
+    enunciado:
+      "Um celular de R$ 1.200 é parcelado em 6 vezes iguais, com juros de 2% ao mês pela tabela Price. Qual o valor de cada parcela?",
+    gabarito: "R$ 214,23",
+    nivel: "desafio",
+  },
+  {
+    id: "inflacao-acumulada",
+    tema: "Inflação acumulada",
+    enunciado: "A inflação foi de 5% em um ano e de 6% no ano seguinte. Qual foi a inflação acumulada nos dois anos?",
+    gabarito: "11,3%",
+    nivel: "desafio",
   },
 ];

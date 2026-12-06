@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Cronograma } from "../assistente/Assistente";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
 import { prazo } from "../escola/atividades";
+import { Faixa } from "../escola/Faixa";
 import { enviarPendentes } from "../caderno/guardar";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
@@ -82,17 +84,28 @@ export default function AlunoPage() {
         </button>
       </div>
       <main className="aluno-pagina aluno-pagina--larga">
-        <p className="escola-sobretitulo surgir">{eu.escola}</p>
-        <h1 className="surgir">Olá, {primeiroNome}</h1>
-        {eu.turmas.length > 0 && (
-          <ul className="aluno-turmas surgir" aria-label="Suas turmas">
-            {eu.turmas.map((t) => (
-              <li key={t.id}>{t.nome}</li>
-            ))}
-          </ul>
-        )}
+        <Faixa
+          sobretitulo={eu.escola}
+          titulo={`Olá, ${primeiroNome}`}
+          detalhe={
+            eu.turmas.length > 0 && (
+              <ul className="aluno-turmas" aria-label="Suas turmas">
+                {eu.turmas.map((t) => (
+                  <li key={t.id}>{t.nome}</li>
+                ))}
+              </ul>
+            )
+          }
+          atalhos={[
+            { rotulo: "Para fazer", icone: "enviar", alvo: "para-fazer", destaque: true },
+            { rotulo: "Cronograma", icone: "relogio", alvo: "cronograma" },
+            { rotulo: "Praticar", icone: "caderno", alvo: "praticar" },
+            { rotulo: "Caderno livre", icone: "mais", href: "#/caderno" },
+          ]}
+        />
 
         <ParaFazer atividades={atividades} />
+        <Cronograma atividades={atividades} />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>
@@ -103,7 +116,10 @@ export default function AlunoPage() {
             {PROBLEMAS.map((p, i) => (
               <li key={p.id} className="surgir" style={{ ["--i" as string]: i }}>
                 <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
-                  <span className="tema">{p.tema}</span>
+                  <span className="tema">
+                    {p.tema}
+                    {p.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
+                  </span>
                   <span>{p.enunciado}</span>
                 </a>
               </li>

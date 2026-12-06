@@ -11,6 +11,7 @@ import { LIMITE_CARACTERES, paraGuardar, resultadoGuardado, useQuestaoGuardada, 
 import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
 import type { Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
+import { ComConceitos } from "../conceitos/Conceito";
 import "./caderno.css";
 
 /* ==========================================================================
@@ -351,7 +352,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           questao ? (
             <>
               {questao.tema && <div className="caderno-enunciado__origem">{questao.tema}</div>}
-              <p>{questao.enunciado}</p>
+              <p>
+                <ComConceitos texto={questao.enunciado} />
+              </p>
             </>
           ) : (
             <div className="esqueleto" role="status" aria-label="Carregando">
@@ -361,8 +364,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           )
         ) : problema ? (
           <>
-            <div className="caderno-enunciado__origem">{problema.tema}</div>
-            <p>{problema.enunciado}</p>
+            <div className="caderno-enunciado__origem">
+              {problema.tema}
+              {problema.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
+            </div>
+            <p>
+              <ComConceitos texto={problema.enunciado} />
+            </p>
             <a className="caderno-link" href="#/">
               Escolher outro problema
             </a>

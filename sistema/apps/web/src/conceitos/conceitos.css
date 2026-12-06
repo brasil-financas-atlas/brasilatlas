@@ -1,0 +1,28 @@
+/* Termo com explicação: sublinhado pontilhado azul e janelinha branca. Sem degradê. */
+.conceito { position: relative; display: inline; }
+.conceito-termo {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help;
+  text-decoration: underline dotted #022D94; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.conceito-termo:hover, .conceito-termo[aria-expanded="true"] { color: #022D94; background: #E8EEFA; border-radius: 3px; }
+.conceito-termo:focus-visible { outline: 3px solid #D6AE0C; outline-offset: 2px; border-radius: 3px; }
+.conceito-janela {
+  position: absolute; z-index: 40; left: 0; top: calc(100% + 8px); display: flex; flex-direction: column; gap: .55rem;
+  width: min(23rem, calc(100vw - 24px)); padding: .9rem 1rem 1rem; border-radius: 12px; text-align: left;
+  background: #fff; color: #1B2430; border: 1px solid #C9D3E3; border-top: 4px solid #022D94;
+  box-shadow: 0 18px 40px -18px rgba(1, 30, 102, .45); font-family: var(--fonte); font-size: .95rem; line-height: 1.5;
+  font-weight: 400; letter-spacing: 0; white-space: normal; animation: conceito-abre .16s ease-out;
+}
+.conceito-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.conceito-topo strong { font-size: 1rem; color: #022D94; }
+.conceito-fechar {
+  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 1px solid #DDE2E9;
+  background: #fff; color: #5B6676; cursor: pointer; flex: none;
+}
+.conceito-fechar:hover { color: #022D94; border-color: #022D94; }
+.conceito-formula { display: block; padding: .35rem .5rem; border-radius: 8px; background: #F4F6F9; overflow-x: auto; }
+.conceito-formula .katex-display { margin: .2rem 0; }
+.conceito-exemplo { padding-top: .5rem; border-top: 1px solid #DDE2E9; color: #5B6676; font-size: .9rem; }
+.conceito-exemplo b { color: #1B2430; }
+@keyframes conceito-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .conceito-janela { animation: none; } }

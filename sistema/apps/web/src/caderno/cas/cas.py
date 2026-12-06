@@ -124,8 +124,10 @@ def normalizar(texto: str) -> str:
     return t
 
 
-def _ler_expressao(texto: str) -> sp.Expr:
-    t = normalizar(texto)
+def _ler_expressao(texto: str, ja_normalizado: bool = False) -> sp.Expr:
+    # Normalizar duas vezes estraga números: "1,113" vira "1.113" e, na segunda vez,
+    # "1.113" seria lido como mil cento e treze. Quem já normalizou avisa.
+    t = texto.strip() if ja_normalizado else normalizar(texto)
     if not t:
         raise ErroLeitura("vazia")
     t = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", t)
@@ -213,7 +215,7 @@ def _significado(texto: str, anterior: Linha | None) -> tuple[Linha, list[str]]:
     partes = [p for p in re.split(r"(?<![<>!=])=(?!=)", t)]
     if any(not p.strip() for p in partes):
         raise ErroLeitura("lado vazio")
-    exprs = [_ler_expressao(p) for p in partes]
+    exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
     notas: list[str] = []
 
     variavel_continuada = None
@@ -265,16 +267,16 @@ def _ler_solucoes(alternativas: list[str]) -> tuple[Linha, list[str]]:
         if "=" not in alt:
             raise ErroLeitura("solução sem =")
         esq, dir_ = alt.split("=", 1)
-        simbolo = _ler_expressao(esq)
+        simbolo = _ler_expressao(esq, ja_normalizado=True)
         if not isinstance(simbolo, sp.Symbol) or (variavel is not None and simbolo != variavel):
             raise ErroLeitura("soluções de variáveis diferentes")
         variavel = simbolo
         if "+-" in dir_:
             base = dir_.replace("+-", "+", 1)
             menos = dir_.replace("+-", "-", 1)
-            valores += [_ler_expressao(base), _ler_expressao(menos)]
+            valores += [_ler_expressao(base, ja_normalizado=True), _ler_expressao(menos, ja_normalizado=True)]
         else:
-            valores.append(_ler_expressao(dir_))
+            valores.append(_ler_expressao(dir_, ja_normalizado=True))
     return Linha("solucoes", variavel=variavel, valores=valores), []
 
 
@@ -470,6 +472,12 @@ def _valor_final(linha: Linha) -> sp.Expr | None:
     return None
 
 
+def _valores_finais(linha: Linha) -> list[sp.Expr]:
+    if linha.tipo == "solucoes" and len(linha.valores) > 1 and not any(v.free_symbols for v in linha.valores):
+        return list(linha.valores)
+    return []
+
+
 def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
     """
     Confere a resolução passo a passo.
@@ -534,7 +542,14 @@ def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
             resultado[indice].update(estado="erro" if final == "raiz_falsa" else "aviso", tipo=final)
     elif ultima is not None:
         valor = _valor_final(ultima)
-        if valor is None:
+        varios = _valores_finais(ultima)
+        if valor is None and varios and gabarito:
+            # Mais de uma solução ("x = 2 ou x = 3"): o conjunto precisa ser o do gabarito.
+            candidatos = _numeros_do_gabarito(gabarito)
+            casa = all(any(_iguais(v, c)[0] for c in candidatos) for v in varios)
+            cobre = all(any(_iguais(v, c)[0] for v in varios) for c in candidatos)
+            final = "confere" if casa and cobre else "nao_confere"
+        elif valor is None:
             final = "sem_valor"
         elif not gabarito:
             final = "sem_gabarito"

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { Faixa } from "./Faixa";
+import { ComentarioAluno, RetornoTurma } from "../assistente/Assistente";
 import Icone from "../caderno/Icone";
 import { DICAS_PRONTAS } from "../../../api/src/dicas-prontas";
 import {
@@ -101,18 +103,13 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
 
   return (
     <main className="escola-pagina escola-pagina--larga">
-      {atividade && (
-        <a className="escola-voltar" href={`#/escola/turma?id=${atividade.turmaId}`}>
-          <Icone nome="voltar" tamanho={16} />
-          Turma
-        </a>
-      )}
-      <p className="escola-sobretitulo">Painel da atividade</p>
-      <div className="painel-cabecalho">
-        <div>
-          <h1>{painel?.atividade.titulo ?? "Atividade"}</h1>
-          {painel && (
-            <p className="escola-ajuda painel-meta">
+      <Faixa
+        voltar={atividade ? { href: `#/escola/turma?id=${atividade.turmaId}`, rotulo: "Turma" } : undefined}
+        sobretitulo="Painel da atividade"
+        titulo={painel?.atividade.titulo ?? "Atividade"}
+        detalhe={
+          painel && (
+            <>
               <span className={`escola-selo atividade-selo--${painel.atividade.situacao}`}>{NOMES_SITUACAO_ATIVIDADE[painel.atividade.situacao]}</span>
               {vence && painel.atividade.situacao === "publicada" && (
                 <span>
@@ -120,11 +117,22 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                 </span>
               )}
               {atualizadoEm && <span>Atualizado às {horario(atualizadoEm.toISOString())}</span>}
-            </p>
-          )}
-        </div>
-        {atividade && (
-          <div className="escola-acoes">
+            </>
+          )
+        }
+        atalhos={
+          painel
+            ? [
+                { rotulo: "Retorno da turma", icone: "lampada", alvo: "retorno", destaque: true },
+                ...(painel.errosComuns.length > 0 ? [{ rotulo: "Erros mais comuns", icone: "alerta" as const, alvo: "erros-comuns" }] : []),
+                { rotulo: "Alunos por questão", icone: "grade", alvo: "grade" },
+                { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
+              ]
+            : undefined
+        }
+        acoes={
+          atividade && (
+            <>
             <a className="escola-botao escola-botao--secundario" href={`#/escola/atividade?id=${atividade.id}`}>
               {atividade.situacao === "rascunho" ? "Editar" : "Ver questões"}
             </a>
@@ -140,9 +148,10 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                 {atividade.situacao === "rascunho" ? "Publicar" : "Reabrir"}
               </button>
             )}
-          </div>
-        )}
-      </div>
+            </>
+          )
+        }
+      />
 
       {erro && (
         <p className="escola-erro" role="alert">
@@ -181,6 +190,8 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
               <span>{semComecar === 1 ? "aluno não começou" : "alunos não começaram"}</span>
             </div>
           </div>
+
+          <RetornoTurma painel={painel} />
 
           {painel.errosComuns.length > 0 && (
             <section className="escola-secao" aria-labelledby="erros-comuns">
@@ -388,6 +399,7 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
             {q.atualizadaEm && <p className="escola-ajuda gaveta-quando">Última mudança: {dataCurta(q.atualizadaEm)}</p>}
           </section>
         ))}
+        {dados && <ComentarioAluno key={dados.aluno.pessoaId} dados={dados} />}
         {dados && (
           <p className="escola-ajuda gaveta-registro">
             <Icone nome="cadeado" tamanho={14} /> Abrir esta resolução fica registrado no histórico da escola.

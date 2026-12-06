@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
+import { Faixa } from "./Faixa";
 import { api, ErroServidor, NOMES_ETAPA, NOMES_PAPEL, type Convite, type Etapa, type Eu, type Membro, type Turma } from "./api";
 import { emDemonstracao } from "./demonstracao";
 import "./escola.css";
@@ -82,20 +83,37 @@ export default function EscolaPage() {
 
   return (
     <main className="escola-pagina">
-      <div className="escola-barra">
-        <div>
-          <p className="escola-sobretitulo">{escola ? escola.nome : "Área da escola"}</p>
-          <h1>{eu.nome ? `Olá, ${eu.nome.split(" ")[0]}` : "Bem-vindo"}</h1>
-          <p className="escola-ajuda">
+      <Faixa
+        sobretitulo={escola ? escola.nome : "Área da escola"}
+        titulo={eu.nome ? `Olá, ${eu.nome.split(" ")[0]}` : "Bem-vindo"}
+        detalhe={
+          <span>
             {eu.email}
             {escola && ` · ${escola.papeis.map((p) => NOMES_PAPEL[p]).join(", ")}`}
-          </p>
-        </div>
-        <button type="button" className="escola-botao escola-botao--secundario" onClick={sair}>
-          <Icone nome="sair" />
-          Sair
-        </button>
-      </div>
+          </span>
+        }
+        acoes={
+          <button type="button" className="escola-botao escola-botao--secundario" onClick={sair}>
+            <Icone nome="sair" />
+            Sair
+          </button>
+        }
+        atalhos={
+          escola
+            ? [
+                { rotulo: "Minhas turmas", icone: "turma", alvo: "turmas" },
+                { rotulo: "Criar turma", icone: "mais", alvo: "nova-turma", destaque: true },
+                ...(escola.papeis.includes("direcao")
+                  ? [
+                      { rotulo: "Importar planilha", icone: "planilha" as const, href: "#/escola/importar" },
+                      { rotulo: "Convidar professores", icone: "envelope" as const, alvo: "convites-escola" },
+                    ]
+                  : []),
+                { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
+              ]
+            : undefined
+        }
+      />
 
       {eu.convites.length > 0 && <ConvitesParaMim eu={eu} aoMudar={recarregar} />}
 
@@ -277,7 +295,7 @@ function NovaTurma({ aoCriar }: { aoCriar: () => Promise<void> }) {
   };
 
   return (
-    <form className="escola-form escola-form--linha" onSubmit={criar} aria-label="Nova turma">
+    <form id="nova-turma" className="escola-form escola-form--linha" onSubmit={criar} aria-label="Nova turma">
       <label>
         <span>Nome da turma</span>
         <input required maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="7º A" />

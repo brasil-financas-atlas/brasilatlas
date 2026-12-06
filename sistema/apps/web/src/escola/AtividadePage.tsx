@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
+import { Faixa } from "./Faixa";
 import { PROBLEMAS } from "../problemas";
 import { api, ErroServidor, type AtividadeProfessor, type QuestaoEntrada, type Turma } from "./api";
 import { FUSO, NOMES_SITUACAO_ATIVIDADE } from "./atividades";
@@ -165,14 +166,19 @@ export default function AtividadePage({ id, turmaId }: { id: string | null; turm
 
   return (
     <main className="escola-pagina">
-      {idTurma && (
-        <a className="escola-voltar" href={`#/escola/turma?id=${idTurma}`}>
-          <Icone nome="voltar" tamanho={16} />
-          {turma ? turma.nome : "Turma"}
-        </a>
-      )}
-      <p className="escola-sobretitulo">{atividade ? NOMES_SITUACAO_ATIVIDADE[atividade.situacao] : "Nova atividade"}</p>
-      <h1>{atividade ? atividade.titulo : `Atividade para ${turma?.nome ?? "a turma"}`}</h1>
+      <Faixa
+        voltar={idTurma ? { href: `#/escola/turma?id=${idTurma}`, rotulo: turma ? turma.nome : "Turma" } : undefined}
+        sobretitulo={atividade ? NOMES_SITUACAO_ATIVIDADE[atividade.situacao] : "Nova atividade"}
+        titulo={atividade ? atividade.titulo : `Atividade para ${turma?.nome ?? "a turma"}`}
+        detalhe={<span>Escolha questões prontas ou escreva as suas; o gabarito fica só com você.</span>}
+        atalhos={[
+          { rotulo: "Questões", icone: "grade", alvo: "questoes", destaque: true },
+          ...(atividade && atividade.situacao !== "rascunho"
+            ? [{ rotulo: "Painel da turma", icone: "turma" as const, href: `#/escola/painel?id=${atividade.id}` }]
+            : []),
+          { rotulo: "Testar no caderno", icone: "caderno", href: "#/caderno" },
+        ]}
+      />
 
       {!editavel && atividade && (
         <div className="escola-aviso surgir" role="note" style={{ marginTop: "1rem" }}>
