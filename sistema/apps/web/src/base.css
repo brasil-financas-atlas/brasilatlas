@@ -17,11 +17,17 @@
   font-weight: 700;
   font-display: swap;
 }
-/* Letra de mão, só nas anotações da correção na página de apresentação. */
+/* Letra de mão (Caveat), só na correção a caneta da página de apresentação. */
 @font-face {
-  font-family: "Patrick Hand";
-  src: url("/fontes/patrick-hand-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Caveat";
+  src: url("/fontes/caveat-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("/fontes/caveat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
   font-display: swap;
 }
 
