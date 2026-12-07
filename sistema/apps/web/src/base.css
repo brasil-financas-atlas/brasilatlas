@@ -99,3 +99,22 @@ a { color: var(--azul); }
   display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px;
   background: var(--azul); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: .1em;
 }
+
+/* Movimento ao rolar (ver movimento.tsx): entra de baixo, uma vez, em cascata curta. */
+.revelar { opacity: 0; transform: translateY(14px); transition: opacity .5s cubic-bezier(.2, .7, .2, 1), transform .5s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i, 0) * 60ms); }
+.revelar.visivel { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .revelar { opacity: 1; transform: none; transition: none; } }
+@media print { .revelar { opacity: 1 !important; transform: none !important; } }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.topo-links { display: flex; gap: .25rem; margin-left: 1.25rem; }
+.topo .topo-links a { padding: .35rem .65rem; border-radius: 8px; font-weight: 600; color: #3F4A5A; }
+.topo .topo-links a:hover { color: var(--azul); background: var(--fundo-claro); }
+.topo .topo-links a[aria-current="page"] { color: var(--azul); box-shadow: inset 0 -2px 0 var(--azul); border-radius: 0; }
+@media (max-width: 640px) { .topo-links { margin-left: .25rem; } .topo .topo-links a { padding: .35rem .4rem; font-size: .92rem; } .topo a.topo-escola { font-size: .92rem; } }
+@media (max-width: 420px) { .topo .topo-links a:nth-child(2) { display: none; } }
+/* Cascata padrão entre irmãos; um --i escrito no elemento manda mais. */
+:where(.revelar:nth-child(2)) { --i: 1; }
+:where(.revelar:nth-child(3)) { --i: 2; }
+:where(.revelar:nth-child(4)) { --i: 3; }
+:where(.revelar:nth-child(5)) { --i: 4; }
+:where(.revelar:nth-child(n + 6)) { --i: 5; }

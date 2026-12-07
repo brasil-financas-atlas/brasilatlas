@@ -428,3 +428,8 @@
   .cena-linha--certa .cena-marca path, .cena-linha--corrigida .cena-marca path { stroke-dashoffset: 0; }
   .cena-linha--errada .cena-escrita { text-decoration-color: var(--caneta); }
 }
+
+/* Links para o banco completo e o guia, abaixo da lista de problemas. */
+.ap-mais-problemas { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1.75rem 0 0; }
+.ap-botao--fantasma-escuro { color: var(--azul); text-decoration: underline; text-underline-offset: 4px; padding-inline: .6rem; border-color: transparent; background: none; }
+.ap-botao--fantasma-escuro:hover { color: var(--azul-escuro); }

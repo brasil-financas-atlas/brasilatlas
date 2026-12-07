@@ -4,6 +4,7 @@ import { PROBLEMAS } from "../problemas";
 import { Conceito } from "../conceitos/Conceito";
 import { conceitoPorId } from "../conceitos/conceitos";
 import CadernoEmAcao from "./CadernoEmAcao";
+import { Contador, useRevelar } from "../movimento";
 import "./inicio.css";
 
 /*
@@ -162,6 +163,7 @@ export default function InicioPage() {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const problemas = PROBLEMAS.filter((p) => (filtro === "todos" ? true : filtro === "desafios" ? p.nivel === "desafio" : p.nivel !== "desafio"));
   const desafios = PROBLEMAS.filter((p) => p.nivel === "desafio").length;
+  const raiz = useRevelar<HTMLDivElement>([filtro]);
 
   // Links para seções desta página ("#ap-...") rolam até a seção sem mudar a rota do aplicativo.
   const irParaSecao = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -177,7 +179,7 @@ export default function InicioPage() {
   };
 
   return (
-    <div className="ap" onClick={irParaSecao}>
+    <div className="ap" onClick={irParaSecao} ref={raiz}>
       {/* Abertura */}
       <section className="ap-abertura" aria-labelledby="ap-titulo">
         <div className="ap-faixa">
@@ -251,7 +253,9 @@ export default function InicioPage() {
       <div className="ap-faixa">
         <dl className="ap-numeros">
           <div>
-            <dt>10</dt>
+            <dt>
+              <Contador valor={10} />
+            </dt>
             <dd>tipos de erro reconhecidos</dd>
           </div>
           <div>
@@ -259,7 +263,9 @@ export default function InicioPage() {
             <dd>linha errada apontada, não só a resposta</dd>
           </div>
           <div>
-            <dt>{PROBLEMAS.length}</dt>
+            <dt>
+              <Contador valor={PROBLEMAS.length} />
+            </dt>
             <dd>problemas prontos, {desafios} de desafio</dd>
           </div>
           <div>
@@ -276,7 +282,7 @@ export default function InicioPage() {
           <p className="ap-lead">Cada pessoa da escola tem a sua área. Escolha por onde começar.</p>
           <div className="ap-publico">
             {PUBLICO.map((p, i) => (
-              <article key={p.titulo} className={`ap-publico-cartao ap-publico-cartao--${i}`}>
+              <article key={p.titulo} className={`ap-publico-cartao ap-publico-cartao--${i} revelar`}>
                 <span className="ap-icone">{p.icone}</span>
                 <h3>{p.titulo}</h3>
                 <p>{p.texto}</p>
@@ -349,7 +355,7 @@ export default function InicioPage() {
             hora da dúvida.
           </p>
           <div className="ap-assist">
-            <article className="ap-assist-cartao">
+            <article className="ap-assist-cartao revelar">
               <h3>Cronograma da semana</h3>
               <p>O aluno diz quanto tempo tem por dia. O assistente divide as questões até o prazo, com um dia de folga.</p>
               <ol className="ap-mini-semana" aria-label="Exemplo de cronograma">
@@ -370,7 +376,7 @@ export default function InicioPage() {
                 Ver o cronograma do aluno de exemplo
               </a>
             </article>
-            <article className="ap-assist-cartao">
+            <article className="ap-assist-cartao revelar">
               <h3>Retorno da turma</h3>
               <p>Depois da atividade, o professor recebe o que revisar, quem chamar para conversar e uma mensagem pronta.</p>
               <div className="ap-mini-retorno" aria-label="Exemplo de retorno">
@@ -385,7 +391,7 @@ export default function InicioPage() {
                 Ver o painel com o retorno
               </a>
             </article>
-            <article className="ap-assist-cartao">
+            <article className="ap-assist-cartao revelar">
               <h3>Conceito na hora da dúvida</h3>
               <p>
                 Palavras difíceis nos problemas viram um link. Experimente aqui: o que é{" "}
@@ -397,7 +403,7 @@ export default function InicioPage() {
                 Abrir um desafio com explicação
               </a>
             </article>
-            <article className="ap-assist-cartao">
+            <article className="ap-assist-cartao revelar">
               <h3>Comentário para cada aluno</h3>
               <p>Na resolução de um aluno, o professor recebe um comentário sugerido, que edita e copia.</p>
               <blockquote className="ap-mini-comentario">
@@ -421,7 +427,7 @@ export default function InicioPage() {
           <h2 tabIndex={-1} id="ap-como">Do enunciado à resposta conferida</h2>
           <ol className="ap-passos">
             {PASSOS.map(([t, p], i) => (
-              <li key={t}>
+              <li key={t} className="revelar">
                 <span className="ap-passo-num" aria-hidden="true">
                   {i + 1}
                 </span>
@@ -439,7 +445,7 @@ export default function InicioPage() {
           <h2 tabIndex={-1} id="ap-escola-titulo">Pronto para a sala de aula no mesmo dia</h2>
           <p className="ap-lead">A secretaria importa a planilha que já tem. O professor imprime uma folha. A turma começa a resolver.</p>
 
-          <div className="ap-par">
+          <div className="ap-par revelar">
             <figure className="mini-painel">
               <figcaption>
                 <strong>Porcentagem e juros: revisão</strong>
@@ -508,7 +514,7 @@ export default function InicioPage() {
             </div>
           </div>
 
-          <div className="ap-par ap-par--invertido">
+          <div className="ap-par ap-par--invertido revelar">
             <figure className="mini-folha">
               <div className="mini-folha-grade">
                 {CODIGOS.map(([n, c]) => (
@@ -560,7 +566,7 @@ export default function InicioPage() {
           </p>
           <ul className="ap-seguranca-grade">
             {SEGURANCA.map((s) => (
-              <li key={s.titulo}>
+              <li key={s.titulo} className="revelar">
                 {s.icone}
                 <h3>{s.titulo}</h3>
                 <p>{s.texto}</p>
@@ -580,7 +586,7 @@ export default function InicioPage() {
               { icone: <Icone nome="turma" tamanho={22} />, nome: "Google Sala de Aula", situacao: "Em construção", ok: false },
               { icone: <Icone nome="mapa" tamanho={22} />, nome: "Moodle", situacao: "Em construção", ok: false },
             ].map((x) => (
-              <div key={x.nome} className="ap-integracao">
+              <div key={x.nome} className="ap-integracao revelar">
                 <span className="ap-icone">{x.icone}</span>
                 <div>
                   <strong>{x.nome}</strong>
@@ -616,7 +622,7 @@ export default function InicioPage() {
           </div>
           <ul className="ap-problemas">
             {problemas.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="revelar">
                 <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`} className={p.nivel === "desafio" ? "desafio" : undefined}>
                   <span className="tema">
                     {p.tema}
@@ -630,7 +636,7 @@ export default function InicioPage() {
                 </a>
               </li>
             ))}
-            <li className="livre">
+            <li className="livre revelar">
               <a href="#/caderno">
                 <span className="tema">Problema seu</span>
                 <span className="enunciado">Escreva o enunciado que quiser e resolva do seu jeito.</span>
@@ -641,6 +647,15 @@ export default function InicioPage() {
               </a>
             </li>
           </ul>
+          <p className="ap-mais-problemas">
+            <a className="ap-botao ap-botao--contorno" href="#/problemas">
+              Abrir o banco completo, com busca e temas
+              <Icone nome="seta" tamanho={18} />
+            </a>
+            <a className="ap-botao ap-botao--fantasma-escuro" href="#/conceitos">
+              Guia de conceitos
+            </a>
+          </p>
         </div>
       </section>
 
@@ -699,7 +714,8 @@ export default function InicioPage() {
           <nav aria-label="Caderno">
             <strong>Caderno</strong>
             <a href="#/caderno">Abrir o caderno</a>
-            <a href="#ap-praticar">Problemas prontos</a>
+            <a href="#/problemas">Banco de problemas</a>
+            <a href="#/conceitos">Guia de conceitos</a>
             <a href="#ap-erros">Erros que ele corrige</a>
           </nav>
           <nav aria-label="Escola">
