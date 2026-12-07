@@ -12,6 +12,7 @@ import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
 import type { Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
+import { registrar } from "../aluno/historico";
 import "./caderno.css";
 
 /* ==========================================================================
@@ -208,6 +209,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     try {
       const novo = await verificarLinhas(linhas, gabarito);
       setResultado(novo);
+      registrar({
+        problemaId: problema?.id ?? null,
+        tema: problema?.tema ?? guardada.questao?.tema ?? null,
+        tipoErro: novo.tipo_erro,
+        confere: novo.final === "confere",
+      });
       setDicaServidor(null);
       if (modoAtividade) {
         // Guarda já (com o resultado das linhas) e, se houver erro, pede a dica.

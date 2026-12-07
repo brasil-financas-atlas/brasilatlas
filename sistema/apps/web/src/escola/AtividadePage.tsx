@@ -4,6 +4,9 @@ import { Faixa } from "./Faixa";
 import { PROBLEMAS } from "../problemas";
 import { api, ErroServidor, type AtividadeProfessor, type QuestaoEntrada, type Turma } from "./api";
 import { FUSO, NOMES_SITUACAO_ATIVIDADE } from "./atividades";
+import { filtrar, FILTRO_VAZIO, type Filtro } from "../banco/filtro";
+import { FiltroBarra } from "../banco/FiltroBarra";
+import "../banco/banco.css";
 import "./escola.css";
 import "./atividades.css";
 
@@ -33,13 +36,29 @@ interface QuestaoForm extends QuestaoEntrada {
 let contador = 0;
 const vazia = (): QuestaoForm => ({ chave: ++contador, tema: "", enunciado: "", gabarito: "", origem: null });
 
-export default function AtividadePage({ id, turmaId }: { id: string | null; turmaId: string | null }) {
+export default function AtividadePage({
+  id,
+  turmaId,
+  problemas,
+}: {
+  id: string | null;
+  turmaId: string | null;
+  /** Ids do banco de problemas, separados por vírgula, para já começar com eles. */
+  problemas?: string | null;
+}) {
   const [atividade, setAtividade] = useState<AtividadeProfessor | null>(null);
   const [turma, setTurma] = useState<Turma | null>(null);
   const [titulo, setTitulo] = useState("");
   const [abreEm, setAbreEm] = useState("");
   const [fechaEm, setFechaEm] = useState("");
-  const [questoes, setQuestoes] = useState<QuestaoForm[]>([]);
+  const [questoes, setQuestoes] = useState<QuestaoForm[]>(() =>
+    (problemas ?? "")
+      .split(",")
+      .map((pid) => PROBLEMAS.find((p) => p.id === pid))
+      .filter((p): p is (typeof PROBLEMAS)[number] => !!p)
+      .map((p) => ({ chave: ++contador, tema: p.tema, enunciado: p.enunciado, gabarito: p.gabarito, origem: p.id })),
+  );
+  const [filtro, setFiltro] = useState<Filtro>(FILTRO_VAZIO);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
@@ -218,8 +237,9 @@ export default function AtividadePage({ id, turmaId }: { id: string | null; turm
             {editavel && (
               <>
                 <p className="escola-ajuda">Escolha problemas prontos ou escreva os seus. A resposta certa nunca aparece para o aluno.</p>
+                <FiltroBarra filtro={filtro} mudar={setFiltro} total={filtrar(filtro).length} />
                 <div className="atividade-prontos" role="group" aria-label="Problemas prontos">
-                  {PROBLEMAS.map((p) => (
+                  {filtrar(filtro).map((p) => (
                     <button
                       type="button"
                       key={p.id}
@@ -230,6 +250,7 @@ export default function AtividadePage({ id, turmaId }: { id: string | null; turm
                       <span className="tema">
                         {escolhidos.has(p.id) && <Icone nome="conferir" tamanho={14} />}
                         {p.tema}
+                        {p.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
                       </span>
                       <span className="texto">{p.enunciado}</span>
                     </button>

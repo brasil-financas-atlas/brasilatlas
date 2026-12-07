@@ -15,6 +15,8 @@ const AlunoPage = lazy(() => import("./aluno/AlunoPage"));
 const AtividadePage = lazy(() => import("./escola/AtividadePage"));
 const PainelPage = lazy(() => import("./escola/PainelPage"));
 const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
+const BancoPage = lazy(() => import("./banco/BancoPage"));
+const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
 
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
@@ -33,6 +35,14 @@ export default function App() {
           <img src="/simbolo.svg" alt="" width="28" height="28" />
           Brasil Atlas
         </a>
+        <nav className="topo-links" aria-label="Principal">
+          <a href="#/problemas" aria-current={caminho === "/problemas" ? "page" : undefined}>
+            Problemas
+          </a>
+          <a href="#/conceitos" aria-current={caminho === "/conceitos" ? "page" : undefined}>
+            Conceitos
+          </a>
+        </nav>
         {!areaDoAluno && (
           <a className="topo-escola" href={COM_ESCOLAS ? "#/escola" : "#/demonstracao"}>
             Área da escola
@@ -69,7 +79,12 @@ export default function App() {
         ) : caminho === "/escola/turma" ? (
           <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
         ) : caminho === "/escola/atividade" ? (
-          <AtividadePage key={parametros.toString()} id={parametros.get("id")} turmaId={parametros.get("turma")} />
+          <AtividadePage
+            key={parametros.toString()}
+            id={parametros.get("id")}
+            turmaId={parametros.get("turma")}
+            problemas={parametros.get("problemas")}
+          />
         ) : caminho === "/escola/painel" ? (
           <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
         ) : caminho === "/escola/importar" ? (
@@ -80,6 +95,10 @@ export default function App() {
           <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
         ) : caminho === "/aluno" ? (
           <AlunoPage />
+        ) : caminho === "/problemas" ? (
+          <BancoPage />
+        ) : caminho === "/conceitos" ? (
+          <ConceitosPage />
         ) : caminho === "/demonstracao" ? (
           <DemonstracaoPage />
         ) : (

@@ -4,6 +4,7 @@ import Icone from "../caderno/Icone";
 import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
 import { prazo } from "../escola/atividades";
 import { Faixa } from "../escola/Faixa";
+import { MeuHistorico } from "./Historico";
 import { enviarPendentes } from "../caderno/guardar";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
@@ -99,6 +100,7 @@ export default function AlunoPage() {
           atalhos={[
             { rotulo: "Para fazer", icone: "enviar", alvo: "para-fazer", destaque: true },
             { rotulo: "Cronograma", icone: "relogio", alvo: "cronograma" },
+            { rotulo: "Onde eu mais erro", icone: "alerta", alvo: "historico" },
             { rotulo: "Praticar", icone: "caderno", alvo: "praticar" },
             { rotulo: "Caderno livre", icone: "mais", href: "#/caderno" },
           ]}
@@ -107,6 +109,7 @@ export default function AlunoPage() {
         <Andamento atividades={atividades} />
         <ParaFazer atividades={atividades} />
         <Cronograma atividades={atividades} />
+        <MeuHistorico />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>
