@@ -5,6 +5,7 @@ import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAl
 import { prazo } from "../escola/atividades";
 import { Faixa } from "../escola/Faixa";
 import { MeuHistorico } from "./Historico";
+import { RecadoParaCasa } from "./Revisoes";
 import { enviarPendentes } from "../caderno/guardar";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
@@ -101,6 +102,7 @@ export default function AlunoPage() {
             { rotulo: "Para fazer", icone: "enviar", alvo: "para-fazer", destaque: true },
             { rotulo: "Cronograma", icone: "relogio", alvo: "cronograma" },
             { rotulo: "Onde eu mais erro", icone: "alerta", alvo: "historico" },
+            { rotulo: "Recado para casa", icone: "casa", alvo: "recado-casa" },
             { rotulo: "Praticar", icone: "caderno", alvo: "praticar" },
             { rotulo: "Caderno livre", icone: "mais", href: "#/caderno" },
           ]}
@@ -110,6 +112,7 @@ export default function AlunoPage() {
         <ParaFazer atividades={atividades} />
         <Cronograma atividades={atividades} />
         <MeuHistorico />
+        <RecadoParaCasa nome={eu.nome} />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>

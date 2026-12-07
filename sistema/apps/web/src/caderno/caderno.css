@@ -263,3 +263,5 @@
 .caderno-paginacao { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
 
 @media (prefers-reduced-motion: reduce) { .caderno-envio--guardando svg { animation: none; } }
+.caderno-enunciado .ouvir { margin: .5rem .75rem 0 0; }
+.caderno-dica .ouvir { margin-top: .5rem; }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icone from "./Icone";
+import { Ouvir } from "../voz";
 import { dicaPara } from "./dicas";
 import type { TipoErro } from "./cas/tipos";
 
@@ -28,6 +29,7 @@ export default function CartaoDica({
         <Icone nome="lampada" /> {titulo ?? `Dica para a linha ${linha}`}
       </div>
       <p className="caderno-dica__texto">{dica}</p>
+      <Ouvir texto={dica} rotulo="Ouvir a dica" />
       {explicacao && (
         <button type="button" className="caderno-link" aria-expanded={explicar} onClick={() => setExplicar((v) => !v)}>
           {explicar ? "Esconder explicação" : "Explicação para o professor"}

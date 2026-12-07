@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import Icone from "./Icone";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
+import { Ouvir } from "../voz";
 import { mensagemFinal } from "./dicas";
 import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
@@ -362,6 +363,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
               <p>
                 <ComConceitos texto={questao.enunciado} />
               </p>
+              <Ouvir texto={questao.enunciado} rotulo="Ouvir o enunciado" />
             </>
           ) : (
             <div className="esqueleto" role="status" aria-label="Carregando">
@@ -378,6 +380,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             <p>
               <ComConceitos texto={problema.enunciado} />
             </p>
+            <Ouvir texto={problema.enunciado} rotulo="Ouvir o enunciado" />
             <a className="caderno-link" href="#/">
               Escolher outro problema
             </a>

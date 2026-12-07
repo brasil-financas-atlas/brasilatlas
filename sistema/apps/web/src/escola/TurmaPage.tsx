@@ -97,6 +97,7 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
           { rotulo: "Alunos e códigos", icone: "chave", alvo: "alunos" },
           { rotulo: "Código da turma", icone: "cadeado", alvo: "codigo-turma" },
           { rotulo: "Pedidos de entrada", icone: "envelope", alvo: "pedidos" },
+          { rotulo: "Habilidades da turma", icone: "barras", href: `#/escola/habilidades?turma=${encodeURIComponent(turmaId ?? "")}` },
           { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
         ]}
       />

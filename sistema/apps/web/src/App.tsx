@@ -17,6 +17,7 @@ const PainelPage = lazy(() => import("./escola/PainelPage"));
 const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
 const BancoPage = lazy(() => import("./banco/BancoPage"));
 const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
+const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
 
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
@@ -87,6 +88,8 @@ export default function App() {
           />
         ) : caminho === "/escola/painel" ? (
           <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
+        ) : caminho === "/escola/habilidades" ? (
+          <HabilidadesPage key={parametros.toString()} turma={parametros.get("turma")} />
         ) : caminho === "/escola/importar" ? (
           <ImportarPage key={parametros.toString()} />
         ) : caminho === "/aluno/entrar" ? (

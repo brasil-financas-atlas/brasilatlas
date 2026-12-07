@@ -109,6 +109,7 @@ export default function EscolaPage() {
                       { rotulo: "Convidar professores", icone: "envelope" as const, alvo: "convites-escola" },
                     ]
                   : []),
+                { rotulo: "Relatório por habilidade", icone: "barras", href: "#/escola/habilidades" },
                 { rotulo: "Banco de problemas", icone: "grade", href: "#/problemas" },
                 { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
               ]

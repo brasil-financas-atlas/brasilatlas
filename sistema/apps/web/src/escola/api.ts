@@ -326,7 +326,8 @@ export const api: typeof apiServidor = new Proxy(apiServidor, {
 export function limparAparelho() {
   for (const armazenamento of [localStorage, sessionStorage]) {
     for (const chave of Object.keys(armazenamento)) {
-      if (chave.startsWith("atlas-caderno:")) armazenamento.removeItem(chave);
+      // Rascunhos do caderno e o histórico de erros: o próximo aluno do mesmo aparelho não vê nada disso.
+      if (chave.startsWith("atlas-caderno:") || chave.startsWith("atlas.historico")) armazenamento.removeItem(chave);
     }
   }
 }
