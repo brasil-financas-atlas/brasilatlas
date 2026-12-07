@@ -231,6 +231,11 @@ def test_gera_latex_para_mostrar():
         (["1,12 / 1,04 - 1", "= 0,0769"], "7,69%"),
         (["5x - 2 = 3x + 8", "2x = 10", "x = 5"], "x = 5"),
         (["\\sqrt{x + 2} = x", "x + 2 = x^2", "x^2 - x - 2 = 0", "x = 2 ou x = -1", "x = 2"], "x = 2"),
+        (["x^2 - 5x + 6 = 0", "(x - 2)(x - 3) = 0", "x = 2 ou x = 3"], "x = 2 ou x = 3"),
+        (["1,1^n = 2", "n = log(2) / log(1,1)", "n = 7,27"], "7,27"),
+        (["1,01^12 - 1", "= 0,1268"], "12,68%"),
+        (["P = 1200 * 0,02 / (1 - 1,02^(-6))", "P = 214,23"], "R$ 214,23"),
+        (["1,05 * 1,06 = 1,113", "1,113 - 1 = 0,113"], "11,3%"),
     ],
 )
 def test_resolucoes_certas_dos_problemas_de_exemplo(linhas, gabarito):
@@ -248,3 +253,19 @@ def test_conta_nova_que_parte_do_resultado_de_cima():
 def test_simplificacao_errada_sem_usar_o_resultado_continua_erro():
     r = verificar(["2 * 3 + 4", "2 * 8"])
     assert r["primeiro_erro"] == 2
+
+
+def test_numero_com_tres_casas_decimais_nao_vira_milhar():
+    # "1,113" é um vírgula cento e treze; não pode ser lido como 1113 na segunda leitura.
+    r = verificar(["1,05 * 1,06 = 1,113", "1,113 - 1 = 0,113"])
+    assert r["primeiro_erro"] is None, r
+    assert estados(r)[1] != "ilegivel"
+
+
+def test_duas_solucoes_comparadas_com_o_gabarito():
+    assert verificar(["x^2 - 5x + 6 = 0", "x = 3 ou x = 2"], gabarito="x = 2 ou x = 3")["final"] == "confere"
+    assert verificar(["x^2 - 5x + 6 = 0", "x = 2"], gabarito="x = 2 ou x = 3")["final"] == "faltou_solucao"
+
+
+def test_parcela_dividida_sem_juros_nao_confere():
+    assert verificar(["P = 1200 / 6", "P = 200"], gabarito="R$ 214,23")["final"] == "nao_confere"

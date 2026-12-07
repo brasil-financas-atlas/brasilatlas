@@ -310,3 +310,87 @@
 .escola-turma-link { font-weight: 700; color: var(--tinta); text-decoration: none; }
 .escola-turma-link:hover { color: var(--azul); text-decoration: underline; }
 .escola-item--principal { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(2, 45, 148, .08); }
+
+/* ------------------------------------------------------------------------
+   Visual estruturado (como a página inicial): faixa azul-escura no topo,
+   atalhos, números com borda colorida e seções com marcador.
+   ------------------------------------------------------------------------ */
+.escola-faixa {
+  position: relative; margin: -2rem 0 1.75rem; padding: 1.5rem 0 1.25rem; color: #fff; background: var(--azul-escuro);
+  /* Faixa de ponta a ponta sem criar rolagem lateral. */
+  box-shadow: 0 0 0 100vmax var(--azul-escuro); clip-path: inset(0 -100vmax);
+}
+.aluno-pagina > .escola-faixa { margin-top: -2.5rem; }
+.escola-faixa::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ambar);
+  box-shadow: 0 0 0 100vmax var(--ambar); clip-path: inset(0 -100vmax);
+}
+.escola-faixa + .escola-secao { border-top: 0; padding-top: 0; }
+.escola-faixa .escola-voltar { color: #C9D6F5; margin-bottom: .75rem; }
+.escola-faixa .escola-voltar:hover { color: #fff; }
+.escola-faixa__linha { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; }
+.escola-faixa__texto { min-width: 0; flex: 1 1 22rem; }
+.escola-faixa .escola-sobretitulo { color: var(--ambar); }
+.escola-faixa h1 { color: #fff; margin: 0 0 .35rem; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.escola-faixa__detalhe { color: #D5DEF3; font-size: .95rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
+.escola-faixa__detalhe .escola-ajuda { color: #D5DEF3; }
+.escola-faixa .escola-botao { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
+.escola-faixa .escola-botao:hover { background: #F0C61A; border-color: #F0C61A; }
+.escola-faixa .escola-botao--secundario { background: transparent; border-color: #fff; color: #fff; }
+.escola-faixa .escola-botao--secundario:hover { background: #fff; color: var(--azul-escuro); }
+.escola-faixa .escola-botao:focus-visible, .escola-atalho:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.escola-faixa .escola-selo { background: #fff; }
+.escola-faixa .aluno-turmas li { background: #fff; color: var(--azul-escuro); }
+
+.escola-atalhos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .18); }
+.escola-atalho {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .4rem .85rem; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .06); color: #fff;
+  font: inherit; font-size: .9rem; font-weight: 700; text-decoration: none; cursor: pointer;
+}
+.escola-atalho:hover { background: #fff; color: var(--azul-escuro); border-color: #fff; }
+.escola-atalho--destaque { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
+.escola-atalho--destaque:hover { background: #F0C61A; border-color: #F0C61A; color: var(--tinta); }
+
+/* Seções: marcador azul ao lado do título, linha mais firme. */
+.escola-secao { border-top-color: #C9D3E3; }
+.escola-secao > h2, .escola-secao > .escola-barra > h2, .escola-secao > .escola-barra > div > h2,
+.escola-secao .assist-cabeca h2 { padding-left: .75rem; border-left: 4px solid var(--azul); }
+.escola-secao h2[tabindex="-1"]:focus { outline: none; }
+.escola-secao { scroll-margin-top: 1rem; }
+
+/* Números: cartão com borda superior colorida, contraste forte. */
+.escola-numero { border-color: #C9D3E3; border-top: 4px solid var(--azul); background: #fff; }
+.escola-numero--destaque { border-color: #C9D3E3; border-top-color: var(--azul); background: #F1F5FE; }
+.escola-numero--alerta { border-top-color: #B91C1C; background: #FEF2F2; }
+.escola-numero:nth-child(3):not(.escola-numero--alerta) { border-top-color: var(--ambar); }
+.escola-numero:nth-child(4):not(.escola-numero--alerta) { border-top-color: #047857; }
+.escola-numero span { color: #3F4A5A; }
+
+/* Listas, tabelas e painéis com borda mais visível. */
+.escola-item, .escola-tabela-moldura, .escola-painel { border-color: #C9D3E3; }
+.escola-item--link, .escola-item { border-left: 4px solid var(--azul); }
+.escola-tabela th { background: #EEF2F8; color: #3F4A5A; }
+.escola-form--linha { border-color: #9DB0D3; background: #F7F9FD; }
+
+/* Cartões de atalho grandes (início da área da escola). */
+.escola-portas { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.escola-porta {
+  display: grid; gap: .35rem; align-content: start; height: 100%; padding: 1rem 1.1rem; border: 1px solid #C9D3E3; border-top: 4px solid var(--azul);
+  border-radius: var(--raio); background: #fff; color: var(--tinta); text-decoration: none; font: inherit; text-align: left; cursor: pointer;
+}
+.escola-porta:hover { border-color: var(--azul); background: #F1F5FE; }
+.escola-porta:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.escola-porta svg { color: var(--azul); }
+.escola-porta strong { font-size: 1rem; }
+.escola-porta span { font-size: .86rem; color: #3F4A5A; }
+.escola-porta--ambar { border-top-color: var(--ambar); }
+.escola-porta--verde { border-top-color: #047857; }
+.escola-porta--escura { border-top-color: var(--tinta); }
+
+@media (max-width: 600px) {
+  .escola-faixa { padding-top: 1.25rem; }
+  .escola-faixa__linha .escola-acoes { width: 100%; }
+}
+.escola-faixa__detalhe span { display: inline-flex; align-items: center; gap: .3rem; }
+.escola-faixa .aluno-turmas { margin: 0; }

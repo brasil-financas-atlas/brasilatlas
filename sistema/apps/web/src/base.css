@@ -93,3 +93,9 @@ a { color: var(--azul); }
 @media (max-width: 520px) { .topo-escola-demo { display: none; } }
 .escola-pagina--estreita .escola-ajuda + .escola-lista { margin-top: 1.25rem; }
 .roteiro-espaco { height: 16rem; }
+
+/* Etiqueta dos problemas de desafio (caderno, área do aluno, apresentação). */
+.caderno-desafio {
+  display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px;
+  background: var(--azul); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: .1em;
+}

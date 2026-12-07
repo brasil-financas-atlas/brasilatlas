@@ -1,14 +1,16 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Icone from "../caderno/Icone";
 import { PROBLEMAS } from "../problemas";
+import { Conceito } from "../conceitos/Conceito";
+import { conceitoPorId } from "../conceitos/conceitos";
 import CadernoEmAcao from "./CadernoEmAcao";
 import "./inicio.css";
 
 /*
- * Página de apresentação. A ideia visual: a página inteira é uma folha de caderno
- * corrigida. Pauta azul, margem vermelha, as contas em tinta e a correção em caneta
- * vermelha, com letra de mão. O único movimento que acontece sozinho, além do caderno
- * da abertura, é a correção da folha de erros quando ela aparece na tela.
+ * Página de apresentação. Estrutura em faixas com contraste forte (azul-escuro, branco,
+ * cinza-claro, azul) e, dentro delas, o caderno: contas escritas à mão pelo aluno e
+ * correção a caneta vermelha. O único movimento que acontece sozinho, além do caderno da
+ * abertura, é a correção da folha de erros quando ela aparece na tela.
  * O que ainda não existe fica marcado como "em construção".
  */
 
@@ -20,10 +22,7 @@ function useCorrigirAoVer() {
   useEffect(() => {
     const el = folha.current;
     if (!el) return;
-    if (
-      !("IntersectionObserver" in window) ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       el.classList.add("corrigida");
       return;
     }
@@ -43,134 +42,92 @@ function useCorrigirAoVer() {
 }
 
 const Certo = ({ tamanho = 18 }: { tamanho?: number }) => (
-  <svg
-    width={tamanho}
-    height={tamanho}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.6"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
+  <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
 
 /** Xis de caneta, com um círculo à mão em volta. */
 const XisCaneta = () => (
-  <svg
-    className="fc-xis"
-    width="40"
-    height="40"
-    viewBox="0 0 40 40"
-    aria-hidden="true"
-  >
-    <path
-      className="fc-circulo"
-      pathLength={1}
-      d="M20 4.5c9 0 15.5 6.4 15.5 15.2 0 8.9-7 15.6-15.8 15.6C11 35.3 4.5 28.6 4.6 20 4.7 11.6 10.8 5.2 19.5 4.3"
-    />
+  <svg className="fc-xis" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+    <path className="fc-circulo" pathLength={1} d="M20 4.5c9 0 15.5 6.4 15.5 15.2 0 8.9-7 15.6-15.8 15.6C11 35.3 4.5 28.6 4.6 20 4.7 11.6 10.8 5.2 19.5 4.3" />
     <path className="fc-traco" pathLength={1} d="M14 14l12 12M26 14L14 26" />
   </svg>
 );
 
+const Brilho = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="currentColor" />
+    <path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" />
+  </svg>
+);
+
+const MENU: [string, string][] = [
+  ["#ap-publico", "Para quem é"],
+  ["#ap-erros", "O que ele corrige"],
+  ["#ap-assistente", "Assistente"],
+  ["#ap-escola", "Para a escola"],
+  ["#ap-seguranca", "Segurança"],
+  ["#ap-praticar", "Problemas"],
+  ["#ap-perguntas", "Perguntas"],
+];
+
 const ERROS: { titulo: string; texto: string; conta: ReactNode }[] = [
+  { titulo: "o sinal não trocou", texto: "O −2 passou para o outro lado e continuou −2.", conta: <>5x − 3x = 8 <s>− 2</s></> },
+  { titulo: "10% e depois 5% não é 15%", texto: "O segundo desconto é sobre o preço novo.", conta: <>250 · <s>0,85</s></> },
+  { titulo: "a vírgula andou uma casa", texto: "O valor ficou dez vezes maior.", conta: <>R$ <s>24.200,00</s></> },
+  { titulo: "arredondou cedo demais", texto: "Cortar casas no meio da conta muda os centavos do fim.", conta: <>1,01<sup>24</sup> ≈ <s>1,26</s></> },
+  { titulo: "e o x = 0?", texto: "Dividir os dois lados por x fez uma solução sumir.", conta: <>x² = 3x, logo <s>x = 3</s></> },
+  { titulo: "não volta na equação", texto: "O caderno testa a resposta no enunciado antes de aceitar.", conta: <>√(x + 2) = x, logo <s>x = −1</s></> },
+];
+
+const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[]; acao: [string, string]; extra: [string, string] }[] = [
   {
-    titulo: "o sinal não trocou",
-    texto: "O −2 passou para o outro lado e continuou −2.",
-    conta: (
-      <>
-        5x − 3x = 8 <s>− 2</s>
-      </>
-    ),
+    icone: <Icone nome="caderno" tamanho={26} />,
+    titulo: "Aluno",
+    texto: "Resolve no caderno e descobre sozinho onde errou.",
+    itens: ["Correção linha por linha, com uma pergunta no lugar da resposta", "Cronograma da semana montado pelo assistente", "Explicação dos conceitos difíceis com um toque"],
+    acao: ["#/caderno", "Abrir o caderno"],
+    extra: ["#/aluno/entrar", "Entrar com meu código"],
   },
   {
-    titulo: "10% e depois 5% não é 15%",
-    texto: "O segundo desconto é sobre o preço novo.",
-    conta: (
-      <>
-        250 · <s>0,85</s>
-      </>
-    ),
+    icone: <Icone nome="turma" tamanho={26} />,
+    titulo: "Professor",
+    texto: "Vê quem travou, em que linha e com qual erro.",
+    itens: ["Atividades com problemas prontos ou escritos por você", "Painel da turma que se atualiza sozinho", "Retorno da turma e comentário sugerido para cada aluno"],
+    acao: ["#/demonstracao", "Ver o painel de exemplo"],
+    extra: ["#/escola", "Entrar na área da escola"],
   },
   {
-    titulo: "a vírgula andou uma casa",
-    texto: "O valor ficou dez vezes maior.",
-    conta: (
-      <>
-        R$ <s>24.200,00</s>
-      </>
-    ),
-  },
-  {
-    titulo: "arredondou cedo demais",
-    texto: "Cortar casas no meio da conta muda os centavos do fim.",
-    conta: (
-      <>
-        1,01<sup>24</sup> ≈ <s>1,26</s>
-      </>
-    ),
-  },
-  {
-    titulo: "e o x = 0?",
-    texto: "Dividir os dois lados por x fez uma solução sumir.",
-    conta: (
-      <>
-        x² = 3x, logo <s>x = 3</s>
-      </>
-    ),
-  },
-  {
-    titulo: "não volta na equação",
-    texto: "O caderno testa a resposta no enunciado antes de aceitar.",
-    conta: (
-      <>
-        √(x + 2) = x, logo <s>x = −1</s>
-      </>
-    ),
+    icone: <Icone nome="escola" tamanho={26} />,
+    titulo: "Direção e secretaria",
+    texto: "Coloca a escola inteira para usar no mesmo dia.",
+    itens: ["Importa a planilha que a secretaria já tem", "Folha de códigos para imprimir: aluno sem e-mail", "Convites para professores e turmas organizadas"],
+    acao: ["#/demonstracao", "Fazer a demonstração guiada"],
+    extra: ["#ap-seguranca", "Como os dados são protegidos"],
   },
 ];
 
 const PASSOS: [string, string][] = [
-  [
-    "O aluno escreve uma conta por linha",
-    "Como no caderno de papel. Vale vírgula, R$, porcentagem e fração.",
-  ],
-  [
-    "O caderno confere cada passo",
-    "Cada linha é comparada com a anterior, com álgebra de verdade. A primeira que não segue recebe a marca.",
-  ],
-  [
-    "Volta uma pergunta, não a resposta",
-    "A dica aponta onde olhar. O aluno corrige, e a linha fica verde.",
-  ],
+  ["O aluno escreve uma conta por linha", "Como no caderno de papel. Vale vírgula, R$, porcentagem e fração."],
+  ["O caderno confere cada passo", "Cada linha é comparada com a anterior, com álgebra de verdade. A primeira que não segue recebe a marca."],
+  ["Volta uma pergunta, não a resposta", "A dica aponta onde olhar. O aluno corrige, e a linha fica verde."],
 ];
 
 const SEGURANCA: { icone: ReactNode; titulo: string; texto: string }[] = [
-  {
-    icone: <Icone nome="chave" tamanho={22} />,
-    titulo: "Aluno sem e-mail",
-    texto:
-      "Criança entra com um código pessoal impresso. Nenhum endereço de aluno é pedido.",
-  },
-  {
-    icone: <Icone nome="escola" tamanho={22} />,
-    titulo: "Cada escola separada",
-    texto:
-      "O próprio banco de dados impede que uma escola veja os dados de outra.",
-  },
-  {
-    icone: <Icone nome="relogio" tamanho={22} />,
-    titulo: "Sessão que termina",
-    texto: "No computador da escola, a sessão do aluno acaba no fim do dia.",
-  },
-  {
-    icone: <Icone nome="cadeado" tamanho={22} />,
-    titulo: "Só entra quem foi convidado",
-    texto: "Adultos entram por um link no e-mail, e só com convite da direção.",
-  },
+  { icone: <Icone nome="chave" tamanho={24} />, titulo: "Aluno sem e-mail", texto: "Criança entra com um código pessoal impresso. Nenhum endereço de aluno é pedido." },
+  { icone: <Icone nome="escola" tamanho={24} />, titulo: "Cada escola separada", texto: "O próprio banco de dados impede que uma escola veja os dados de outra." },
+  { icone: <Icone nome="relogio" tamanho={24} />, titulo: "Sessão que termina", texto: "No computador da escola, a sessão do aluno acaba no fim do dia." },
+  { icone: <Icone nome="cadeado" tamanho={24} />, titulo: "Só entra quem foi convidado", texto: "Adultos entram por um link no e-mail, e só com convite da direção." },
+];
+
+const PERGUNTAS: [string, string][] = [
+  ["Precisa instalar alguma coisa?", "Não. Funciona no navegador do celular, do computador ou do Chromebook da escola. A conferência roda no próprio aparelho, então continua rápida mesmo com internet fraca."],
+  ["O caderno dá a resposta para o aluno?", "Nunca. Ele mostra a primeira linha errada e faz uma pergunta sobre aquele tipo de erro. A resposta certa do professor não vai para o aparelho do aluno."],
+  ["O assistente usa inteligência artificial?", "Hoje o cronograma, o retorno da turma e o comentário sugerido são montados por regras, a partir dos dados do caderno, sem enviar nada para fora. A versão escrita pelo Claude, da Anthropic, entra quando a escola ligar esse recurso."],
+  ["E a correção das contas, também é inteligência artificial?", "Não. A conferência é feita com álgebra (a mesma matemática de uma calculadora científica), por isso ela prova o erro em vez de adivinhar."],
+  ["Quanto custa?", "O caderno para praticar é grátis e não pede cadastro. Para usar com turmas, a escola é cadastrada pela nossa equipe; a demonstração guiada mostra tudo o que ela recebe."],
+  ["Funciona com o Google Sala de Aula e o Moodle?", "A importação pela planilha da secretaria já funciona. Google Sala de Aula e Moodle estão em construção."],
 ];
 
 /* Painel em miniatura: alunos fictícios, as mesmas cores do painel de verdade. */
@@ -179,18 +136,10 @@ const PAINEL: { nome: string; q: [Celula, string?][] }[] = [
   { nome: "Ana", q: [["conferida"], ["conferida"], ["fazendo"]] },
   { nome: "Bruno", q: [["conferida"], ["travou", "sinal"], ["nao_comecou"]] },
   { nome: "Carla", q: [["conferida"], ["conferida"], ["conferida"]] },
-  {
-    nome: "Davi",
-    q: [["travou", "porcentagem"], ["nao_comecou"], ["nao_comecou"]],
-  },
+  { nome: "Davi", q: [["travou", "porcentagem"], ["nao_comecou"], ["nao_comecou"]] },
   { nome: "Elisa", q: [["conferida"], ["travou", "sinal"], ["nao_comecou"]] },
 ];
-const ROTULO: Record<Celula, string> = {
-  conferida: "conferida",
-  travou: "travou",
-  fazendo: "fazendo",
-  nao_comecou: "não começou",
-};
+const ROTULO: Record<Celula, string> = { conferida: "conferida", travou: "travou", fazendo: "fazendo", nao_comecou: "não começou" };
 
 const CODIGOS = [
   ["Ana Souza", "K4P9-7RXH"],
@@ -201,37 +150,73 @@ const CODIGOS = [
   ["Fábio Melo", "W2HN-8QCL"],
 ];
 
+type Filtro = "todos" | "basicos" | "desafios";
+
+function Termo({ id, children }: { id: string; children: ReactNode }) {
+  const c = conceitoPorId(id);
+  return c ? <Conceito conceito={c}>{children}</Conceito> : <>{children}</>;
+}
+
 export default function InicioPage() {
   const folha = useCorrigirAoVer();
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const problemas = PROBLEMAS.filter((p) => (filtro === "todos" ? true : filtro === "desafios" ? p.nivel === "desafio" : p.nivel !== "desafio"));
+  const desafios = PROBLEMAS.filter((p) => p.nivel === "desafio").length;
+
+  // Links para seções desta página ("#ap-...") rolam até a seção sem mudar a rota do aplicativo.
+  const irParaSecao = (e: React.MouseEvent<HTMLDivElement>) => {
+    const a = (e.target as HTMLElement).closest("a");
+    const href = a?.getAttribute("href") ?? "";
+    if (!href.startsWith("#ap-")) return;
+    e.preventDefault();
+    const alvo = document.getElementById(href.slice(1));
+    if (!alvo) return;
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    alvo.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+    alvo.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  };
 
   return (
-    <div className="ap">
-      {/* Abertura: a folha pautada */}
-      <section className="ap-papel ap-abertura" aria-labelledby="ap-titulo">
+    <div className="ap" onClick={irParaSecao}>
+      {/* Abertura */}
+      <section className="ap-abertura" aria-labelledby="ap-titulo">
         <div className="ap-faixa">
           <div className="ap-abertura-texto">
-            <h1 id="ap-titulo">
-              O caderno que acha o erro sem dar a resposta.
-            </h1>
+            <span className="ap-selo">
+              <i aria-hidden="true" />
+              Matemática e educação financeira para a escola
+            </span>
+            <h1 id="ap-titulo">O caderno que acha o erro sem dar a resposta.</h1>
             <p className="ap-lead">
-              O aluno resolve uma conta por linha. O caderno confere cada passo,
-              marca a primeira linha errada e devolve uma pergunta. Quem acha o
-              erro é o aluno.
+              O aluno resolve uma conta por linha. O caderno confere cada passo, marca a primeira linha errada e devolve
+              uma pergunta. Quem acha o erro é o aluno.
             </p>
             <div className="ap-acoes">
-              <a
-                className="ap-botao ap-botao--ambar"
-                href="#/caderno?problema=equacao-1"
-              >
+              <a className="ap-botao ap-botao--ambar" href="#/caderno?problema=equacao-1">
                 Abrir o caderno
+                <Icone nome="seta" />
               </a>
-              <a className="ap-botao ap-botao--contorno" href="#/demonstracao">
+              <a className="ap-botao ap-botao--claro" href="#/demonstracao">
                 Ver a área da escola
               </a>
+              <a className="ap-botao ap-botao--fantasma" href="#/aluno/entrar">
+                Sou aluno
+              </a>
             </div>
-            <p className="ap-nota">
-              Grátis, sem cadastro, no celular ou no computador.
-            </p>
+            <ul className="ap-garantias">
+              <li>
+                <Certo />
+                Grátis para praticar
+              </li>
+              <li>
+                <Certo />
+                Sem cadastro
+              </li>
+              <li>
+                <Certo />
+                Celular ou computador
+              </li>
+            </ul>
           </div>
           <div className="ap-abertura-cena">
             <p className="ap-mao ap-recado" aria-hidden="true">
@@ -246,16 +231,84 @@ export default function InicioPage() {
         </div>
       </section>
 
-      {/* A folha corrigida */}
-      <section className="ap-secao" aria-labelledby="ap-erros">
+      {/* Menu da página */}
+      <nav className="ap-menu" aria-label="Seções da página">
         <div className="ap-faixa">
-          <h2 id="ap-erros">
-            Ele não diz só "errado". Diz onde, e que tipo de erro foi.
-          </h2>
+          <ul>
+            {MENU.map(([href, nome]) => (
+              <li key={href}>
+                <a href={href}>{nome}</a>
+              </li>
+            ))}
+          </ul>
+          <a className="ap-botao ap-botao--azul ap-botao--pequeno" href="#/demonstracao">
+            Demonstração
+          </a>
+        </div>
+      </nav>
+
+      {/* Números */}
+      <div className="ap-faixa">
+        <dl className="ap-numeros">
+          <div>
+            <dt>10</dt>
+            <dd>tipos de erro reconhecidos</dd>
+          </div>
+          <div>
+            <dt>1ª</dt>
+            <dd>linha errada apontada, não só a resposta</dd>
+          </div>
+          <div>
+            <dt>{PROBLEMAS.length}</dt>
+            <dd>problemas prontos, {desafios} de desafio</dd>
+          </div>
+          <div>
+            <dt>0</dt>
+            <dd>e-mails de aluno pedidos</dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* Para quem é */}
+      <section className="ap-secao" id="ap-publico" aria-labelledby="ap-publico-titulo">
+        <div className="ap-faixa">
+          <h2 tabIndex={-1} id="ap-publico-titulo">Um caderno, três jeitos de usar</h2>
+          <p className="ap-lead">Cada pessoa da escola tem a sua área. Escolha por onde começar.</p>
+          <div className="ap-publico">
+            {PUBLICO.map((p, i) => (
+              <article key={p.titulo} className={`ap-publico-cartao ap-publico-cartao--${i}`}>
+                <span className="ap-icone">{p.icone}</span>
+                <h3>{p.titulo}</h3>
+                <p>{p.texto}</p>
+                <ul className="ap-lista">
+                  {p.itens.map((t) => (
+                    <li key={t}>
+                      <Certo />
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="ap-publico-acoes">
+                  <a className="ap-botao ap-botao--azul" href={p.acao[0]}>
+                    {p.acao[1]}
+                  </a>
+                  <a className="ap-link" href={p.extra[0]}>
+                    {p.extra[1]}
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* A folha corrigida */}
+      <section className="ap-secao ap-secao--clara" aria-labelledby="ap-erros">
+        <div className="ap-faixa">
+          <h2 tabIndex={-1} id="ap-erros">Ele não diz só "errado". Diz onde, e que tipo de erro foi.</h2>
           <p className="ap-lead">
-            A conferência usa álgebra, passo a passo. Por isso o caderno sabe o
-            que aconteceu na linha e escolhe a pergunta certa para aquele erro.
-            Seis dos erros que ele reconhece:
+            A conferência usa álgebra, passo a passo. Por isso o caderno sabe o que aconteceu na linha e escolhe a
+            pergunta certa para aquele erro. Seis dos erros que ele reconhece:
           </p>
           <ol className="fc ap-papel" ref={folha}>
             {ERROS.map((e, i) => (
@@ -272,13 +325,100 @@ export default function InicioPage() {
               </li>
             ))}
           </ol>
+          <div className="ap-acoes">
+            <a className="ap-botao ap-botao--azul" href="#/caderno?problema=desconto-sucessivo">
+              Tentar errar de propósito
+            </a>
+            <a className="ap-botao ap-botao--contorno" href="#ap-praticar">
+              Ver todos os problemas
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Assistente */}
+      <section className="ap-secao" id="ap-assistente" aria-labelledby="ap-assistente-titulo">
+        <div className="ap-faixa">
+          <span className="ap-selo-assistente">
+            <Brilho />
+            Assistente
+          </span>
+          <h2 tabIndex={-1} id="ap-assistente-titulo">Um assistente para o aluno e para o professor</h2>
+          <p className="ap-lead">
+            Ele lê o que a turma fez no caderno e transforma em plano de estudo, retorno para a aula e explicação na
+            hora da dúvida.
+          </p>
+          <div className="ap-assist">
+            <article className="ap-assist-cartao">
+              <h3>Cronograma da semana</h3>
+              <p>O aluno diz quanto tempo tem por dia. O assistente divide as questões até o prazo, com um dia de folga.</p>
+              <ol className="ap-mini-semana" aria-label="Exemplo de cronograma">
+                <li className="hoje">
+                  <b>Hoje</b>
+                  <span>Juros: questões 1 e 2</span>
+                </li>
+                <li>
+                  <b>Amanhã</b>
+                  <span>Juros: questão 3</span>
+                </li>
+                <li className="desafio">
+                  <b>Quinta</b>
+                  <span>Desafio: tabela Price</span>
+                </li>
+              </ol>
+              <a className="ap-link" href="#/demonstracao">
+                Ver o cronograma do aluno de exemplo
+              </a>
+            </article>
+            <article className="ap-assist-cartao">
+              <h3>Retorno da turma</h3>
+              <p>Depois da atividade, o professor recebe o que revisar, quem chamar para conversar e uma mensagem pronta.</p>
+              <div className="ap-mini-retorno" aria-label="Exemplo de retorno">
+                <p>
+                  <b>Revisar:</b> sinal ao mudar de lado (questão 3). 2 alunos travaram.
+                </p>
+                <p className="chamar">
+                  <b>Chamar:</b> Bruno, Elisa
+                </p>
+              </div>
+              <a className="ap-link" href="#/demonstracao">
+                Ver o painel com o retorno
+              </a>
+            </article>
+            <article className="ap-assist-cartao">
+              <h3>Conceito na hora da dúvida</h3>
+              <p>
+                Palavras difíceis nos problemas viram um link. Experimente aqui: o que é{" "}
+                <Termo id="tabela-price">tabela Price</Termo>, <Termo id="taxa-equivalente">taxa equivalente</Termo> ou{" "}
+                <Termo id="rendimento-real">rendimento real</Termo>?
+              </p>
+              <p className="ap-assist-nota">Cada explicação traz a fórmula e um exemplo com números.</p>
+              <a className="ap-link" href="#/caderno?problema=parcela-price">
+                Abrir um desafio com explicação
+              </a>
+            </article>
+            <article className="ap-assist-cartao">
+              <h3>Comentário para cada aluno</h3>
+              <p>Na resolução de um aluno, o professor recebe um comentário sugerido, que edita e copia.</p>
+              <blockquote className="ap-mini-comentario">
+                Bruno, na questão 2, olhe de novo a linha 3: o caderno apontou sinal ao mudar de lado.
+              </blockquote>
+              <a className="ap-link" href="#/demonstracao">
+                Ver na resolução de exemplo
+              </a>
+            </article>
+          </div>
+          <p className="ap-assist-aviso">
+            Hoje o assistente funciona por regras, no próprio aparelho, a partir dos dados do caderno. A versão escrita
+            pelo Claude, a inteligência artificial da Anthropic, entra quando a escola ligar esse recurso.
+          </p>
         </div>
       </section>
 
       {/* Como funciona */}
       <section className="ap-secao ap-secao--clara" aria-labelledby="ap-como">
         <div className="ap-faixa">
-          <h2 id="ap-como">Do enunciado à resposta conferida</h2>
+          <h2 tabIndex={-1} id="ap-como">Do enunciado à resposta conferida</h2>
           <ol className="ap-passos">
             {PASSOS.map(([t, p], i) => (
               <li key={t}>
@@ -294,13 +434,10 @@ export default function InicioPage() {
       </section>
 
       {/* Para a escola */}
-      <section className="ap-secao" aria-labelledby="ap-escola">
+      <section className="ap-secao" id="ap-escola" aria-labelledby="ap-escola-titulo">
         <div className="ap-faixa">
-          <h2 id="ap-escola">Pronto para a sala de aula no mesmo dia</h2>
-          <p className="ap-lead">
-            A secretaria importa a planilha que já tem. O professor imprime uma
-            folha. A turma começa a resolver.
-          </p>
+          <h2 tabIndex={-1} id="ap-escola-titulo">Pronto para a sala de aula no mesmo dia</h2>
+          <p className="ap-lead">A secretaria importa a planilha que já tem. O professor imprime uma folha. A turma começa a resolver.</p>
 
           <div className="ap-par">
             <figure className="mini-painel">
@@ -352,26 +489,22 @@ export default function InicioPage() {
               <ul className="ap-lista">
                 <li>
                   <Certo />
-                  <span>
-                    Monta a atividade com problemas prontos ou escritos por ele,
-                    e marca a resposta certa, que só ele vê.
-                  </span>
+                  <span>Monta a atividade com problemas prontos ou escritos por ele, e marca a resposta certa, que só ele vê.</span>
                 </li>
                 <li>
                   <Certo />
-                  <span>
-                    Vê no painel quem travou, em que questão e com qual erro,
-                    sem esperar a prova.
-                  </span>
+                  <span>Vê no painel quem travou, em que questão e com qual erro, sem esperar a prova.</span>
                 </li>
                 <li>
                   <Certo />
-                  <span>
-                    Abre a resolução de um aluno linha por linha, com as dicas
-                    que ele viu.
-                  </span>
+                  <span>Abre a resolução de um aluno linha por linha, com as dicas que ele viu.</span>
                 </li>
               </ul>
+              <div className="ap-acoes">
+                <a className="ap-botao ap-botao--azul" href="#/demonstracao">
+                  Abrir o painel de exemplo
+                </a>
+              </div>
             </div>
           </div>
 
@@ -393,52 +526,44 @@ export default function InicioPage() {
               <ul className="ap-lista">
                 <li>
                   <Certo />
-                  <span>
-                    Importa a planilha da secretaria (do Excel ou do Google
-                    Planilhas), com prévia antes de gravar.
-                  </span>
+                  <span>Importa a planilha da secretaria (do Excel ou do Google Planilhas), com prévia antes de gravar.</span>
                 </li>
                 <li>
                   <Certo />
-                  <span>
-                    Gera a folha de códigos da turma, um recorte por aluno.
-                    Criança não precisa de e-mail.
-                  </span>
+                  <span>Gera a folha de códigos da turma, um recorte por aluno. Criança não precisa de e-mail.</span>
                 </li>
                 <li>
                   <Certo />
-                  <span>
-                    Convida os professores e cria as turmas. Importar o mesmo
-                    arquivo de novo não duplica ninguém.
-                  </span>
+                  <span>Convida os professores e cria as turmas. Importar o mesmo arquivo de novo não duplica ninguém.</span>
                 </li>
               </ul>
-              <a className="ap-link" href="#/demonstracao">
-                Fazer a demonstração guiada, com dados de exemplo
-              </a>
+              <div className="ap-acoes">
+                <a className="ap-botao ap-botao--azul" href="#/demonstracao">
+                  Fazer a demonstração guiada
+                </a>
+                <a className="ap-botao ap-botao--contorno" href="#/escola">
+                  Entrar na área da escola
+                </a>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Segurança */}
-      <section className="ap-secao ap-seguranca" aria-labelledby="ap-seguranca">
-        <div className="ap-faixa ap-seguranca-grade">
-          <div>
-            <h2 id="ap-seguranca">Dados de criança, tratados com cuidado</h2>
-            <p className="ap-lead">
-              A conferência das contas roda no próprio aparelho. O que vai para
-              o servidor é o mínimo para a escola funcionar.
-            </p>
-          </div>
-          <ul>
+      <section className="ap-secao ap-seguranca" id="ap-seguranca" aria-labelledby="ap-seguranca-titulo">
+        <div className="ap-faixa">
+          <h2 tabIndex={-1} id="ap-seguranca-titulo">Dados de criança, tratados com cuidado</h2>
+          <p className="ap-lead">
+            A conferência das contas roda no próprio aparelho. O que vai para o servidor é o mínimo para a escola
+            funcionar.
+          </p>
+          <ul className="ap-seguranca-grade">
             {SEGURANCA.map((s) => (
               <li key={s.titulo}>
                 {s.icone}
-                <div>
-                  <h3>{s.titulo}</h3>
-                  <p>{s.texto}</p>
-                </div>
+                <h3>{s.titulo}</h3>
+                <p>{s.texto}</p>
               </li>
             ))}
           </ul>
@@ -446,69 +571,116 @@ export default function InicioPage() {
       </section>
 
       {/* Integrações */}
-      <div className="ap-faixa">
-        <p className="ap-integra">
-          <span>Conversa com o que a escola já usa:</span>
-          <span className="ap-integra-item">
-            <Icone nome="planilha" tamanho={18} /> Planilha da secretaria{" "}
-            <em className="ok">disponível</em>
-          </span>
-          <span className="ap-integra-item">
-            <Icone nome="turma" tamanho={18} /> Google Sala de Aula{" "}
-            <em>em construção</em>
-          </span>
-          <span className="ap-integra-item">
-            <Icone nome="mapa" tamanho={18} /> Moodle <em>em construção</em>
-          </span>
-        </p>
-      </div>
-
-      {/* Sumário de problemas */}
-      <section className="ap-secao" aria-labelledby="ap-praticar">
+      <section className="ap-secao ap-secao--clara ap-secao--curta" aria-labelledby="ap-integracoes">
         <div className="ap-faixa">
-          <h2 id="ap-praticar">
-            Escolha um problema e tente errar de propósito
-          </h2>
-          <p className="ap-lead">
-            Não precisa de conta. Resolva no caderno e veja a pergunta que
-            aparece.
-          </p>
-          <ol className="sumario">
-            {PROBLEMAS.map((p) => (
+          <h2 tabIndex={-1} id="ap-integracoes">Conversa com o que a escola já usa</h2>
+          <div className="ap-integracoes">
+            {[
+              { icone: <Icone nome="planilha" tamanho={22} />, nome: "Planilha da secretaria", situacao: "Disponível", ok: true },
+              { icone: <Icone nome="turma" tamanho={22} />, nome: "Google Sala de Aula", situacao: "Em construção", ok: false },
+              { icone: <Icone nome="mapa" tamanho={22} />, nome: "Moodle", situacao: "Em construção", ok: false },
+            ].map((x) => (
+              <div key={x.nome} className="ap-integracao">
+                <span className="ap-icone">{x.icone}</span>
+                <div>
+                  <strong>{x.nome}</strong>
+                  <em className={x.ok ? "ok" : undefined}>{x.situacao}</em>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Problemas */}
+      <section className="ap-secao" id="ap-praticar" aria-labelledby="ap-praticar-titulo">
+        <div className="ap-faixa">
+          <div className="ap-cabeca">
+            <div>
+              <h2 tabIndex={-1} id="ap-praticar-titulo">Escolha um problema e tente errar de propósito</h2>
+              <p className="ap-lead">Não precisa de conta. Resolva no caderno e veja a pergunta que aparece.</p>
+            </div>
+            <div className="ap-filtro" role="group" aria-label="Mostrar problemas">
+              {(
+                [
+                  ["todos", `Todos (${PROBLEMAS.length})`],
+                  ["basicos", `Básicos (${PROBLEMAS.length - desafios})`],
+                  ["desafios", `Desafios (${desafios})`],
+                ] as [Filtro, string][]
+              ).map(([f, nome]) => (
+                <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
+                  {nome}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul className="ap-problemas">
+            {problemas.map((p) => (
               <li key={p.id}>
-                <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
-                  <span className="sumario-tema">{p.tema}</span>
-                  <span className="sumario-enunciado">{p.enunciado}</span>
-                  <span className="sumario-ir">Resolver</span>
+                <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`} className={p.nivel === "desafio" ? "desafio" : undefined}>
+                  <span className="tema">
+                    {p.tema}
+                    {p.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
+                  </span>
+                  <span className="enunciado">{p.enunciado}</span>
+                  <span className="abrir">
+                    Resolver
+                    <Icone nome="seta" tamanho={16} />
+                  </span>
                 </a>
               </li>
             ))}
-            <li className="sumario-livre">
+            <li className="livre">
               <a href="#/caderno">
-                <span className="sumario-tema">Problema seu</span>
-                <span className="sumario-enunciado">
-                  Escreva o enunciado que quiser e resolva do seu jeito.
+                <span className="tema">Problema seu</span>
+                <span className="enunciado">Escreva o enunciado que quiser e resolva do seu jeito.</span>
+                <span className="abrir">
+                  Abrir o caderno
+                  <Icone nome="seta" tamanho={16} />
                 </span>
-                <span className="sumario-ir">Abrir o caderno</span>
               </a>
             </li>
-          </ol>
+          </ul>
+        </div>
+      </section>
+
+      {/* Perguntas */}
+      <section className="ap-secao ap-secao--clara" id="ap-perguntas" aria-labelledby="ap-perguntas-titulo">
+        <div className="ap-faixa ap-perguntas-grade">
+          <div>
+            <h2 tabIndex={-1} id="ap-perguntas-titulo">Perguntas frequentes</h2>
+            <p className="ap-lead">O que diretores e professores mais perguntam antes de começar.</p>
+            <div className="ap-acoes">
+              <a className="ap-botao ap-botao--azul" href="#/demonstracao">
+                Ver na prática
+              </a>
+            </div>
+          </div>
+          <div className="ap-perguntas">
+            {PERGUNTAS.map(([q, r]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p>{r}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Chamada final */}
       <section className="ap-chamada" aria-labelledby="ap-chamada">
         <div className="ap-faixa">
-          <h2 id="ap-chamada">Quer levar o caderno para a sua escola?</h2>
-          <p className="ap-lead">
-            Veja em poucos minutos como a direção, o professor e o aluno usam,
-            com dados de exemplo.
-          </p>
+          <h2 tabIndex={-1} id="ap-chamada">Quer levar o caderno para a sua escola?</h2>
+          <p className="ap-lead">Veja em poucos minutos como a direção, o professor e o aluno usam, com dados de exemplo.</p>
           <div className="ap-acoes">
             <a className="ap-botao ap-botao--ambar" href="#/demonstracao">
               Começar a demonstração guiada
+              <Icone nome="seta" />
             </a>
-            <a className="ap-botao ap-botao--claro" href="#/aluno/entrar">
+            <a className="ap-botao ap-botao--claro" href="#/caderno">
+              Abrir o caderno
+            </a>
+            <a className="ap-botao ap-botao--fantasma" href="#/aluno/entrar">
               Sou aluno
             </a>
           </div>
@@ -516,12 +688,32 @@ export default function InicioPage() {
       </section>
 
       <footer className="ap-rodape">
-        <div className="ap-faixa">
-          <span className="ap-rodape-marca">
-            <img src="/simbolo.svg" alt="" width="22" height="22" />
-            Brasil Atlas
-          </span>
-          <span>Matemática e educação financeira para a escola pública.</span>
+        <div className="ap-faixa ap-rodape-grade">
+          <div>
+            <span className="ap-rodape-marca">
+              <img src="/simbolo.svg" alt="" width="24" height="24" />
+              Brasil Atlas
+            </span>
+            <p>Matemática e educação financeira para a escola pública.</p>
+          </div>
+          <nav aria-label="Caderno">
+            <strong>Caderno</strong>
+            <a href="#/caderno">Abrir o caderno</a>
+            <a href="#ap-praticar">Problemas prontos</a>
+            <a href="#ap-erros">Erros que ele corrige</a>
+          </nav>
+          <nav aria-label="Escola">
+            <strong>Escola</strong>
+            <a href="#/demonstracao">Demonstração guiada</a>
+            <a href="#/escola">Área da escola</a>
+            <a href="#/aluno/entrar">Entrada do aluno</a>
+          </nav>
+          <nav aria-label="Sobre">
+            <strong>Sobre</strong>
+            <a href="#ap-seguranca">Segurança e dados</a>
+            <a href="#ap-assistente">Assistente</a>
+            <a href="#ap-perguntas">Perguntas frequentes</a>
+          </nav>
         </div>
       </footer>
     </div>

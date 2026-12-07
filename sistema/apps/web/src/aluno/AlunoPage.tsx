@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Cronograma } from "../assistente/Assistente";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
 import { prazo } from "../escola/atividades";
+import { Faixa } from "../escola/Faixa";
 import { enviarPendentes } from "../caderno/guardar";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
@@ -82,17 +84,29 @@ export default function AlunoPage() {
         </button>
       </div>
       <main className="aluno-pagina aluno-pagina--larga">
-        <p className="escola-sobretitulo surgir">{eu.escola}</p>
-        <h1 className="surgir">Olá, {primeiroNome}</h1>
-        {eu.turmas.length > 0 && (
-          <ul className="aluno-turmas surgir" aria-label="Suas turmas">
-            {eu.turmas.map((t) => (
-              <li key={t.id}>{t.nome}</li>
-            ))}
-          </ul>
-        )}
+        <Faixa
+          sobretitulo={eu.escola}
+          titulo={`Olá, ${primeiroNome}`}
+          detalhe={
+            eu.turmas.length > 0 && (
+              <ul className="aluno-turmas" aria-label="Suas turmas">
+                {eu.turmas.map((t) => (
+                  <li key={t.id}>{t.nome}</li>
+                ))}
+              </ul>
+            )
+          }
+          atalhos={[
+            { rotulo: "Para fazer", icone: "enviar", alvo: "para-fazer", destaque: true },
+            { rotulo: "Cronograma", icone: "relogio", alvo: "cronograma" },
+            { rotulo: "Praticar", icone: "caderno", alvo: "praticar" },
+            { rotulo: "Caderno livre", icone: "mais", href: "#/caderno" },
+          ]}
+        />
 
+        <Andamento atividades={atividades} />
         <ParaFazer atividades={atividades} />
+        <Cronograma atividades={atividades} />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>
@@ -103,7 +117,10 @@ export default function AlunoPage() {
             {PROBLEMAS.map((p, i) => (
               <li key={p.id} className="surgir" style={{ ["--i" as string]: i }}>
                 <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
-                  <span className="tema">{p.tema}</span>
+                  <span className="tema">
+                    {p.tema}
+                    {p.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
+                  </span>
                   <span>{p.enunciado}</span>
                 </a>
               </li>
@@ -120,6 +137,37 @@ export default function AlunoPage() {
         )}
       </main>
     </>
+  );
+}
+
+/** Três números do aluno: o que já conferiu, o que está aberto e a próxima entrega. */
+function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }) {
+  if (!atividades || atividades.length === 0) return null;
+  const abertas = atividades.filter((a) => a.aberta);
+  const total = abertas.reduce((n, a) => n + a.questoes, 0);
+  const feitas = abertas.reduce((n, a) => n + a.conferidas, 0);
+  const comPrazo = abertas
+    .filter((a) => a.fechaEm && a.conferidas < a.questoes)
+    .sort((a, b) => (a.fechaEm ?? "").localeCompare(b.fechaEm ?? ""));
+  const proxima = comPrazo[0];
+  return (
+    <div className="escola-numeros surgir" aria-label="Seu andamento">
+      <div className="escola-numero escola-numero--destaque">
+        <strong>
+          {feitas}
+          <small>/{total}</small>
+        </strong>
+        <span>questões conferidas nas atividades abertas</span>
+      </div>
+      <div className="escola-numero">
+        <strong>{abertas.filter((a) => a.conferidas < a.questoes).length}</strong>
+        <span>atividades por terminar</span>
+      </div>
+      <div className="escola-numero">
+        <strong style={{ fontSize: "1.05rem", paddingTop: ".35rem" }}>{proxima ? prazo(proxima.fechaEm) : "Nenhuma"}</strong>
+        <span>{proxima ? `próxima entrega: ${proxima.titulo}` : "entrega com prazo"}</span>
+      </div>
+    </div>
   );
 }
 

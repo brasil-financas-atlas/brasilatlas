@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from "react";
 import Icone from "../caderno/Icone";
+import { Faixa } from "./Faixa";
 import { api, ErroServidor, type LinhaImportacao, type ResultadoImportacao } from "./api";
 import { emDemonstracao, PLANILHA_EXEMPLO } from "./demonstracao";
 import "./escola.css";
@@ -89,12 +90,12 @@ export default function ImportarPage() {
 
   return (
     <main className="escola-pagina">
-      <a className="escola-voltar" href="#/escola">
-        <Icone nome="voltar" tamanho={16} />
-        Turmas
-      </a>
-      <p className="escola-sobretitulo">Alunos</p>
-      <h1>Importar a planilha da secretaria</h1>
+      <Faixa
+        voltar={{ href: "#/escola", rotulo: "Turmas" }}
+        sobretitulo="Alunos"
+        titulo="Importar a planilha da secretaria"
+        detalhe={<span>Nada é gravado antes de você conferir a prévia.</span>}
+      />
       <p className="escola-ajuda">
         Um arquivo CSV com as colunas <strong>Nome</strong> e <strong>Turma</strong> (e, se tiver, <strong>Matrícula</strong>).
         No Excel: Arquivo, Salvar como, "CSV". No Google Planilhas: Arquivo, Fazer download, "CSV". As turmas precisam

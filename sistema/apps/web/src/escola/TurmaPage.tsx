@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
+import { Faixa } from "./Faixa";
 import {
   api,
   ErroServidor,
@@ -80,17 +81,25 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
 
   return (
     <main className="escola-pagina">
-      <a className="escola-voltar" href="#/escola">
-        <Icone nome="voltar" tamanho={16} />
-        Turmas
-      </a>
-      <p className="escola-sobretitulo">{escola || "Turma"}</p>
-      <h1>{turma ? turma.nome : "Turma"}</h1>
-      {turma && (
-        <p className="escola-ajuda">
-          {turma.serie} · ano letivo {turma.anoLetivo}
-        </p>
-      )}
+      <Faixa
+        voltar={{ href: "#/escola", rotulo: "Turmas" }}
+        sobretitulo={escola || "Turma"}
+        titulo={turma ? turma.nome : "Turma"}
+        detalhe={turma && <span>{turma.serie} · ano letivo {turma.anoLetivo}</span>}
+        acoes={
+          <a className="escola-botao" href={`#/escola/atividade?turma=${encodeURIComponent(turmaId)}`}>
+            <Icone nome="mais" />
+            Nova atividade
+          </a>
+        }
+        atalhos={[
+          { rotulo: "Atividades", icone: "grade", alvo: "atividades" },
+          { rotulo: "Alunos e códigos", icone: "chave", alvo: "alunos" },
+          { rotulo: "Código da turma", icone: "cadeado", alvo: "codigo-turma" },
+          { rotulo: "Pedidos de entrada", icone: "envelope", alvo: "pedidos" },
+          { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
+        ]}
+      />
       {erro && (
         <p className="escola-erro" role="alert">
           {erro}
