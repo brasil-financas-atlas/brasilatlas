@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
+import { Faixa } from "./Faixa";
 import { api, ErroServidor } from "./api";
 import { emDemonstracao } from "./demonstracao";
 import { carregarTurnstile, CHAVE_TURNSTILE } from "./turnstile";
@@ -69,8 +70,7 @@ export default function EntrarPage() {
 
   return (
     <main className="escola-pagina escola-pagina--estreita">
-      <p className="escola-sobretitulo">Acesso das escolas</p>
-      <h1>Entrar</h1>
+      <Faixa sobretitulo="Acesso das escolas" titulo="Entrar" detalhe={<span>Sem senha: um link chega no seu e-mail.</span>} />
       {enviado ? (
         <div className="escola-cartao" role="status">
           <Icone nome="envelope" tamanho={28} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, type AtividadeAluno, type SituacaoQuestao } from "../escola/api";
 import { prazo } from "../escola/atividades";
+import { Faixa } from "../escola/Faixa";
 import "../escola/escola.css";
 import "./aluno.css";
 
@@ -32,13 +33,16 @@ export default function AtividadeAlunoPage({ id }: { id: string | null }) {
 
   const conferidas = atividade?.questoes.filter((q) => q.situacao === "conferida").length ?? 0;
   const vence = atividade?.aberta ? prazo(atividade.fechaEm) : null;
+  const proxima = atividade?.aberta ? atividade.questoes.find((q) => q.situacao !== "conferida") : undefined;
 
   return (
     <main className="aluno-pagina aluno-pagina--larga">
-      <a className="escola-voltar" href="#/aluno">
-        <Icone nome="voltar" tamanho={16} />
-        Início
-      </a>
+      {!atividade && (
+        <a className="escola-voltar" href="#/aluno">
+          <Icone nome="voltar" tamanho={16} />
+          Início
+        </a>
+      )}
       {erro && (
         <p className="escola-erro" role="alert">
           {erro}
@@ -53,8 +57,25 @@ export default function AtividadeAlunoPage({ id }: { id: string | null }) {
       )}
       {atividade && (
         <>
-          <p className="escola-sobretitulo surgir">{atividade.turma}</p>
-          <h1 className="surgir">{atividade.titulo}</h1>
+          <Faixa
+            voltar={{ href: "#/aluno", rotulo: "Início" }}
+            sobretitulo={atividade.turma}
+            titulo={atividade.titulo}
+            atalhos={[
+              ...(proxima
+                ? [
+                    {
+                      rotulo: proxima.situacao === "nao_comecou" ? `Começar a questão ${proxima.ordem}` : `Continuar a questão ${proxima.ordem}`,
+                      icone: "enviar" as const,
+                      href: `#/caderno?atividade=${atividade.id}&questao=${proxima.id}`,
+                      destaque: true,
+                    },
+                  ]
+                : []),
+              { rotulo: "Voltar ao início", icone: "voltar", href: "#/aluno" },
+              { rotulo: "Caderno livre", icone: "caderno", href: "#/caderno" },
+            ]}
+          />
           <p className="aluno-atividade-meta surgir">
             <span>
               {conferidas} de {atividade.questoes.length} {atividade.questoes.length === 1 ? "questão conferida" : "questões conferidas"}

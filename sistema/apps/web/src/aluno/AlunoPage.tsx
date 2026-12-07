@@ -104,6 +104,7 @@ export default function AlunoPage() {
           ]}
         />
 
+        <Andamento atividades={atividades} />
         <ParaFazer atividades={atividades} />
         <Cronograma atividades={atividades} />
 
@@ -136,6 +137,37 @@ export default function AlunoPage() {
         )}
       </main>
     </>
+  );
+}
+
+/** Três números do aluno: o que já conferiu, o que está aberto e a próxima entrega. */
+function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }) {
+  if (!atividades || atividades.length === 0) return null;
+  const abertas = atividades.filter((a) => a.aberta);
+  const total = abertas.reduce((n, a) => n + a.questoes, 0);
+  const feitas = abertas.reduce((n, a) => n + a.conferidas, 0);
+  const comPrazo = abertas
+    .filter((a) => a.fechaEm && a.conferidas < a.questoes)
+    .sort((a, b) => (a.fechaEm ?? "").localeCompare(b.fechaEm ?? ""));
+  const proxima = comPrazo[0];
+  return (
+    <div className="escola-numeros surgir" aria-label="Seu andamento">
+      <div className="escola-numero escola-numero--destaque">
+        <strong>
+          {feitas}
+          <small>/{total}</small>
+        </strong>
+        <span>questões conferidas nas atividades abertas</span>
+      </div>
+      <div className="escola-numero">
+        <strong>{abertas.filter((a) => a.conferidas < a.questoes).length}</strong>
+        <span>atividades por terminar</span>
+      </div>
+      <div className="escola-numero">
+        <strong style={{ fontSize: "1.05rem", paddingTop: ".35rem" }}>{proxima ? prazo(proxima.fechaEm) : "Nenhuma"}</strong>
+        <span>{proxima ? `próxima entrega: ${proxima.titulo}` : "entrega com prazo"}</span>
+      </div>
+    </div>
   );
 }
 
