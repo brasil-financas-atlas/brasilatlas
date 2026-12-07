@@ -168,7 +168,9 @@ class Linha:
 
 
 def _latex(expr: sp.Expr) -> str:
-    return re.sub(r"(\d)\.(\d)", r"\1{,}\2", sp.latex(expr))
+    texto = re.sub(r"(\d)\.(\d)", r"\1{,}\2", sp.latex(expr))
+    # O SymPy junta "5000" e "{1,08}^{3}" só com espaço, o que na tela vira "50001,08³": põe o ponto de vezes.
+    return re.sub(r"(\d\}?)\s+(\{?\d)", r"\1 \\cdot \2", texto)
 
 
 def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
@@ -478,6 +480,15 @@ def _valores_finais(linha: Linha) -> list[sp.Expr]:
     return []
 
 
+_CONTA_FECHADA = re.compile(r"=\s*-?\s*[\d.,]+\s*%?\s*$")
+
+
+def _conta_fechada(texto: str | None) -> bool:
+    """A linha é uma conta inteira com o resultado escrito: "5000 * 1,24 = 6200" (e não "= 6200")."""
+    t = str(texto or "").strip()
+    return bool(t) and not t.startswith("=") and bool(_CONTA_FECHADA.search(t))
+
+
 def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
     """
     Confere a resolução passo a passo.
@@ -491,6 +502,7 @@ def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
     resultado: list[dict[str, Any]] = []
     significados: list[Linha | None] = []
     anterior: Linha | None = None
+    texto_anterior: str | None = None
     original: Linha | None = None
 
     for numero, texto in enumerate(linhas, start=1):
@@ -519,12 +531,22 @@ def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
             veredito = _comparar(anterior, atual)
             if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, atual):
                 veredito = {"estado": "ok", "nota": "descartou_raiz_falsa"}
+            if (
+                veredito.get("estado") == "erro"
+                and veredito.get("tipo") == "conta"
+                and _conta_fechada(texto_anterior)
+                and _conta_fechada(texto)
+            ):
+                # Duas contas completas, cada uma certa por dentro: é uma conta nova, não um passo
+                # da de cima (ex.: calcular os juros compostos e depois os simples, para comparar).
+                veredito = {"estado": "inicio", "nota": "nova_conta"}
             item.update(veredito)
         if original is None and atual.tipo in ("equacao", "solucoes") and atual.variavel is not None:
             original = atual
         resultado.append(item)
         significados.append(atual)
         anterior = atual
+        texto_anterior = texto
 
     # Resposta final contra a equação ORIGINAL (pega raiz falsa e solução esquecida).
     ultima = next((s for s in reversed(significados) if s is not None), None)

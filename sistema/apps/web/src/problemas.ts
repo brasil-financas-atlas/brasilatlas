@@ -86,4 +86,28 @@ export const PROBLEMAS: Problema[] = [
     gabarito: "11,3%",
     nivel: "desafio",
   },
+  {
+    id: "simples-ou-compostos",
+    tema: "Juros simples e compostos",
+    enunciado:
+      "R$ 5.000 ficam aplicados por 3 anos a 8% ao ano. Quanto os juros compostos rendem a mais que os juros simples?",
+    gabarito: "R$ 98,56",
+    nivel: "desafio",
+  },
+  {
+    id: "parcelado-no-cartao",
+    tema: "Compra parcelada",
+    enunciado:
+      "Uma televisão custa R$ 2.400 à vista ou 10 parcelas de R$ 276 no cartão. Quanto se paga a mais escolhendo o parcelado?",
+    gabarito: "R$ 360,00",
+    nivel: "desafio",
+  },
+  {
+    id: "rotativo-do-cartao",
+    tema: "Cartão de crédito",
+    enunciado:
+      "Uma fatura de R$ 800 não foi paga e entrou no rotativo do cartão, com juros compostos de 14% ao mês. Quanto ela vira em 3 meses?",
+    gabarito: "R$ 1.185,24",
+    nivel: "desafio",
+  },
 ];

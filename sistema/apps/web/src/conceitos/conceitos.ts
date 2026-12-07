@@ -25,6 +25,33 @@ export const CONCEITOS: Conceito[] = [
     exemplo: "R$ 2.000 a 10% ao ano por 2 anos: 2000 · 1,1² = 2000 · 1,21 = R$ 2.420,00.",
   },
   {
+    id: "juros-simples",
+    titulo: "Juros simples",
+    padroes: [/juros simples/i],
+    explicacao:
+      "Os juros são calculados sempre sobre o valor inicial: todo período rende a mesma quantia. Por isso, com o tempo, ficam abaixo dos juros compostos.",
+    formula: "M = C \\cdot (1 + i \\cdot t)",
+    exemplo: "R$ 5.000 a 8% ao ano por 3 anos: 5000 · (1 + 0,08 · 3) = 5000 · 1,24 = R$ 6.200.",
+  },
+  {
+    id: "rotativo",
+    titulo: "Rotativo do cartão",
+    padroes: [/rotativo/i],
+    explicacao:
+      "Quando a fatura não é paga inteira, o que sobra vira uma dívida com juros altos, que se acumulam mês a mês como juros compostos. É um dos créditos mais caros do Brasil.",
+    formula: "D = F \\cdot (1 + i)^{n}",
+    exemplo: "R$ 800 a 14% ao mês por 3 meses: 800 · 1,14³ = 800 · 1,4815 ≈ R$ 1.185,24.",
+  },
+  {
+    id: "a-vista-ou-parcelado",
+    titulo: "À vista ou parcelado",
+    padroes: [/à vista/i],
+    explicacao:
+      "Para comparar, some todas as parcelas e veja quanto passa do preço à vista. A diferença é o custo de pagar depois, mesmo quando a loja diz que não há juros.",
+    formula: "\\text{a mais} = n \\cdot P - V",
+    exemplo: "10 parcelas de R$ 276 somam R$ 2.760; à vista são R$ 2.400; a mais: R$ 360.",
+  },
+  {
     id: "porcentagem",
     titulo: "Porcentagem",
     padroes: [/por ?cento/i, /\d+(,\d+)?\s?%/],

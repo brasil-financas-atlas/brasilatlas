@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { PainelAtividade, ResolucaoProfessor, ResumoAtividadeAluno } from "../escola/api";
+import Icone from "../caderno/Icone";
 import { Conceito } from "../conceitos/Conceito";
 import { comentarioParaAluno, montarCronograma, retornoDaTurma } from "./assistente";
 import "./assistente.css";
@@ -98,11 +99,26 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
+/** Imprime só o retorno da turma: marca o corpo da página enquanto a janela de impressão está aberta. */
+function imprimirRetorno() {
+  document.body.classList.add("imprimir-retorno");
+  const limpar = () => {
+    document.body.classList.remove("imprimir-retorno");
+    window.removeEventListener("afterprint", limpar);
+  };
+  window.addEventListener("afterprint", limpar);
+  window.print();
+}
+
 export function RetornoTurma({ painel }: { painel: PainelAtividade }) {
   const r = useMemo(() => retornoDaTurma(painel), [painel]);
   const [mensagem, setMensagem] = useState(r.mensagemTurma);
+  const hoje = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
   return (
-    <section className="escola-secao assist" aria-labelledby="retorno">
+    <section className="escola-secao assist assist-papel" aria-labelledby="retorno">
+      <p className="assist-so-papel assist-papel__topo">
+        <strong>{painel.atividade.titulo}</strong> · retorno para a aula de {hoje}
+      </p>
       <div className="assist-cabeca">
         <div>
           <Selo />
@@ -124,6 +140,7 @@ export function RetornoTurma({ painel }: { painel: PainelAtividade }) {
                   {p.conceito && (
                     <p className="assist-conceito">
                       Explicação pronta para a lousa: <Conceito conceito={p.conceito}>{p.conceito.titulo}</Conceito>
+                      <span className="assist-so-papel"> {p.conceito.explicacao} Exemplo: {p.conceito.exemplo}</span>
                     </p>
                   )}
                 </li>
@@ -149,8 +166,13 @@ export function RetornoTurma({ painel }: { painel: PainelAtividade }) {
             <span className="escola-ajuda">Edite antes de mandar no grupo ou ler em sala.</span>
             <textarea rows={5} value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
           </label>
+          <p className="assist-so-papel assist-papel__mensagem">{mensagem}</p>
           <div className="assist-acoes">
             <Copiar texto={mensagem} rotulo="Copiar mensagem" />
+            <button type="button" className="escola-botao" onClick={imprimirRetorno}>
+              <Icone nome="imprimir" />
+              Imprimir para a aula
+            </button>
             <button type="button" className="escola-botao escola-botao--texto" onClick={() => setMensagem(r.mensagemTurma)}>
               Voltar ao texto sugerido
             </button>

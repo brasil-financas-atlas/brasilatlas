@@ -53,6 +53,7 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
+  const [filtro, setFiltro] = useState<Filtro>("todos");
 
   const carregar = useCallback(async () => {
     if (!id) return;
@@ -100,6 +101,7 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
   const semComecar = alunos.filter((a) => a.questoes.every((q) => q.situacao === "nao_comecou")).length;
   const maiorErro = Math.max(1, ...(painel?.errosComuns.map((e) => e.alunos) ?? [1]));
   const vence = prazo(painel?.atividade.fechaEm ?? null);
+  const visiveis = alunos.filter(FILTROS[filtro].passa);
 
   return (
     <main className="escola-pagina escola-pagina--larga">
@@ -228,6 +230,25 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                 ))}
               </ul>
             </div>
+            {alunos.length > 0 && (
+              <div className="painel-filtro" role="group" aria-label="Mostrar na tabela">
+                {(Object.keys(FILTROS) as Filtro[]).map((f) => {
+                  const quantos = alunos.filter(FILTROS[f].passa).length;
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      aria-pressed={filtro === f}
+                      className={`painel-filtro__botao painel-filtro__botao--${f}`}
+                      onClick={() => setFiltro(f)}
+                    >
+                      {FILTROS[f].rotulo}
+                      <span className="painel-filtro__numero">{quantos}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {alunos.length === 0 ? (
               <div className="escola-cartao">
                 <Icone nome="turma" tamanho={24} />
@@ -251,7 +272,17 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                     </tr>
                   </thead>
                   <tbody>
-                    {alunos.map((a) => {
+                    {visiveis.length === 0 && (
+                      <tr>
+                        <td colSpan={painel.questoes.length + 2} className="painel-vazio">
+                          Nenhum aluno neste filtro.{" "}
+                          <button type="button" className="escola-link" onClick={() => setFiltro("todos")}>
+                            Mostrar todos
+                          </button>
+                        </td>
+                      </tr>
+                    )}
+                    {visiveis.map((a) => {
                       const dicas = a.questoes.reduce((n, q) => n + q.dicas, 0);
                       return (
                         <tr key={a.pessoaId} className={a.pessoaId === alunoId ? "painel-linha--aberta" : undefined}>
@@ -296,6 +327,22 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
     </main>
   );
 }
+
+type Filtro = "todos" | "travou" | "nao_comecou" | "andamento" | "terminou";
+type LinhaPainel = PainelAtividade["alunos"][number];
+
+/** Filtros rápidos da tabela: cada um diz quem entra. */
+const FILTROS: Record<Filtro, { rotulo: string; passa: (a: LinhaPainel) => boolean }> = {
+  todos: { rotulo: "Todos", passa: () => true },
+  travou: { rotulo: "Travaram num erro", passa: (a) => a.questoes.some((q) => q.situacao === "travou") },
+  nao_comecou: { rotulo: "Não começaram", passa: (a) => a.questoes.every((q) => q.situacao === "nao_comecou") },
+  andamento: {
+    rotulo: "Em andamento",
+    passa: (a) =>
+      a.questoes.some((q) => q.situacao !== "nao_comecou") && a.questoes.some((q) => q.situacao !== "conferida"),
+  },
+  terminou: { rotulo: "Terminaram", passa: (a) => a.questoes.length > 0 && a.questoes.every((q) => q.situacao === "conferida") },
+};
 
 /** Gaveta lateral com a resolução de um aluno: as linhas, o primeiro erro e as dicas que ele viu. */
 function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: string }) {
