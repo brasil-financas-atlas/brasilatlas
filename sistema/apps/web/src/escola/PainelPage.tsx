@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Faixa } from "./Faixa";
 import { ComentarioAluno, RetornoTurma } from "../assistente/Assistente";
+import { AvisoCedo, GruposDaTurma, PlanoDaAula, RecadosFamilias } from "../assistente/Sala";
 import Icone from "../caderno/Icone";
 import { DICAS_PRONTAS } from "../../../api/src/dicas-prontas";
 import {
@@ -126,6 +127,9 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
           painel
             ? [
                 { rotulo: "Retorno da turma", icone: "lampada", alvo: "retorno", destaque: true },
+                { rotulo: "Plano da aula", icone: "calendario", alvo: "plano-aula" },
+                { rotulo: "Grupos", icone: "turma", alvo: "grupos" },
+                { rotulo: "Recados para as famílias", icone: "casa", alvo: "recados" },
                 ...(painel.errosComuns.length > 0 ? [{ rotulo: "Erros mais comuns", icone: "alerta" as const, alvo: "erros-comuns" }] : []),
                 { rotulo: "Alunos por questão", icone: "grade", alvo: "grade" },
                 { rotulo: "Abrir o caderno", icone: "caderno", href: "#/caderno" },
@@ -193,7 +197,13 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
             </div>
           </div>
 
+          <AvisoCedo painel={painel} hrefAluno={(pessoa) => `#/escola/painel?id=${id}&aluno=${pessoa}`} />
+
           <RetornoTurma painel={painel} />
+
+          <PlanoDaAula painel={painel} />
+
+          <GruposDaTurma painel={painel} turmaId={atividade?.turmaId ?? null} />
 
           {painel.errosComuns.length > 0 && (
             <section className="escola-secao" aria-labelledby="erros-comuns">
@@ -320,6 +330,8 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
               no servidor.
             </p>
           </section>
+
+          <RecadosFamilias painel={painel} />
         </>
       )}
 

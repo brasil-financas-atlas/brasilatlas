@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Icone from "../caderno/Icone";
 import { PROBLEMAS } from "../problemas";
-import { Conceito } from "../conceitos/Conceito";
-import { conceitoPorId } from "../conceitos/conceitos";
 import CadernoEmAcao from "./CadernoEmAcao";
+import Recursos from "./Recursos";
 import { Contador, useRevelar } from "../movimento";
 import "./inicio.css";
 
@@ -66,7 +65,7 @@ const Brilho = () => (
 const MENU: [string, string][] = [
   ["#ap-publico", "Para quem é"],
   ["#ap-erros", "O que ele corrige"],
-  ["#ap-assistente", "Assistente"],
+  ["#ap-assistente", "Recursos"],
   ["#ap-escola", "Para a escola"],
   ["#ap-seguranca", "Segurança"],
   ["#ap-praticar", "Problemas"],
@@ -87,7 +86,7 @@ const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[
     icone: <Icone nome="caderno" tamanho={26} />,
     titulo: "Aluno",
     texto: "Resolve no caderno e descobre sozinho onde errou.",
-    itens: ["Correção linha por linha, com uma pergunta no lugar da resposta", "Cronograma da semana montado pelo assistente", "Explicação dos conceitos difíceis com um toque"],
+    itens: ["Correção linha por linha, com uma pergunta no lugar da resposta", "Revisão marcada para 1, 3 e 7 dias depois de errar", "Enunciado e dicas lidos em voz alta", "Recado da semana para a família"],
     acao: ["#/caderno", "Abrir o caderno"],
     extra: ["#/aluno/entrar", "Entrar com meu código"],
   },
@@ -95,7 +94,7 @@ const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[
     icone: <Icone nome="turma" tamanho={26} />,
     titulo: "Professor",
     texto: "Vê quem travou, em que linha e com qual erro.",
-    itens: ["Atividades com problemas prontos ou escritos por você", "Painel da turma que se atualiza sozinho", "Retorno da turma e comentário sugerido para cada aluno"],
+    itens: ["Aviso cedo de quem precisa de ajuda agora", "Plano da próxima aula a partir dos erros da turma", "Grupos pelo tipo de erro, com problemas para cada um", "Painel da turma que se atualiza sozinho"],
     acao: ["#/demonstracao", "Ver o painel de exemplo"],
     extra: ["#/escola", "Entrar na área da escola"],
   },
@@ -103,7 +102,7 @@ const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[
     icone: <Icone nome="escola" tamanho={26} />,
     titulo: "Direção e secretaria",
     texto: "Coloca a escola inteira para usar no mesmo dia.",
-    itens: ["Importa a planilha que a secretaria já tem", "Folha de códigos para imprimir: aluno sem e-mail", "Convites para professores e turmas organizadas"],
+    itens: ["Relatório por habilidade da Base Nacional Comum Curricular", "Recados impressos para as famílias", "Importa a planilha que a secretaria já tem", "Folha de códigos para imprimir: aluno sem e-mail"],
     acao: ["#/demonstracao", "Fazer a demonstração guiada"],
     extra: ["#ap-seguranca", "Como os dados são protegidos"],
   },
@@ -153,10 +152,6 @@ const CODIGOS = [
 
 type Filtro = "todos" | "basicos" | "desafios";
 
-function Termo({ id, children }: { id: string; children: ReactNode }) {
-  const c = conceitoPorId(id);
-  return c ? <Conceito conceito={c}>{children}</Conceito> : <>{children}</>;
-}
 
 export default function InicioPage() {
   const folha = useCorrigirAoVer();
@@ -188,10 +183,10 @@ export default function InicioPage() {
               <i aria-hidden="true" />
               Matemática e educação financeira para a escola
             </span>
-            <h1 id="ap-titulo">O caderno que acha o erro sem dar a resposta.</h1>
+            <h1 id="ap-titulo">Cada erro do aluno vira aula, revisão e conversa em casa.</h1>
             <p className="ap-lead">
-              O aluno resolve uma conta por linha. O caderno confere cada passo, marca a primeira linha errada e devolve
-              uma pergunta. Quem acha o erro é o aluno.
+              O caderno confere cada linha da conta e devolve uma pergunta, não a resposta. Com esses erros, o assistente
+              marca a revisão do aluno, monta o plano de aula do professor e o relatório da escola.
             </p>
             <div className="ap-acoes">
               <a className="ap-botao ap-botao--ambar" href="#/caderno?problema=equacao-1">
@@ -201,8 +196,8 @@ export default function InicioPage() {
               <a className="ap-botao ap-botao--claro" href="#/demonstracao">
                 Ver a área da escola
               </a>
-              <a className="ap-botao ap-botao--fantasma" href="#/aluno/entrar">
-                Sou aluno
+              <a className="ap-botao ap-botao--fantasma" href="#ap-assistente">
+                Ver os recursos
               </a>
             </div>
             <ul className="ap-garantias">
@@ -278,7 +273,7 @@ export default function InicioPage() {
       {/* Para quem é */}
       <section className="ap-secao" id="ap-publico" aria-labelledby="ap-publico-titulo">
         <div className="ap-faixa">
-          <h2 tabIndex={-1} id="ap-publico-titulo">Um caderno, três jeitos de usar</h2>
+          <h2 tabIndex={-1} id="ap-publico-titulo">Uma área para cada pessoa da escola</h2>
           <p className="ap-lead">Cada pessoa da escola tem a sua área. Escolha por onde começar.</p>
           <div className="ap-publico">
             {PUBLICO.map((p, i) => (
@@ -349,74 +344,16 @@ export default function InicioPage() {
             <Brilho />
             Assistente
           </span>
-          <h2 tabIndex={-1} id="ap-assistente-titulo">Um assistente para o aluno e para o professor</h2>
+          <h2 tabIndex={-1} id="ap-assistente-titulo">Cada erro vira o próximo passo</h2>
           <p className="ap-lead">
-            Ele lê o que a turma fez no caderno e transforma em plano de estudo, retorno para a aula e explicação na
-            hora da dúvida.
+            O caderno sabe em que linha e em que tipo de conta cada aluno errou. O assistente usa isso para cuidar de quem
+            aprende, de quem ensina e de quem coordena.
           </p>
-          <div className="ap-assist">
-            <article className="ap-assist-cartao revelar">
-              <h3>Cronograma da semana</h3>
-              <p>O aluno diz quanto tempo tem por dia. O assistente divide as questões até o prazo, com um dia de folga.</p>
-              <ol className="ap-mini-semana" aria-label="Exemplo de cronograma">
-                <li className="hoje">
-                  <b>Hoje</b>
-                  <span>Juros: questões 1 e 2</span>
-                </li>
-                <li>
-                  <b>Amanhã</b>
-                  <span>Juros: questão 3</span>
-                </li>
-                <li className="desafio">
-                  <b>Quinta</b>
-                  <span>Desafio: tabela Price</span>
-                </li>
-              </ol>
-              <a className="ap-link" href="#/demonstracao">
-                Ver o cronograma do aluno de exemplo
-              </a>
-            </article>
-            <article className="ap-assist-cartao revelar">
-              <h3>Retorno da turma</h3>
-              <p>Depois da atividade, o professor recebe o que revisar, quem chamar para conversar e uma mensagem pronta.</p>
-              <div className="ap-mini-retorno" aria-label="Exemplo de retorno">
-                <p>
-                  <b>Revisar:</b> sinal ao mudar de lado (questão 3). 2 alunos travaram.
-                </p>
-                <p className="chamar">
-                  <b>Chamar:</b> Bruno, Elisa
-                </p>
-              </div>
-              <a className="ap-link" href="#/demonstracao">
-                Ver o painel com o retorno
-              </a>
-            </article>
-            <article className="ap-assist-cartao revelar">
-              <h3>Conceito na hora da dúvida</h3>
-              <p>
-                Palavras difíceis nos problemas viram um link. Experimente aqui: o que é{" "}
-                <Termo id="tabela-price">tabela Price</Termo>, <Termo id="taxa-equivalente">taxa equivalente</Termo> ou{" "}
-                <Termo id="rendimento-real">rendimento real</Termo>?
-              </p>
-              <p className="ap-assist-nota">Cada explicação traz a fórmula e um exemplo com números.</p>
-              <a className="ap-link" href="#/caderno?problema=parcela-price">
-                Abrir um desafio com explicação
-              </a>
-            </article>
-            <article className="ap-assist-cartao revelar">
-              <h3>Comentário para cada aluno</h3>
-              <p>Na resolução de um aluno, o professor recebe um comentário sugerido, que edita e copia.</p>
-              <blockquote className="ap-mini-comentario">
-                Bruno, na questão 2, olhe de novo a linha 3: o caderno apontou sinal ao mudar de lado.
-              </blockquote>
-              <a className="ap-link" href="#/demonstracao">
-                Ver na resolução de exemplo
-              </a>
-            </article>
-          </div>
+          <Recursos />
           <p className="ap-assist-aviso">
-            Hoje o assistente funciona por regras, no próprio aparelho, a partir dos dados do caderno. A versão escrita
-            pelo Claude, a inteligência artificial da Anthropic, entra quando a escola ligar esse recurso.
+            Hoje o assistente funciona por regras, no próprio aparelho, a partir dos dados do caderno: nada é inventado e
+            nada sai da escola. A versão escrita pelo Claude, a inteligência artificial da Anthropic, entra quando a escola
+            ligar esse recurso.
           </p>
         </div>
       </section>

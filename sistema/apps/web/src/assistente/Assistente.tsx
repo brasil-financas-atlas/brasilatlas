@@ -5,7 +5,7 @@ import { Conceito } from "../conceitos/Conceito";
 import { comentarioParaAluno, montarCronograma, retornoDaTurma } from "./assistente";
 import "./assistente.css";
 
-const Selo = () => (
+export const Selo = () => (
   <span className="assist-selo">
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" fill="currentColor" />
@@ -15,7 +15,7 @@ const Selo = () => (
   </span>
 );
 
-const COMO_FUNCIONA =
+export const COMO_FUNCIONA =
   "Montado no seu aparelho a partir dos dados do caderno; nada é enviado. A versão escrita pelo Claude, a inteligência artificial da Anthropic, entra quando a escola ligar esse recurso.";
 
 /* ---------- Aluno: cronograma da semana ---------- */
@@ -78,7 +78,7 @@ export function Cronograma({ atividades }: { atividades: ResumoAtividadeAluno[] 
 
 /* ---------- Professor: retorno da turma ---------- */
 
-function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
+export function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   const [feito, setFeito] = useState(false);
   return (
     <button
@@ -99,11 +99,15 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
-/** Imprime só o retorno da turma: marca o corpo da página enquanto a janela de impressão está aberta. */
-function imprimirRetorno() {
-  document.body.classList.add("imprimir-retorno");
+/** Imprime só a seção do botão: marca a seção e o corpo da página enquanto a janela de impressão está aberta. */
+export function imprimirSecao(origem: HTMLElement) {
+  const secao = origem.closest<HTMLElement>(".assist-papel");
+  if (!secao) return window.print();
+  document.body.classList.add("imprimir-secao");
+  secao.classList.add("assist-imprimindo");
   const limpar = () => {
-    document.body.classList.remove("imprimir-retorno");
+    document.body.classList.remove("imprimir-secao");
+    secao.classList.remove("assist-imprimindo");
     window.removeEventListener("afterprint", limpar);
   };
   window.addEventListener("afterprint", limpar);
@@ -169,7 +173,7 @@ export function RetornoTurma({ painel }: { painel: PainelAtividade }) {
           <p className="assist-so-papel assist-papel__mensagem">{mensagem}</p>
           <div className="assist-acoes">
             <Copiar texto={mensagem} rotulo="Copiar mensagem" />
-            <button type="button" className="escola-botao" onClick={imprimirRetorno}>
+            <button type="button" className="escola-botao" onClick={(e) => imprimirSecao(e.currentTarget)}>
               <Icone nome="imprimir" />
               Imprimir para a aula
             </button>

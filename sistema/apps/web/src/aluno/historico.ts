@@ -100,3 +100,79 @@ export function resumir(lista: Registro[] = lerHistorico()): Resumo {
     praticar,
   };
 }
+
+/** Problemas cujo tema treina um tipo de erro. */
+export function problemasQueTreinam(tipo: TipoErro): Problema[] {
+  return PROBLEMAS.filter((p) => TREINA[tipo].test(p.tema));
+}
+
+// ---------------------------------------------------------------------------
+// Revisão no tempo certo
+// ---------------------------------------------------------------------------
+
+/**
+ * Depois de errar, o aluno revisa o mesmo tipo de conta 1, 3 e 7 dias depois. Cada acerto
+ * só conta se vier no dia marcado ou depois: acertar logo em seguida, no mesmo dia, ainda é
+ * memória curta. Errar de novo recomeça a contagem.
+ */
+export const INTERVALOS_DIAS = [1, 3, 7] as const;
+const DIA_MS = 24 * 60 * 60 * 1000;
+const diaDe = (ms: number) => {
+  const d = new Date(ms);
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / DIA_MS);
+};
+
+/** Meia-noite local do dia de número `dia` (o mesmo número que diaDe devolve). */
+const inicioDoDia = (dia: number) => {
+  const u = new Date(dia * DIA_MS);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()).getTime();
+};
+
+export interface Revisao {
+  tipo: TipoErro;
+  /** Qual das três revisões é a próxima (1, 2 ou 3). */
+  etapa: number;
+  /** Início do dia em que a revisão fica disponível (milissegundos). */
+  venceEm: number;
+  /** Já pode fazer hoje. */
+  paraHoje: boolean;
+  problema: Problema | null;
+}
+
+export function revisoes(lista: Registro[] = lerHistorico(), agora = Date.now()): { pendentes: Revisao[]; concluidas: TipoErro[] } {
+  const tipos = [...new Set(lista.filter((r) => r.tipoErro).map((r) => r.tipoErro!))];
+  const pendentes: Revisao[] = [];
+  const concluidas: TipoErro[] = [];
+  for (const tipo of tipos) {
+    const erros = lista.filter((r) => r.tipoErro === tipo);
+    const ultimoErro = erros.reduce((m, r) => Math.max(m, r.em), 0);
+    const ultimoProblema = [...erros].sort((a, b) => b.em - a.em)[0]?.problemaId ?? null;
+    const acertos = lista.filter((r) => r.em > ultimoErro && r.confere && r.tema && TREINA[tipo].test(r.tema)).sort((a, b) => a.em - b.em);
+    let etapa = 0;
+    let marco = diaDe(ultimoErro);
+    for (const a of acertos) {
+      if (etapa >= INTERVALOS_DIAS.length) break;
+      if (diaDe(a.em) >= marco + INTERVALOS_DIAS[etapa]!) {
+        etapa++;
+        marco = diaDe(a.em);
+      }
+    }
+    if (etapa >= INTERVALOS_DIAS.length) {
+      concluidas.push(tipo);
+      continue;
+    }
+    const venceDia = marco + INTERVALOS_DIAS[etapa]!;
+    const candidatos = problemasQueTreinam(tipo);
+    const outros = candidatos.filter((p) => p.id !== ultimoProblema);
+    const opcoes = outros.length ? outros : candidatos;
+    pendentes.push({
+      tipo,
+      etapa: etapa + 1,
+      venceEm: inicioDoDia(venceDia),
+      paraHoje: diaDe(agora) >= venceDia,
+      problema: opcoes.length ? opcoes[(etapa + erros.length) % opcoes.length]! : null,
+    });
+  }
+  pendentes.sort((a, b) => Number(b.paraHoje) - Number(a.paraHoje) || a.venceEm - b.venceEm);
+  return { pendentes, concluidas };
+}

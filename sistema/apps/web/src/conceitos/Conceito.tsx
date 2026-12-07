@@ -2,7 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { acharConceitos, type Conceito as TipoConceito } from "./conceitos";
+import { Ouvir } from "../voz";
 import "./conceitos.css";
+import "../assistente/sala.css";
 
 /*
  * Termo sublinhado que abre uma janelinha com a explicação, a fórmula e um exemplo.
@@ -79,6 +81,7 @@ export function Conceito({ conceito, children }: { conceito: TipoConceito; child
         >
           <span className="conceito-topo">
             <strong>{conceito.titulo}</strong>
+            <Ouvir texto={`${conceito.titulo}. ${conceito.explicacao} Exemplo: ${conceito.exemplo}`} className="conceito-ouvir" />
             <button
               type="button"
               className="conceito-fechar"

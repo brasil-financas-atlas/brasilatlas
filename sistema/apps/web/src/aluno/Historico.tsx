@@ -2,6 +2,7 @@ import { useState } from "react";
 import Icone from "../caderno/Icone";
 import { useRevelar } from "../movimento";
 import { apagarHistorico, lerHistorico, nomeDoErro, resumir } from "./historico";
+import { Revisoes } from "./Revisoes";
 import "../banco/banco.css";
 
 /** "Onde você mais erra": tipos de erro mais comuns neste aparelho e problemas para treinar. */
@@ -76,6 +77,7 @@ export function MeuHistorico() {
               )}
             </div>
           </div>
+          <Revisoes lista={lista} />
           <p className="assist-nota escola-ajuda" style={{ marginTop: "1rem" }}>
             Guardado só neste aparelho; nada é enviado.{" "}
             <button

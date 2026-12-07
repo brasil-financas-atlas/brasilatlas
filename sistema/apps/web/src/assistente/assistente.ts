@@ -118,7 +118,7 @@ export function montarCronograma(atividades: ResumoAtividadeAluno[], minutosPorD
 // ---------------------------------------------------------------------------
 
 /** Que conceito revisar para cada tipo de erro (quando houver um). */
-const CONCEITO_DO_ERRO: Partial<Record<TipoErroGuardado, string>> = {
+export const CONCEITO_DO_ERRO: Partial<Record<TipoErroGuardado, string>> = {
   porcentagem: "porcentagem",
   raiz_falsa: "raiz-falsa",
   ganhou_solucoes: "raiz-falsa",
@@ -126,7 +126,7 @@ const CONCEITO_DO_ERRO: Partial<Record<TipoErroGuardado, string>> = {
   perdeu_solucoes: "segundo-grau",
 };
 
-const SUGESTAO_DO_ERRO: Partial<Record<TipoErroGuardado, string>> = {
+export const SUGESTAO_DO_ERRO: Partial<Record<TipoErroGuardado, string>> = {
   sinal: "Retome na lousa uma equação com termos dos dois lados e peça para a turma dizer, em voz alta, o que acontece com o sinal ao mudar de lado.",
   porcentagem: "Faça três contas rápidas de porcentagem como decimal (10%, 5%, 12,5%) e uma de descontos em sequência, comparando com a soma das taxas.",
   virgula: "Peça para estimarem o resultado antes de fazer a conta (\"dá perto de quanto?\"). Quem estima percebe a vírgula fora do lugar.",

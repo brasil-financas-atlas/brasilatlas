@@ -59,21 +59,22 @@
   .assist-colunas { grid-template-columns: 1fr; }
 }
 
-/* Impressão do retorno da turma (botão "Imprimir para a aula"): só esta seção vai para o papel. */
+/* Impressão de uma seção do assistente (retorno, plano de aula, recados): só ela vai para o papel. */
 .assist-so-papel { display: none; }
 @media print {
-  body.imprimir-retorno .topo, body.imprimir-retorno .faixa-demonstracao, body.imprimir-retorno .roteiro,
-  body.imprimir-retorno .roteiro-espaco { display: none !important; }
-  body.imprimir-retorno .escola-pagina > *:not(.assist-papel) { display: none !important; }
-  body.imprimir-retorno .escola-pagina > .assist-papel { display: block !important; margin: 0; padding: 0; border: 0; }
-  body.imprimir-retorno .escola-pagina { padding: 0; max-width: none; }
-  body.imprimir-retorno .assist-acoes, body.imprimir-retorno .assist textarea,
-  body.imprimir-retorno .assist-mensagem .escola-ajuda, body.imprimir-retorno .assist-nota { display: none !important; }
-  body.imprimir-retorno .assist-so-papel { display: block; }
-  body.imprimir-retorno span.assist-so-papel { display: inline; }
-  body.imprimir-retorno .assist-papel__topo { margin: 0 0 .5rem; font-size: .95rem; }
-  body.imprimir-retorno .assist-papel__mensagem { white-space: pre-wrap; border: 1px solid #9AA3AF; border-radius: 8px; padding: .6rem .8rem; }
-  body.imprimir-retorno .assist-colunas { grid-template-columns: 1fr 1fr; }
-  body.imprimir-retorno .assist-pontos li, body.imprimir-retorno .assist-chamar li { break-inside: avoid; }
-  body.imprimir-retorno .conceito-termo { border: 0; padding: 0; font-weight: 700; }
+  body.imprimir-secao .topo, body.imprimir-secao .faixa-demonstracao, body.imprimir-secao .roteiro,
+  body.imprimir-secao .roteiro-espaco { display: none !important; }
+  body.imprimir-secao .aluno-barra { display: none !important; }
+  body.imprimir-secao :is(.escola-pagina, .aluno-pagina) > *:not(.assist-imprimindo) { display: none !important; }
+  body.imprimir-secao :is(.escola-pagina, .aluno-pagina) > .assist-imprimindo { display: block !important; margin: 0; padding: 0; border: 0; }
+  body.imprimir-secao :is(.escola-pagina, .aluno-pagina) { padding: 0; max-width: none; }
+  body.imprimir-secao .assist-acoes, body.imprimir-secao .assist textarea,
+  body.imprimir-secao .assist-mensagem .escola-ajuda, body.imprimir-secao .assist-nota { display: none !important; }
+  body.imprimir-secao .assist-so-papel { display: block; }
+  body.imprimir-secao span.assist-so-papel { display: inline; }
+  body.imprimir-secao .assist-papel__topo { margin: 0 0 .5rem; font-size: .95rem; }
+  body.imprimir-secao .assist-papel__mensagem { white-space: pre-wrap; border: 1px solid #9AA3AF; border-radius: 8px; padding: .6rem .8rem; }
+  body.imprimir-secao .assist-colunas { grid-template-columns: 1fr 1fr; }
+  body.imprimir-secao .assist-pontos li, body.imprimir-secao .assist-chamar li { break-inside: avoid; }
+  body.imprimir-secao .conceito-termo { border: 0; padding: 0; font-weight: 700; }
 }
