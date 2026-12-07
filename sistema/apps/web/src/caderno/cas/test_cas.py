@@ -236,6 +236,9 @@ def test_gera_latex_para_mostrar():
         (["1,01^12 - 1", "= 0,1268"], "12,68%"),
         (["P = 1200 * 0,02 / (1 - 1,02^(-6))", "P = 214,23"], "R$ 214,23"),
         (["1,05 * 1,06 = 1,113", "1,113 - 1 = 0,113"], "11,3%"),
+        (["5000 * 1,08^3 = 6298,56", "5000 * (1 + 0,08 * 3) = 6200", "6298,56 - 6200 = 98,56"], "R$ 98,56"),
+        (["10 * 276 = 2760", "2760 - 2400 = 360"], "R$ 360,00"),
+        (["D = 800 * 1,14^3", "D = 1185,24"], "R$ 1.185,24"),
     ],
 )
 def test_resolucoes_certas_dos_problemas_de_exemplo(linhas, gabarito):
@@ -267,5 +270,31 @@ def test_duas_solucoes_comparadas_com_o_gabarito():
     assert verificar(["x^2 - 5x + 6 = 0", "x = 2"], gabarito="x = 2 ou x = 3")["final"] == "faltou_solucao"
 
 
+def test_duas_contas_completas_seguidas_sao_contas_novas():
+    r = verificar(["5000 * 1,08^3 = 6298,56", "5000 * (1 + 0,08 * 3) = 6200", "6298,56 - 6200 = 98,56"])
+    assert r["primeiro_erro"] is None, r
+    assert estados(r)[1] == "inicio"
+
+
+def test_reescrever_errado_continua_sendo_erro():
+    # A linha de cima não terminou num resultado: a de baixo é um passo dela, e está errado.
+    r = verificar(["2000 * 1,1^2", "2000 * 1,2 = 2400"])
+    assert r["primeiro_erro"] == 2, r
+    # Resultado escrito à parte, começando com "=": também é passo, e está errado.
+    r = verificar(["2000 * 1,1^2 = 2420", "= 2400"])
+    assert r["primeiro_erro"] == 2, r
+
+
+def test_juros_simples_no_lugar_de_compostos_nao_confere():
+    # Somar 14% três vezes (juros simples) dá 1136, não 1185,24.
+    assert verificar(["800 * (1 + 0,14 * 3)", "= 1136"], gabarito="R$ 1.185,24")["final"] == "nao_confere"
+
+
 def test_parcela_dividida_sem_juros_nao_confere():
     assert verificar(["P = 1200 / 6", "P = 200"], gabarito="R$ 214,23")["final"] == "nao_confere"
+
+
+def test_latex_mostra_o_vezes_entre_dois_numeros():
+    latex = verificar(["5000 * 1,08^3 = 6298,56"])["linhas"][0]["latex"]
+    assert "5000 \\cdot" in latex, latex
+    assert verificar(["2x + 3 = 7"])["linhas"][0]["latex"].startswith("2 x"), "não muda letra junto de número"
