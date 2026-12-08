@@ -208,6 +208,7 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
       c.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     papel.style.height = `${alturaPx}px`;
+    papel.style.setProperty("--folha-margem", `${e.margem}px`);
     desenharPapel();
     desenharMarcas();
   }
@@ -446,6 +447,9 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
         role="img"
         aria-label="Folha pautada para escrever com a caneta. Uma conta por linha."
       />
+      {/* A folha prende todo toque para escrever; a coluna dos números de linha fica para rolar a
+          página com o dedo (num celular a folha pode ocupar a tela toda). */}
+      <div className="folha-caneta__rolar" aria-hidden="true" />
     </div>
   );
 });

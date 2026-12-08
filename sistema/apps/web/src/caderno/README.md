@@ -12,6 +12,7 @@ O aluno escreve uma conta por linha, com a caneta numa folha pautada ou pelo tec
 - Rejeição de palma enquanto a caneta está na tela; a ponta de trás da caneta apaga.
 - Linhas de 86 px, ou 130 px em tela de toque e no botão "Linhas maiores".
 - Borracha, Desfazer e Ctrl+Z.
+- A folha prende todo toque para escrever; a coluna dos números de linha serve para rolar a página com o dedo.
 - A tinta é guardada em `atlas-caderno:tinta:<problema|livre>` (ou `:questao:<id>` nas atividades) e nunca vai para o servidor. O modelo da tinta está em `caneta/tinta.ts`.
 
 Conferência ao vivo (`CadernoPage.tsx`): a linha é conferida quando a caneta passa para outra linha ou fica parada por cerca de 2,2 s, nunca a linha que está embaixo da caneta. O resultado só aparece quando a caneta sobe.
@@ -52,6 +53,5 @@ Para ligar falta:
 
 ## Pendências conhecidas
 
-- Depois de recarregar a página, as linhas guardadas não são conferidas de novo sozinhas; as marcas voltam na próxima edição ou em "Conferir resolução".
 - O traço usa a curva do protótipo; trocar por `perfect-freehand` depende de aprovar a nova dependência.
 - O app ainda não tem modo escuro; a folha lê as cores das variáveis CSS e redesenha quando o esquema muda.

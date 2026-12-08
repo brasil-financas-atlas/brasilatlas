@@ -313,6 +313,13 @@
   -webkit-touch-callout: none;
   cursor: crosshair;
 }
+.folha-caneta__rolar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--folha-margem, 56px);
+  touch-action: pan-y;
+  cursor: default;
+}
 .folha-caneta--borracha .folha-caneta__escrita { cursor: cell; }
 .folha-caneta--leitura .folha-caneta__escrita { cursor: default; touch-action: auto; }
 
