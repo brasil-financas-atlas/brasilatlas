@@ -212,9 +212,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   }, [modoAtividade, guardada.carregando, guardada.erro, linhas, resultado, agendar]);
 
   // Carrega o rascunho guardado neste aparelho (modo livre).
+  const conferirAoAbrir = useRef(false);
   useEffect(() => {
     if (modoAtividade) return;
     const salvo = lerRascunho(problemaId);
+    conferirAoAbrir.current = !!salvo;
     setLinhas(salvo ? salvo.linhas : [""]);
     setEnunciado(salvo?.enunciado ?? "");
     setResultado(null);
@@ -346,6 +348,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   useEffect(() => () => {
     if (aoVivo.current.relogio) clearTimeout(aoVivo.current.relogio);
   }, []);
+
+  // Rascunho reaberto: confere uma vez o que já estava escrito, para as marcas voltarem sem o aluno
+  // precisar mexer. Só no modo livre (na atividade o resultado guardado vem do servidor).
+  // (verificarLinhas espera o verificador ficar pronto, então pode ser agendada logo.)
+  useEffect(() => {
+    if (!conferirAoAbrir.current || linhas === LINHAS_INICIAIS) return;
+    conferirAoAbrir.current = false;
+    if (linhas.some((l) => l.trim())) agendarAoVivo(0);
+  }, [linhas, agendarAoVivo]);
 
   const aoMudarTinta = useCallback(
     (tracos: Traco[], motivo: MotivoMudanca) => {
