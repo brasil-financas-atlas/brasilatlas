@@ -1,0 +1,215 @@
+"""
+Encaixe da inteligência artificial no trabalhador de correção: leitura de letra e revisão lógica.
+
+Estado: DESLIGADO. Nenhum provedor está implementado e nada sai do servidor. Este arquivo fixa o
+contrato (o que entra e o que sai) e as regras que valem para qualquer provedor que for ligado:
+
+1. Leitura de letra: imagem PNG de uma linha pautada + número de traços de caneta -> LaTeX da linha.
+   Uma leitura que diz ter muito mais símbolos do que a tinta comporta (um "8" lido como "1/1024")
+   é suspeita: o provedor lê de novo e fica com a mais curta (ver `leitura_suspeita`).
+2. Revisão lógica: enunciado + linhas + veredito do verificador (cas.py) -> JSON com
+   first_error_line, kind, hint, explanation, steps. A revisão acha erros que a álgebra não vê
+   (fórmula errada para o problema, dividir por algo que pode ser zero, conclusão que não decorre).
+3. O verificador manda na conta: a IA não pode acusar erro de conta numa linha que ele provou certa,
+   e um erro que ele provou antes vence o da IA (ver `juntar`).
+4. O sistema nunca dá nota (Resolução CNE/CP 1/2026): campos de nota vindos do modelo são descartados.
+5. Nenhum material de aluno vai para treino de modelo.
+
+Ligar exige decisão do dono (onde roda o leitor próprio; provedor fora do Brasil só com consentimento
+pela lei de proteção de dados). A variável CORRECAO_IA escolhe; o padrão é "desligado".
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+DESLIGADO = "desligado"
+TIPOS = ("algebrico", "logico", "montagem", "nenhum")
+LIMITE_DICA = 280
+
+
+# --------------------------------------------------------------------------
+# Contratos
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class PedidoLeitura:
+    """Uma linha pautada do caderno. A imagem é tinta preta em fundo branco, recortada na tinta."""
+
+    imagem_png: bytes
+    tracos: int
+
+
+class LeitorDeLetra(Protocol):
+    def ler_linha(self, pedido: PedidoLeitura) -> str:
+        """LaTeX da linha, ou "" quando não há nada escrito."""
+        ...
+
+
+@dataclass
+class PassoRevisado:
+    linha: int
+    ok: bool
+    nota: str = ""
+
+
+@dataclass
+class Revisao:
+    primeira_linha_errada: int | None
+    tipo: str  # algebrico | logico | montagem | nenhum
+    dica: str  # pergunta curta para o aluno, sem a resposta
+    explicacao: str  # para o professor
+    passos: list[PassoRevisado] = field(default_factory=list)
+    origem: str | None = None  # cas | ia | cas+ia
+
+
+class RevisorLogico(Protocol):
+    def revisar(self, enunciado: str, linhas: list[str], verificador: dict[str, Any]) -> dict[str, Any]:
+        """Resposta crua do modelo, no formato de FORMATO_REVISAO."""
+        ...
+
+
+# Formato pedido ao modelo (o mesmo do protótipo Atlas Ink).
+FORMATO_REVISAO = {
+    "type": "object",
+    "properties": {
+        "first_error_line": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+        "kind": {"type": "string", "enum": list(TIPOS)},
+        "explanation": {"type": "string"},
+        "hint": {"type": "string"},
+        "steps": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"line": {"type": "integer"}, "ok": {"type": "boolean"}, "note": {"type": "string"}},
+                "required": ["line", "ok", "note"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["first_error_line", "kind", "explanation", "hint", "steps"],
+    "additionalProperties": False,
+}
+
+
+# --------------------------------------------------------------------------
+# Configuração: tudo desligado até o dono decidir
+# --------------------------------------------------------------------------
+
+def modo() -> str:
+    return (os.environ.get("CORRECAO_IA") or DESLIGADO).strip().lower()
+
+
+def leitor_configurado() -> LeitorDeLetra | None:
+    """None enquanto a leitura estiver desligada (o aluno digita ou corrige a linha)."""
+    if modo() == DESLIGADO:
+        return None
+    raise NotImplementedError(f"provedor de leitura '{modo()}' não implementado; use CORRECAO_IA=desligado")
+
+
+def revisor_configurado() -> RevisorLogico | None:
+    if modo() == DESLIGADO:
+        return None
+    raise NotImplementedError(f"provedor de revisão '{modo()}' não implementado; use CORRECAO_IA=desligado")
+
+
+# --------------------------------------------------------------------------
+# Regras que valem para qualquer provedor
+# --------------------------------------------------------------------------
+
+def simbolos_da_tinta(latex: str) -> int:
+    r"""Quantos símbolos escritos a leitura afirma (algarismos, letras, operadores; palavras em \text{} e nomes
+    de comandos LaTeX não contam)."""
+    s = re.sub(r"\\text\{[^}]*\}", "", latex or "")
+    s = re.sub(r"\\d?frac", "/", s)
+    s = re.sub(r"\\[A-Za-z]+", "#", s)
+    return len(re.findall(r"[0-9A-Za-z#+\-*/=<>^().,]", s))
+
+
+def leitura_suspeita(latex: str, tracos: int) -> bool:
+    """Uma linha com poucos traços não pode virar uma conta longa: o provedor deve ler de novo."""
+    return tracos > 0 and simbolos_da_tinta(latex) > 2 * tracos + 2
+
+
+def _texto(valor: Any, limite: int) -> str:
+    return str(valor or "").strip()[:limite]
+
+
+def validar(bruto: str | dict[str, Any], total_linhas: int) -> Revisao | None:
+    """Confere a resposta do modelo. None quando ela não serve (JSON quebrado, linha fora da resolução,
+    tipo desconhecido): nesse caso vale só o verificador."""
+    try:
+        dados = json.loads(bruto) if isinstance(bruto, str) else dict(bruto)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(dados, dict):
+        return None
+    tipo = dados.get("kind")
+    if tipo not in TIPOS:
+        return None
+    linha = dados.get("first_error_line")
+    if linha is not None:
+        try:
+            linha = int(linha)
+        except (TypeError, ValueError):
+            return None
+        if not 1 <= linha <= total_linhas:
+            return None
+    if (linha is None) != (tipo == "nenhum"):
+        return None
+    dica = _texto(dados.get("hint"), LIMITE_DICA)
+    if linha is not None and dica and not dica.rstrip().endswith("?"):
+        dica = ""  # a dica é sempre uma pergunta; sem pergunta, fica a dica pronta do tipo de erro
+    passos = []
+    for p in dados.get("steps") or []:
+        try:
+            passos.append(PassoRevisado(linha=int(p["line"]), ok=bool(p["ok"]), nota=_texto(p.get("note"), 200)))
+        except (KeyError, TypeError, ValueError):
+            continue
+    # Campos de nota (score, grade, nota) nunca passam: o sistema não dá nota.
+    return Revisao(primeira_linha_errada=linha, tipo=tipo, dica=dica,
+                   explicacao=_texto(dados.get("explanation"), 600), passos=passos)
+
+
+_CERTA = ("ok",)
+_ERRO_PROVADO = ("erro",)
+
+
+def juntar(verificador: dict[str, Any], revisao: Revisao | None) -> Revisao:
+    """Junta o veredito do verificador (cas.verificar) com a revisão da IA. O verificador manda na conta:
+
+    - a IA acusa erro de conta numa linha que o verificador provou certa: a IA está errada e é ignorada;
+    - o verificador provou um erro antes do que a IA achou (ou a IA não achou nada): vale o do verificador;
+    - elevar ao quadrado é um passo permitido (aviso): se a IA o acusa e o verificador provou o erro de verdade
+      mais adiante (manter a raiz falsa), vale o do verificador, como erro lógico;
+    - sem revisão (IA desligada ou fora do ar), vale só o verificador.
+    """
+    linhas = verificador.get("linhas", [])
+    estado = {l["linha"]: l.get("estado") for l in linhas}
+    erro_cas = next((l for l in linhas if l.get("estado") in _ERRO_PROVADO), None)
+
+    if revisao is None:
+        if erro_cas is None:
+            return Revisao(None, "nenhum", "", "", origem=None)
+        logico = erro_cas.get("tipo") in ("perdeu_solucoes", "ganhou_solucoes", "raiz_falsa", "faltou_solucao")
+        return Revisao(erro_cas["linha"], "logico" if logico else "algebrico", "", "", origem="cas")
+
+    r = Revisao(revisao.primeira_linha_errada, revisao.tipo, revisao.dica, revisao.explicacao, revisao.passos, "ia")
+    primeira = r.primeira_linha_errada
+    if primeira is not None and estado.get(primeira) in _CERTA and r.tipo == "algebrico":
+        r = Revisao(None, "nenhum", "", "", revisao.passos, None)
+        primeira = None
+    if primeira is not None and erro_cas is not None and erro_cas["linha"] > primeira and estado.get(primeira) == "aviso":
+        return Revisao(erro_cas["linha"], "logico", r.dica, r.explicacao, r.passos, "cas+ia")
+    if erro_cas is not None and (primeira is None or erro_cas["linha"] < primeira):
+        logico = erro_cas.get("tipo") in ("perdeu_solucoes", "ganhou_solucoes", "raiz_falsa", "faltou_solucao")
+        tipo = r.tipo if primeira == erro_cas["linha"] and r.tipo != "nenhum" else ("logico" if logico else "algebrico")
+        # A dica da IA era sobre outra linha: não serve para esta.
+        return Revisao(erro_cas["linha"], tipo, "", "", r.passos, "cas")
+    if erro_cas is not None and primeira == erro_cas["linha"]:
+        return Revisao(primeira, r.tipo, r.dica, r.explicacao, r.passos, "cas+ia")
+    return r

@@ -1,0 +1,86 @@
+"""Testes do encaixe da IA (desligada). Rodar em sistema/: python -m pytest -q trabalhadores/correcao"""
+
+import json
+
+import pytest
+
+import ia
+
+
+def verificador(*estados, tipo=None):
+    linhas = [{"linha": i + 1, "estado": e, "tipo": tipo if e == "erro" else None} for i, e in enumerate(estados)]
+    return {"linhas": linhas}
+
+
+def test_desligado_por_padrao(monkeypatch):
+    monkeypatch.delenv("CORRECAO_IA", raising=False)
+    assert ia.modo() == "desligado"
+    assert ia.leitor_configurado() is None
+    assert ia.revisor_configurado() is None
+
+
+def test_provedor_desconhecido_nao_liga_nada(monkeypatch):
+    monkeypatch.setenv("CORRECAO_IA", "qualquer")
+    with pytest.raises(NotImplementedError):
+        ia.leitor_configurado()
+    with pytest.raises(NotImplementedError):
+        ia.revisor_configurado()
+
+
+def test_leitura_suspeita_quando_a_tinta_nao_comporta():
+    assert ia.leitura_suspeita(r"\frac{1}{1024}", tracos=1)
+    assert not ia.leitura_suspeita("8", tracos=1)
+    assert not ia.leitura_suspeita("2x + 3 = 7", tracos=6)
+
+
+def resposta(linha, tipo, dica="Que valor x pode ter?", **extra):
+    return json.dumps({"first_error_line": linha, "kind": tipo, "explanation": "Explicação.", "hint": dica,
+                       "steps": [{"line": 1, "ok": True, "note": ""}], **extra})
+
+
+def test_validar_aceita_o_formato_e_descarta_nota():
+    r = ia.validar(resposta(2, "logico", score=7, nota=10), total_linhas=3)
+    assert r is not None and r.primeira_linha_errada == 2 and r.tipo == "logico"
+    assert not hasattr(r, "score") and not hasattr(r, "nota")
+
+
+@pytest.mark.parametrize("bruto", [
+    "não é json",
+    resposta(9, "logico"),  # linha fora da resolução
+    resposta(2, "inventado"),
+    resposta(None, "logico"),  # sem linha mas com erro
+    resposta(2, "nenhum"),
+])
+def test_validar_recusa_resposta_que_nao_serve(bruto):
+    assert ia.validar(bruto, total_linhas=3) is None
+
+
+def test_dica_que_nao_e_pergunta_e_descartada():
+    r = ia.validar(resposta(2, "logico", dica="A resposta é x = 4."), total_linhas=3)
+    assert r is not None and r.dica == ""
+
+
+def test_ia_nao_acusa_conta_que_o_verificador_provou_certa():
+    r = ia.juntar(verificador("inicio", "ok", "ok"), ia.validar(resposta(2, "algebrico"), 3))
+    assert r.primeira_linha_errada is None
+
+
+def test_ia_pode_achar_erro_logico_numa_linha_de_conta_certa():
+    r = ia.juntar(verificador("inicio", "ok", "ok"), ia.validar(resposta(2, "montagem"), 3))
+    assert r.primeira_linha_errada == 2 and r.origem == "ia"
+
+
+def test_erro_provado_antes_vence_a_ia():
+    r = ia.juntar(verificador("inicio", "erro", "ok", tipo="sinal"), ia.validar(resposta(3, "logico"), 3))
+    assert r.primeira_linha_errada == 2 and r.origem == "cas" and r.dica == ""
+
+
+def test_elevar_ao_quadrado_nao_e_o_erro_quando_a_raiz_falsa_fica_depois():
+    v = verificador("inicio", "aviso", "erro", tipo="raiz_falsa")
+    r = ia.juntar(v, ia.validar(resposta(2, "logico"), 3))
+    assert r.primeira_linha_errada == 3 and r.tipo == "logico"
+
+
+def test_sem_ia_vale_so_o_verificador():
+    assert ia.juntar(verificador("inicio", "erro", tipo="sinal"), None).primeira_linha_errada == 2
+    assert ia.juntar(verificador("inicio", "ok"), None).primeira_linha_errada is None

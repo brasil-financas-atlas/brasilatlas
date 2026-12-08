@@ -41,9 +41,9 @@ self.onmessage = async ({ data }: MessageEvent<Pedido>) => {
       responder({ id: data.id, ok: true });
       return;
     }
-    pyodide.globals.set("entrada_json", JSON.stringify({ linhas: data.linhas, gabarito: data.gabarito }));
+    pyodide.globals.set("entrada_json", JSON.stringify({ linhas: data.linhas, gabarito: data.gabarito, enunciado: data.enunciado }));
     const saida = pyodide.runPython(
-      'e = json.loads(entrada_json)\njson.dumps(cas.verificar(e["linhas"], e["gabarito"]), default=str)',
+      'e = json.loads(entrada_json)\njson.dumps(cas.verificar(e["linhas"], e["gabarito"], e.get("enunciado")), default=str)',
     );
     responder({ id: data.id, ok: true, resultado: JSON.parse(String(saida)) as Resultado });
   } catch (erro) {

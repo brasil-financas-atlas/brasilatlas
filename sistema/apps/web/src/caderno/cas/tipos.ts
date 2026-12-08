@@ -20,7 +20,12 @@ export interface ResultadoLinha {
   linha: number;
   estado: EstadoLinha;
   tipo: TipoErro | null;
+  /** Código curto: arredondamento, descartou_raiz_falsa, substituicao, integral, continua_linha, enunciado... */
   nota: string | null;
+  /** Frase para o aluno quando a linha não pôde ser conferida (nunca o texto de erro do leitor). */
+  motivo?: string | null;
+  /** Número da linha que esta continua, quando não é a de cima (contas ao lado no meio). */
+  continua?: number;
   latex: string | null;
 }
 
@@ -33,7 +38,7 @@ export interface Resultado {
 
 export type Pedido =
   | { id: number; tipo: "preparar" }
-  | { id: number; tipo: "verificar"; linhas: string[]; gabarito: string | null };
+  | { id: number; tipo: "verificar"; linhas: string[]; gabarito: string | null; enunciado: string | null };
 
 export type Resposta =
   | { id: number; ok: true; resultado?: Resultado }

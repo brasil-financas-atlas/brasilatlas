@@ -69,9 +69,13 @@ export function prepararVerificador(): Promise<unknown> {
   return preparo;
 }
 
-export async function verificarLinhas(linhas: string[], gabarito: string | null): Promise<Resultado> {
+export async function verificarLinhas(
+  linhas: string[],
+  gabarito: string | null,
+  enunciado: string | null = null,
+): Promise<Resultado> {
   await prepararVerificador();
-  const resultado = await enviar({ tipo: "verificar", linhas, gabarito }, LIMITE_MS);
+  const resultado = await enviar({ tipo: "verificar", linhas, gabarito, enunciado }, LIMITE_MS);
   if (!resultado) throw new Error("resposta vazia do verificador");
   return resultado;
 }
