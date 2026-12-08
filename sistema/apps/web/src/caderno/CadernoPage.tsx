@@ -1,14 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Icone from "./Icone";
+import FolhaCaneta, { type ControleFolha, type MotivoMudanca } from "./caneta/FolhaCaneta";
+import {
+  assinatura,
+  imagemDaLinha,
+  inserirLinhaDepois,
+  lerTintaGuardada,
+  linhaDoTraco,
+  paraGuardarTinta,
+  removerLinha as removerLinhaDaTinta,
+  tracosPorLinha,
+  type Traco,
+} from "./caneta/tinta";
+import { leitorDeLetra } from "./ia/leitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
 import { mensagemFinal } from "./dicas";
 import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
-import { LIMITE_CARACTERES, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
+import { LIMITE_CARACTERES, LIMITE_LINHAS, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
 import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
 import type { Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
@@ -35,6 +48,7 @@ interface Rascunho {
   enunciado: string;
 }
 
+const LINHAS_INICIAIS = [""];
 const chaveRascunho = (problemaId: string | null) => `atlas-caderno:${problemaId ?? "livre"}`;
 
 function lerRascunho(problemaId: string | null): Rascunho | null {
@@ -45,6 +59,69 @@ function lerRascunho(problemaId: string | null): Rascunho | null {
     /* rascunho corrompido: começa do zero */
   }
   return null;
+}
+
+/* Caneta ou teclado: escolha guardada neste aparelho; em tela de toque começa na caneta. */
+type Modo = "caneta" | "teclado";
+const CHAVE_MODO = "atlas-caderno:modo";
+const CHAVE_LINHAS = "atlas-caderno:linhas-grandes";
+const toque = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+function lerPreferencia(chave: string): string | null {
+  try {
+    return localStorage.getItem(chave);
+  } catch {
+    return null;
+  }
+}
+function gravarPreferencia(chave: string, valor: string) {
+  try {
+    localStorage.setItem(chave, valor);
+  } catch {
+    /* sem armazenamento: vale só nesta visita */
+  }
+}
+
+/* A tinta fica só neste aparelho (nunca vai para o servidor). */
+const chaveTinta = (problemaId: string | null, questaoId: string | null) =>
+  questaoId ? `atlas-caderno:tinta:questao:${questaoId}` : `atlas-caderno:tinta:${problemaId ?? "livre"}`;
+function lerTinta(chave: string): Traco[] {
+  try {
+    return lerTintaGuardada(JSON.parse(localStorage.getItem(chave) ?? "null"));
+  } catch {
+    return [];
+  }
+}
+
+/* Conferência ao vivo no modo caneta: a linha só é conferida quando a caneta muda de linha
+   ou fica parada um tempo (uma pausa no meio da linha não pode virar veredito de meia linha). */
+const PAUSA_TROCA_DE_LINHA_MS = 150;
+const PAUSA_LINHA_MS = 2200;
+const PAUSA_BORRACHA_MS = 900;
+const PAUSA_DIGITACAO_MS = 600;
+
+const NOTAS: Record<string, string> = {
+  arredondamento: "Certo, com arredondamento de centavos.",
+  descartou_raiz_falsa: "Certo: você descartou a raiz que não serve.",
+  substituicao: "Substituição de valores: confira se os dados batem com o enunciado.",
+  integral: "Integral conferida derivando o resultado.",
+  conta_ao_lado: "Conta ao lado: certa.",
+  confere_enunciado: "Confere com a equação do enunciado.",
+};
+
+/** Dica quando a linha 1 não é a equação do enunciado (cópia errada). */
+const DICA_COPIA = "Compare a linha 1 com a equação do enunciado: cada número e cada sinal estão iguais?";
+
+function marcarLinhasComTinta(tracos: Traco[]): boolean[] {
+  const com: boolean[] = [];
+  for (const t of tracos) com[linhaDoTraco(t)] = true;
+  return com;
+}
+
+function notaDaLinha(r: Resultado["linhas"][number] | undefined): string | null {
+  if (!r) return null;
+  if (r.motivo) return r.motivo;
+  if (r.nota === "continua_linha" && r.continua) return `Certo: continua a conta da linha ${r.continua}.`;
+  return (r.nota && NOTAS[r.nota]) || null;
 }
 
 function Formula({ latex, texto }: { latex: string | null; texto: string }) {
@@ -85,7 +162,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const gabarito = problema?.gabarito ?? null;
 
   const [enunciado, setEnunciado] = useState("");
-  const [linhas, setLinhas] = useState<string[]>([""]);
+  const [linhas, setLinhas] = useState<string[]>(LINHAS_INICIAIS);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [situacao, setSituacao] = useState<Situacao>("carregando");
   const [mensagemErro, setMensagemErro] = useState("");
@@ -95,6 +172,29 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [finalServidor, setFinalServidor] = useState<"confere" | "nao_confere" | null>(null);
   const [dicaServidor, setDicaServidor] = useState<{ linha: number; texto: string; ajuda: boolean } | null>(null);
   const [terminando, setTerminando] = useState(false);
+
+  // Caneta.
+  const [modo, setModo] = useState<Modo>(() => {
+    const salvo = lerPreferencia(CHAVE_MODO);
+    return salvo === "caneta" || salvo === "teclado" ? salvo : toque() ? "caneta" : "teclado";
+  });
+  const [linhasGrandes, setLinhasGrandes] = useState(() => {
+    const salvo = lerPreferencia(CHAVE_LINHAS);
+    return salvo ? salvo === "sim" : toque();
+  });
+  const [borracha, setBorracha] = useState(false);
+  const [editando, setEditando] = useState<number | null>(null);
+  const folha = useRef<ControleFolha>(null);
+  const chaveDaTinta = chaveTinta(problemaId, modoAtividade ? questaoId : null);
+  const tinta = useRef<Traco[]>([]);
+  const [tintaInicial, setTintaInicial] = useState<{ chave: string; tracos: Traco[]; vez: number }>({
+    chave: "",
+    tracos: [],
+    vez: 0,
+  });
+  const [linhasComTinta, setLinhasComTinta] = useState<boolean[]>([]);
+  const linhasRef = useRef(linhas);
+  linhasRef.current = linhas;
 
   const guardada = useQuestaoGuardada(atividadeId, questaoId, (salvas, situacao) => {
     setLinhas(salvas.length ? salvas.map((l) => l.texto) : [""]);
@@ -122,7 +222,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   // Guarda o rascunho a cada mudança (modo livre).
   useEffect(() => {
-    if (modoAtividade) return;
+    // Antes de o rascunho ser lido, a lista é a inicial: gravá-la apagaria o rascunho (o React, em
+    // desenvolvimento, roda os efeitos duas vezes, e a segunda leitura encontraria a lista vazia).
+    if (modoAtividade || linhas === LINHAS_INICIAIS) return;
     try {
       localStorage.setItem(chaveRascunho(problemaId), JSON.stringify({ linhas, enunciado } satisfies Rascunho));
     } catch {
@@ -141,6 +243,151 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     };
   }, []);
 
+  // Tinta guardada neste aparelho para este problema ou questão.
+  useEffect(() => {
+    const tracos = lerTinta(chaveDaTinta);
+    tinta.current = tracos;
+    setTintaInicial((t) => ({ chave: chaveDaTinta, tracos, vez: t.vez + 1 }));
+    setLinhasComTinta(marcarLinhasComTinta(tracos));
+  }, [chaveDaTinta]);
+
+  const guardarTinta = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const salvarTinta = useCallback(
+    (tracos: Traco[]) => {
+      tinta.current = tracos;
+      setLinhasComTinta(marcarLinhasComTinta(tracos));
+      if (guardarTinta.current) clearTimeout(guardarTinta.current);
+      guardarTinta.current = setTimeout(() => {
+        try {
+          if (tracos.length) localStorage.setItem(chaveDaTinta, JSON.stringify(paraGuardarTinta(tracos)));
+          else localStorage.removeItem(chaveDaTinta);
+        } catch {
+          /* armazenamento cheio: a tinta vale só nesta visita */
+        }
+      }, 500);
+    },
+    [chaveDaTinta],
+  );
+
+  const enunciadoAtual = (problema?.enunciado ?? guardada.questao?.enunciado ?? enunciado) || null;
+  const enunciadoRef = useRef(enunciadoAtual);
+  enunciadoRef.current = enunciadoAtual;
+
+  /* ---------- Conferência ao vivo (modo caneta) ----------
+     Uma de cada vez; a mais nova pendente roda em seguida. O resultado só aparece quando a caneta
+     sobe: nada na página muda com a caneta no papel. */
+  const aoVivo = useRef({ relogio: null as ReturnType<typeof setTimeout> | null, rodando: false, denovo: false });
+  const lidas = useRef<{ assinatura: string; texto: string }[]>([]);
+
+  /** Leitura de letra das linhas cuja tinta mudou (só com um leitor ligado; desligado por padrão). */
+  const lerLinhasNovas = useCallback(async () => {
+    const leitor = leitorDeLetra();
+    const controle = folha.current;
+    if (!leitor || !controle) return;
+    const altura = controle.alturaLinha();
+    const porLinha = tracosPorLinha(controle.tracos(), Math.max(60, linhasRef.current.length));
+    const ativa = controle.linhaAtiva();
+    for (let r = 0; r < porLinha.length; r++) {
+      const tracos = porLinha[r]!;
+      const sig = assinatura(tracos);
+      const antes = lidas.current[r];
+      if (r === ativa || (antes ? antes.assinatura === sig : !tracos.length)) continue;
+      const imagem = await imagemDaLinha(tracos, altura);
+      const texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+      lidas.current[r] = { assinatura: sig, texto };
+      setLinhas((atual) => {
+        const novo = [...atual];
+        while (novo.length <= r) novo.push("");
+        // A correção do aluno vale até a tinta da linha mudar.
+        if (!antes || novo[r] === antes.texto || !novo[r]) novo[r] = texto;
+        return novo;
+      });
+    }
+  }, []);
+
+  const rodarAoVivo = useCallback(async () => {
+    const c = aoVivo.current;
+    if (c.rodando) {
+      c.denovo = true;
+      return;
+    }
+    c.rodando = true;
+    try {
+      await lerLinhasNovas();
+      await new Promise((ok) => setTimeout(ok, 0)); // deixa o texto lido chegar ao estado
+      const pedido = linhasRef.current.slice();
+      if (!pedido.some((l) => l.trim())) return;
+      const novo = await verificarLinhas(pedido, gabarito, enunciadoRef.current);
+      await folha.current?.esperarCanetaSubir();
+      // Se o texto mudou enquanto conferia, esta conferência já é velha: a mudança agendou outra.
+      if (pedido.length === linhasRef.current.length && pedido.every((l, i) => l === linhasRef.current[i])) {
+        setResultado(novo);
+      }
+    } catch {
+      /* ao vivo fica quieto; o botão Conferir mostra o que deu errado */
+    } finally {
+      c.rodando = false;
+      if (c.denovo) {
+        c.denovo = false;
+        void rodarAoVivo();
+      }
+    }
+  }, [gabarito, lerLinhasNovas]);
+
+  const agendarAoVivo = useCallback(
+    (espera: number) => {
+      const c = aoVivo.current;
+      if (c.relogio) clearTimeout(c.relogio);
+      c.relogio = setTimeout(() => void rodarAoVivo(), espera);
+    },
+    [rodarAoVivo],
+  );
+
+  useEffect(() => () => {
+    if (aoVivo.current.relogio) clearTimeout(aoVivo.current.relogio);
+  }, []);
+
+  const aoMudarTinta = useCallback(
+    (tracos: Traco[], motivo: MotivoMudanca) => {
+      salvarTinta(tracos);
+      // Escrever numa linha além do texto cria as linhas de texto até ela.
+      const ultima = tracos.reduce((m, t) => Math.max(m, linhaDoTraco(t)), -1);
+      if (ultima >= linhasRef.current.length) {
+        setLinhas((atual) => (atual.length > ultima ? atual : [...atual, ...Array<string>(ultima + 1 - atual.length).fill("")]));
+      }
+      agendarAoVivo(motivo === "traco" ? PAUSA_LINHA_MS : PAUSA_BORRACHA_MS);
+    },
+    [salvarTinta, agendarAoVivo],
+  );
+  const aoTrocarDeLinha = useCallback(() => agendarAoVivo(PAUSA_TROCA_DE_LINHA_MS), [agendarAoVivo]);
+
+  const trocarModo = (novo: Modo) => {
+    setModo(novo);
+    setEditando(null);
+    gravarPreferencia(CHAVE_MODO, novo);
+  };
+  const trocarLinhas = () => {
+    setLinhasGrandes((v) => {
+      gravarPreferencia(CHAVE_LINHAS, v ? "nao" : "sim");
+      return !v;
+    });
+  };
+
+  // Ctrl+Z desfaz o último traço (fora dos campos de texto).
+  useEffect(() => {
+    if (modo !== "caneta") return;
+    const tecla = (ev: globalThis.KeyboardEvent) => {
+      const alvo = ev.target;
+      const digitando = alvo instanceof Element && alvo.closest("input, textarea, [contenteditable]") !== null;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && !digitando) {
+        ev.preventDefault();
+        folha.current?.desfazer();
+      }
+    };
+    document.addEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [modo]);
+
   useEffect(() => {
     if (focoPendente.current !== null) {
       campos.current[focoPendente.current]?.focus();
@@ -156,13 +403,21 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const mudarLinha = (i: number, valor: string) => {
-    setLinhas((atual) => atual.map((l, k) => (k === i ? valor : l)));
+    setLinhas((atual) => {
+      const novo = [...atual];
+      while (novo.length <= i) novo.push("");
+      novo[i] = valor;
+      return novo;
+    });
     invalidar();
+    if (modo === "caneta") agendarAoVivo(PAUSA_DIGITACAO_MS);
   };
 
+  // No teclado, criar ou apagar uma linha leva a tinta junto, para cada linha continuar com a sua escrita.
   const inserirDepois = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => [...atual.slice(0, i + 1), "", ...atual.slice(i + 1)]);
+    if (tinta.current.length) salvarTinta(inserirLinhaDepois(tinta.current, i));
     invalidar();
     focoPendente.current = i + 1;
   };
@@ -170,6 +425,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const removerLinha = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => (atual.length === 1 ? [""] : atual.filter((_, k) => k !== i)));
+    if (tinta.current.length) salvarTinta(removerLinhaDaTinta(tinta.current, i));
     invalidar();
     focoPendente.current = Math.max(0, i - 1);
   };
@@ -208,7 +464,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setSituacao("conferindo");
     setMensagemErro("");
     try {
-      const novo = await verificarLinhas(linhas, gabarito);
+      const novo = await verificarLinhas(linhas, gabarito, enunciadoAtual);
       setResultado(novo);
       registrar({
         problemaId: problema?.id ?? null,
@@ -275,7 +531,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const recomecar = () => {
     setLinhas([""]);
     setResultado(null);
-    focoPendente.current = 0;
+    lidas.current = [];
+    salvarTinta([]);
+    setTintaInicial((t) => ({ chave: chaveDaTinta, tracos: [], vez: t.vez + 1 }));
+    setEditando(null);
+    focoPendente.current = modo === "teclado" ? 0 : null;
   };
 
   const primeiroErro = resultado?.primeiro_erro ?? null;
@@ -285,6 +545,18 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (r.estado === "erro" && r.linha !== primeiroErro) return "erro_depois";
     return r.estado;
   };
+  const marcas = useMemo(
+    () =>
+      (resultado?.linhas ?? []).map((r): EstadoMarca | null =>
+        r.estado === "erro" && r.linha !== resultado?.primeiro_erro ? "erro_depois" : r.estado,
+      ),
+    [resultado],
+  );
+  // No modo caneta, a lista mostra só as linhas com tinta ou texto.
+  const linhasVisiveis = Array.from(
+    { length: Math.max(linhas.length, linhasComTinta.length, (editando ?? -1) + 1) },
+    (_, i) => ({ texto: linhas[i] ?? "", i }),
+  ).filter(({ texto, i }) => texto.trim() || linhasComTinta[i] || editando === i);
 
   let resumo: string | null = null;
   if (resultado) {
@@ -348,11 +620,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           <p className="caderno-sobretitulo">Caderno inteligente</p>
         )}
         <h1>Resolva passo a passo</h1>
-        <p className="caderno-instrucao">
-          Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
-          <code>x = 2 ou x = -3</code>. Uma linha que começa com <code>=</code> continua a conta de cima. Use vírgula
-          nos decimais e <code>%</code> para porcentagem. Enter cria a próxima linha.
-        </p>
+        {modo === "caneta" ? (
+          <p className="caderno-instrucao">
+            Escreva com a caneta, uma conta por linha da pauta. Cada linha é conferida quando você passa para a próxima
+            ou para de escrever por um instante. Toque na linha, embaixo da folha, para digitar o que escreveu: por
+            enquanto o caderno ainda não lê a letra.
+          </p>
+        ) : (
+          <p className="caderno-instrucao">
+            Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
+            <code>x = 2 ou x = -3</code>. Uma linha que começa com <code>=</code> continua a conta de cima. Use vírgula
+            nos decimais e <code>%</code> para porcentagem. Enter cria a próxima linha.
+          </p>
+        )}
       </header>
 
       <section className="caderno-enunciado" aria-label="Enunciado">
@@ -424,11 +704,147 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         </p>
       )}
 
+      <div className="caderno-modos">
+        <div className="caderno-segmento" role="group" aria-label="Como escrever">
+          <button type="button" aria-pressed={modo === "caneta"} onClick={() => trocarModo("caneta")}>
+            <Icone nome="caneta" tamanho={16} />
+            Caneta
+          </button>
+          <button type="button" aria-pressed={modo === "teclado"} onClick={() => trocarModo("teclado")}>
+            <Icone nome="teclado" tamanho={16} />
+            Teclado
+          </button>
+        </div>
+        {modo === "caneta" && (
+          <div className="caderno-ferramentas" role="toolbar" aria-label="Ferramentas da caneta">
+            <button
+              type="button"
+              className="caderno-ferramenta"
+              aria-pressed={!borracha}
+              onClick={() => setBorracha(false)}
+              title="Caneta"
+            >
+              <Icone nome="caneta" />
+              <span className="visualmente-oculto">Caneta</span>
+            </button>
+            <button
+              type="button"
+              className="caderno-ferramenta"
+              aria-pressed={borracha}
+              onClick={() => setBorracha(true)}
+              title="Borracha (a ponta de trás da caneta também apaga)"
+            >
+              <Icone nome="borracha" />
+              <span className="visualmente-oculto">Borracha</span>
+            </button>
+            <button
+              type="button"
+              className="caderno-ferramenta"
+              onClick={() => folha.current?.desfazer()}
+              disabled={somenteLeitura}
+              title="Desfazer (Ctrl+Z)"
+            >
+              <Icone nome="desfazer" />
+              <span className="visualmente-oculto">Desfazer</span>
+            </button>
+            <button type="button" className="caderno-ferramenta" aria-pressed={linhasGrandes} onClick={trocarLinhas}>
+              <Icone nome="pauta" />
+              {linhasGrandes ? "Linhas menores" : "Linhas maiores"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {modo === "caneta" ? (
+        <section aria-label="Sua resolução">
+          {tintaInicial.chave === chaveDaTinta && (
+            <FolhaCaneta
+              key={`${tintaInicial.chave}:${tintaInicial.vez}`}
+              ref={folha}
+              tracosIniciais={tintaInicial.tracos}
+              totalTextos={linhas.length}
+              limite={LIMITE_LINHAS}
+              marcas={marcas}
+              somenteLeitura={somenteLeitura}
+              borracha={borracha}
+              linhasGrandes={linhasGrandes}
+              aoMudarTinta={aoMudarTinta}
+              aoTrocarDeLinha={aoTrocarDeLinha}
+            />
+          )}
+          <div className="caderno-transcricao">
+            <h2>O que está escrito em cada linha</h2>
+            <p>Toque numa linha para digitar ou corrigir. A conferência usa este texto.</p>
+            {linhasVisiveis.length > 0 && (
+              <ol className="caderno-linhas caderno-folha">
+                {linhasVisiveis.map(({ texto, i }) => {
+                  const r = resultado?.linhas[i];
+                  const estado = estadoDaLinha(i);
+                  const nota = notaDaLinha(r);
+                  return (
+                    <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
+                      <span className="caderno-numero" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div className="caderno-linha__conteudo">
+                        {editando === i ? (
+                          <input
+                            autoFocus
+                            className="caderno-entrada"
+                            value={texto}
+                            onChange={(e) => mudarLinha(i, e.target.value)}
+                            onBlur={() => setEditando(null)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLInputElement).blur();
+                            }}
+                            readOnly={somenteLeitura}
+                            maxLength={modoAtividade ? LIMITE_CARACTERES : undefined}
+                            aria-label={`Texto da linha ${i + 1}`}
+                            placeholder="ex.: 2x + 3 = 7"
+                            autoComplete="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            className="caderno-tocar"
+                            onClick={() => !somenteLeitura && setEditando(i)}
+                            aria-label={`Linha ${i + 1}: ${texto.trim() ? texto : "sem texto"}. Toque para editar.`}
+                          >
+                            {texto.trim() ? (
+                              <Formula latex={r?.latex ?? null} texto={texto} />
+                            ) : (
+                              <span className="caderno-tocar__vazia">Toque para digitar o que você escreveu</span>
+                            )}
+                          </button>
+                        )}
+                        {nota && <span className="caderno-nota">{nota}</span>}
+                      </div>
+                      <MarcaLinha estado={estado} />
+                      <span aria-hidden="true" />
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <button
+              type="button"
+              className="caderno-link"
+              disabled={somenteLeitura}
+              onClick={() => setEditando(Math.max(linhas.findLastIndex((l) => l.trim()) + 1, 0))}
+            >
+              + Digitar uma linha
+            </button>
+          </div>
+        </section>
+      ) : (
       <section className="caderno-folha" aria-label="Sua resolução">
         <ol className="caderno-linhas">
           {linhas.map((texto, i) => {
             const r = resultado?.linhas[i];
             const estado = estadoDaLinha(i);
+            const nota = notaDaLinha(r);
             return (
               <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
                 <span className="caderno-numero" aria-hidden="true">
@@ -452,18 +868,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                     spellCheck={false}
                   />
                   {r?.latex && <Formula latex={r.latex} texto={texto} />}
-                  {r?.estado === "ilegivel" && (
-                    <span className="caderno-nota">Não entendi esta linha. Confira parênteses e sinais.</span>
-                  )}
-                  {r?.nota === "arredondamento" && (
-                    <span className="caderno-nota">Certo, com arredondamento de centavos.</span>
-                  )}
-                  {r?.nota === "descartou_raiz_falsa" && (
-                    <span className="caderno-nota">Certo: você descartou a raiz que não serve.</span>
-                  )}
-                  {r?.nota === "substituicao" && (
-                    <span className="caderno-nota">Substituição de valores: confira se os dados batem com o enunciado.</span>
-                  )}
+                  {nota && <span className="caderno-nota">{nota}</span>}
                 </div>
                 <MarcaLinha estado={estado} />
                 <button
@@ -489,6 +894,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           + Nova linha
         </button>
       </section>
+      )}
 
       <div className="caderno-acoes">
         <button
@@ -545,7 +951,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             key={`${primeiroErro}-${resultado.tipo_erro}`}
             linha={primeiroErro}
             tipo={resultado.tipo_erro}
-            texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErro ? dicaServidor.texto : undefined}
+            texto={
+              dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErro
+                ? dicaServidor.texto
+                : resultado.linhas[primeiroErro - 1]?.nota === "enunciado"
+                  ? DICA_COPIA
+                  : undefined
+            }
           />
         )}
         {!primeiroErro && dicaServidor?.ajuda && (
