@@ -112,5 +112,7 @@ export function extrairMensagemErroTrabalhador(texto: string): string {
     .map((l) => l.trim())
     .filter(Boolean);
   const ultima = linhas[linhas.length - 1] ?? texto.trim();
-  return ultima.replace(/^(?:pyodide\.ffi\.JsException:\s*)?(?:(?:ponte\.)?HTTPError:\s*|Error:\s*)+/i, "").slice(0, 300);
+  return ultima
+    .replace(/^(?:(?:[A-Za-z_][A-Za-z0-9_]*\.)*(?:[A-Za-z0-9_]*(?:Error|Exception)):\s*)+/i, "")
+    .slice(0, 300);
 }
