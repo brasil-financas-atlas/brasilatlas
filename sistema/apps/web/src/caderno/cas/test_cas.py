@@ -687,3 +687,18 @@ def test_dois_pontos_como_divisao_e_seta_como_entao():
     r_incompleta = verificar(["2x + 3 = 11 =>"])
     assert r_incompleta["linhas"][0]["estado"] == "ilegivel", r_incompleta
     assert "desigualdades" not in (r_incompleta["linhas"][0]["motivo"] or ""), r_incompleta
+
+
+def test_pmt_vp_vf_nao_sao_rotulos():
+    assert normalizar("PMT = 500") == "PMT = 500"
+    assert normalizar("VP = 1000") == "VP = 1000"
+    assert normalizar("VF = 6000") == "VF = 6000"
+
+    r = verificar(["PMT = 500", "VF = PMT * 12", "VF = 6000"], gabarito="6000")
+    assert r["primeiro_erro"] is None, r
+    assert r["linhas"][2]["estado"] == "ok", r
+    assert r["final"] == "confere", r
+
+    r_err = verificar(["PMT = 500", "VF = PMT * 12", "VF = 5000"], gabarito="6000")
+    assert r_err["primeiro_erro"] == 3, r_err
+    assert r_err["final"] == "nao_confere", r_err

@@ -276,7 +276,7 @@ def _trocar_integrais(t: str) -> str:
 # A primeira palavra do rótulo tem 3 letras ou mais, para não engolir uma variável como "x = 5".
 _ROTULO = re.compile(
     r"^\s*(?:(?:resposta|resp\.?|r)\s*[:=]|[A-Za-zÀ-ÿ]{3,}(?:\s+[A-Za-zÀ-ÿ]{2,})*\s*[:=])\s*(?=\S)", re.I)
-_FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt"}
+_FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt", "pmt", "vp", "vf"}
 
 
 _ROTULO_DOIS_PONTOS = re.compile(r"^[^:=]*?[A-Za-zÀ-ÿ]{3,}[^:=]*:\s*(?=\S)")  # "10% do preço: 10% de 250 = 25"
@@ -1407,6 +1407,29 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 veredito = _comparar(anterior, alvo)
             except Exception:  # noqa: BLE001
                 veredito = {"estado": "indeciso"}
+            if (
+                veredito.get("nota") == "substituicao"
+                and anterior.tipo == "equacao"
+                and anterior.eq is not None
+                and conhecidos
+            ):
+                alvo_syms = (
+                    {alvo.variavel}
+                    if alvo.variavel is not None
+                    else (alvo.eq.free_symbols if alvo.eq is not None else set())
+                )
+                troca = {s: v for s, v in conhecidos.items() if s in anterior.eq.free_symbols and s not in alvo_syms}
+                if troca:
+                    eq_sub = anterior.eq.xreplace(troca)
+                    livres_sub = eq_sub.free_symbols
+                    var_sub = sorted(livres_sub, key=str)[0] if len(livres_sub) == 1 else None
+                    if var_sub is not None:
+                        ant_sub = Linha("equacao", eq=eq_sub, variavel=var_sub)
+                        ant_sub.eh_taxa = anterior.eh_taxa
+                        try:
+                            veredito = _comparar(ant_sub, alvo)
+                        except Exception:  # noqa: BLE001
+                            pass
             if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, alvo):
                 veredito = {"estado": "ok", "nota": "descartou_raiz_falsa"}
             if (
@@ -1426,7 +1449,13 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             item.update(estado="ok")
 
         ao_lado = _resultado_ao_lado(atual, cadeia)
-        if ao_lado:
+        if ao_lado or (
+            atual.tipo == "solucoes"
+            and len(atual.valores) == 1
+            and not atual.valores[0].free_symbols
+            and atual.variavel is not None
+            and item["estado"] != "erro"
+        ):
             conhecidos[atual.variavel] = atual.valores[0]
         base_orig = atual.primeira_implicacao or atual
         if original is None and base_orig.tipo in ("equacao", "solucoes") and base_orig.variavel is not None and not ao_lado:
