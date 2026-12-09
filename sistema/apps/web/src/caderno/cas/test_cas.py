@@ -1506,3 +1506,71 @@ def test_casos_adversariais_4_regra_de_ouro(caso):
         assert r["primeiro_erro"] == esp, r
         assert sts[esp - 1] == "erro", r
         assert r["final"] != "confere", r
+
+
+# --- rodada adversarial 21b: ensino médio (exponencial, log, PA, PG, juros, vértice, trig, prob, comb) ----
+
+def test_ensino_medio_notacoes_variadas_e_protecoes():
+    # Logaritmo com base em Unicode, LaTeX e sem parênteses
+    for linhas in (
+        ["log₂(8) = x", "2^x = 8", "x = 3"],
+        [r"\log_{2}(8) = x", "2^x = 8", "x = 3"],
+        ["log_2 8 = 3"],
+    ):
+        r = verificar(linhas, gabarito="3")
+        assert r["primeiro_erro"] is None and r["final"] == "confere", (linhas, r)
+
+    # Trigonometria em LaTeX com ^\circ e parênteses
+    r_trig = verificar([r"\sin(30^\circ) = x / 10", "1/2 = x / 10", "x = 5"], gabarito="5")
+    assert r_trig["primeiro_erro"] is None and r_trig["final"] == "confere", r_trig
+
+    # Combinatória em LaTeX (\binom e subscrito) e proteção contra fatorial gigante
+    for linhas, gab in (
+        ([r"\binom{5}{2} = 10"], "10"),
+        ([r"C_{5,2} = 10"], "10"),
+        ([r"A_{5,2} = 20"], "20"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] is None and r["final"] == "confere", (linhas, r)
+
+    r_gig = verificar(["999999! = 1"])
+    assert r_gig["linhas"][0]["estado"] == "indeciso", r_gig
+
+    # Rótulo 'R:' continua funcionando, mas variável 'r =' é preservada
+    r_pa = verificar(["28 = 7r", "r = 4"], gabarito="4")
+    assert r_pa["primeiro_erro"] is None and r_pa["final"] == "confere", r_pa
+
+    # Aproximação com \approx no início e no meio da linha
+    r_ap = verificar(["log 2", r"\approx 0,301"], gabarito="0,301")
+    assert r_ap["primeiro_erro"] is None and r_ap["final"] == "confere", r_ap
+
+    # Vértice de função quadrática: x_v certo e y_v errado pega erro na linha de y_v
+    r_qv = verificar(["f(x) = x² - 6x + 5", "x_v = 3", "y_v = 4"], gabarito="-4")
+    assert r_qv["primeiro_erro"] == 3 and r_qv["final"] != "confere", r_qv
+
+
+_ARQ_ADV_5 = Path(__file__).with_name("casos_adversariais_5.json")
+_CASOS_ADV_5 = json.loads(_ARQ_ADV_5.read_text(encoding="utf-8"))
+
+
+def test_casos_adversariais_5_tem_100_metade_certa_metade_errada():
+    assert len(_CASOS_ADV_5) == 100
+    assert sum(1 for c in _CASOS_ADV_5 if c["esperado"] == "certa") == 50
+    assert sum(1 for c in _CASOS_ADV_5 if isinstance(c["esperado"], int)) == 50
+
+
+@pytest.mark.parametrize("caso", [pytest.param(c, id=c["id"]) for c in _CASOS_ADV_5])
+def test_casos_adversariais_5_regra_de_ouro(caso):
+    r = verificar(caso["linhas"], gabarito=caso["gabarito"])
+    sts = estados(r)
+    esp = caso["esperado"]
+
+    assert all(l["latex"] for l in r["linhas"] if l["estado"] != "vazia"), r
+    if esp == "certa":
+        assert r["primeiro_erro"] is None, r
+        assert all(s in ("inicio", "ok", "aviso", "vazia") for s in sts), r
+        assert r["final"] == "confere", r
+    else:
+        assert r["primeiro_erro"] == esp, r
+        assert sts[esp - 1] == "erro", r
+        assert r["final"] != "confere", r
