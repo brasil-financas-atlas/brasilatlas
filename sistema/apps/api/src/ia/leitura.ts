@@ -100,6 +100,8 @@ export interface OpcoesProprio {
   maxTokens?: number;
   /** Campos a mais no pedido, por provedor (na OpenRouter: `reasoning: { enabled: false }` para responder rápido). */
   corpoExtra?: Record<string, unknown>;
+  /** Avisado a cada resposta com os tokens usados (para o registro de custo e o Atlas Bench). */
+  aoUsar?: (uso: { entrada: number; saida: number }) => void;
 }
 
 /** Um pedido com uma imagem e uma instrução, na interface de chat. Devolve o texto da resposta. */
@@ -137,7 +139,11 @@ async function perguntarComImagem(
     }),
   });
   if (!resposta.ok) throw new Error(`leitor respondeu ${resposta.status}`);
-  const dados = (await resposta.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
+  const dados = (await resposta.json()) as {
+    choices?: { message?: { content?: string }; finish_reason?: string }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  };
+  opcoes.aoUsar?.({ entrada: dados.usage?.prompt_tokens ?? 0, saida: dados.usage?.completion_tokens ?? 0 });
   const escolha = dados.choices?.[0];
   if (escolha?.finish_reason === "length") throw new Error("leitor cortado pelo limite de tokens");
   return escolha?.message?.content ?? "";
@@ -195,6 +201,14 @@ export async function lerPagina(
     { response_format: FORMATO_PAGINA },
     buscar,
   );
+  return paginaDeTexto(texto);
+}
+
+/** O esquema da página, para provedores que prendem a saída a um esquema (Claude). */
+export const ESQUEMA_PAGINA = FORMATO_PAGINA.json_schema.schema;
+
+/** A resposta do modelo (JSON {problem, lines}) vira enunciado em texto simples e linhas limpas. */
+export function paginaDeTexto(texto: string): PaginaLida {
   let dados: { problem?: unknown; lines?: unknown };
   try {
     dados = JSON.parse(texto.replace(/^```(?:json)?|```$/gm, "").trim()) as typeof dados;

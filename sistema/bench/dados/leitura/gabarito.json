@@ -1,0 +1,202 @@
+[
+ {
+  "arquivo": "l00.png",
+  "certo": "2x + 3 = 11",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l01.png",
+  "certo": "5x - 3x = 8 + 2",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l02.png",
+  "certo": "x = 2 ou x = 3",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l03.png",
+  "certo": "= 1,21",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l04.png",
+  "certo": "250 * 0,9 = 225",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l05.png",
+  "certo": "x^2 - 5x + 6 = 0",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l06.png",
+  "certo": "M = 1000 * 1,01^24",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l07.png",
+  "certo": "3/4 + 1/2 = 5/4",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l08.png",
+  "certo": "sqrt(x + 2) = x",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l09.png",
+  "certo": "x^2 = 9",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l10.png",
+  "certo": "4x = 20",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l11.png",
+  "certo": "x = 20/4",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l12.png",
+  "certo": "x = 5",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l13.png",
+  "certo": "y = 3x - 7",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l14.png",
+  "certo": "2(x + 4) = 18",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l15.png",
+  "certo": "2x + 8 = 18",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l16.png",
+  "certo": "1500 * 0,12 = 180",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l17.png",
+  "certo": "P = 200 - 30 = 170",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l18.png",
+  "certo": "a^2 + b^2 = c^2",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l19.png",
+  "certo": "(x - 1)(x + 4) = 0",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l20.png",
+  "certo": "x = 1 ou x = -4",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l21.png",
+  "certo": "v = 12/3 = 4",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l22.png",
+  "certo": "F = m * a",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l23.png",
+  "certo": "2^10 = 1024",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l24.png",
+  "certo": "x/3 + 2 = 5",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l25.png",
+  "certo": "x = 9",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l26.png",
+  "certo": "0,5x = 7",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l27.png",
+  "certo": "x = 14",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l28.png",
+  "certo": "sqrt(49) = 7",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l29.png",
+  "certo": "3x - 7 = 2x + 1",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l30.png",
+  "certo": "x = 8",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l31.png",
+  "certo": "1,05^2 = 1,1025",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l32.png",
+  "certo": "10% de 80 = 8",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l33.png",
+  "certo": "80 - 8 = 72",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l34.png",
+  "certo": "2x^2 = 50",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l35.png",
+  "certo": "x^2 = 25",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l36.png",
+  "certo": "x = 5 ou x = -5",
+  "fonte": "Inkfree"
+ },
+ {
+  "arquivo": "l37.png",
+  "certo": "7/2 = 3,5",
+  "fonte": "segoepr"
+ },
+ {
+  "arquivo": "l38.png",
+  "certo": "A = b * h / 2",
+  "fonte": "segoesc"
+ },
+ {
+  "arquivo": "l39.png",
+  "certo": "A = 6 * 4 / 2 = 12",
+  "fonte": "Inkfree"
+ }
+]

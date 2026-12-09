@@ -1,0 +1,322 @@
+[
+ {
+  "arquivo": "l00.png",
+  "esperado": "2x + 3 = 11",
+  "lido": "2x+3=11",
+  "certo": true,
+  "erro": null,
+  "ms": 523
+ },
+ {
+  "arquivo": "l01.png",
+  "esperado": "5x - 3x = 8 + 2",
+  "lido": "5 x - 3 x = 8 + 2",
+  "certo": true,
+  "erro": null,
+  "ms": 1278
+ },
+ {
+  "arquivo": "l02.png",
+  "esperado": "x = 2 ou x = 3",
+  "lido": "x=2\\text{ ou }x=3",
+  "certo": true,
+  "erro": null,
+  "ms": 615
+ },
+ {
+  "arquivo": "l03.png",
+  "esperado": "= 1,21",
+  "lido": "=1,21",
+  "certo": true,
+  "erro": null,
+  "ms": 660
+ },
+ {
+  "arquivo": "l04.png",
+  "esperado": "250 * 0,9 = 225",
+  "lido": "250 \\cdot 0,9 = 225",
+  "certo": true,
+  "erro": null,
+  "ms": 578
+ },
+ {
+  "arquivo": "l05.png",
+  "esperado": "x^2 - 5x + 6 = 0",
+  "lido": "x^{2}-5x+6=0",
+  "certo": true,
+  "erro": null,
+  "ms": 747
+ },
+ {
+  "arquivo": "l06.png",
+  "esperado": "M = 1000 * 1,01^24",
+  "lido": "M = 1000 \\cdot 1,01^{24}",
+  "certo": true,
+  "erro": null,
+  "ms": 596
+ },
+ {
+  "arquivo": "l07.png",
+  "esperado": "3/4 + 1/2 = 5/4",
+  "lido": "\\frac{3}{4}+\\frac{1}{2}=\\frac{5}{4}",
+  "certo": true,
+  "erro": null,
+  "ms": 555
+ },
+ {
+  "arquivo": "l08.png",
+  "esperado": "sqrt(x + 2) = x",
+  "lido": "\\sqrt{x+2}=x",
+  "certo": true,
+  "erro": null,
+  "ms": 543
+ },
+ {
+  "arquivo": "l09.png",
+  "esperado": "x^2 = 9",
+  "lido": "x^{2}=9",
+  "certo": true,
+  "erro": null,
+  "ms": 12508
+ },
+ {
+  "arquivo": "l10.png",
+  "esperado": "4x = 20",
+  "lido": "4x=20",
+  "certo": true,
+  "erro": null,
+  "ms": 12575
+ },
+ {
+  "arquivo": "l11.png",
+  "esperado": "x = 20/4",
+  "lido": "x=\\frac{20}{4}",
+  "certo": true,
+  "erro": null,
+  "ms": 12363
+ },
+ {
+  "arquivo": "l12.png",
+  "esperado": "x = 5",
+  "lido": "x=5",
+  "certo": true,
+  "erro": null,
+  "ms": 453
+ },
+ {
+  "arquivo": "l13.png",
+  "esperado": "y = 3x - 7",
+  "lido": "y=3x-7",
+  "certo": true,
+  "erro": null,
+  "ms": 672
+ },
+ {
+  "arquivo": "l14.png",
+  "esperado": "2(x + 4) = 18",
+  "lido": "2(x+4)=18",
+  "certo": true,
+  "erro": null,
+  "ms": 596
+ },
+ {
+  "arquivo": "l15.png",
+  "esperado": "2x + 8 = 18",
+  "lido": "2x+8=18",
+  "certo": true,
+  "erro": null,
+  "ms": 530
+ },
+ {
+  "arquivo": "l16.png",
+  "esperado": "1500 * 0,12 = 180",
+  "lido": "1500 \\cdot 0,12 = 180",
+  "certo": true,
+  "erro": null,
+  "ms": 1114
+ },
+ {
+  "arquivo": "l17.png",
+  "esperado": "P = 200 - 30 = 170",
+  "lido": "P = 200 - 30 = 170",
+  "certo": true,
+  "erro": null,
+  "ms": 542
+ },
+ {
+  "arquivo": "l18.png",
+  "esperado": "a^2 + b^2 = c^2",
+  "lido": "a^{2}+b^{2}=c^{2}",
+  "certo": true,
+  "erro": null,
+  "ms": 549
+ },
+ {
+  "arquivo": "l19.png",
+  "esperado": "(x - 1)(x + 4) = 0",
+  "lido": "( x - 1 ) ( x + 4 ) = 0",
+  "certo": true,
+  "erro": null,
+  "ms": 584
+ },
+ {
+  "arquivo": "l20.png",
+  "esperado": "x = 1 ou x = -4",
+  "lido": "x = 1 ou x = -4",
+  "certo": true,
+  "erro": null,
+  "ms": 10822
+ },
+ {
+  "arquivo": "l21.png",
+  "esperado": "v = 12/3 = 4",
+  "lido": "V=\\frac{12}{3}=4",
+  "certo": true,
+  "erro": null,
+  "ms": 12681
+ },
+ {
+  "arquivo": "l22.png",
+  "esperado": "F = m * a",
+  "lido": "F=m \\cdot a",
+  "certo": true,
+  "erro": null,
+  "ms": 743
+ },
+ {
+  "arquivo": "l23.png",
+  "esperado": "2^10 = 1024",
+  "lido": "2^{10}=1024",
+  "certo": true,
+  "erro": null,
+  "ms": 528
+ },
+ {
+  "arquivo": "l24.png",
+  "esperado": "x/3 + 2 = 5",
+  "lido": "\\frac{x}{3}+2=5",
+  "certo": true,
+  "erro": null,
+  "ms": 12643
+ },
+ {
+  "arquivo": "l25.png",
+  "esperado": "x = 9",
+  "lido": "x=9",
+  "certo": true,
+  "erro": null,
+  "ms": 523
+ },
+ {
+  "arquivo": "l26.png",
+  "esperado": "0,5x = 7",
+  "lido": "0,5x=7",
+  "certo": true,
+  "erro": null,
+  "ms": 546
+ },
+ {
+  "arquivo": "l27.png",
+  "esperado": "x = 14",
+  "lido": "x=14",
+  "certo": true,
+  "erro": null,
+  "ms": 560
+ },
+ {
+  "arquivo": "l28.png",
+  "esperado": "sqrt(49) = 7",
+  "lido": "\\sqrt{49}=7",
+  "certo": true,
+  "erro": null,
+  "ms": 509
+ },
+ {
+  "arquivo": "l29.png",
+  "esperado": "3x - 7 = 2x + 1",
+  "lido": "3x-7=2x+1",
+  "certo": true,
+  "erro": null,
+  "ms": 1595
+ },
+ {
+  "arquivo": "l30.png",
+  "esperado": "x = 8",
+  "lido": "x=8",
+  "certo": true,
+  "erro": null,
+  "ms": 671
+ },
+ {
+  "arquivo": "l31.png",
+  "esperado": "1,05^2 = 1,1025",
+  "lido": "1,05^{2}=1,1025",
+  "certo": true,
+  "erro": null,
+  "ms": 943
+ },
+ {
+  "arquivo": "l32.png",
+  "esperado": "10% de 80 = 8",
+  "lido": "10\\% \\text{ de } 80 = 8",
+  "certo": false,
+  "erro": null,
+  "ms": 12726
+ },
+ {
+  "arquivo": "l33.png",
+  "esperado": "80 - 8 = 72",
+  "lido": "80-8=72",
+  "certo": true,
+  "erro": null,
+  "ms": 545
+ },
+ {
+  "arquivo": "l34.png",
+  "esperado": "2x^2 = 50",
+  "lido": "2 x ^ { 2 } = 50",
+  "certo": true,
+  "erro": null,
+  "ms": 751
+ },
+ {
+  "arquivo": "l35.png",
+  "esperado": "x^2 = 25",
+  "lido": "x^{2}=25",
+  "certo": true,
+  "erro": null,
+  "ms": 588
+ },
+ {
+  "arquivo": "l36.png",
+  "esperado": "x = 5 ou x = -5",
+  "lido": "x=5 ou x=-5",
+  "certo": true,
+  "erro": null,
+  "ms": 507
+ },
+ {
+  "arquivo": "l37.png",
+  "esperado": "7/2 = 3,5",
+  "lido": "\\frac{7}{2}=3,5",
+  "certo": true,
+  "erro": null,
+  "ms": 12374
+ },
+ {
+  "arquivo": "l38.png",
+  "esperado": "A = b * h / 2",
+  "lido": "A = b \\cdot h / 2",
+  "certo": true,
+  "erro": null,
+  "ms": 532
+ },
+ {
+  "arquivo": "l39.png",
+  "esperado": "A = 6 * 4 / 2 = 12",
+  "lido": "A=6.4/2=12",
+  "certo": false,
+  "erro": null,
+  "ms": 565
+ }
+]

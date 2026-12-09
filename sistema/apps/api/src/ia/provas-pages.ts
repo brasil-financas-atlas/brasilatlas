@@ -1,0 +1,200 @@
+/*
+ * POST /v1/provas/modelo: a pré-correção de provas roda no navegador do professor (o pipeline do
+ * protótipo Atlas Ink no Pyodide) e cada chamada ao modelo passa por aqui, que guarda a chave.
+ *
+ * - Senha do professor no cabeçalho x-senha (segredo SENHA_PROVAS): cada prova custa cerca de US$ 0,01.
+ * - O modelo é sempre o do protótipo (Qwen3.6-35B-A3B), nunca um gratuito: provas são material de alunos,
+ *   e os gratuitos podem guardar os pedidos para treino (proibido com dados de menores, CNE/CP 1/2026).
+ * - provider.data_collection = "deny": a OpenRouter só usa provedores que não guardam nem treinam com os pedidos.
+ * - O streaming é repassado como veio: a resposta longa (raciocínio) não para no limite de 100 s sem bytes.
+ * - Nada da prova é guardado aqui.
+ *
+ * Motores, como nas outras rotas de IA: com o segredo ANTHROPIC_API_KEY, o Claude Haiku 5.5 vem primeiro
+ * (PROVAS_CLAUDE_MODELO troca o modelo) e a OpenRouter fica de reserva se o Claude falhar antes de responder.
+ * O pipeline fala o formato da OpenAI; aqui o pedido vira o da Anthropic (como `_claude_request` do protótipo)
+ * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
+ */
+
+export interface AmbienteProvas {
+  OPENROUTER_KEY?: string;
+  SENHA_PROVAS?: string;
+  PROVAS_MODELO?: string;
+  ANTHROPIC_API_KEY?: string;
+  PROVAS_CLAUDE_MODELO?: string;
+}
+
+const MODELO_CLAUDE = "claude-haiku-5-5";
+const FOLGA_PENSAMENTO = 16_000; // o pensamento conta em max_tokens: espaço para ele e para a resposta
+const MAX_TOKENS_CLAUDE = 32_000;
+
+type Bloco = Record<string, unknown>;
+type Mensagem = { role: string; content: unknown };
+
+/** Mensagens no formato da OpenAI -> (system, mensagens do Claude); imagens em data URL viram blocos base64. */
+function paraClaude(mensagens: Mensagem[]): { system: string; messages: { role: string; content: unknown }[] } {
+  const system: string[] = [];
+  const messages: { role: string; content: unknown }[] = [];
+  for (const m of mensagens) {
+    const c = m.content;
+    if (m.role === "system") {
+      system.push(typeof c === "string" ? c : Array.isArray(c) ? c.map((b: Bloco) => String(b.text ?? "")).join(" ") : "");
+      continue;
+    }
+    if (!Array.isArray(c)) {
+      messages.push({ role: m.role, content: c });
+      continue;
+    }
+    const blocos: Bloco[] = [];
+    for (const b of c as Bloco[]) {
+      if (b.type === "image_url") {
+        const url = String((b.image_url as Bloco | undefined)?.url ?? "");
+        const dm = /^data:(image\/[\w.+-]+);base64,(.*)$/s.exec(url);
+        blocos.push({ type: "image", source: dm ? { type: "base64", media_type: dm[1], data: dm[2] } : { type: "url", url } });
+      } else if (b.type === "text") {
+        blocos.push({ type: "text", text: String(b.text ?? "") });
+      }
+    }
+    messages.push({ role: m.role, content: blocos });
+  }
+  return { system: system.join("\n\n"), messages };
+}
+
+/** Pedido à Anthropic a partir do que o pipeline mandou (exportado para o teste). Sem temperatura: os modelos
+ *  atuais do Claude recusam amostragem fora do padrão. Com `reasoning.enabled`, pensamento adaptativo com esforço
+ *  médio (o do plano para a revisão de cada item); sem ele, pensamento desligado e esforço baixo. */
+export function pedidoProvasClaude(corpo: Record<string, unknown>, modelo: string): Record<string, unknown> {
+  const pensar = (corpo.reasoning as { enabled?: boolean } | undefined)?.enabled === true;
+  const pedido = typeof corpo.max_tokens === "number" ? Math.min(corpo.max_tokens, MAX_TOKENS) : 4000;
+  const { system, messages } = paraClaude((corpo.messages as Mensagem[]) ?? []);
+  return {
+    model: modelo,
+    messages,
+    ...(system ? { system } : {}),
+    stream: true,
+    max_tokens: pensar ? Math.min(pedido + FOLGA_PENSAMENTO, MAX_TOKENS_CLAUDE) : pedido,
+    thinking: pensar ? { type: "adaptive" } : modelo.startsWith("claude-sonnet-5-5") ? { type: "between_tools" } : { type: "disabled" },
+    output_config: { effort: pensar ? "medium" : "low" },
+  };
+}
+
+const FIM: Record<string, string> = { end_turn: "stop", max_tokens: "length", refusal: "refusal", stop_sequence: "stop" };
+
+/** Streaming da Anthropic -> streaming no formato da OpenAI que `ponte._stream` lê (exportado para o teste). */
+export function traduzirStreamingClaude(entrada: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+  const de = new TextDecoder();
+  const para = new TextEncoder();
+  let resto = "";
+  let entrou = 0;
+  const linha = (obj: unknown) => para.encode(`data: ${JSON.stringify(obj)}\n\n`);
+  const delta = (d: Record<string, unknown>, fim: string | null = null) => ({ choices: [{ index: 0, delta: d, finish_reason: fim }] });
+  return entrada.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(pedaco, saida) {
+        resto += de.decode(pedaco, { stream: true });
+        const linhas = resto.split("\n");
+        resto = linhas.pop() ?? "";
+        for (const l of linhas) {
+          if (!l.startsWith("data:")) continue;
+          let ev: Record<string, any>;
+          try {
+            ev = JSON.parse(l.slice(5).trim());
+          } catch {
+            continue;
+          }
+          if (ev.type === "message_start") {
+            const u = ev.message?.usage ?? {};
+            entrou = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+          } else if (ev.type === "content_block_delta") {
+            if (ev.delta?.type === "text_delta") saida.enqueue(linha(delta({ content: ev.delta.text })));
+            else if (ev.delta?.type === "thinking_delta") saida.enqueue(linha(delta({ reasoning: ev.delta.thinking })));
+          } else if (ev.type === "message_delta") {
+            const saiu = ev.usage?.output_tokens ?? 0;
+            const fim = FIM[ev.delta?.stop_reason] ?? ev.delta?.stop_reason ?? null;
+            saida.enqueue(linha({ ...delta({}, fim), usage: { prompt_tokens: entrou, completion_tokens: saiu, total_tokens: entrou + saiu } }));
+          } else if (ev.type === "error") {
+            saida.enqueue(linha({ error: { message: String(ev.error?.message ?? "erro do Claude") } }));
+          }
+        }
+      },
+      flush(saida) {
+        saida.enqueue(para.encode("data: [DONE]\n\n"));
+      },
+    }),
+  );
+}
+
+async function chamarClaude(corpo: Record<string, unknown>, env: AmbienteProvas): Promise<Response | null> {
+  const resposta = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify(pedidoProvasClaude(corpo, env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE)),
+  }).catch((erro: unknown) => {
+    console.log("provas: Claude não respondeu", erro instanceof Error ? erro.message : String(erro));
+    return null;
+  });
+  if (!resposta) return null;
+  if (!resposta.ok || !resposta.body) {
+    const detalhe = await resposta.text().catch(() => "");
+    console.log("provas: Claude respondeu", resposta.status, detalhe.slice(0, 200));
+    return null;
+  }
+  return new Response(traduzirStreamingClaude(resposta.body), {
+    status: 200,
+    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+const MAX_CORPO_BYTES = 12_000_000;
+const MAX_TOKENS = 16_000;
+
+const problema = (status: number, title: string) =>
+  new Response(JSON.stringify({ title, status }), {
+    status,
+    headers: { "content-type": "application/problem+json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+/** Comparação sem atalho de tempo. */
+function iguais(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+/** Monta o pedido à OpenRouter a partir do que o pipeline mandou (exportado para o teste). */
+export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Record<string, unknown> {
+  const { chat_template_kwargs: _ignorado, model: _modelo, provider: _provedor, ...resto } = corpo;
+  const max = typeof resto.max_tokens === "number" ? Math.min(resto.max_tokens, MAX_TOKENS) : 4000;
+  return { ...resto, model: modelo, max_tokens: max, stream: true, provider: { data_collection: "deny" } };
+}
+
+export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
+  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || !env.SENHA_PROVAS) return problema(503, "A correção de provas ainda não foi ligada neste site.");
+  if (!iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
+  const tamanho = Number(request.headers.get("content-length") ?? "0");
+  if (tamanho > MAX_CORPO_BYTES) return problema(413, "Pedido grande demais.");
+  const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!corpo || !Array.isArray(corpo.messages)) return problema(400, "Pedido inválido.");
+
+  if (env.ANTHROPIC_API_KEY) {
+    const doClaude = await chamarClaude(corpo, env);
+    if (doClaude) return doClaude;
+    if (!env.OPENROUTER_KEY) return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
+  }
+
+  const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENROUTER_KEY}` },
+    body: JSON.stringify(pedidoProvas(corpo, env.PROVAS_MODELO || "qwen/qwen3.6-35b-a3b")),
+  });
+  if (!resposta.ok || !resposta.body) {
+    const detalhe = await resposta.text().catch(() => "");
+    console.log("provas: modelo respondeu", resposta.status, detalhe.slice(0, 200));
+    if (resposta.status === 402) return problema(402, "A conta do modelo está sem crédito. Avise quem cuida do site.");
+    return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
+  }
+  return new Response(resposta.body, {
+    status: 200,
+    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+  });
+}

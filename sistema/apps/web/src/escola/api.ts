@@ -192,6 +192,21 @@ export interface AtividadeAluno {
   turma: string;
   questoes: QuestaoAluno[];
 }
+/** Respostas às perguntas da primeira visita, como o servidor guardou (já conferidas lá). */
+export interface PerguntasGuardadas {
+  versao: number;
+  perfil: Record<string, string>;
+  diagnostico: { id: string; habilidade: string; resposta: string; confere: boolean }[];
+  acertos: number;
+  total: number;
+  respondidoEm: string;
+}
+export interface PerguntasEntrada {
+  versao: number;
+  perfil: Record<string, string>;
+  diagnostico: { id: string; resposta: string }[];
+}
+
 /** Resultado de guardar: a versão nova, ou o que está no servidor quando outro aparelho gravou antes. */
 export type ResultadoSalvar = { versao: number } | { conflito: { versao: number; linhas: LinhaGuardada[] } };
 
@@ -320,6 +335,10 @@ const apiServidor = {
     chamar<{ final: "confere" | "nao_confere" }>(`/v1/aluno/questoes/${questaoId}/terminar`, "POST", { resposta }),
   pedirDica: (questaoId: string, linha: number, tipoErro: TipoErroGuardado | null) =>
     chamar<{ texto: string; origem: "pronta" | "gerada" }>(`/v1/aluno/questoes/${questaoId}/dica`, "POST", { linha, tipoErro }),
+
+  // Perguntas da primeira visita (aluno)
+  perguntas: () => chamar<{ respostas: PerguntasGuardadas | null }>("/v1/aluno/perguntas"),
+  gravarPerguntas: (r: PerguntasEntrada) => chamar<PerguntasGuardadas>("/v1/aluno/perguntas", "PUT", r),
 };
 
 /** Na demonstração (#/demonstracao), as mesmas chamadas respondem com dados fictícios, sem servidor. */
@@ -331,8 +350,11 @@ export const api: typeof apiServidor = new Proxy(apiServidor, {
 export function limparAparelho() {
   for (const armazenamento of [localStorage, sessionStorage]) {
     for (const chave of Object.keys(armazenamento)) {
-      // Rascunhos do caderno e o histórico de erros: o próximo aluno do mesmo aparelho não vê nada disso.
-      if (chave.startsWith("atlas-caderno:") || chave.startsWith("atlas.historico")) armazenamento.removeItem(chave);
+      // Rascunhos do caderno, o histórico de erros e respostas às perguntas iniciais ainda não enviadas:
+      // o próximo aluno do mesmo aparelho não vê nada disso (nem manda para a conta dele).
+      if (chave.startsWith("atlas-caderno:") || chave.startsWith("atlas.historico") || chave.startsWith("atlas.perguntas")) {
+        armazenamento.removeItem(chave);
+      }
     }
   }
 }

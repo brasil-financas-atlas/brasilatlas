@@ -1,0 +1,1437 @@
+[
+ {
+  "id": "sinal-01",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 4x - 4 = 2x + 2.",
+  "linhas": [
+   "4x - 4 = 2x + 2",
+   "4x - 2x = 2 - 4",
+   "2x = -2",
+   "x = -1,0"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-02",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 8x - 9 = 3x + 31.",
+  "linhas": [
+   "8x - 9 = 3x + 31",
+   "8x - 3x = 31 - 9",
+   "5x = 22",
+   "x = 4,4"
+  ],
+  "gabarito": "x = 8",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-03",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 9x - 4 = 2x + 59.",
+  "linhas": [
+   "9x - 4 = 2x + 59",
+   "9x - 2x = 59 - 4",
+   "7x = 55",
+   "x = 7,86"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-04",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 4x - 2 = 3x + 1.",
+  "linhas": [
+   "4x - 2 = 3x + 1",
+   "4x - 3x = 1 - 2",
+   "1x = -1",
+   "x = -1,0"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-05",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 6x - 1 = 1x + 44.",
+  "linhas": [
+   "6x - 1 = 1x + 44",
+   "6x - 1x = 44 - 1",
+   "5x = 43",
+   "x = 8,6"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-06",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 9x - 4 = 2x + 45.",
+  "linhas": [
+   "9x - 4 = 2x + 45",
+   "9x - 2x = 45 - 4",
+   "7x = 41",
+   "x = 5,86"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-07",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 7x - 6 = 2x + 29.",
+  "linhas": [
+   "7x - 6 = 2x + 29",
+   "7x - 2x = 29 - 6",
+   "5x = 23",
+   "x = 4,6"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-08",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 7x - 6 = 3x + 6.",
+  "linhas": [
+   "7x - 6 = 3x + 6",
+   "7x - 3x = 6 - 6",
+   "4x = 0",
+   "x = 0,0"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-09",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 4x - 5 = 3x + 1.",
+  "linhas": [
+   "4x - 5 = 3x + 1",
+   "4x - 3x = 1 - 5",
+   "1x = -4",
+   "x = -4,0"
+  ],
+  "gabarito": "x = 6",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-10",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 7x - 1 = 1x + 35.",
+  "linhas": [
+   "7x - 1 = 1x + 35",
+   "7x - 1x = 35 - 1",
+   "6x = 34",
+   "x = 5,67"
+  ],
+  "gabarito": "x = 6",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-11",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 9x - 8 = 2x + 41.",
+  "linhas": [
+   "9x - 8 = 2x + 41",
+   "9x - 2x = 41 - 8",
+   "7x = 33",
+   "x = 4,71"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal-12",
+  "modelo": "sinal",
+  "enunciado": "Resolva: 7x - 9 = 1x + 39.",
+  "linhas": [
+   "7x - 9 = 1x + 39",
+   "7x - 1x = 39 - 9",
+   "6x = 30",
+   "x = 5,0"
+  ],
+  "gabarito": "x = 8",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-01",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 5x + 9 = 29.",
+  "linhas": [
+   "5x + 9 = 29",
+   "5x = 29 + 9",
+   "5x = 38",
+   "x = 7,6"
+  ],
+  "gabarito": "x = 4",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-02",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 4x + 9 = 45.",
+  "linhas": [
+   "4x + 9 = 45",
+   "4x = 45 + 9",
+   "4x = 54",
+   "x = 13,5"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-03",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 5x + 8 = 68.",
+  "linhas": [
+   "5x + 8 = 68",
+   "5x = 68 + 8",
+   "5x = 76",
+   "x = 15,2"
+  ],
+  "gabarito": "x = 12",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-04",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 3x + 2 = 38.",
+  "linhas": [
+   "3x + 2 = 38",
+   "3x = 38 + 2",
+   "3x = 40",
+   "x = 13,33"
+  ],
+  "gabarito": "x = 12",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-05",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 2x + 4 = 10.",
+  "linhas": [
+   "2x + 4 = 10",
+   "2x = 10 + 4",
+   "2x = 14",
+   "x = 7,0"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-06",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 3x + 8 = 38.",
+  "linhas": [
+   "3x + 8 = 38",
+   "3x = 38 + 8",
+   "3x = 46",
+   "x = 15,33"
+  ],
+  "gabarito": "x = 10",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-07",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 2x + 9 = 21.",
+  "linhas": [
+   "2x + 9 = 21",
+   "2x = 21 + 9",
+   "2x = 30",
+   "x = 15,0"
+  ],
+  "gabarito": "x = 6",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-08",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 4x + 9 = 49.",
+  "linhas": [
+   "4x + 9 = 49",
+   "4x = 49 + 9",
+   "4x = 58",
+   "x = 14,5"
+  ],
+  "gabarito": "x = 10",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-09",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 5x + 8 = 43.",
+  "linhas": [
+   "5x + 8 = 43",
+   "5x = 43 + 8",
+   "5x = 51",
+   "x = 10,2"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-10",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 3x + 8 = 35.",
+  "linhas": [
+   "3x + 8 = 35",
+   "3x = 35 + 8",
+   "3x = 43",
+   "x = 14,33"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-11",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 2x + 6 = 20.",
+  "linhas": [
+   "2x + 6 = 20",
+   "2x = 20 + 6",
+   "2x = 26",
+   "x = 13,0"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "sinal_simples-12",
+  "modelo": "sinal_simples",
+  "enunciado": "Resolva: 5x + 2 = 27.",
+  "linhas": [
+   "5x + 2 = 27",
+   "5x = 27 + 2",
+   "5x = 29",
+   "x = 5,8"
+  ],
+  "gabarito": "x = 5",
+  "linha": 2,
+  "tipo_erro": "sinal",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-01",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 9x = 63.",
+  "linhas": [
+   "9x = 63",
+   "x = 63 - 9",
+   "x = 54"
+  ],
+  "gabarito": "x = 7",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-02",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 5x = 30.",
+  "linhas": [
+   "5x = 30",
+   "x = 30 - 5",
+   "x = 25"
+  ],
+  "gabarito": "x = 6",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-03",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 9x = 81.",
+  "linhas": [
+   "9x = 81",
+   "x = 81 - 9",
+   "x = 72"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-04",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 9x = 72.",
+  "linhas": [
+   "9x = 72",
+   "x = 72 - 9",
+   "x = 63"
+  ],
+  "gabarito": "x = 8",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-05",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 2x = 12.",
+  "linhas": [
+   "2x = 12",
+   "x = 12 - 2",
+   "x = 10"
+  ],
+  "gabarito": "x = 6",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-06",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 7x = 63.",
+  "linhas": [
+   "7x = 63",
+   "x = 63 - 7",
+   "x = 56"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-07",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 3x = 27.",
+  "linhas": [
+   "3x = 27",
+   "x = 27 - 3",
+   "x = 24"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-08",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 6x = 54.",
+  "linhas": [
+   "6x = 54",
+   "x = 54 - 6",
+   "x = 48"
+  ],
+  "gabarito": "x = 9",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-09",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 4x = 32.",
+  "linhas": [
+   "4x = 32",
+   "x = 32 - 4",
+   "x = 28"
+  ],
+  "gabarito": "x = 8",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-10",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 9x = 27.",
+  "linhas": [
+   "9x = 27",
+   "x = 27 - 9",
+   "x = 18"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-11",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 7x = 21.",
+  "linhas": [
+   "7x = 21",
+   "x = 21 - 7",
+   "x = 14"
+  ],
+  "gabarito": "x = 3",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "passo_invalido-12",
+  "modelo": "passo_invalido",
+  "enunciado": "Resolva: 5x = 40.",
+  "linhas": [
+   "5x = 40",
+   "x = 40 - 5",
+   "x = 35"
+  ],
+  "gabarito": "x = 8",
+  "linha": 2,
+  "tipo_erro": "algebra",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "porcentagem-01",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 150 teve desconto de 20%. Qual o preço final?",
+  "linhas": [
+   "150 - 20",
+   "= 130"
+  ],
+  "gabarito": "R$ 120,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-02",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 800 teve desconto de 5%. Qual o preço final?",
+  "linhas": [
+   "800 - 5",
+   "= 795"
+  ],
+  "gabarito": "R$ 760,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-03",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 200 teve desconto de 10%. Qual o preço final?",
+  "linhas": [
+   "200 - 10",
+   "= 190"
+  ],
+  "gabarito": "R$ 180,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-04",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 120 teve desconto de 25%. Qual o preço final?",
+  "linhas": [
+   "120 - 25",
+   "= 95"
+  ],
+  "gabarito": "R$ 90,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-05",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 250 teve desconto de 30%. Qual o preço final?",
+  "linhas": [
+   "250 - 30",
+   "= 220"
+  ],
+  "gabarito": "R$ 175,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-06",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 300 teve desconto de 10%. Qual o preço final?",
+  "linhas": [
+   "300 - 10",
+   "= 290"
+  ],
+  "gabarito": "R$ 270,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-07",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 500 teve desconto de 30%. Qual o preço final?",
+  "linhas": [
+   "500 - 30",
+   "= 470"
+  ],
+  "gabarito": "R$ 350,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-08",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 150 teve desconto de 25%. Qual o preço final?",
+  "linhas": [
+   "150 - 25",
+   "= 125"
+  ],
+  "gabarito": "R$ 112,5",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-09",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 200 teve desconto de 20%. Qual o preço final?",
+  "linhas": [
+   "200 - 20",
+   "= 180"
+  ],
+  "gabarito": "R$ 160,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-10",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 800 teve desconto de 15%. Qual o preço final?",
+  "linhas": [
+   "800 - 15",
+   "= 785"
+  ],
+  "gabarito": "R$ 680,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-11",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 120 teve desconto de 20%. Qual o preço final?",
+  "linhas": [
+   "120 - 20",
+   "= 100"
+  ],
+  "gabarito": "R$ 96,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "porcentagem-12",
+  "modelo": "porcentagem",
+  "enunciado": "Um produto de R$ 150 teve desconto de 10%. Qual o preço final?",
+  "linhas": [
+   "150 - 10",
+   "= 140"
+  ],
+  "gabarito": "R$ 135,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-01",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 640 aumentou 8%. Qual o novo valor?",
+  "linhas": [
+   "640 \\cdot 1,08",
+   "= 6912,0"
+  ],
+  "gabarito": "R$ 691,2",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-02",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 480 aumentou 5%. Qual o novo valor?",
+  "linhas": [
+   "480 \\cdot 1,05",
+   "= 5040,0"
+  ],
+  "gabarito": "R$ 504,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-03",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 640 aumentou 5%. Qual o novo valor?",
+  "linhas": [
+   "640 \\cdot 1,05",
+   "= 6720,0"
+  ],
+  "gabarito": "R$ 672,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-04",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 120 aumentou 8%. Qual o novo valor?",
+  "linhas": [
+   "120 \\cdot 1,08",
+   "= 1296,0"
+  ],
+  "gabarito": "R$ 129,6",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-05",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 120 aumentou 5%. Qual o novo valor?",
+  "linhas": [
+   "120 \\cdot 1,05",
+   "= 1260,0"
+  ],
+  "gabarito": "R$ 126,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-06",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 300 aumentou 12%. Qual o novo valor?",
+  "linhas": [
+   "300 \\cdot 1,12",
+   "= 3360,0"
+  ],
+  "gabarito": "R$ 336,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-07",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 300 aumentou 5%. Qual o novo valor?",
+  "linhas": [
+   "300 \\cdot 1,05",
+   "= 3150,0"
+  ],
+  "gabarito": "R$ 315,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-08",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 120 aumentou 12%. Qual o novo valor?",
+  "linhas": [
+   "120 \\cdot 1,12",
+   "= 1344,0"
+  ],
+  "gabarito": "R$ 134,4",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-09",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 480 aumentou 8%. Qual o novo valor?",
+  "linhas": [
+   "480 \\cdot 1,08",
+   "= 5184,0"
+  ],
+  "gabarito": "R$ 518,4",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-10",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 300 aumentou 8%. Qual o novo valor?",
+  "linhas": [
+   "300 \\cdot 1,08",
+   "= 3240,0"
+  ],
+  "gabarito": "R$ 324,0",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-11",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 640 aumentou 12%. Qual o novo valor?",
+  "linhas": [
+   "640 \\cdot 1,12",
+   "= 7168,0"
+  ],
+  "gabarito": "R$ 716,8",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "virgula-12",
+  "modelo": "virgula",
+  "enunciado": "Um valor de R$ 250 aumentou 5%. Qual o novo valor?",
+  "linhas": [
+   "250 \\cdot 1,05",
+   "= 2625,0"
+  ],
+  "gabarito": "R$ 262,5",
+  "linha": 2,
+  "tipo_erro": "virgula",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-01",
+  "modelo": "conta",
+  "enunciado": "Calcule 49 vezes 7.",
+  "linhas": [
+   "49 \\cdot 7",
+   "= 342"
+  ],
+  "gabarito": "343",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-02",
+  "modelo": "conta",
+  "enunciado": "Calcule 39 vezes 7.",
+  "linhas": [
+   "39 \\cdot 7",
+   "= 274"
+  ],
+  "gabarito": "273",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-03",
+  "modelo": "conta",
+  "enunciado": "Calcule 41 vezes 7.",
+  "linhas": [
+   "41 \\cdot 7",
+   "= 286"
+  ],
+  "gabarito": "287",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-04",
+  "modelo": "conta",
+  "enunciado": "Calcule 16 vezes 7.",
+  "linhas": [
+   "16 \\cdot 7",
+   "= 122"
+  ],
+  "gabarito": "112",
+  "linha": 2,
+  "tipo_erro": "conta",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-05",
+  "modelo": "conta",
+  "enunciado": "Calcule 14 vezes 4.",
+  "linhas": [
+   "14 \\cdot 4",
+   "= 55"
+  ],
+  "gabarito": "56",
+  "linha": 2,
+  "tipo_erro": "conta",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-06",
+  "modelo": "conta",
+  "enunciado": "Calcule 14 vezes 8.",
+  "linhas": [
+   "14 \\cdot 8",
+   "= 102"
+  ],
+  "gabarito": "112",
+  "linha": 2,
+  "tipo_erro": "conta",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-07",
+  "modelo": "conta",
+  "enunciado": "Calcule 40 vezes 9.",
+  "linhas": [
+   "40 \\cdot 9",
+   "= 359"
+  ],
+  "gabarito": "360",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-08",
+  "modelo": "conta",
+  "enunciado": "Calcule 42 vezes 8.",
+  "linhas": [
+   "42 \\cdot 8",
+   "= 326"
+  ],
+  "gabarito": "336",
+  "linha": 2,
+  "tipo_erro": "conta",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-09",
+  "modelo": "conta",
+  "enunciado": "Calcule 20 vezes 8.",
+  "linhas": [
+   "20 \\cdot 8",
+   "= 159"
+  ],
+  "gabarito": "160",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-10",
+  "modelo": "conta",
+  "enunciado": "Calcule 45 vezes 4.",
+  "linhas": [
+   "45 \\cdot 4",
+   "= 179"
+  ],
+  "gabarito": "180",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-11",
+  "modelo": "conta",
+  "enunciado": "Calcule 23 vezes 6.",
+  "linhas": [
+   "23 \\cdot 6",
+   "= 139"
+  ],
+  "gabarito": "138",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "conta-12",
+  "modelo": "conta",
+  "enunciado": "Calcule 17 vezes 6.",
+  "linhas": [
+   "17 \\cdot 6",
+   "= 103"
+  ],
+  "gabarito": "102",
+  "linha": 2,
+  "tipo_erro": "arredondamento",
+  "final": "nao_confere"
+ },
+ {
+  "id": "perdeu_solucoes-01",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 4x.",
+  "linhas": [
+   "x^2 = 4x",
+   "x = 4"
+  ],
+  "gabarito": "x = 0 ou x = 4",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-02",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 7x.",
+  "linhas": [
+   "x^2 = 7x",
+   "x = 7"
+  ],
+  "gabarito": "x = 0 ou x = 7",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-03",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 6x.",
+  "linhas": [
+   "x^2 = 6x",
+   "x = 6"
+  ],
+  "gabarito": "x = 0 ou x = 6",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-04",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 9x.",
+  "linhas": [
+   "x^2 = 9x",
+   "x = 9"
+  ],
+  "gabarito": "x = 0 ou x = 9",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-05",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 8x.",
+  "linhas": [
+   "x^2 = 8x",
+   "x = 8"
+  ],
+  "gabarito": "x = 0 ou x = 8",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-06",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 3x.",
+  "linhas": [
+   "x^2 = 3x",
+   "x = 3"
+  ],
+  "gabarito": "x = 0 ou x = 3",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-07",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 5x.",
+  "linhas": [
+   "x^2 = 5x",
+   "x = 5"
+  ],
+  "gabarito": "x = 0 ou x = 5",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "perdeu_solucoes-08",
+  "modelo": "perdeu_solucoes",
+  "enunciado": "Resolva: x^2 = 2x.",
+  "linhas": [
+   "x^2 = 2x",
+   "x = 2"
+  ],
+  "gabarito": "x = 0 ou x = 2",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-01",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 49.",
+  "linhas": [
+   "x^2 = 49",
+   "x = 7"
+  ],
+  "gabarito": "x = 7 ou x = -7",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-02",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 16.",
+  "linhas": [
+   "x^2 = 16",
+   "x = 4"
+  ],
+  "gabarito": "x = 4 ou x = -4",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-03",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 4.",
+  "linhas": [
+   "x^2 = 4",
+   "x = 2"
+  ],
+  "gabarito": "x = 2 ou x = -2",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-04",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 9.",
+  "linhas": [
+   "x^2 = 9",
+   "x = 3"
+  ],
+  "gabarito": "x = 3 ou x = -3",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-05",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 36.",
+  "linhas": [
+   "x^2 = 36",
+   "x = 6"
+  ],
+  "gabarito": "x = 6 ou x = -6",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-06",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 25.",
+  "linhas": [
+   "x^2 = 25",
+   "x = 5"
+  ],
+  "gabarito": "x = 5 ou x = -5",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-07",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 81.",
+  "linhas": [
+   "x^2 = 81",
+   "x = 9"
+  ],
+  "gabarito": "x = 9 ou x = -9",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "faltou_solucao-08",
+  "modelo": "faltou_solucao",
+  "enunciado": "Resolva: x^2 = 64.",
+  "linhas": [
+   "x^2 = 64",
+   "x = 8"
+  ],
+  "gabarito": "x = 8 ou x = -8",
+  "linha": 2,
+  "tipo_erro": "perdeu_solucoes",
+  "final": "faltou_solucao"
+ },
+ {
+  "id": "raiz_falsa-01",
+  "modelo": "raiz_falsa",
+  "enunciado": "Resolva: raiz quadrada de (x + 20) = x.",
+  "linhas": [
+   "\\sqrt{x + 20} = x",
+   "x + 20 = x^2",
+   "x^2 - x - 20 = 0",
+   "x = 5 ou x = -4"
+  ],
+  "gabarito": "x = 5",
+  "linha": 4,
+  "tipo_erro": "raiz_falsa",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "raiz_falsa-02",
+  "modelo": "raiz_falsa",
+  "enunciado": "Resolva: raiz quadrada de (x + 6) = x.",
+  "linhas": [
+   "\\sqrt{x + 6} = x",
+   "x + 6 = x^2",
+   "x^2 - x - 6 = 0",
+   "x = 3 ou x = -2"
+  ],
+  "gabarito": "x = 3",
+  "linha": 4,
+  "tipo_erro": "raiz_falsa",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "raiz_falsa-03",
+  "modelo": "raiz_falsa",
+  "enunciado": "Resolva: raiz quadrada de (x + 2) = x.",
+  "linhas": [
+   "\\sqrt{x + 2} = x",
+   "x + 2 = x^2",
+   "x^2 - x - 2 = 0",
+   "x = 2 ou x = -1"
+  ],
+  "gabarito": "x = 2",
+  "linha": 4,
+  "tipo_erro": "raiz_falsa",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "raiz_falsa-04",
+  "modelo": "raiz_falsa",
+  "enunciado": "Resolva: raiz quadrada de (x + 30) = x.",
+  "linhas": [
+   "\\sqrt{x + 30} = x",
+   "x + 30 = x^2",
+   "x^2 - x - 30 = 0",
+   "x = 6 ou x = -5"
+  ],
+  "gabarito": "x = 6",
+  "linha": 4,
+  "tipo_erro": "raiz_falsa",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "raiz_falsa-05",
+  "modelo": "raiz_falsa",
+  "enunciado": "Resolva: raiz quadrada de (x + 12) = x.",
+  "linhas": [
+   "\\sqrt{x + 12} = x",
+   "x + 12 = x^2",
+   "x^2 - x - 12 = 0",
+   "x = 4 ou x = -3"
+  ],
+  "gabarito": "x = 4",
+  "linha": 4,
+  "tipo_erro": "raiz_falsa",
+  "final": "raiz_falsa"
+ },
+ {
+  "id": "juros_montagem-01",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 1000 viram depois de 3 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 1000 \\cdot (1 + 0,05 \\cdot 3)",
+   "= 1150,0"
+  ],
+  "gabarito": "R$ 1157,63",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-02",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 2000 viram depois de 2 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 2000 \\cdot (1 + 0,05 \\cdot 2)",
+   "= 2200,0"
+  ],
+  "gabarito": "R$ 2205,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-03",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 1000 viram depois de 3 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 1000 \\cdot (1 + 0,1 \\cdot 3)",
+   "= 1300,0"
+  ],
+  "gabarito": "R$ 1331,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-04",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 1000 viram depois de 2 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 1000 \\cdot (1 + 0,1 \\cdot 2)",
+   "= 1200,0"
+  ],
+  "gabarito": "R$ 1210,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-05",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 1000 viram depois de 2 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 1000 \\cdot (1 + 0,05 \\cdot 2)",
+   "= 1100,0"
+  ],
+  "gabarito": "R$ 1102,5",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-06",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 2000 viram depois de 3 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 2000 \\cdot (1 + 0,05 \\cdot 3)",
+   "= 2300,0"
+  ],
+  "gabarito": "R$ 2315,25",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-07",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 5000 viram depois de 2 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 5000 \\cdot (1 + 0,1 \\cdot 2)",
+   "= 6000,0"
+  ],
+  "gabarito": "R$ 6050,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-08",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 5000 viram depois de 3 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 5000 \\cdot (1 + 0,05 \\cdot 3)",
+   "= 5750,0"
+  ],
+  "gabarito": "R$ 5788,13",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-09",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 5000 viram depois de 3 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 5000 \\cdot (1 + 0,1 \\cdot 3)",
+   "= 6500,0"
+  ],
+  "gabarito": "R$ 6655,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-10",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 5000 viram depois de 2 anos a juros compostos de 5% ao ano?",
+  "linhas": [
+   "M = 5000 \\cdot (1 + 0,05 \\cdot 2)",
+   "= 5500,0"
+  ],
+  "gabarito": "R$ 5512,5",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-11",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 2000 viram depois de 2 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 2000 \\cdot (1 + 0,1 \\cdot 2)",
+   "= 2400,0"
+  ],
+  "gabarito": "R$ 2420,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ },
+ {
+  "id": "juros_montagem-12",
+  "modelo": "juros_montagem",
+  "enunciado": "Quanto R$ 2000 viram depois de 3 anos a juros compostos de 10% ao ano?",
+  "linhas": [
+   "M = 2000 \\cdot (1 + 0,1 \\cdot 3)",
+   "= 2600,0"
+  ],
+  "gabarito": "R$ 2662,0",
+  "linha": 1,
+  "tipo_erro": "nao_confere",
+  "final": "nao_confere"
+ }
+]

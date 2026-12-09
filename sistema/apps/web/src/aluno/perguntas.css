@@ -1,0 +1,79 @@
+/* Tela de perguntas da primeira visita (#/comecar). Cores chapadas, sem degradê e sem emoji. */
+
+.perg-pagina { max-width: 680px; margin: 0 auto; padding: 2.25rem 1.25rem 4rem; }
+.perg-pagina h1 { font-size: clamp(1.75rem, 4.5vw, 2.3rem); margin: 0 0 .45rem; }
+.perg-lead { color: var(--cinza); font-size: 1.05rem; margin: 0 0 1.5rem; }
+
+.perg-escolhas { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.perg-escolha {
+  display: grid; gap: .45rem; text-align: left; padding: 1.35rem 1.4rem; border: 2px solid var(--linha);
+  border-radius: 16px; background: var(--fundo); color: var(--tinta); font: inherit; cursor: pointer;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.perg-escolha:hover { border-color: var(--azul); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(2, 45, 148, .08); }
+.perg-escolha--destaque { border-color: var(--azul); background: #F5F8FF; }
+.perg-escolha strong { font-size: 1.15rem; color: var(--azul-escuro); }
+.perg-escolha span { font-size: .95rem; color: var(--cinza); line-height: 1.45; }
+
+.perg-pular { margin-top: 1.25rem; text-align: center; }
+
+.perg-passos { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.perg-passo-texto { font-size: .85rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--azul); }
+.perg-barra { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 120px; }
+.perg-barra span { height: 7px; border-radius: 4px; background: var(--linha); }
+.perg-barra span.ativo { background: var(--azul); }
+
+.perg-bloco { display: grid; gap: 1.4rem; }
+.perg-grupo { border: 0; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.perg-grupo legend { font-weight: 700; font-size: 1.05rem; color: var(--tinta); padding: 0; margin-bottom: .15rem; }
+
+.perg-opcoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.perg-opcao {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .95rem;
+  border: 1.5px solid var(--linha); border-radius: 999px; background: var(--fundo); color: var(--tinta);
+  font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s;
+}
+.perg-opcao:hover { border-color: var(--azul); }
+.perg-opcao[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+.perg-questao {
+  display: grid; gap: .55rem; padding: 1.1rem 1.2rem; border: 1px solid var(--linha); border-radius: 14px;
+  background: var(--fundo);
+}
+.perg-questao__topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.perg-questao__tema { font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
+.perg-questao__num { font-size: .82rem; color: var(--cinza); font-weight: 700; }
+.perg-questao label { font-size: 1.02rem; font-weight: 600; color: var(--tinta); }
+.perg-questao input {
+  width: 100%; max-width: 240px; padding: .6rem .85rem; border: 2px solid var(--linha); border-radius: 10px;
+  font: inherit; font-size: 1.05rem; color: var(--tinta); background: var(--fundo);
+}
+.perg-questao input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(2, 45, 148, .12); }
+
+.perg-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
+.perg-rodape .aluno-botao { width: auto; min-width: 180px; padding: 0 1.4rem; }
+
+.perg-resumo { display: grid; gap: .6rem; margin: 1.25rem 0; padding: 0; list-style: none; }
+.perg-resumo li {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .8rem 1rem; border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo);
+}
+.perg-resumo__nome { font-weight: 700; }
+.perg-resumo__resp { font-size: .88rem; color: var(--cinza); }
+.perg-selo {
+  flex: none; padding: .2rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 700;
+}
+.perg-selo--ok { background: #D1FAE5; color: #065F46; }
+.perg-selo--treinar { background: #FEF3C7; color: #92400E; }
+
+.perg-aviso {
+  display: grid; gap: .65rem; padding: 1rem 1.15rem; border-radius: 14px;
+  border: 1px solid var(--linha); background: var(--fundo-claro); margin: 1.25rem 0;
+}
+.perg-aviso--ok { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+.perg-aviso p { margin: 0; font-size: .95rem; }
+.perg-aviso__acoes { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+@media (max-width: 520px) {
+  .perg-rodape .aluno-botao { width: 100%; }
+}

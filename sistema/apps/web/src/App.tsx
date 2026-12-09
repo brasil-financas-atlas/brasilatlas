@@ -1,6 +1,7 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useRota } from "./rota";
 import InicioPage from "./inicio/InicioPage";
+import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/demonstracao";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
@@ -12,6 +13,7 @@ const TurmaPage = lazy(() => import("./escola/TurmaPage"));
 const ImportarPage = lazy(() => import("./escola/ImportarPage"));
 const EntrarAlunoPage = lazy(() => import("./aluno/EntrarAlunoPage"));
 const AlunoPage = lazy(() => import("./aluno/AlunoPage"));
+const PerguntasPage = lazy(() => import("./aluno/PerguntasPage"));
 const AtividadePage = lazy(() => import("./escola/AtividadePage"));
 const PainelPage = lazy(() => import("./escola/PainelPage"));
 const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
@@ -19,6 +21,7 @@ const BancoPage = lazy(() => import("./banco/BancoPage"));
 const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
 const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
+const ProvasPage = lazy(() => import("./provas/ProvasPage"));
 
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
 // o link leva à demonstração com dados fictícios.
@@ -26,22 +29,34 @@ const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === 
 
 export default function App() {
   const { caminho, parametros } = useRota();
+  const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
   const emAtividade = caminho === "/caderno" && parametros.has("atividade");
   const areaDoAluno = caminho.startsWith("/aluno") || emAtividade;
   const comRoteiro = emDemonstracao() && passoDoRoteiro() !== null;
+
+  useEffect(() => {
+    if (primeiraVisita) window.location.hash = "#/comecar";
+  }, [primeiraVisita]);
+
   return (
     <>
       <header className="topo">
-        <a href="#/">
+        <a href="#/" onClick={marcarBoasVindas}>
           <img src="/simbolo.svg" alt="" width="28" height="28" />
           Brasil Atlas
         </a>
         <nav className="topo-links" aria-label="Principal">
+          <a href="#/comecar" aria-current={caminho === "/comecar" || primeiraVisita ? "page" : undefined}>
+            Começar
+          </a>
           <a href="#/problemas" aria-current={caminho === "/problemas" ? "page" : undefined}>
             Problemas
           </a>
           <a href="#/conceitos" aria-current={caminho === "/conceitos" ? "page" : undefined}>
             Conceitos
+          </a>
+          <a href="#/provas" aria-current={caminho === "/provas" ? "page" : undefined}>
+            Provas
           </a>
         </nav>
         {!areaDoAluno && (
@@ -98,10 +113,14 @@ export default function App() {
           <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
         ) : caminho === "/aluno" ? (
           <AlunoPage />
+        ) : caminho === "/comecar" || primeiraVisita ? (
+          <PerguntasPage />
         ) : caminho === "/problemas" ? (
           <BancoPage />
         ) : caminho === "/conceitos" ? (
           <ConceitosPage />
+        ) : caminho === "/provas" ? (
+          <ProvasPage />
         ) : caminho === "/demonstracao" ? (
           <DemonstracaoPage />
         ) : (

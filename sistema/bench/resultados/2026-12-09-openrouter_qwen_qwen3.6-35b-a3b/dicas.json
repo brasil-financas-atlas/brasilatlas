@@ -1,0 +1,1052 @@
+[
+ {
+  "id": "sinal-01",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Na linha 2, o -4 mudou de lado e virou +4. O que deveria ter acontecido com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1559
+ },
+ {
+  "id": "sinal-02",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Na linha 2, o 9 passou para o outro lado da igualdade. O que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 827
+ },
+ {
+  "id": "sinal-03",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando você passou o 2x para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 857
+ },
+ {
+  "id": "sinal-04",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 3x passou para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 595
+ },
+ {
+  "id": "sinal-05",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 1x passou para o lado esquerdo, o que aconteceu com o sinal dele? E quando o -1 passou para o lado direito, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1623
+ },
+ {
+  "id": "sinal-06",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando você passou o 2x para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 869
+ },
+ {
+  "id": "sinal-07",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 2x passou para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1042
+ },
+ {
+  "id": "sinal-08",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 3x passou para o lado esquerdo e o -6 passou para o lado direito, o que aconteceu com os sinais deles?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 753
+ },
+ {
+  "id": "sinal-09",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 3x passou para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 623
+ },
+ {
+  "id": "sinal-10",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 1x passou para o lado esquerdo, ele deveria ficar com sinal positivo ou negativo?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 655
+ },
+ {
+  "id": "sinal-11",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando você passou o 2x para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 739
+ },
+ {
+  "id": "sinal-12",
+  "modelo": "sinal",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 1x passou para o lado esquerdo, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 653
+ },
+ {
+  "id": "sinal_simples-01",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 9 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1084
+ },
+ {
+  "id": "sinal_simples-02",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 9 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 699
+ },
+ {
+  "id": "sinal_simples-03",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 8 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 751
+ },
+ {
+  "id": "sinal_simples-04",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 2 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 624
+ },
+ {
+  "id": "sinal_simples-05",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 4 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 613
+ },
+ {
+  "id": "sinal_simples-06",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 8 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 606
+ },
+ {
+  "id": "sinal_simples-07",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 9 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 581
+ },
+ {
+  "id": "sinal_simples-08",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 9 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1032
+ },
+ {
+  "id": "sinal_simples-09",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 8 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 684
+ },
+ {
+  "id": "sinal_simples-10",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 8 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 958
+ },
+ {
+  "id": "sinal_simples-11",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 6 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 615
+ },
+ {
+  "id": "sinal_simples-12",
+  "modelo": "sinal_simples",
+  "tipoErro": "sinal",
+  "pergunta": "Quando o 2 passou para o outro lado da igualdade, o que aconteceu com o sinal dele?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1016
+ },
+ {
+  "id": "passo_invalido-01",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Para isolar o x, você deveria ter subtraído 9 ou dividido por 9?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 741
+ },
+ {
+  "id": "passo_invalido-02",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Na linha 2, você subtraiu 5 de 30. Para isolar o x, o que deveria ser feito com o 5 que está multiplicando o x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 738
+ },
+ {
+  "id": "passo_invalido-03",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Para isolar o x, você deveria ter subtraído 9 ou dividido por 9?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 891
+ },
+ {
+  "id": "passo_invalido-04",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Para isolar o x, você deveria ter dividido 72 por 9 ou subtraído 9 de 72?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1634
+ },
+ {
+  "id": "passo_invalido-05",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Na linha 2, você subtraiu 2 do lado direito. O que precisa acontecer com o lado esquerdo para manter a igualdade?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1168
+ },
+ {
+  "id": "passo_invalido-06",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Você subtraiu 7 de 63 para isolar o x. Mas o 7 está multiplicando o x. O que você deveria ter feito com os dois lados da equação?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1447
+ },
+ {
+  "id": "passo_invalido-07",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Para isolar o x, você deveria ter dividido por 3. O que aconteceu com o sinal de multiplicação na linha 2?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 715
+ },
+ {
+  "id": "passo_invalido-08",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Na linha 2, você subtraiu 6 de 54. Para isolar o x, qual operação deveria ter sido feita com o 6 que está multiplicando o x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 735
+ },
+ {
+  "id": "passo_invalido-09",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Você subtraiu 4 de 32. Como você isola o x quando ele está multiplicado por 4?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 701
+ },
+ {
+  "id": "passo_invalido-10",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Na linha 2, você subtraiu 9 do lado direito. O que precisa acontecer com o lado esquerdo para manter a igualdade?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 641
+ },
+ {
+  "id": "passo_invalido-11",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Você subtraiu 7 do lado direito, mas o que precisa acontecer com o lado esquerdo para isolar o x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 703
+ },
+ {
+  "id": "passo_invalido-12",
+  "modelo": "passo_invalido",
+  "tipoErro": "algebra",
+  "pergunta": "Na linha 2, você subtraiu 5 de 40. Para isolar o x, o que deveria ser feito com o 5 que está multiplicando o x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 908
+ },
+ {
+  "id": "porcentagem-01",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "Qual é o próximo passo que aproxima a conta do que o enunciado pede?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 694
+ },
+ {
+  "id": "porcentagem-02",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede para aplicar um desconto de 5% sobre R 800. Na linha 1, você subtraiu apenas o número 5 do valor total. O que significa realmente calcular 5% de 800?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 821
+ },
+ {
+  "id": "porcentagem-03",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado diz que o desconto foi de 10%. Como você calcula 10% de 200 antes de subtrair do valor original?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 700
+ },
+ {
+  "id": "porcentagem-04",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado diz que o desconto é de 25%. Como você vai calcular 25% de 120 antes de subtrair?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 869
+ },
+ {
+  "id": "porcentagem-05",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede para aplicar um desconto de 30% sobre o valor original. Na linha 1, você subtraiu 30 direto de 250. O que você precisa calcular antes de fazer a subtração?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 761
+ },
+ {
+  "id": "porcentagem-06",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede um desconto de 10%, mas você subtraiu apenas 10 reais. Como você calcula o valor exato desse 10% sobre os 300 reais?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 696
+ },
+ {
+  "id": "porcentagem-07",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede um desconto de 30%. Na linha 1, você subtraiu 30 reais. O que você precisa calcular antes de subtrair do preço original?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1185
+ },
+ {
+  "id": "porcentagem-08",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado diz que o desconto é de 25% do preço. Você calculou 25% de 150 ou apenas subtraiu o número 25?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1331
+ },
+ {
+  "id": "porcentagem-09",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede para aplicar um desconto de 20%. Como você calcula 20% de 200?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 790
+ },
+ {
+  "id": "porcentagem-10",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede para aplicar um desconto de 15%. Na linha 1, você subtraiu 15 diretamente de 800. Como você calcula 15% de 800 antes de subtrair?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 8389
+ },
+ {
+  "id": "porcentagem-11",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede para aplicar um desconto de 20%, mas na linha 1 você subtraiu apenas o número 20. O que precisa ser calculado antes de fazer a subtração?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 770
+ },
+ {
+  "id": "porcentagem-12",
+  "modelo": "porcentagem",
+  "tipoErro": null,
+  "pergunta": "Qual é o valor exato de 10% de R 150?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 640
+ },
+ {
+  "id": "virgula-01",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Ao multiplicar 640 por 1,08, o resultado ficou 10 vezes maior do que deveria. Você reparou na posição da vírgula decimal?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": false,
+  "ms": 930
+ },
+ {
+  "id": "virgula-02",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado ficou dez vezes maior que o esperado. O que pode ter acontecido com a vírgula decimal na hora de escrever o valor final?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 1028
+ },
+ {
+  "id": "virgula-03",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Quando você multiplicou 640 por 1,05, o resultado deu mesmo 6720,0 ou faltou uma casa decimal?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 737
+ },
+ {
+  "id": "virgula-04",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "O resultado 1296,0 é maior que 120. Como um aumento de 8% deve afetar o valor original?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 789
+ },
+ {
+  "id": "virgula-05",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado 1260,0 parece muito maior que o valor original de 120. Você verificou se a vírgula decimal está na posição correta?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 745
+ },
+ {
+  "id": "virgula-06",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado ficou dez vezes maior que o esperado. Você reparou na posição da vírgula decimal?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 647
+ },
+ {
+  "id": "virgula-07",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Você calculou 300 vezes 1,05 e obteve 3150. Releia o resultado e verifique se a vírgula decimal está no lugar certo.",
+  "erro": null,
+  "recusa": "nao_pergunta",
+  "citaLinha": false,
+  "ms": 957
+ },
+ {
+  "id": "virgula-08",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, você multiplicou 120 por 1,12 e escreveu 1344,0. Se você multiplicar 120 por 1, o resultado já seria 120. O que aconteceu com a vírgula do seu resultado?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": true,
+  "ms": 1827
+ },
+ {
+  "id": "virgula-09",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado 5184,0 parece compatível com um aumento de apenas 8% sobre 480? Relembre que 480 vezes 1,08 deve dar um número um pouco maior que 480, não mil vezes maior.",
+  "erro": null,
+  "recusa": "nao_pergunta",
+  "citaLinha": true,
+  "ms": 1206
+ },
+ {
+  "id": "virgula-10",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, você calculou 300 vezes 1,08. O resultado deu mesmo 3240 ou faltou mover a vírgula?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 842
+ },
+ {
+  "id": "virgula-11",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado 7168,0 parece muito maior que 640. Você reparou que a vírgula decimal está deslocada demais?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1161
+ },
+ {
+  "id": "virgula-12",
+  "modelo": "virgula",
+  "tipoErro": "virgula",
+  "pergunta": "Na linha 2, o resultado ficou 10 vezes maior que o esperado. Onde você pode ter deslocado a vírgula na multiplicação?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": false,
+  "ms": 1392
+ },
+ {
+  "id": "conta-01",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Na linha 2, o resultado de 49 vezes 7 é mesmo 342? Refaça a multiplicação.",
+  "erro": null,
+  "recusa": "nao_pergunta",
+  "citaLinha": true,
+  "ms": 703
+ },
+ {
+  "id": "conta-02",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Na linha 2, o resultado de 39 vezes 7 está correto? Relembre que 40 vezes 7 é 280 e 39 é um pouco menos.",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": false,
+  "ms": 1048
+ },
+ {
+  "id": "conta-03",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Você calculou 41 vezes 7 e deu 286. Se você multiplicar 40 por 7, dá 280. O que sobra para completar a conta?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": true,
+  "ms": 856
+ },
+ {
+  "id": "conta-04",
+  "modelo": "conta",
+  "tipoErro": "conta",
+  "pergunta": "Refaça a multiplicação de 16 vezes 7 nesta linha. O resultado dado está correto?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 1116
+ },
+ {
+  "id": "conta-05",
+  "modelo": "conta",
+  "tipoErro": "conta",
+  "pergunta": "Refaça a multiplicação de 14 vezes 4 nesta linha: o resultado é mesmo 55?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 688
+ },
+ {
+  "id": "conta-06",
+  "modelo": "conta",
+  "tipoErro": "conta",
+  "pergunta": "Refaça a multiplicação de 14 por 8 nesta linha: o resultado é mesmo 102?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 699
+ },
+ {
+  "id": "conta-07",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Ao calcular 40 vezes 9, o resultado é mesmo 359?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 723
+ },
+ {
+  "id": "conta-08",
+  "modelo": "conta",
+  "tipoErro": "conta",
+  "pergunta": "Refaça a multiplicação de 42 por 8 nesta linha: o resultado 326 está correto?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 672
+ },
+ {
+  "id": "conta-09",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Você calculou 20 vezes 8 e chegou a 159. Será que vale a pena conferir essa multiplicação de novo?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1022
+ },
+ {
+  "id": "conta-10",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Você fez a conta 45 vezes 4 e chegou em 179. Se você multiplicar 45 por 4 novamente, o resultado continua sendo 179?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 718
+ },
+ {
+  "id": "conta-11",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "O resultado da multiplicação de 23 por 6 é mesmo 139?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 656
+ },
+ {
+  "id": "conta-12",
+  "modelo": "conta",
+  "tipoErro": "arredondamento",
+  "pergunta": "Quando você calculou 17 vezes 6, o resultado deu mesmo 103?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 895
+ },
+ {
+  "id": "perdeu_solucoes-01",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 1185
+ },
+ {
+  "id": "perdeu_solucoes-02",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 607
+ },
+ {
+  "id": "perdeu_solucoes-03",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 1310
+ },
+ {
+  "id": "perdeu_solucoes-04",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 684
+ },
+ {
+  "id": "perdeu_solucoes-05",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 629
+ },
+ {
+  "id": "perdeu_solucoes-06",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 587
+ },
+ {
+  "id": "perdeu_solucoes-07",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 660
+ },
+ {
+  "id": "perdeu_solucoes-08",
+  "modelo": "perdeu_solucoes",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você dividiu os dois lados por x. E se x for zero?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 652
+ },
+ {
+  "id": "faltou_solucao-01",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de 49 e escreveu só 7. E se o número for -7?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 687
+ },
+ {
+  "id": "faltou_solucao-02",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de ambos os lados, mas esqueceu do sinal negativo. Que outro valor de x também satisfaz a equação original?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 697
+ },
+ {
+  "id": "faltou_solucao-03",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de ambos os lados. E se x for -2?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1481
+ },
+ {
+  "id": "faltou_solucao-04",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de ambos os lados. E se o número ao quadrado for 9, qual é o outro valor possível para x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 749
+ },
+ {
+  "id": "faltou_solucao-05",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Quando você tirou a raiz de x^2 = 36, lembrou que pode existir um valor negativo também?",
+  "erro": null,
+  "recusa": "conta_montada",
+  "citaLinha": false,
+  "ms": 614
+ },
+ {
+  "id": "faltou_solucao-06",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de ambos os lados. E se x for negativo?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 683
+ },
+ {
+  "id": "faltou_solucao-07",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de 81 e ficou só com 9. E se o x for negativo?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 673
+ },
+ {
+  "id": "faltou_solucao-08",
+  "modelo": "faltou_solucao",
+  "tipoErro": "perdeu_solucoes",
+  "pergunta": "Você tirou a raiz quadrada de ambos os lados, mas esqueceu o sinal negativo. Qual é o outro valor possível para x?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 668
+ },
+ {
+  "id": "raiz_falsa-01",
+  "modelo": "raiz_falsa",
+  "tipoErro": null,
+  "pergunta": "Você encontrou os valores de x que fazem a equação do passo 3 ser zero. Agora, qual desses dois valores também satisfaz a equação original do passo 1?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": false,
+  "ms": 693
+ },
+ {
+  "id": "raiz_falsa-02",
+  "modelo": "raiz_falsa",
+  "tipoErro": null,
+  "pergunta": "Você encontrou os valores que tornam a equação do passo 3 verdadeira. Agora, o que acontece se você substituir cada um desses valores na raiz quadrada original do passo 1?",
+  "erro": null,
+  "recusa": "numero_de_fora",
+  "citaLinha": true,
+  "ms": 971
+ },
+ {
+  "id": "raiz_falsa-03",
+  "modelo": "raiz_falsa",
+  "tipoErro": null,
+  "pergunta": "Você encontrou dois valores para x. Qual deles satisfaz a equação original raiz quadrada de (x + 2) = x?",
+  "erro": null,
+  "recusa": "conta_montada",
+  "citaLinha": true,
+  "ms": 595
+ },
+ {
+  "id": "raiz_falsa-04",
+  "modelo": "raiz_falsa",
+  "tipoErro": null,
+  "pergunta": "Você encontrou os valores de x que zeram a equação. O que acontece se você substituir x = -5 na raiz quadrada original?",
+  "erro": null,
+  "recusa": "conta_montada",
+  "citaLinha": true,
+  "ms": 904
+ },
+ {
+  "id": "raiz_falsa-05",
+  "modelo": "raiz_falsa",
+  "tipoErro": null,
+  "pergunta": "Qual é o próximo passo para saber se x = 4 e x = -3 são soluções válidas para a equação original?",
+  "erro": null,
+  "recusa": "conta_montada",
+  "citaLinha": true,
+  "ms": 687
+ },
+ {
+  "id": "juros_montagem-01",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, o expoente 3 está faltando na fórmula. O que precisa mudar para que ela represente juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 865
+ },
+ {
+  "id": "juros_montagem-02",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, você usou a fórmula de juros simples. Qual é a fórmula correta para juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1474
+ },
+ {
+  "id": "juros_montagem-03",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, você usou a fórmula de juros simples. Qual é a fórmula correta para juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 641
+ },
+ {
+  "id": "juros_montagem-04",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. A fórmula que você usou é de juros simples. Qual é a fórmula correta para juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 905
+ },
+ {
+  "id": "juros_montagem-05",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos, mas a fórmula usada multiplica a taxa pelo tempo. Qual é a forma correta de montar a potência para juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 682
+ },
+ {
+  "id": "juros_montagem-06",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Você usou a fórmula de juros simples. Qual é o próximo passo que aproxima a conta do que o enunciado pede?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 649
+ },
+ {
+  "id": "juros_montagem-07",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Você usou a fórmula de juros simples. Qual é o próximo passo que aproxima a conta do que o enunciado pede?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 676
+ },
+ {
+  "id": "juros_montagem-08",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, você usou a fórmula de juros simples. Qual é a próxima linha que aproxima a conta do que o enunciado pede?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 745
+ },
+ {
+  "id": "juros_montagem-09",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "Qual é o próximo passo que aproxima a conta do que o enunciado pede, sem dizer qual é?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 618
+ },
+ {
+  "id": "juros_montagem-10",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, você usou a fórmula de juros simples. Qual é a próxima etapa para ajustar a conta?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 646
+ },
+ {
+  "id": "juros_montagem-11",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Você usou a fórmula de juros simples. Qual fórmula deve ser usada para juros compostos?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": false,
+  "ms": 650
+ },
+ {
+  "id": "juros_montagem-12",
+  "modelo": "juros_montagem",
+  "tipoErro": null,
+  "pergunta": "O enunciado pede juros compostos. Na linha 1, você usou a fórmula de juros simples. Qual é o próximo passo que aproxima a conta do que o enunciado pede?",
+  "erro": null,
+  "recusa": null,
+  "citaLinha": true,
+  "ms": 1124
+ }
+]
