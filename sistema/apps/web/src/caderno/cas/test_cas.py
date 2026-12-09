@@ -415,6 +415,108 @@ def test_arredondamento_intermediario_rejeita_para_cima_errado_e_aceita_truncado
     assert r_baixo["tipo_erro"] == "arredondamento"
 
 
+def test_arredondamento_intermediario_variavel_repetida_subtracao_e_propagacao():
+    # Variável repetida (M = ...) com 4 casas e linha seguinte partindo do valor escrito
+    r_4casas = verificar(
+        ["M = 1000 * (1 + 1%)^24", "M = 1000 * 1,2697", "M = R$ 1.269,70"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_4casas["primeiro_erro"] is None, r_4casas
+    assert all(e in ("inicio", "ok") for e in estados(r_4casas)), r_4casas
+    assert r_4casas["final"] == "confere", r_4casas
+
+    # Continuação com "=" e 4 casas partindo do valor escrito (sem virar raiz_falsa)
+    r_eq4 = verificar(
+        ["M = 1000 * (1 + 1%)^24", "= 1000 * 1,2697", "= 1269,70"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_eq4["primeiro_erro"] is None, r_eq4
+    assert r_eq4["final"] == "confere", r_eq4
+
+    # Erro aritmético na linha final depois do arredondamento continua erro
+    r_err_final = verificar(
+        ["M = 1000 * (1 + 1%)^24", "M = 1000 * 1,2697", "M = R$ 1.269,71"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_err_final["primeiro_erro"] == 3, r_err_final
+
+    # Antes de "- 1" em taxa: certo (1,0769) e errado (1,0770)
+    r_taxa_err = verificar(["r = 1,12 / 1,04 - 1", "r = 1,0770 - 1"])
+    assert r_taxa_err["primeiro_erro"] == 2, r_taxa_err
+    assert r_taxa_err["tipo_erro"] == "arredondamento", r_taxa_err
+
+    # Truncamento em taxa (1,05^12 = 1,795856... -> 1,7958 -> 79,58% para gabarito 79,59%)
+    r_taxa_trunc = verificar(
+        ["(1 + 5%)^12 - 1", "= 1,7958 - 1", "= 0,7958", "= 79,58%"],
+        gabarito="79,59%",
+    )
+    assert r_taxa_trunc["primeiro_erro"] is None, r_taxa_trunc
+    assert r_taxa_trunc["final"] == "confere", r_taxa_trunc
+
+    # Price com 4 casas (0,8880) propagando para 214,29 e rejeitando 0,8881
+    r_price4 = verificar(
+        [
+            "PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))",
+            "PMT = 24 / (1 - 0,8880)",
+            "PMT = 24 / 0,112",
+            "PMT = R$ 214,29",
+        ],
+        gabarito="R$ 214,23",
+    )
+    assert r_price4["primeiro_erro"] is None, r_price4
+    assert r_price4["final"] == "confere", r_price4
+
+    r_price_err = verificar(
+        ["PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))", "PMT = 24 / (1 - 0,8881)"],
+        gabarito="R$ 214,23",
+    )
+    assert r_price_err["primeiro_erro"] == 2, r_price_err
+
+    # Rotativo: tanto partindo do escrito (1.185,23) quanto do exato na calculadora (1.185,24) passam; 1.185,25 e 1,4816 erram
+    r_rot_esc = verificar(
+        ["M = 800 * (1 + 14%)^3", "M = 800 * 1,48154", "M = R$ 1.185,23"],
+        gabarito="R$ 1.185,24",
+    )
+    assert r_rot_esc["primeiro_erro"] is None, r_rot_esc
+    assert r_rot_esc["final"] == "confere", r_rot_esc
+
+    r_rot_err3 = verificar(
+        ["M = 800 * (1 + 14%)^3", "M = 800 * 1,48154", "M = R$ 1.185,25"],
+        gabarito="R$ 1.185,24",
+    )
+    assert r_rot_err3["primeiro_erro"] == 3, r_rot_err3
+
+    r_rot_err2 = verificar(
+        ["M = 800 * (1 + 14%)^3", "M = 800 * 1,4816"],
+        gabarito="R$ 1.185,24",
+    )
+    assert r_rot_err2["primeiro_erro"] == 2, r_rot_err2
+
+    # Tarefa 03 com propagação do valor escrito (5000 * 1,1576 = 5.788,00)
+    r_03_esc = verificar(
+        ["M = 5000 * (1 + 0,05)^3", "M = 5000 * 1,1576", "M = 5.788,00"],
+        gabarito="R$ 5.788,12",
+    )
+    assert r_03_esc["primeiro_erro"] is None, r_03_esc
+    assert r_03_esc["final"] == "confere", r_03_esc
+
+    # Corrente na mesma linha com arredondamento intermediário de 5 casas
+    r_corrente = verificar(
+        ["M = 1000 * 1,01^24 = 1000 * 1,26973 = 1269,73"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_corrente["primeiro_erro"] is None, r_corrente
+    assert r_corrente["final"] == "confere", r_corrente
+
+    # Dois fatores arredondados em 4 casas na mesma linha
+    r_logs = verificar(
+        ["1,1^n = 2", "n = log(2) / log(1,1)", "n = 0,3010 / 0,0414", "n = 7,27"],
+        gabarito="7,27",
+    )
+    assert r_logs["primeiro_erro"] is None, r_logs
+    assert r_logs["final"] == "confere", r_logs
+
+
 # --- correções da auditoria 06 --------------------------------------------------
 
 @pytest.mark.parametrize(

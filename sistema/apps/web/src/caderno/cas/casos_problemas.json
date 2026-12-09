@@ -33,8 +33,7 @@
         "M = 1000 * (1 + 1%)^24",
         "M = 1000 * 1,26973",
         "M = R$ 1.269,73"
-      ],
-      "falha_verificador": "Arredondamento intermediário de 1,01^24 para 1,26973 com variável repetida (M = ...) é marcado como erro de arredondamento na linha 2."
+      ]
     },
     "errada": {
       "descricao": "Arredondar cedo demais (1,01^24 ≈ 1,26)",
@@ -81,8 +80,7 @@
         "r = 1,0769 - 1",
         "r = 0,0769",
         "r = 7,69%"
-      ],
-      "falha_verificador": "Arredondamento intermediário de 1,12 / 1,04 para 1,0769 antes de subtrair 1 é marcado como erro de arredondamento na linha 3."
+      ]
     },
     "errada": {
       "descricao": "Subtrair as taxas diretamente (12% - 4% = 8%)",
@@ -205,8 +203,7 @@
         "= 1,1268 - 1",
         "= 0,1268",
         "= 12,68%"
-      ],
-      "falha_verificador": "Arredondamento intermediário de 1,01^12 para 1,1268 antes de subtrair 1 é marcado como erro de arredondamento na linha 3."
+      ]
     },
     "errada": {
       "descricao": "Multiplicar a taxa mensal por 12 (1% * 12 = 12%)",
@@ -229,8 +226,7 @@
         "PMT = 24 / (1 - 0,88797)",
         "PMT = 24 / 0,11203",
         "PMT = R$ 214,23"
-      ],
-      "falha_verificador": "Arredondamento intermediário de 1,02^(-6) para 0,88797 dentro da expressão com PMT = ... é marcado como erro de arredondamento na linha 2."
+      ]
     },
     "errada": {
       "descricao": "Esquecer o sinal negativo no expoente da tabela Price (1,02^6)",
@@ -321,8 +317,7 @@
         "M = 800 * (1 + 14%)^3",
         "M = 800 * 1,48154",
         "M = R$ 1.185,24"
-      ],
-      "falha_verificador": "Arredondamento intermediário de 1,14^3 para 1,48154 com variável repetida (M = ...) é marcado como erro de arredondamento na linha 2."
+      ]
     },
     "errada": {
       "descricao": "Aplicar juros simples no segundo passo (14% * 3 = 42%, usando 1,42)",
