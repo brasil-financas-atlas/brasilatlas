@@ -363,3 +363,27 @@ def test_ultima_linha_ilegivel_nunca_recua_para_dar_confere():
     r = verificar(["200 * (1 - 10%) = 180,00", "??? resposta ???"], gabarito="R$ 180,00")
     assert r["linhas"][1]["estado"] == "ilegivel"
     assert r["final"] == "sem_valor"
+
+
+def test_juros_simples_troca_de_variavel_j_para_m():
+    r = verificar(
+        ["J = 5000 * 5% * 2", "= 500,00", "M = 5000 + 500,00", "= 5.500,00"],
+        gabarito="R$ 5.500,00",
+    )
+    assert estados(r) == ["inicio", "ok", "inicio", "ok"]
+    assert r["linhas"][2]["nota"] == "nova_conta"
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+
+
+def test_juros_compostos_arredondamento_quatro_casas_e_erro_com_menos():
+    r = verificar(
+        ["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,1576", "= 5.788,12"],
+        gabarito="R$ 5.788,12",
+    )
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+    # Com menos casas (1,15 em vez de 1,1576), continua erro de arredondamento.
+    r_err = verificar(["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,15"], gabarito="R$ 5.788,12")
+    assert r_err["primeiro_erro"] == 2
+    assert r_err["tipo_erro"] == "arredondamento"

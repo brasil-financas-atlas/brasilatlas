@@ -712,6 +712,16 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
                 tipo = "algebra"
         return {"estado": "erro", "tipo": tipo}
 
+    if (
+        len(variaveis) == 2
+        and None not in variaveis
+        and atual.tipo == "solucoes"
+        and len(atual.valores) == 1
+        and not atual.valores[0].free_symbols
+    ):
+        # "J = 5000 * 5% * 2" -> "M = 5000 + 500": nova conta com outra variável.
+        return {"estado": "inicio", "nota": "nova_conta"}
+
     if anterior.tipo == "equacao" and atual.tipo == "equacao" and anterior.variavel is None:
         # Equação com várias letras: equivalente se uma for múltiplo constante da outra.
         try:
@@ -816,7 +826,28 @@ _MOTIVO_LETRAS_NOVAS = "Aparecem letras novas ({}): a conferência acontece quan
 _MOTIVO_CONTINUA = "Não deu para saber qual conta esta linha continua."
 
 
-def _passo_continuado(base: sp.Expr, primeiro: sp.Expr) -> dict[str, Any]:
+def _arredondamento_intermediario_ok(base: sp.Expr, primeiro: sp.Expr, texto_norm: str) -> bool:
+    """Aceita arredondamento/truncamento de fator intermediário com 4+ casas (ex.: 1,1576 para 1,157625),
+    com tolerância de 1 unidade na última casa que o aluno escreveu."""
+    if base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro):
+        return False
+    casas_lista = [len(m.group(1)) for m in re.finditer(r"\d+\.(\d+)", texto_norm)]
+    if not casas_lista:
+        return False
+    max_casas = max(casas_lista)
+    if max_casas < 4:
+        return False
+    try:
+        vb = abs(complex(sp.N(base, 30)))
+        vd = abs(complex(sp.N(base - primeiro, 30)))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if math.isnan(vb) or math.isinf(vb) or math.isnan(vd) or math.isinf(vd) or vb == 0:
+        return False
+    return vd / vb <= 10 ** (-max_casas)
+
+
+def _passo_continuado(base: sp.Expr, primeiro: sp.Expr, texto_norm: str = "") -> dict[str, Any]:
     novas = _letras_novas(base, primeiro)
     if novas:
         return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
@@ -826,6 +857,8 @@ def _passo_continuado(base: sp.Expr, primeiro: sp.Expr) -> dict[str, Any]:
         return {"estado": "indeciso"}
     if ok:
         return {"estado": "ok", "nota": "arredondamento" if arred else None}
+    if ok is False and texto_norm and _arredondamento_intermediario_ok(base, primeiro, texto_norm):
+        return {"estado": "ok", "nota": "arredondamento"}
     if ok is False:
         numerico = not (base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro))
         return {"estado": "erro", "tipo": _tipo_erro_numerico(base, primeiro) if numerico else "algebra"}
@@ -862,7 +895,7 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
     primeiro = exprs[0]
     veredito: dict[str, Any] | None = None
     if valor_base is not None:
-        veredito = _passo_continuado(valor_base, primeiro)
+        veredito = _passo_continuado(valor_base, primeiro, t)
         if veredito["estado"] == "ok":
             return linha, notas, veredito
     for numero, valor in reversed(cadeia[-8:]):
@@ -870,7 +903,7 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
         candidato = valor.xreplace(troca) if troca else valor
         if valor_base is not None and candidato == valor_base:
             continue
-        tentativa = _passo_continuado(candidato, primeiro)
+        tentativa = _passo_continuado(candidato, primeiro, t)
         if tentativa["estado"] == "ok":
             return linha, notas, {**tentativa, "nota": tentativa.get("nota") or "continua_linha", "continua": numero}
     if veredito is None:
@@ -1034,6 +1067,8 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             original = atual
         if atual.tipo == "expressao":
             cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
+        elif atual.tipo == "solucoes" and len(atual.valores) == 1 and not atual.valores[0].free_symbols:
+            cadeia.append((numero, atual.valores[0]))
         resultado.append(item)
         significados.append(atual)
         if not lateral:
