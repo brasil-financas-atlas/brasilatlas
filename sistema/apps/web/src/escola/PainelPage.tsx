@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Faixa } from "./Faixa";
-import { ComentarioAluno, RetornoTurma } from "../assistente/Assistente";
-import { AvisoCedo, GruposDaTurma, PlanoDaAula, RecadosFamilias } from "../assistente/Sala";
+import { ComentarioAluno, RetornoTurma } from "../assistente/AssistenteTela";
+import { AvisoCedo, GruposDaTurma, PlanoDaAula, RecadosFamilias } from "../assistente/SalaTela";
 import Icone from "../caderno/Icone";
 import { DICAS_PRONTAS } from "../../../api/src/dicas-prontas";
 import {

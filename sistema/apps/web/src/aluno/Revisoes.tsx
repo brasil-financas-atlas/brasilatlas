@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import Icone from "../caderno/Icone";
-import { Copiar, Selo, imprimirSecao } from "../assistente/Assistente";
+import { Copiar, Selo, imprimirSecao } from "../assistente/AssistenteTela";
 import { dadosDoHistorico, recadoFamilia } from "../assistente/familia";
 import { INTERVALOS_DIAS, lerHistorico, nomeDoErro, revisoes, type Registro } from "./historico";
 import "../assistente/sala.css";

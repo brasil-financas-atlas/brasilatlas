@@ -53,6 +53,7 @@ const TREINA: Record<TipoErro, RegExp> = {
   virgula: /juros|financ|cart/i,
   arredondamento: /juros|financ|infla|taxa|logar/i,
   conta: /juros|porcent|compra|cart/i,
+  interpretacao: /juros|porcent|equa|compra|cart|financ/i,
 };
 
 export const nomeDoErro = (t: TipoErro) => DICAS_PRONTAS[t]?.nome ?? t;

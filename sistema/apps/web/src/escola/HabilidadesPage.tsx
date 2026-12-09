@@ -3,7 +3,7 @@ import Icone from "../caderno/Icone";
 import { Faixa } from "./Faixa";
 import { api, ErroServidor, type PainelAtividade, type Turma } from "./api";
 import { relatorioPorHabilidade } from "./habilidades";
-import { imprimirSecao, Selo } from "../assistente/Assistente";
+import { imprimirSecao, Selo } from "../assistente/AssistenteTela";
 import "./escola.css";
 import "./atividades.css";
 import "../assistente/assistente.css";

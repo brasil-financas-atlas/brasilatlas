@@ -3,7 +3,7 @@ import Icone from "../caderno/Icone";
 import { ComConceitos } from "../conceitos/Conceito";
 import { api, type Turma } from "../escola/api";
 import { Faixa } from "../escola/Faixa";
-import { MeuHistorico } from "../aluno/Historico";
+import { MeuHistorico } from "../aluno/HistoricoTela";
 import { PROBLEMAS } from "../problemas";
 import { useRevelar } from "../movimento";
 import { conceitosDe, filtrar, FILTRO_VAZIO, type Filtro } from "./filtro";

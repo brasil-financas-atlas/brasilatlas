@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { PainelAtividade } from "../escola/api";
 import Icone from "../caderno/Icone";
 import { Conceito } from "../conceitos/Conceito";
-import { COMO_FUNCIONA, Copiar, Selo, imprimirSecao } from "./Assistente";
+import { COMO_FUNCIONA, Copiar, Selo, imprimirSecao } from "./AssistenteTela";
 import { avisosCedo, gruposPorErro, planoDeAula } from "./sala";
 import { dadosDoPainel, recadoFamilia } from "./familia";
 import "./assistente.css";

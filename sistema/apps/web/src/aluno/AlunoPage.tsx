@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Cronograma } from "../assistente/Assistente";
+import { Cronograma } from "../assistente/AssistenteTela";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
 import { prazo } from "../escola/atividades";
 import { Faixa } from "../escola/Faixa";
-import { MeuHistorico } from "./Historico";
+import { MeuHistorico } from "./HistoricoTela";
 import { RecadoParaCasa } from "./Revisoes";
 import { enviarPendentes } from "../caderno/guardar";
 import { enviarPerguntasPendentes } from "./perguntas";
