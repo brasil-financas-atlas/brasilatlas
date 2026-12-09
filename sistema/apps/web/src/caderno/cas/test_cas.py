@@ -387,3 +387,25 @@ def test_juros_compostos_arredondamento_quatro_casas_e_erro_com_menos():
     r_err = verificar(["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,15"], gabarito="R$ 5.788,12")
     assert r_err["primeiro_erro"] == 2
     assert r_err["tipo_erro"] == "arredondamento"
+
+
+def test_arredondamento_intermediario_rejeita_para_cima_errado_e_aceita_truncado():
+    # 1,05^3 = 1,157625 -> arredondado ou truncado em 4 casas dá 1,1576; 1,1577 é erro.
+    r_err = verificar(["5000 * 1,05^3", "= 5000 * 1,1577"])
+    assert r_err["linhas"][1]["estado"] == "erro"
+    assert r_err["tipo_erro"] == "arredondamento"
+    r_ok = verificar(["5000 * 1,05^3", "= 5000 * 1,1576"])
+    assert r_ok["linhas"][1]["estado"] == "ok"
+    assert r_ok["primeiro_erro"] is None
+
+    # 1,04^4 = 1,16985856 -> arredondado dá 1,1699 (ok), truncado dá 1,1698 (ok), 1,1700 é erro.
+    r_arr = verificar(["5000 * 1,04^4", "= 5000 * 1,1699"])
+    assert r_arr["linhas"][1]["estado"] == "ok"
+    r_trunc = verificar(["5000 * 1,04^4", "= 5000 * 1,1698"])
+    assert r_trunc["linhas"][1]["estado"] == "ok"
+    r_alto = verificar(["5000 * 1,04^4", "= 5000 * 1,1700"])
+    assert r_alto["linhas"][1]["estado"] == "erro"
+    assert r_alto["tipo_erro"] == "arredondamento"
+    r_baixo = verificar(["5000 * 1,04^4", "= 5000 * 1,1697"])
+    assert r_baixo["linhas"][1]["estado"] == "erro"
+    assert r_baixo["tipo_erro"] == "arredondamento"

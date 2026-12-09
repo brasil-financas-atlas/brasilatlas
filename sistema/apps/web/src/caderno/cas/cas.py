@@ -827,24 +827,34 @@ _MOTIVO_CONTINUA = "Não deu para saber qual conta esta linha continua."
 
 
 def _arredondamento_intermediario_ok(base: sp.Expr, primeiro: sp.Expr, texto_norm: str) -> bool:
-    """Aceita arredondamento/truncamento de fator intermediário com 4+ casas (ex.: 1,1576 para 1,157625),
-    com tolerância de 1 unidade na última casa que o aluno escreveu."""
+    """Aceita arredondamento (diferença <= meia unidade da última casa) ou truncamento (abaixo do valor
+    verdadeiro, a menos de 1 unidade) de fator intermediário com 4+ casas (ex.: 1,1576 para 1,157625)."""
     if base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro):
         return False
-    casas_lista = [len(m.group(1)) for m in re.finditer(r"\d+\.(\d+)", texto_norm)]
-    if not casas_lista:
+    decimais = [(len(m.group(1)), float(m.group(0))) for m in re.finditer(r"\d+\.(\d+)", texto_norm)]
+    if not decimais:
         return False
-    max_casas = max(casas_lista)
+    max_casas = max(c for c, _ in decimais)
     if max_casas < 4:
         return False
+    escala = max(max(1.0, v) for c, v in decimais if c == max_casas)
+    if not math.isfinite(escala):
+        return False
     try:
-        vb = abs(complex(sp.N(base, 30)))
-        vd = abs(complex(sp.N(base - primeiro, 30)))
+        cb = complex(sp.N(base, 30))
+        cp = complex(sp.N(primeiro, 30))
     except (TypeError, ValueError, OverflowError):
         return False
-    if math.isnan(vb) or math.isinf(vb) or math.isnan(vd) or math.isinf(vd) or vb == 0:
+    if cb.imag or cp.imag:
         return False
-    return vd / vb <= 10 ** (-max_casas)
+    vb, vp = cb.real, cp.real
+    if math.isnan(vb) or math.isinf(vb) or math.isnan(vp) or math.isinf(vp) or vb == 0:
+        return False
+    unidade = (10 ** (-max_casas)) / escala
+    rel = (vb - vp) / vb
+    if abs(rel) <= 0.5 * unidade + 1e-12:
+        return True
+    return 0.0 <= rel < unidade
 
 
 def _passo_continuado(base: sp.Expr, primeiro: sp.Expr, texto_norm: str = "") -> dict[str, Any]:
