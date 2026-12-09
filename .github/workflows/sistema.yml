@@ -5,9 +5,9 @@ name: sistema
 on:
   push:
     branches: [main]
-    paths: ["sistema/**", "functions/**", ".github/workflows/sistema.yml"]
+    paths: ["sistema/**", "functions/**", "_headers", "index.html", "obrigado.html", ".github/workflows/sistema.yml"]
   pull_request:
-    paths: ["sistema/**", "functions/**", ".github/workflows/sistema.yml"]
+    paths: ["sistema/**", "functions/**", "_headers", "index.html", "obrigado.html", ".github/workflows/sistema.yml"]
 
 permissions:
   contents: read
@@ -56,8 +56,11 @@ jobs:
       - name: Conferir sincronia dos prompts das provas
         run: python scripts/gerar-prompts-provas.py --verificar
 
-      - name: Testes Python (CAS, ponte de provas e trabalhadores)
+      - name: Testes Python (CAS com rodadas adversariais 2 a 4, ponte de provas e trabalhadores)
         run: python -m pytest -q -m "not estresse" apps/web/src/caderno/cas apps/web/src/provas/py/test_ponte.py trabalhadores/correcao
+
+      - name: Testes Python de estresse (-m estresse)
+        run: python -m pytest -q -m estresse apps/web/src/caderno/cas apps/web/src/provas/py/test_ponte.py trabalhadores/correcao
 
   api-ia:
     # Testes da API que não precisam de Postgres nem Docker.
@@ -88,7 +91,7 @@ jobs:
         run: pnpm --filter @atlas/api testar:ia
 
   web:
-    # Aplicativo web: tipos, testes, build e garantia de que nenhum .map vai para dist/.
+    # Aplicativo web: tipos, testes, build e checagens de dist/ (sem .map, CSP com hashes, sem CDN).
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -119,12 +122,57 @@ jobs:
         run: pnpm --filter @atlas/web construir
 
       - name: Conferir que dist não publica arquivos .map
-        run: |
-          if [ -n "$(find apps/web/dist -name '*.map')" ]; then
-            echo "Erro: arquivos .map encontrados em apps/web/dist"
-            find apps/web/dist -name '*.map'
-            exit 1
-          fi
+        run: pnpm verificar:dist:map
+
+      - name: Conferir que dist/_headers tem CSP com hashes do script e do style embutidos
+        run: pnpm verificar:dist:csp
+
+      - name: Conferir que dist não referencia CDN fora de dist/pyodide
+        run: pnpm verificar:dist:cdn
+
+  e2e:
+    # Testes de ponta a ponta (app, modo avião, acessibilidade e cabeçalhos CSP) com Chromium em cache.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Ler versão do Playwright
+        id: playwright-versao
+        run: echo "versao=$(node scripts/versao-playwright.mjs)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache do navegador Chromium (Playwright)
+        id: cache-playwright
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-versao.outputs.versao }}
+
+      - name: Instalar Chromium e dependências do sistema (Playwright)
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        run: pnpm --filter @atlas/web exec playwright install --with-deps chromium
+
+      - name: Instalar dependências do sistema para o Chromium em cache
+        if: steps.cache-playwright.outputs.cache-hit == 'true'
+        run: pnpm --filter @atlas/web exec playwright install-deps chromium
+
+      - name: Testes e2e completos (app, modo avião, acessibilidade e cabeçalhos CSP)
+        run: pnpm testar:e2e
 
   funcoes:
     # Funções da Cloudflare Pages (functions/ na raiz e sistema/functions/).
