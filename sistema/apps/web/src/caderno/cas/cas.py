@@ -122,9 +122,11 @@ def _trocar_frac(texto: str) -> str:
 
 def _trocar_numero_br(m: re.Match[str]) -> str:
     n = m.group(0)
-    if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", n):
-        return n.replace(".", "").replace(",", ".")  # 1.000,50 -> 1000.50
-    return n.replace(",", ".")  # 1,1 -> 1.1 ; 1.5 continua 1.5
+    if re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3}){2,}(?:,\d+)?", n) or re.fullmatch(
+        r"[1-9]\d{0,2}(?:\.\d{3})+,\d+", n
+    ):
+        return n.replace(".", "").replace(",", ".")  # 1.000.000 -> 1000000 ; 1.250,50 -> 1250.50
+    return n.replace(",", ".")  # 1,1 -> 1.1 ; 0.125 e 1.025 ficam decimais
 
 
 _FUNCOES = r"(?:ln|log|sqrt|exp|sin|sen|cos|tan|tg)"
@@ -308,7 +310,8 @@ def normalizar(texto: str) -> str:
     t = re.sub(r"\\(cdot|times)", "*", t)
     t = t.replace("×", "*").replace("·", "*").replace("÷", "/").replace("\\div", "/")
     t = t.replace("−", "-").replace("–", "-")
-    t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2.000
+    t = re.sub(r"R\s*\\?\$\s*([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.,])", lambda m: m.group(1).replace(".", ""), t)
+    t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2000 ; R$ 2.000,50 -> 2.000,50
     t = re.sub(r"\\text\s*\{\s*(de|do|da|sobre)\s*\}", r" \1 ", t)  # leitura de letra: 10\% \text{de} 250
     t = _sem_rotulo(t)
     t = t.replace("$", " ")  # $...$ em volta da conta, como a leitura de letra pode devolver
@@ -896,6 +899,8 @@ def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, 
     valores: list[tuple[int, int, sp.Expr, int | None, bool]] = []
     for m in _NUM_OU_FRAC_GAB.finditer(t):
         bruto = m.group(0).replace(" ", "").rstrip(".,")
+        if _RS_ANTES_GAB.search(t[: m.start()]):
+            bruto = "R$ " + bruto
         try:
             norm = normalizar(bruto)
             expr = _ler_expressao(norm, ja_normalizado=True)

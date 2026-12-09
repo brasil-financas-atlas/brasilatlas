@@ -574,3 +574,30 @@ def test_gabarito_varias_solucoes_e_texto_com_varios_numeros():
     # Gabarito ambíguo (vários números sem valor principal claro): indeciso, nunca confere
     assert verificar(["1 + 1 = 2"], gabarito="entre 2 e 5")["final"] == "indeciso"
     assert verificar(["50 + 50 = 100"], gabarito="R$ 100,00 de juros e R$ 1.100,00 de montante")["final"] == "indeciso"
+
+
+def test_ponto_decimal_vs_milhar_nos_dois_sentidos():
+    # Ponto decimal com 3 casas não pode virar milhar
+    r_zero = verificar(["0.125 + 0.125 = 0.25"], gabarito="0,25")
+    assert r_zero["primeiro_erro"] is None, r_zero
+    assert r_zero["linhas"][0]["estado"] == "ok", r_zero
+    assert r_zero["final"] == "confere", r_zero
+
+    r_falso = verificar(["1.025 = 1025"])
+    assert r_falso["primeiro_erro"] == 1, r_falso
+    assert r_falso["linhas"][0]["estado"] == "erro", r_falso
+
+    r_comp = verificar(["1000 * (1.025)^2 = 1050.625"], gabarito="1050,625")
+    assert r_comp["primeiro_erro"] is None, r_comp
+    assert r_comp["linhas"][0]["estado"] == "ok", r_comp
+    assert r_comp["final"] == "confere", r_comp
+
+    # Milhar com padrão 1.000.000 ou 1.250,50 continua sendo milhar
+    r_milhao = verificar(["1.000.000 = 1000000"])
+    assert r_milhao["primeiro_erro"] is None, r_milhao
+    assert r_milhao["linhas"][0]["estado"] == "ok", r_milhao
+
+    r_br = verificar(["1.250,50 + 0,50 = 1.251,00"], gabarito="R$ 1.251,00")
+    assert r_br["primeiro_erro"] is None, r_br
+    assert r_br["linhas"][0]["estado"] == "ok", r_br
+    assert r_br["final"] == "confere", r_br
