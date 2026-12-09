@@ -274,7 +274,7 @@ export default function Recursos() {
             role="tab"
             id={`ap-aba-${p.id}`}
             aria-selected={i === ativo}
-            aria-controls={`ap-painel-${p.id}`}
+            aria-controls={i === ativo ? `ap-painel-${p.id}` : undefined}
             tabIndex={i === ativo ? 0 : -1}
             onClick={() => setAtivo(i)}
           >
