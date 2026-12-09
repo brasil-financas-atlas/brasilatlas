@@ -6,6 +6,7 @@ export default defineConfig({
     include: [
       "testes/conferencia.test.ts",
       "testes/app-json.test.ts",
+      "testes/repasse-pages.test.ts",
       "testes/ia.test.ts",
       "testes/provas.test.ts",
       "testes/bench.test.ts",

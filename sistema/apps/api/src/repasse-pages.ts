@@ -34,19 +34,66 @@ function indisponivel() {
   );
 }
 
+export const MAX_CORPO_REPASSE_BYTES = 12_000_000;
+
+function grandeDemais() {
+  return new Response(
+    JSON.stringify({
+      type: "about:blank",
+      title: "Pedido grande demais.",
+      status: 413,
+    }),
+    { status: 413, headers: { "content-type": "application/problem+json", "cache-control": "no-store" } },
+  );
+}
+
+async function lerCorpoLimitado(pedido: Request, limiteBytes: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  const tamanhoDeclarado = Number(pedido.headers.get("content-length"));
+  if (Number.isFinite(tamanhoDeclarado) && tamanhoDeclarado > limiteBytes) return null;
+  if (!pedido.body) return new Uint8Array(new ArrayBuffer(0));
+  const leitor = pedido.body.getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limiteBytes) {
+      await leitor.cancel().catch(() => {});
+      return null;
+    }
+    partes.push(value);
+  }
+  const buffer = new ArrayBuffer(total);
+  const saida = new Uint8Array(buffer);
+  let pos = 0;
+  for (const p of partes) {
+    saida.set(p, pos);
+    pos += p.byteLength;
+  }
+  return saida;
+}
+
 export async function repassar(
   pedido: Request,
   ambiente: AmbienteRepasse,
   buscar: typeof fetch = fetch,
+  limiteCorpoBytes = MAX_CORPO_REPASSE_BYTES,
 ): Promise<Response> {
   if (!ambiente.API_ORIGEM || !ambiente.SEGREDO_REPASSE) return indisponivel();
 
-  const entrada = new URL(pedido.url);
-  const origem = new URL(ambiente.API_ORIGEM);
-  if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") {
-    return indisponivel(); // nunca repassar cookies por conexão sem cadeado
+  let origem: URL;
+  let destino: URL;
+  try {
+    const entrada = new URL(pedido.url);
+    origem = new URL(ambiente.API_ORIGEM);
+    if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") {
+      return indisponivel(); // nunca repassar cookies por conexão sem cadeado
+    }
+    destino = new URL(entrada.pathname + entrada.search, origem);
+  } catch {
+    return indisponivel();
   }
-  const destino = new URL(entrada.pathname + entrada.search, origem);
 
   const cabecalhos = new Headers(pedido.headers);
   for (const nome of CABECALHOS_DO_REPASSE) cabecalhos.delete(nome);
@@ -57,12 +104,17 @@ export async function repassar(
   if (ip) cabecalhos.set("x-atlas-ip", ip);
 
   const temCorpo = pedido.method !== "GET" && pedido.method !== "HEAD";
+  let corpo: Uint8Array<ArrayBuffer> | null = null;
+  if (temCorpo) {
+    corpo = await lerCorpoLimitado(pedido, limiteCorpoBytes);
+    if (corpo === null) return grandeDemais();
+  }
   let resposta: Response;
   try {
     resposta = await buscar(destino, {
       method: pedido.method,
       headers: cabecalhos,
-      body: temCorpo ? await pedido.arrayBuffer() : null,
+      body: corpo,
       // O link de entrada responde com um redirecionamento: ele vai para o navegador como está.
       redirect: "manual",
     });
