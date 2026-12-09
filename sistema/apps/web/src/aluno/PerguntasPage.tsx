@@ -1,0 +1,315 @@
+import { useState, type FormEvent } from "react";
+import { DIAGNOSTICO, PERFIL } from "../../../api/src/perguntas-iniciais";
+import Icone from "../caderno/Icone";
+import { emDemonstracao } from "../escola/demonstracao";
+import {
+  enviarPerguntasPendentes,
+  guardarRespostasLocais,
+  lerRespostasLocais,
+  marcarBoasVindas,
+  sugerirProblemas,
+  type RespostasLocais,
+  type SituacaoEnvio,
+} from "./perguntas";
+import "../escola/escola.css";
+import "./aluno.css";
+import "./perguntas.css";
+
+const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
+
+type Etapa = "inicio" | "perfil" | "diagnostico" | "resultado";
+
+export default function PerguntasPage() {
+  const anterior = lerRespostasLocais();
+  const [etapa, setEtapa] = useState<Etapa>(anterior ? "resultado" : "inicio");
+  const [perfil, setPerfil] = useState<Record<string, string>>(() => ({ ...(anterior?.entrada.perfil ?? {}) }));
+  const [respostas, setRespostas] = useState<Record<string, string>>(() => {
+    const mapa: Record<string, string> = {};
+    for (const r of anterior?.entrada.diagnostico ?? []) mapa[r.id] = r.resposta;
+    return mapa;
+  });
+  const [salvo, setSalvo] = useState<RespostasLocais | null>(anterior);
+  const [envio, setEnvio] = useState<SituacaoEnvio>(anterior?.enviada ? "enviado" : "sem_sessao");
+  const [enviando, setEnviando] = useState(false);
+
+  const irParaInicioDoSite = () => {
+    marcarBoasVindas();
+    window.location.hash = "#/";
+  };
+
+  const concluirDiagnostico = async (e: FormEvent) => {
+    e.preventDefault();
+    setEnviando(true);
+    const lista = DIAGNOSTICO.map((q) => ({ id: q.id, resposta: respostas[q.id] ?? "" }));
+    const local = guardarRespostasLocais(perfil, lista, false);
+    const situacao = await enviarPerguntasPendentes();
+    setSalvo(lerRespostasLocais() ?? local);
+    setEnvio(situacao);
+    setEnviando(false);
+    setEtapa("resultado");
+  };
+
+  const refazer = () => {
+    setEtapa("perfil");
+  };
+
+  if (etapa === "inicio") {
+    return (
+      <main className="perg-pagina">
+        <p className="escola-sobretitulo">Brasil Atlas</p>
+        <h1>Você é aluno?</h1>
+        <p className="perg-lead">
+          Se você veio estudar, responde 4 perguntas rápidas e 5 continhas para saber por onde começar. Leva menos de 3 minutos.
+        </p>
+        <div className="perg-escolhas">
+          <button
+            type="button"
+            className="perg-escolha perg-escolha--destaque"
+            onClick={() => setEtapa("perfil")}
+          >
+            <strong>Sou aluno</strong>
+            <span>Responder às perguntas e ver por onde começar</span>
+          </button>
+          <button type="button" className="perg-escolha" onClick={irParaInicioDoSite}>
+            <strong>Sou professor ou escola</strong>
+            <span>Ir direto para a página inicial do Brasil Atlas</span>
+          </button>
+        </div>
+        <p className="perg-pular">
+          <button type="button" className="escola-link" onClick={irParaInicioDoSite}>
+            Pular e ver o site
+          </button>
+        </p>
+      </main>
+    );
+  }
+
+  if (etapa === "perfil") {
+    return (
+      <main className="perg-pagina">
+        <div className="perg-passos">
+          <span className="perg-passo-texto">Parte 1 de 2 · Perfil</span>
+          <span className="perg-barra" aria-hidden="true">
+            <span className="ativo" />
+            <span />
+          </span>
+        </div>
+        <h1>Um pouco sobre você</h1>
+        <p className="perg-lead">Não pedimos nome nem idade. Escolha o que mais combina com você.</p>
+        <form
+          className="aluno-cartao perg-bloco"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setEtapa("diagnostico");
+          }}
+        >
+          {PERFIL.map((p) => (
+            <fieldset key={p.id} className="perg-grupo">
+              <legend>{p.texto}</legend>
+              <div className="perg-opcoes">
+                {p.opcoes.map((o) => {
+                  const selecionado = perfil[p.id] === o.valor;
+                  return (
+                    <button
+                      key={o.valor}
+                      type="button"
+                      className="perg-opcao"
+                      aria-pressed={selecionado}
+                      onClick={() => setPerfil((atual) => ({ ...atual, [p.id]: o.valor }))}
+                    >
+                      {o.rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ))}
+          <div className="perg-rodape">
+            <button type="button" className="escola-link" onClick={irParaInicioDoSite}>
+              Pular
+            </button>
+            <button type="submit" className="aluno-botao">
+              Ir para as continhas
+              <Icone nome="seta" />
+            </button>
+          </div>
+        </form>
+      </main>
+    );
+  }
+
+  if (etapa === "diagnostico") {
+    return (
+      <main className="perg-pagina">
+        <div className="perg-passos">
+          <span className="perg-passo-texto">Parte 2 de 2 · Diagnóstico</span>
+          <span className="perg-barra" aria-hidden="true">
+            <span className="ativo" />
+            <span className="ativo" />
+          </span>
+        </div>
+        <h1>Cinco contas rápidas</h1>
+        <p className="perg-lead">Não vale nota. Se não souber alguma, pode deixar em branco.</p>
+        <form className="perg-bloco" onSubmit={concluirDiagnostico}>
+          {DIAGNOSTICO.map((q, i) => (
+            <div key={q.id} className="perg-questao">
+              <div className="perg-questao__topo">
+                <span className="perg-questao__tema">{q.nome}</span>
+                <span className="perg-questao__num">
+                  {i + 1} de {DIAGNOSTICO.length}
+                </span>
+              </div>
+              {q.tipo === "numero" ? (
+                <>
+                  <label htmlFor={`perg-${q.id}`}>{q.enunciado}</label>
+                  <input
+                    id={`perg-${q.id}`}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="Ex.: 12 ou R$ 12,00"
+                    value={respostas[q.id] ?? ""}
+                    onChange={(e) => setRespostas((atual) => ({ ...atual, [q.id]: e.target.value }))}
+                  />
+                </>
+              ) : (
+                <fieldset className="perg-grupo">
+                  <legend>{q.enunciado}</legend>
+                  <div className="perg-opcoes">
+                    {q.opcoes.map((o) => {
+                      const selecionado = respostas[q.id] === o.valor;
+                      return (
+                        <button
+                          key={o.valor}
+                          type="button"
+                          className="perg-opcao"
+                          aria-pressed={selecionado}
+                          onClick={() => setRespostas((atual) => ({ ...atual, [q.id]: o.valor }))}
+                        >
+                          {o.rotulo}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+            </div>
+          ))}
+          <div className="perg-rodape">
+            <button type="button" className="escola-link" onClick={() => setEtapa("perfil")}>
+              Voltar ao perfil
+            </button>
+            <button type="submit" className="aluno-botao" disabled={enviando}>
+              {enviando ? "Conferindo..." : "Ver resultado"}
+              {!enviando && <Icone nome="seta" />}
+            </button>
+          </div>
+        </form>
+      </main>
+    );
+  }
+
+  // Etapa "resultado"
+  const atual = salvo!;
+  const porId = new Map(DIAGNOSTICO.map((q) => [q.id, q]));
+  const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
+  const podeEntrar = COM_ESCOLAS || emDemonstracao();
+
+  return (
+    <main className="perg-pagina">
+      <p className="escola-sobretitulo">Resultado</p>
+      <h1>
+        Você acertou {atual.acertos} de {atual.total}
+      </h1>
+      <p className="perg-lead">
+        {atual.acertos === atual.total
+          ? "Você já manda bem nas contas básicas. Veja alguns problemas para ir além."
+          : "Aqui está o que já foi bem e o que vale treinar no caderno."}
+      </p>
+
+      <ul className="perg-resumo" aria-label="Resultado por habilidade">
+        {atual.resultado.map((r) => {
+          const q = porId.get(r.id);
+          return (
+            <li key={r.id}>
+              <div>
+                <div className="perg-resumo__nome">{q?.nome ?? r.habilidade}</div>
+                <div className="perg-resumo__resp">
+                  {r.resposta ? `Sua resposta: ${rotuloResposta(q, r.resposta)}` : "Pulada"}
+                </div>
+              </div>
+              <span className={`perg-selo ${r.confere ? "perg-selo--ok" : "perg-selo--treinar"}`}>
+                {r.confere ? "Acertou" : "Vale treinar"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {envio === "enviado" ? (
+        <div className="perg-aviso perg-aviso--ok" role="status">
+          <p>Suas respostas foram guardadas na sua conta.</p>
+          <div className="perg-aviso__acoes">
+            <a className="escola-botao" href="#/aluno">
+              Ir para minha área
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div className="perg-aviso" role="note">
+          <p>
+            {envio === "erro"
+              ? "Não deu para enviar agora. Suas respostas ficaram guardadas neste aparelho e serão enviadas na próxima entrada."
+              : "Suas respostas ficaram guardadas neste aparelho. Quando você entrar com o código do professor, elas vão para a sua conta."}
+          </p>
+          <div className="perg-aviso__acoes">
+            {podeEntrar && (
+              <a className="escola-botao" href="#/aluno/entrar">
+                Entrar com código do professor
+              </a>
+            )}
+            <a className="escola-botao escola-botao--secundario" href="#/">
+              Ver o site
+            </a>
+          </div>
+        </div>
+      )}
+
+      <section className="escola-secao" aria-labelledby="sugeridos">
+        <h2 id="sugeridos">Por onde começar no caderno</h2>
+        <p className="escola-ajuda">
+          Resolva passo a passo. Se errar uma linha, o caderno faz uma pergunta para ajudar.
+        </p>
+        <ul className="aluno-problemas">
+          {sugeridos.map((p) => (
+            <li key={p.id}>
+              <a href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
+                <span className="tema">
+                  {p.tema}
+                  {p.nivel === "desafio" && <span className="caderno-desafio">Desafio</span>}
+                </span>
+                <span>{p.enunciado}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="perg-rodape">
+        <button type="button" className="escola-link" onClick={refazer}>
+          Responder de novo
+        </button>
+        <a className="escola-link" href="#/problemas">
+          Ver todos os problemas
+        </a>
+      </div>
+    </main>
+  );
+}
+
+function rotuloResposta(q: (typeof DIAGNOSTICO)[number] | undefined, valor: string): string {
+  if (q?.tipo === "escolha") {
+    return q.opcoes.find((o) => o.valor === valor)?.rotulo ?? valor;
+  }
+  return valor;
+}

@@ -7,6 +7,7 @@ import { Faixa } from "../escola/Faixa";
 import { MeuHistorico } from "./Historico";
 import { RecadoParaCasa } from "./Revisoes";
 import { enviarPendentes } from "../caderno/guardar";
+import { enviarPerguntasPendentes } from "./perguntas";
 import { PROBLEMAS } from "../problemas";
 import "../escola/escola.css";
 import "./aluno.css";
@@ -21,6 +22,7 @@ export default function AlunoPage() {
   const [atividades, setAtividades] = useState<ResumoAtividadeAluno[] | null>(null);
 
   useEffect(() => {
+    void enviarPerguntasPendentes();
     api
       .paraFazer()
       .then((r) => setAtividades(r.atividades))

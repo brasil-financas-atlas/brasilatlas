@@ -8,6 +8,7 @@
 import { lerPlanilha, semAcento } from "../../../api/src/planilha";
 import { conferirFinal } from "../../../api/src/conferencia";
 import { DICAS_PRONTAS, dicaPronta } from "../../../api/src/dicas-prontas";
+import { corrigirDiagnostico, DIAGNOSTICO, limparPerfil, VERSAO_PERGUNTAS } from "../../../api/src/perguntas-iniciais";
 import { PROBLEMAS } from "../problemas";
 import type {
   AtividadeAluno,
@@ -32,6 +33,8 @@ import type {
   Membro,
   Papel,
   PedidoEntrada,
+  PerguntasEntrada,
+  PerguntasGuardadas,
   ResultadoImportacao,
   Turma,
 } from "./api";
@@ -65,6 +68,7 @@ interface Estado {
   /** Ausentes em demonstrações abertas antes das atividades existirem. */
   atividades?: AtividadeDemo[];
   resolucoes?: ResolucaoDemo[];
+  perguntas?: Record<string, PerguntasGuardadas>;
 }
 
 interface AtividadeDemo extends AtividadeProfessor {
@@ -821,6 +825,26 @@ export const demonstracao = {
       const texto = dicaPronta(tipoErro);
       r.dicas.push({ linha, tipoErro, texto, origem: "pronta", recusada: false, mostradaEm: new Date().toISOString() });
       return { texto, origem: "pronta" as const };
+    }),
+  perguntas: () =>
+    comAluno((e) => ({
+      respostas: e.perguntas?.[e.alunoConectado!] ?? null,
+    })),
+  gravarPerguntas: (entrada: PerguntasEntrada) =>
+    comAluno((e): PerguntasGuardadas => {
+      const perfil = limparPerfil(entrada.perfil);
+      const diagnostico = corrigirDiagnostico(entrada.diagnostico);
+      const acertos = diagnostico.filter((q) => q.confere).length;
+      const salvo: PerguntasGuardadas = {
+        versao: Math.min(entrada.versao, VERSAO_PERGUNTAS),
+        perfil,
+        diagnostico,
+        acertos,
+        total: DIAGNOSTICO.length,
+        respondidoEm: new Date().toISOString(),
+      };
+      e.perguntas = { ...(e.perguntas ?? {}), [e.alunoConectado!]: salvo };
+      return salvo;
     }),
 };
 

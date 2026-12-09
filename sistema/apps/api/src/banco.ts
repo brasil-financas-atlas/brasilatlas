@@ -107,6 +107,16 @@ export interface Tabelas {
     recusada: Generated<boolean>;
     mostrada_em: Generated<Date>;
   };
+  "app.perfil_inicial": {
+    id: Generated<string>;
+    escola_id: string;
+    pessoa_id: string;
+    versao: number;
+    perfil: ColumnType<Record<string, string>, string, string>;
+    diagnostico: ColumnType<{ id: string; habilidade: string; resposta: string; confere: boolean }[], string, string>;
+    acertos: number;
+    respondido_em: ColumnType<Date, never, Date>;
+  };
   "auth.usuario": {
     id: Generated<string>;
     nome: Generated<string>;

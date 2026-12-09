@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor } from "../escola/api";
 import { codigoDeExemplo, codigoTurmaDeExemplo, emDemonstracao } from "../escola/demonstracao";
+import { enviarPerguntasPendentes } from "./perguntas";
 import "../escola/escola.css";
 import "./aluno.css";
 
@@ -66,6 +67,7 @@ function ComCodigo({ aoTrocar }: { aoTrocar: () => void }) {
     setEnviando(true);
     try {
       await api.entrarAluno(codigo);
+      await enviarPerguntasPendentes();
       window.location.hash = "#/aluno";
     } catch (falha) {
       setErro(mensagem(falha));

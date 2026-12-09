@@ -14,6 +14,7 @@ import { IA_DESLIGADA, type ServicosIA } from "./ia/servicos.js";
 import { rotasConvites } from "./rotas/convites.js";
 import { rotasEu } from "./rotas/eu.js";
 import { rotasMembros } from "./rotas/membros.js";
+import { rotasPerguntas } from "./rotas/perguntas.js";
 import { rotasSaude } from "./rotas/saude.js";
 import { rotasTurmas } from "./rotas/turmas.js";
 import { sessaoDaConta, type BuscarConta } from "./sessao.js";
@@ -70,6 +71,7 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
   app.route("/", rotasAlunos(banco, buscarSessao, pimentaCodigos));
   app.route("/", rotasAtividades(banco, buscarSessao, ia));
   app.route("/", rotasCaderno(banco, buscarSessao, ia));
+  app.route("/", rotasPerguntas(banco, buscarSessao));
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

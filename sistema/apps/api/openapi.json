@@ -1281,6 +1281,110 @@
           "versao",
           "linhas"
         ]
+      },
+      "PerguntasIniciais": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "versao": {
+            "type": "integer"
+          },
+          "perfil": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "diagnostico": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "habilidade": {
+                  "type": "string"
+                },
+                "resposta": {
+                  "type": "string"
+                },
+                "confere": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "habilidade",
+                "resposta",
+                "confere"
+              ]
+            }
+          },
+          "acertos": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "respondidoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "versao",
+          "perfil",
+          "diagnostico",
+          "acertos",
+          "total",
+          "respondidoEm"
+        ]
+      },
+      "PerguntasIniciaisEntrada": {
+        "type": "object",
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "perfil": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          "diagnostico": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                "resposta": {
+                  "type": "string",
+                  "maxLength": 60
+                }
+              },
+              "required": [
+                "id",
+                "resposta"
+              ]
+            },
+            "maxItems": 5
+          }
+        },
+        "required": [
+          "versao",
+          "perfil",
+          "diagnostico"
+        ]
       }
     },
     "parameters": {}
@@ -3742,6 +3846,102 @@
           },
           "503": {
             "description": "Leitura de letra desligada",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/aluno/perguntas": {
+      "get": {
+        "tags": [
+          "aluno"
+        ],
+        "summary": "As respostas do aluno às perguntas da primeira visita (null se ainda não respondeu)",
+        "responses": {
+          "200": {
+            "description": "Respostas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "respostas": {
+                      "$ref": "#/components/schemas/PerguntasIniciais"
+                    }
+                  },
+                  "required": [
+                    "respostas"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "aluno"
+        ],
+        "summary": "Grava as respostas da primeira visita. O diagnóstico é conferido aqui; responder de novo substitui.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerguntasIniciaisEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gravado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerguntasIniciais"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão",
             "content": {
               "application/problem+json": {
                 "schema": {
