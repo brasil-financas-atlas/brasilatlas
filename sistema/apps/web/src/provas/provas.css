@@ -8,8 +8,8 @@
 .provas-painel h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
 .provas-painel h2 small { font-weight: 400; color: var(--cinza); font-size: .85rem; }
 .provas-form { display: grid; gap: 1rem; }
-.provas-form label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 700; }
-.provas-form input[type="password"], .provas-form select { font: inherit; padding: .55rem .7rem; border: 1px solid var(--linha); border-radius: 8px; max-width: 24rem; }
+.provas-form label { display: grid; gap: .3rem; min-width: 0; font-size: .9rem; font-weight: 700; }
+.provas-form input[type="password"], .provas-form select { font: inherit; padding: .55rem .7rem; border: 1px solid var(--linha); border-radius: 8px; width: 100%; min-width: 0; max-width: min(24rem, 100%); }
 .provas-arquivos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .9rem; }
 .provas-arquivo { border: 1.5px dashed var(--linha); border-radius: 10px; padding: .9rem; background: var(--fundo-claro, #fafaf7); }
 .provas-arquivo small { font-weight: 400; color: var(--cinza); }
