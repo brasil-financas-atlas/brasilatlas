@@ -81,3 +81,36 @@ export function criarPreparador<T>(iniciar: () => Promise<T>): () => Promise<T> 
     return promessa;
   };
 }
+
+export const MENSAGEM_PROVAS_INDISPONIVEL = "A correção de provas não está disponível neste endereço agora.";
+
+const STATUS_INDISPONIVEL = new Set([0, 404, 500, 502, 503]);
+
+/**
+ * Traduz respostas de erro de /v1/provas/modelo em mensagem clara para o professor.
+ * Preserva o campo `title` vindo do servidor quando existir; sem servidor (404/500/502/503),
+ * devolve mensagem explícita de indisponibilidade em vez de "erro 500".
+ */
+export function mensagemErroModelo(status: number, corpo: string): string {
+  try {
+    const titulo = (JSON.parse(corpo) as { title?: unknown }).title;
+    if (typeof titulo === "string" && titulo.trim()) return titulo.trim();
+  } catch {
+    /* corpo sem JSON */
+  }
+  if (STATUS_INDISPONIVEL.has(status)) return MENSAGEM_PROVAS_INDISPONIVEL;
+  return `erro ${status}`;
+}
+
+/**
+ * Extrai a última linha útil do erro vindo do Pyodide/Worker e remove prefixos técnicos.
+ */
+export function extrairMensagemErroTrabalhador(texto: string): string {
+  const linhas = texto
+    .trim()
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const ultima = linhas[linhas.length - 1] ?? texto.trim();
+  return ultima.replace(/^(?:pyodide\.ffi\.JsException:\s*)?(?:(?:ponte\.)?HTTPError:\s*|Error:\s*)+/i, "").slice(0, 300);
+}

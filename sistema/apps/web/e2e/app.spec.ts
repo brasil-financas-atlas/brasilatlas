@@ -192,10 +192,11 @@ test("#/provas sem servidor mostra mensagem de indisponibilidade sem travar", as
   const botao = page.getByRole("button", { name: "Pré-corrigir" });
   await botao.click();
 
-  // Sem backend no vite preview, a chamada a /v1/provas/modelo falha; a tela deve mostrar o alerta e liberar o botão.
+  // Sem backend no vite preview, a chamada a /v1/provas/modelo falha; a tela deve mostrar mensagem clara de indisponibilidade e liberar o botão.
   const alerta = page.locator(".provas-falha[role='alert']");
   await expect(alerta).toBeVisible({ timeout: 150_000 });
-  await expect(alerta).toContainText(/erro|indisponível|não foi possível|falhou/i);
+  await expect(alerta).toContainText("A correção de provas não está disponível neste endereço agora.");
+  await expect(alerta).not.toContainText(/erro 500/i);
   await expect(botao).toBeEnabled();
   await expect(botao).toHaveText("Pré-corrigir");
   expect(pageErrors).toEqual([]);

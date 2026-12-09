@@ -11,7 +11,12 @@ import dims from "./py/dims.py?raw";
 import limits from "./py/limits.py?raw";
 import ocrGuards from "./py/ocr_guards.py?raw";
 import steps from "./py/steps.py?raw";
-import { criarPreparador } from "./executarTrabalhador";
+import {
+  criarPreparador,
+  extrairMensagemErroTrabalhador,
+  MENSAGEM_PROVAS_INDISPONIVEL,
+  mensagemErroModelo,
+} from "./executarTrabalhador";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -50,15 +55,13 @@ function chamarModelo(corpo: string): string {
   x.open("POST", "/v1/provas/modelo", false);
   x.setRequestHeader("content-type", "application/json");
   x.setRequestHeader("x-senha", senha);
-  x.send(corpo);
+  try {
+    x.send(corpo);
+  } catch {
+    throw new Error(MENSAGEM_PROVAS_INDISPONIVEL);
+  }
   if (x.status !== 200) {
-    let titulo = `erro ${x.status}`;
-    try {
-      titulo = (JSON.parse(x.responseText) as { title?: string }).title ?? titulo;
-    } catch {
-      /* corpo sem JSON */
-    }
-    throw new Error(titulo);
+    throw new Error(mensagemErroModelo(x.status, x.responseText));
   }
   return x.responseText;
 }
@@ -94,8 +97,6 @@ self.onmessage = async ({ data }: MessageEvent<PedidoRevisao>) => {
     enviar({ tipo: "pronto", resultado: JSON.parse(String(saida)) });
   } catch (erro) {
     const texto = erro instanceof Error ? erro.message : String(erro);
-    // A última linha do erro do Python é a que interessa ao professor.
-    const linhas = texto.trim().split("\n");
-    enviar({ tipo: "erro", texto: (linhas[linhas.length - 1] ?? texto).slice(0, 300) });
+    enviar({ tipo: "erro", texto: extrairMensagemErroTrabalhador(texto) });
   }
 };

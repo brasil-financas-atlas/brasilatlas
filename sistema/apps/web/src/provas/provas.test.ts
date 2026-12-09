@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { criarPreparador, executarNoTrabalhador, type CanalTrabalhador } from "./executarTrabalhador";
+import {
+  criarPreparador,
+  executarNoTrabalhador,
+  extrairMensagemErroTrabalhador,
+  MENSAGEM_PROVAS_INDISPONIVEL,
+  mensagemErroModelo,
+  type CanalTrabalhador,
+} from "./executarTrabalhador";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 const pedidoFake: PedidoRevisao = {
@@ -102,5 +109,28 @@ describe("executarNoTrabalhador (item 15)", () => {
     await expect(obter()).rejects.toThrow("sem rede");
     await expect(obter()).resolves.toBe("pronto");
     expect(iniciar).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("mensagemErroModelo e extrairMensagemErroTrabalhador", () => {
+  it("traduz 404, 500, 502 e 503 sem servidor para mensagem clara de indisponibilidade", () => {
+    for (const status of [0, 404, 500, 502, 503]) {
+      expect(mensagemErroModelo(status, "")).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
+      expect(mensagemErroModelo(status, "<html>Bad Gateway</html>")).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
+      expect(mensagemErroModelo(status, JSON.stringify({ error: "proxy" }))).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
+    }
+    expect(MENSAGEM_PROVAS_INDISPONIVEL).toBe("A correção de provas não está disponível neste endereço agora.");
+  });
+
+  it("preserva o título devolvido pelo servidor quando existe JSON com title", () => {
+    expect(mensagemErroModelo(401, JSON.stringify({ title: "Senha errada." }))).toBe("Senha errada.");
+    expect(mensagemErroModelo(503, JSON.stringify({ title: "A correção de provas ainda não foi ligada neste site." }))).toBe(
+      "A correção de provas ainda não foi ligada neste site.",
+    );
+  });
+
+  it("limpa prefixos do Pyodide/JsException ao mostrar o erro ao professor", () => {
+    const trace = `Traceback (most recent call last):\n  File "ponte.py", line 231\npyodide.ffi.JsException: Error: ${MENSAGEM_PROVAS_INDISPONIVEL}`;
+    expect(extrairMensagemErroTrabalhador(trace)).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
   });
 });
