@@ -188,7 +188,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [progressoVerificador, setProgressoVerificador] = useState<ProgressoVerificador | null>(null);
   const [mensagemErro, setMensagemErro] = useState("");
   const campos = useRef<(HTMLInputElement | null)[]>([]);
+  const botoesLinha = useRef<(HTMLButtonElement | null)[]>([]);
   const focoPendente = useRef<number | null>(null);
+  const focoBotaoPendente = useRef<number | null>(null);
   // Modo atividade: resposta final conferida no servidor e dica que veio de lá.
   const [finalServidor, setFinalServidor] = useState<"confere" | "nao_confere" | null>(null);
   const [dicaServidor, setDicaServidor] = useState<{ linha: number; texto: string; ajuda: boolean } | null>(null);
@@ -593,6 +595,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (focoPendente.current !== null) {
       campos.current[focoPendente.current]?.focus();
       focoPendente.current = null;
+    }
+    if (focoBotaoPendente.current !== null) {
+      botoesLinha.current[focoBotaoPendente.current]?.focus();
+      focoBotaoPendente.current = null;
     }
   });
 
@@ -1104,7 +1110,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             onChange={(e) => mudarLinha(i, e.target.value)}
                             onBlur={() => setEditando(null)}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLInputElement).blur();
+                              if (e.key === "Enter" || e.key === "Escape") {
+                                focoBotaoPendente.current = i;
+                                setEditando(null);
+                              }
                             }}
                             readOnly={somenteLeitura}
                             maxLength={modoAtividade ? LIMITE_CARACTERES : undefined}
@@ -1116,6 +1125,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                           />
                         ) : (
                           <button
+                            ref={(el) => {
+                              botoesLinha.current[i] = el;
+                            }}
                             type="button"
                             className="caderno-tocar"
                             onClick={() => !somenteLeitura && setEditando(i)}
@@ -1194,13 +1206,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                     readOnly={somenteLeitura}
                     maxLength={modoAtividade ? LIMITE_CARACTERES : undefined}
                     aria-label={`Linha ${i + 1}`}
+                    aria-invalid={estado === "erro" || undefined}
+                    aria-describedby={nota ? `caderno-nota-${i}` : undefined}
                     placeholder={i === 0 && linhas.length === 1 ? "ex.: M = 2000(1 + 0,1)^2" : ""}
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
                   />
                   {r?.latex && <Formula latex={r.latex} texto={texto} />}
-                  {nota && <span className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>{nota}</span>}
+                  {nota && (
+                    <span id={`caderno-nota-${i}`} className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>
+                      {nota}
+                    </span>
+                  )}
                 </div>
                 <MarcaLinha estado={estado} />
                 <button
@@ -1265,6 +1283,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
         <span className="caderno-situacao" role="status" aria-live="polite">
           {situacao === "carregando" && textoProgressoVerificador(progressoVerificador)}
+          {situacao === "conferindo" && "Conferindo resolução..."}
           {situacao === "falhou" && (
             <>
               Não foi possível carregar o verificador. Confira a internet e{" "}
@@ -1285,14 +1304,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           {mensagemErro}
         </span>
         {modoAtividade && !guardada.carregando && guardada.envio !== "fechada" && (
-          <span className={`caderno-envio caderno-envio--${guardada.envio}`} title={guardada.mensagemEnvio || undefined}>
+          <span className={`caderno-envio caderno-envio--${guardada.envio}`} role="status" aria-live="polite" title={guardada.mensagemEnvio || undefined}>
             <Icone nome={guardada.envio === "guardado" ? "conferir" : guardada.envio === "guardando" ? "nuvem" : "alerta"} tamanho={14} />
             {AVISO_ENVIO[guardada.envio]}
           </span>
         )}
       </div>
 
-      <section aria-live="polite" className="caderno-resultado">
+      <section aria-live="polite" aria-label="Resultado da conferência" className="caderno-resultado">
         {resumo && <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : ""}`}>{resumo}</p>}
         {primeiroErroVisivel && resultado && (
           <CartaoDica
