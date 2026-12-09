@@ -47,6 +47,8 @@ export default function AtividadePage({
   problemas?: string | null;
 }) {
   const [atividade, setAtividade] = useState<AtividadeProfessor | null>(null);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [turmaEscolhida, setTurmaEscolhida] = useState(turmaId ?? "");
   const [turma, setTurma] = useState<Turma | null>(null);
   const [titulo, setTitulo] = useState("");
   const [abreEm, setAbreEm] = useState("");
@@ -64,7 +66,8 @@ export default function AtividadePage({
   const [ocupado, setOcupado] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
 
-  const idTurma = atividade?.turmaId ?? turmaId;
+  const idTurma = atividade?.turmaId ?? (turmaId || turmaEscolhida || null);
+  const turmaAtual = turma ?? turmas.find((t) => t.id === idTurma) ?? null;
   const editavel = !atividade || atividade.situacao === "rascunho";
 
   useEffect(() => {
@@ -72,8 +75,10 @@ export default function AtividadePage({
     (async () => {
       try {
         const a = id ? await api.atividade(id) : null;
-        const { turmas } = await api.turmas();
+        const { turmas: lista } = await api.turmas();
         if (!vivo) return;
+        const disponiveis = lista.filter((t) => t.leciona !== false);
+        setTurmas(disponiveis);
         if (a) {
           setAtividade(a);
           setTitulo(a.titulo);
@@ -90,7 +95,7 @@ export default function AtividadePage({
             })),
           );
         }
-        setTurma(turmas.find((t) => t.id === (a?.turmaId ?? turmaId)) ?? null);
+        setTurma(lista.find((t) => t.id === (a?.turmaId ?? turmaId)) ?? null);
       } catch (falha) {
         if (falha instanceof ErroServidor && falha.status === 401) window.location.hash = "#/escola";
         else if (vivo) setErro(mensagem(falha));
@@ -137,7 +142,7 @@ export default function AtividadePage({
     const incompleta = prontas.findIndex((q) => !q.enunciado.trim() || !q.gabarito.trim());
     if (incompleta >= 0) return setErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`);
     if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) return setErro("O prazo precisa ser depois da abertura.");
-    if (!idTurma) return;
+    if (!idTurma) return setErro("Escolha uma turma.");
     const corpo = {
       titulo: titulo.trim(),
       abreEm: paraIso(abreEm),
@@ -145,7 +150,7 @@ export default function AtividadePage({
       questoes: prontas.map((q) => ({ tema: q.tema?.trim() || null, enunciado: q.enunciado.trim(), gabarito: q.gabarito.trim() })),
       publicar,
       // Anos iniciais (1º ao 5º ano) recebem só a dica pronta, sempre.
-      dicaGerada: turma?.etapa === "anos_iniciais" ? false : dicaGerada,
+      dicaGerada: turmaAtual?.etapa === "anos_iniciais" ? false : dicaGerada,
     };
     setOcupado(true);
     try {
@@ -190,9 +195,9 @@ export default function AtividadePage({
   return (
     <main className="escola-pagina">
       <Faixa
-        voltar={idTurma ? { href: `#/escola/turma?id=${idTurma}`, rotulo: turma ? turma.nome : "Turma" } : undefined}
+        voltar={idTurma ? { href: `#/escola/turma?id=${idTurma}`, rotulo: turmaAtual ? turmaAtual.nome : "Turma" } : { href: "#/escola", rotulo: "Turmas" }}
         sobretitulo={atividade ? NOMES_SITUACAO_ATIVIDADE[atividade.situacao] : "Nova atividade"}
-        titulo={atividade ? atividade.titulo : `Atividade para ${turma?.nome ?? "a turma"}`}
+        titulo={atividade ? atividade.titulo : `Atividade para ${turmaAtual?.nome ?? "a turma"}`}
         detalhe={<span>Escolha questões prontas ou escreva as suas; o gabarito fica só com você.</span>}
         atalhos={[
           { rotulo: "Questões", icone: "grade", alvo: "questoes", destaque: true },
@@ -216,6 +221,19 @@ export default function AtividadePage({
       <form className="atividade-form" onSubmit={enviar}>
         <fieldset disabled={!editavel || ocupado}>
           <div className="escola-form">
+            {!atividade && !turmaId && (
+              <label>
+                Turma
+                <select value={turmaEscolhida} onChange={(e) => setTurmaEscolhida(e.target.value)}>
+                  <option value="">Escolha uma turma</option>
+                  {turmas.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome} ({t.serie})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Título
               <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="ex.: Juros compostos, lista 2" required />
@@ -234,13 +252,13 @@ export default function AtividadePage({
                 <input type="datetime-local" value={fechaEm} onChange={(e) => setFechaEm(e.target.value)} />
               </label>
             </div>
-            {turma && turma.etapa !== "anos_iniciais" && (
+            {turmaAtual && turmaAtual.etapa !== "anos_iniciais" && (
               <label className="atividade-opcao">
                 <input type="checkbox" checked={dicaGerada} onChange={(e) => setDicaGerada(e.target.checked)} />
                 <span>
                   Dica escrita por inteligência artificial
                   <span className="opcional">
-                    Quando o aluno erra, o Claude escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
+                    Quando o aluno erra, a inteligência artificial escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
                     certo, e a dica que entregaria a resposta é trocada pela pronta. Você vê no painel cada dica que o aluno viu. Só
                     funciona quando a escola tiver a inteligência artificial ligada; sem ela, vale a dica pronta.
                   </span>

@@ -10,7 +10,14 @@ import type { AmbienteApp } from "../tipos-app.js";
 // O professor que cria uma turma entra nela como professor.
 
 const Turma = z
-  .object({ id: z.uuid(), nome: z.string(), serie: z.string(), etapa: z.enum(etapas), anoLetivo: z.number().int() })
+  .object({
+    id: z.uuid(),
+    nome: z.string(),
+    serie: z.string(),
+    etapa: z.enum(etapas),
+    anoLetivo: z.number().int(),
+    leciona: z.boolean().optional(),
+  })
   .openapi("Turma");
 
 const NovaTurma = z
@@ -77,7 +84,7 @@ export function rotasTurmas(banco: Banco, buscarSessao: BuscarSessao) {
     const linhas = await comEscopo(banco, c.get("escopo"), (tx) =>
       tx
         .selectFrom("app.turmas")
-        .select(["id", "nome", "serie", "etapa", "ano_letivo"])
+        .select(["id", "nome", "serie", "etapa", "ano_letivo", sql<boolean>`app.leciona(id)`.as("leciona")])
         .orderBy("ano_letivo", "desc")
         .orderBy("nome")
         .limit(500)
@@ -106,7 +113,7 @@ export function rotasTurmas(banco: Banco, buscarSessao: BuscarSessao) {
         .execute();
       return id;
     });
-    return c.json({ id, nome, serie, etapa, anoLetivo }, 201);
+    return c.json({ id, nome, serie, etapa, anoLetivo, leciona: ehProfessor }, 201);
   });
 
   app.openapi(rotaProfessor, async (c) => {

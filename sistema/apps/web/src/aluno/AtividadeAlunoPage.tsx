@@ -35,6 +35,26 @@ export default function AtividadeAlunoPage({ id }: { id: string | null }) {
   const vence = atividade?.aberta ? prazo(atividade.fechaEm) : null;
   const proxima = atividade?.aberta ? atividade.questoes.find((q) => q.situacao !== "conferida") : undefined;
 
+  if (!id) {
+    return (
+      <main className="aluno-pagina aluno-pagina--larga">
+        <a className="escola-voltar" href="#/aluno">
+          <Icone nome="voltar" tamanho={16} />
+          Início
+        </a>
+        <h1>Atividade</h1>
+        <p className="escola-erro" role="alert">
+          Atividade não informada.
+        </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/aluno">
+            Voltar para a área do aluno
+          </a>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="aluno-pagina aluno-pagina--larga">
       {!atividade && (
