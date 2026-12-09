@@ -59,6 +59,26 @@ def test_questoes_em_paginas_diferentes():
     assert km["pages"] == {1: [1, 2], 2: [2]}
 
 
+def test_prompts_gerados_atualizados():
+    """Regenera os resumos SHA-256 a partir do protótipo e falha se prompts-provas.gerado.ts estiver desatualizado."""
+    import importlib.util
+
+    raiz_sistema = Path(__file__).resolve().parents[5]
+    script = raiz_sistema / "scripts" / "gerar-prompts-provas.py"
+    spec = importlib.util.spec_from_file_location("gerar_prompts_provas", script)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    esperado = mod.gerar_conteudo_ts()
+    atual = mod.ARQUIVO_SAIDA.read_text(encoding="utf-8")
+    assert atual == esperado, (
+        "apps/api/src/ia/prompts-provas.gerado.ts está desatualizado; "
+        "rode: python sistema/scripts/gerar-prompts-provas.py"
+    )
+    assert len(mod.extrair_prompts()) >= 20
+
+
 # ---------------------------------------------------------------- lista branca de /v1/provas/modelo
 import json  # noqa: E402
 import re  # noqa: E402
