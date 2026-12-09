@@ -205,6 +205,7 @@ export default function ProvasPage() {
   // As páginas do aluno ficam só neste aparelho, para o professor conferir a folha ao lado do resultado.
   const [folhas, setFolhas] = useState<Pagina[]>([]);
   const [erro, setErro] = useState("");
+  const [erroCampo, setErroCampo] = useState<"senha" | "gabarito" | "aluno" | null>(null);
   const [inicio, setInicio] = useState<number | null>(null);
   const [agora, setAgora] = useState(Date.now());
   const trabalhador = useRef<Worker | null>(null);
@@ -220,11 +221,28 @@ export default function ProvasPage() {
     e.preventDefault();
     if (rodando) return;
     setErro("");
+    setErroCampo(null);
     setResultado(null);
     setPrevias({});
     setLog([]);
-    if (!senha.trim()) return setErro("Digite a senha da correção de provas.");
-    if (!gabarito.length || !aluno.length) return setErro("Escolha o gabarito e a resolução do aluno.");
+    if (!senha.trim()) {
+      setErro("Digite a senha da correção de provas.");
+      setErroCampo("senha");
+      requestAnimationFrame(() => document.getElementById("provas-senha")?.focus());
+      return;
+    }
+    if (!gabarito.length) {
+      setErro("Escolha o gabarito e a resolução do aluno.");
+      setErroCampo("gabarito");
+      requestAnimationFrame(() => document.getElementById("provas-gabarito")?.focus());
+      return;
+    }
+    if (!aluno.length) {
+      setErro("Escolha o gabarito e a resolução do aluno.");
+      setErroCampo("aluno");
+      requestAnimationFrame(() => document.getElementById("provas-aluno")?.focus());
+      return;
+    }
     sessionStorage.setItem(CHAVE_SENHA, senha.trim());
     setRodando(true);
     setInicio(Date.now());
@@ -263,6 +281,7 @@ export default function ProvasPage() {
     setAluno([]);
     setFolhas([]);
     setErro("");
+    setErroCampo(null);
   };
 
   const segundos = inicio ? Math.round((agora - inicio) / 1000) : 0;
@@ -283,18 +302,30 @@ export default function ProvasPage() {
       <form className="provas-painel provas-form" onSubmit={enviar}>
         <label>
           Senha da correção de provas
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" disabled={rodando} />
+          <input
+            id="provas-senha"
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            disabled={rodando}
+            aria-invalid={erroCampo === "senha" ? true : undefined}
+            aria-describedby={erroCampo === "senha" ? "provas-erro" : undefined}
+          />
         </label>
         <div className="provas-arquivos">
           <label className="provas-arquivo">
             <span>Gabarito</span>
             <small>Arquivo PDF com enunciado e solução, ou fotos</small>
             <input
+              id="provas-gabarito"
               type="file"
               accept="application/pdf,image/*"
               multiple
               disabled={rodando}
               onChange={(e) => setGabarito(Array.from(e.target.files ?? []))}
+              aria-invalid={erroCampo === "gabarito" ? true : undefined}
+              aria-describedby={erroCampo === "gabarito" ? "provas-erro" : undefined}
             />
             <em>{gabarito.length ? gabarito.map((f) => f.name).join(", ") : "nenhum arquivo"}</em>
           </label>
@@ -302,11 +333,14 @@ export default function ProvasPage() {
             <span>Resolução do aluno</span>
             <small>Arquivo PDF escaneado, ou fotos das páginas em ordem</small>
             <input
+              id="provas-aluno"
               type="file"
               accept="application/pdf,image/*"
               multiple
               disabled={rodando}
               onChange={(e) => setAluno(Array.from(e.target.files ?? []))}
+              aria-invalid={erroCampo === "aluno" ? true : undefined}
+              aria-describedby={erroCampo === "aluno" ? "provas-erro" : undefined}
             />
             <em>{aluno.length ? aluno.map((f) => f.name).join(", ") : "nenhum arquivo"}</em>
           </label>
@@ -332,7 +366,7 @@ export default function ProvasPage() {
           )}
         </div>
         {erro && (
-          <p className="provas-falha" role="alert">
+          <p id="provas-erro" className="provas-falha" role="alert">
             {erro}
           </p>
         )}
