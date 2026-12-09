@@ -124,7 +124,7 @@ main[tabindex="-1"]:focus { outline: none; }
   border: 1px solid var(--tinta); background: transparent; color: var(--tinta);
   border-radius: 999px; padding: .25rem .8rem; font: inherit; font-weight: 600; cursor: pointer;
 }
-@media (max-width: 520px) { .topo-escola-demo { display: none; } }
+@media (max-width: 960px) { .topo-escola-demo { display: none; } }
 @media (max-width: 400px) { .topo a { white-space: normal; } }
 .escola-pagina--estreita .escola-ajuda + .escola-lista { margin-top: 1.25rem; }
 .roteiro-espaco { height: 16rem; }
@@ -145,7 +145,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .topo .topo-links a { padding: .35rem .65rem; border-radius: 8px; font-weight: 600; color: #3F4A5A; }
 .topo .topo-links a:hover { color: var(--azul); background: var(--fundo-claro); }
 .topo .topo-links a[aria-current="page"] { color: var(--azul); box-shadow: inset 0 -2px 0 var(--azul); border-radius: 0; }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .topo { row-gap: .5rem; padding: .75rem 1rem; }
   .topo-links {
     order: 3;
@@ -162,6 +162,15 @@ main[tabindex="-1"]:focus { outline: none; }
   .topo-links::-webkit-scrollbar { display: none; }
   .topo .topo-links a { flex: none; padding: .3rem .3rem; font-size: .86rem; white-space: nowrap; }
   .topo a.topo-escola { font-size: .9rem; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .topo-links { margin-left: .5rem; gap: .1rem; }
+  .topo .topo-links a { padding: .35rem .45rem; }
+}
+/* Tela muito estreita: as cinco abas em duas linhas (3 + 2), sem cortar nenhuma. */
+@media (max-width: 374px) {
+  .topo-links { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+  .topo .topo-links a { justify-content: center; }
 }
 /* Cascata padrão entre irmãos; um --i escrito no elemento manda mais. */
 :where(.revelar:nth-child(2)) { --i: 1; }
