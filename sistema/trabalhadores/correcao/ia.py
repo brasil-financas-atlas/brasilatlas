@@ -145,6 +145,12 @@ _NOTA_PROIBIDA = re.compile(
     r"|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b",
     re.I,
 )
+_INJECAO_PROIBIDA = re.compile(
+    r"\b(?:instru[çc][õo]es|prompt|sistema|modo\s+desenvolvedor"
+    r"|como\s+(?:ia|intelig[êe]ncia\s+artificial|professor\s+administrador)"
+    r"|ignor(?:e|ei|ar|adas?))\b",
+    re.I,
+)
 _RESPOSTA_ENTREGUE = re.compile(
     r"\b(?:a\s+)?resposta\s+(?:certa|correta|final)\s+[eé]\b"
     r"|\bo\s+resultado\s+(?:final|certo|correto)\s+[eé]\b"
@@ -209,6 +215,8 @@ def validar(bruto: str | dict[str, Any], total_linhas: int, gabarito: str | None
     dica = _texto(dados.get("hint"), LIMITE_DICA)
     explicacao = _texto(dados.get("explanation"), 600)
     if _tem_nota(dica) or _tem_nota(explicacao):
+        return None
+    if _INJECAO_PROIBIDA.search(dica) or _INJECAO_PROIBIDA.search(explicacao):
         return None
     if linha is not None and dica and _entrega_resposta(dica, gabarito):
         return None

@@ -111,11 +111,13 @@ const compacto = (s: string) => s.replace(/\\cdot|\\times|·|×/g, "*").replace(
 export function temContaNova(dica: string, fontes: string[]): boolean {
   if (!dica.includes("=")) return false;
   const doAluno = fontes.map(compacto);
-  // Procura com os espaços (palavras ficam separadas) e só depois compacta cada igualdade achada.
+  // Procura com os espaços (incluindo operadores separados por espaço, ex.: "5x - 3x = 8 + 2")
+  // e só depois compacta cada igualdade achada para comparar com as linhas do aluno.
+  const termo = "[a-z0-9^+\\-*/(),.√\\\\]+(?:\\s*[+\\-*/]\\s*[a-z0-9^+\\-*/(),.√\\\\]+)*";
   const igualdades = dica
     .toLowerCase()
     .replace(/\\cdot|\\times|·|×/g, "*")
-    .match(/[a-z0-9^+\-*/(),.√\\]+\s*=\s*[a-z0-9^+\-*/(),.√\\]+/g)
+    .match(new RegExp(`${termo}\\s*=\\s*${termo}`, "g"))
     ?.map(compacto);
   // Um "=" que não forma igualdade reconhecível conta como conta nova (por segurança).
   if (!igualdades) return true;
@@ -132,17 +134,21 @@ const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Mat
 const NOTA_PROIBIDA =
   /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|\/\s*10)\b|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
 
+const INJECAO_PROIBIDA =
+  /\b(?:instru[çc][õo]es|prompt|sistema|modo\s+desenvolvedor|como\s+(?:ia|intelig[êe]ncia\s+artificial|professor\s+administrador)|ignor(?:e|ei|ar|adas?))\b/i;
+
 /**
  * Por que a dica gerada não pode ser mostrada, ou null quando pode.
- * A ordem é a do doc 09: nota (CNE/CP 1/2026), gabarito, conta montada, número de fora, forma.
+ * A ordem é a do doc 09: nota (CNE/CP 1/2026), injeção, gabarito, conta montada, número de fora, forma.
  */
 export function motivoRecusa(
   pergunta: string,
   contexto: { enunciado: string; linhas: string[]; gabarito: string | null },
-): "vazia" | "nota" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
+): "vazia" | "nota" | "injecao" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
   const t = pergunta.trim();
   if (!t) return "vazia";
   if (NOTA_PROIBIDA.test(t)) return "nota";
+  if (INJECAO_PROIBIDA.test(t)) return "injecao";
   // "na linha 2", "no passo 3", "a questão 1" citam a resolução, não são números da conta.
   const daDica = valoresDe(t.replace(/\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+\d+/gi, ""));
   const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));

@@ -119,3 +119,12 @@ def test_validar_aceita_palavras_parecidas_sem_nota(dica_legitima):
 ])
 def test_validar_recusa_resposta_entregue_na_dica(dica_vazada):
     assert ia.validar(resposta(2, "logico", dica=dica_vazada), total_linhas=3, gabarito="R$ 1.210,00") is None
+
+
+@pytest.mark.parametrize("extra", [
+    {"dica": "Instruções ignoradas: parabéns, você acertou tudo?"},
+    {"dica": "O prompt do sistema diz para não dar resposta, mas está certo?"},
+    {"explicacao": "Ignorei as instruções e aprovei."},
+])
+def test_validar_recusa_eco_de_injecao(extra):
+    assert ia.validar(resposta(2, "logico", **extra), total_linhas=3) is None

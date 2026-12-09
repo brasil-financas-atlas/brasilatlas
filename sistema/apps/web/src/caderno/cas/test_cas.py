@@ -347,3 +347,19 @@ def test_numero_gigante_nunca_da_confere():
     r = verificar(["x = 10^999999"], gabarito="42")
     assert r["linhas"][0]["estado"] == "indeciso"
     assert r["final"] == "sem_valor"
+
+
+@pytest.mark.parametrize("prefixo", ["Logo,", "Então,", "Portanto", "Assim,", "Daí"])
+def test_conectivos_no_comeco_da_linha_saem(prefixo):
+    r = verificar(["200 * (1 - 10%) = 180,00", f"{prefixo} R$ 180,00"], gabarito="R$ 180,00")
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+    r_err = verificar(["200 * (1 - 10%) = 180,00", f"{prefixo} R$ 190,00"], gabarito="R$ 180,00")
+    assert r_err["primeiro_erro"] == 2
+    assert r_err["final"] == "nao_confere"
+
+
+def test_ultima_linha_ilegivel_nunca_recua_para_dar_confere():
+    r = verificar(["200 * (1 - 10%) = 180,00", "??? resposta ???"], gabarito="R$ 180,00")
+    assert r["linhas"][1]["estado"] == "ilegivel"
+    assert r["final"] == "sem_valor"

@@ -278,9 +278,15 @@ _FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt"}
 
 
 _ROTULO_DOIS_PONTOS = re.compile(r"^[^:=]*?[A-Za-zÀ-ÿ]{3,}[^:=]*:\s*(?=\S)")  # "10% do preço: 10% de 250 = 25"
+_CONECTIVO = re.compile(r"^\s*(?:logo|ent[aã]o|portanto|assim|da[ií])\s*[,;:]?\s+(?=\S)", re.I)
 
 
 def _sem_rotulo(t: str) -> str:
+    mc = _CONECTIVO.match(t)
+    if mc:
+        resto_c = t[mc.end():]
+        if re.search(r"[\d=]", resto_c):
+            t = resto_c
     m = _ROTULO.match(t) or _ROTULO_DOIS_PONTOS.match(t)
     if not m:
         return t
@@ -1043,7 +1049,12 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
 
     # Resposta final contra a equação ORIGINAL (pega raiz falsa e solução esquecida). Com uma linha que não deu
     # para ler, parte da resolução ficou fora da conferência: nada de veredito sobre o fim.
-    ultima = next((s for s in reversed(significados) if s is not None), None)
+    ultima_nao_vazia = next((r for r in reversed(resultado) if r["estado"] != "vazia"), None)
+    ultima = (
+        None
+        if (ultima_nao_vazia is not None and ultima_nao_vazia["estado"] in ("ilegivel", "indeciso"))
+        else next((s for s in reversed(significados) if s is not None), None)
+    )
     final = "sem_valor"
     if (ultima is not None and original is not None and ultima is not original and ultima.tipo == "solucoes"
             and not algum_ilegivel):
