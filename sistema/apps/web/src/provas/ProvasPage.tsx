@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { MAX_PAGINAS, prepararPaginas } from "./paginas";
-import type { ItemRevisado, MensagemTrabalhador, Modo, Pagina, ResultadoRevisao } from "./tipos";
+import { executarNoTrabalhador } from "./executarTrabalhador";
+import type { ItemRevisado, Modo, Pagina, ResultadoRevisao } from "./tipos";
 import "../escola/escola.css";
 import "./provas.css";
 
@@ -216,20 +217,19 @@ export default function ProvasPage() {
       setLog((l) => [...l, `Gabarito: ${paginasGabarito.length} página(s). Aluno: ${paginasAluno.length} página(s).`]);
       trabalhador.current ??= new Worker(new URL("./provasWorker.ts", import.meta.url), { type: "module" });
       const w = trabalhador.current;
-      await new Promise<void>((ok) => {
-        w.onmessage = ({ data }: MessageEvent<MensagemTrabalhador>) => {
-          if (data.tipo === "log") setLog((l) => [...l, data.texto]);
-          else if (data.tipo === "previa") setPrevias((p) => ({ ...p, [data.q]: { estagio: data.estagio, itens: data.itens } }));
-          else if (data.tipo === "pronto") {
-            setResultado(data.resultado);
-            ok();
-          } else {
-            setErro(data.texto);
-            ok();
-          }
-        };
-        w.postMessage({ gabarito: paginasGabarito, aluno: paginasAluno, pontuacao, modo, senha: senha.trim() });
-      });
+      await executarNoTrabalhador(
+        w,
+        { gabarito: paginasGabarito, aluno: paginasAluno, pontuacao, modo, senha: senha.trim() },
+        {
+          aoLog: (texto) => setLog((l) => [...l, texto]),
+          aoPrevia: (q, estagio, itens) => setPrevias((p) => ({ ...p, [q]: { estagio, itens } })),
+          aoPronto: (res) => setResultado(res),
+          aoErro: (texto) => setErro(texto),
+          aoFalhaFatal: () => {
+            if (trabalhador.current === w) trabalhador.current = null;
+          },
+        },
+      );
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Não deu para preparar os arquivos.");
     } finally {

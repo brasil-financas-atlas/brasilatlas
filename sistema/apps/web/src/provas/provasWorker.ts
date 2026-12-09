@@ -11,6 +11,7 @@ import dims from "./py/dims.py?raw";
 import limits from "./py/limits.py?raw";
 import ocrGuards from "./py/ocr_guards.py?raw";
 import steps from "./py/steps.py?raw";
+import { criarPreparador } from "./executarTrabalhador";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -38,7 +39,7 @@ interface Pyodide {
   globals: { set(nome: string, valor: unknown): void };
 }
 
-let pronto: Promise<Pyodide> | null = null;
+const obterPyodide = criarPreparador(preparar);
 let senha = "";
 
 const enviar = (m: MensagemTrabalhador) => self.postMessage(m);
@@ -85,8 +86,7 @@ async function preparar(): Promise<Pyodide> {
 
 self.onmessage = async ({ data }: MessageEvent<PedidoRevisao>) => {
   try {
-    pronto = pronto ?? preparar();
-    const pyodide = await pronto;
+    const pyodide = await obterPyodide();
     senha = data.senha;
     const { senha: _s, ...entrada } = data;
     pyodide.globals.set("entrada_json", JSON.stringify(entrada));
