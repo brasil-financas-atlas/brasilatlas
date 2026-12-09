@@ -7,6 +7,7 @@ import { pensamentoRapido } from "../src/ia/claude.js";
 import {
   leitorDeLetra,
   leituraSuspeita,
+  lerPagina,
   limparLatex,
   modeloProprio,
   simbolosDaTinta,
@@ -122,6 +123,7 @@ describe("leitura de letra", () => {
     expect(limparLatex("```latex\n2x+3=11\n```")).toBe("2x+3=11");
     expect(limparLatex("$$x = 1 1$$")).toBe("x = 11");
     expect(limparLatex("EMPTY")).toBe("");
+    expect(limparLatex("x\\quad =\\, 5")).toBe("x = 5");
   });
 
   it("acha leitura que tem símbolos demais para a tinta", () => {
@@ -165,6 +167,32 @@ describe("leitura de letra", () => {
     const corpo = JSON.parse(String(init.body));
     expect(corpo.model).toBe("qwen");
     expect(corpo.messages[0].content[0].image_url.url).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it("manda os campos extras do provedor (raciocínio desligado)", async () => {
+    const buscar = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) => new Response(JSON.stringify({ choices: [{ message: { content: "x" } }] })));
+    await modeloProprio({ url: "http://m/x", corpoExtra: { reasoning: { enabled: false } } }, buscar as typeof fetch).ler(png, "leia", new AbortController().signal);
+    expect(JSON.parse(String(buscar.mock.calls[0]?.[1]?.body)).reasoning).toEqual({ enabled: false });
+  });
+
+  it("lê a foto da página: enunciado e linhas limpas, com JPEG", async () => {
+    const buscar = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"problem":"Resolva 2x+3=11","lines":["$2x+3=11$","2x = 8",""," x = 4 "]}' }, finish_reason: "stop" }] })),
+    );
+    const foto = new Uint8Array([0xff, 0xd8, 0xff, 1, 2]);
+    const r = await lerPagina({ url: "http://m/x" }, foto, "image/jpeg", new AbortController().signal, buscar as typeof fetch);
+    expect(r).toEqual({ enunciado: "Resolva 2x+3=11", linhas: ["2x+3=11", "2x = 8", "x = 4"] });
+    const corpo = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body));
+    expect(corpo.messages[0].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/);
+    expect(corpo.response_format.json_schema.name).toBe("pagina");
+    expect(corpo.max_tokens).toBeGreaterThanOrEqual(2048);
+  });
+
+  it("tira da resolução o enunciado repetido e deixa o enunciado em texto simples", async () => {
+    const conteudo = JSON.stringify({ problem: "\\text{Resolva: }5x - 2 = 3x + 8", lines: ["\\text{Resolva: }5x - 2 = 3x + 8", "5x - 3x = 8 - 2"] });
+    const buscar = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: conteudo }, finish_reason: "stop" }] })));
+    const r = await lerPagina({ url: "http://m/x" }, new Uint8Array([0xff, 0xd8]), "image/jpeg", new AbortController().signal, buscar as typeof fetch);
+    expect(r).toEqual({ enunciado: "Resolva: 5x - 2 = 3x + 8", linhas: ["5x - 3x = 8 - 2"] });
   });
 
   it("falha quando o leitor próprio responde erro", async () => {

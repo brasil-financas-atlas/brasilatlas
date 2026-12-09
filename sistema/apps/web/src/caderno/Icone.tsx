@@ -27,6 +27,12 @@ const DESENHOS = {
       <path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
   pauta: (
     <>
       <path d="M4 6h16M4 12h16M4 18h16" />

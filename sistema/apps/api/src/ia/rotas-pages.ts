@@ -4,25 +4,49 @@
  * (por padrão um gratuito da OpenRouter) com as mesmas regras do servidor: leitura com releitura
  * suspeita, instruções e filtro da dica. Sem Node: só fetch e Web Crypto.
  *
- * Segredo: OPENROUTER_KEY. Variáveis opcionais: IA_MODELO, IA_URL.
+ * Segredo: OPENROUTER_KEY. Variáveis opcionais: IA_MODELO, IA_MODELO_RESERVA, IA_URL.
+ * Modelo principal sem raciocínio (responde em cerca de 1 s); se ele falhar ou bater no limite da
+ * camada gratuita, tenta o de reserva com raciocínio baixo.
  * Sem a chave, a IA fica desligada: o caderno usa a dica pronta e o aluno digita as linhas.
  */
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { geradorProprio, motivoRecusa, type PedidoDica } from "./dica-gerada.js";
-import { leitorDeLetra, MAX_IMAGEM_BYTES, modeloProprio } from "./leitura.js";
+import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio } from "./leitura.js";
 
 export interface AmbienteIA {
   OPENROUTER_KEY?: string;
   IA_MODELO?: string;
+  IA_MODELO_RESERVA?: string;
   IA_URL?: string;
 }
 
-const opcoes = (env: AmbienteIA) => ({
-  url: env.IA_URL || "https://openrouter.ai/api/v1/chat/completions",
-  modelo: env.IA_MODELO || "meta/muse-ember-1.1:free",
-  chave: env.OPENROUTER_KEY ?? "",
-  // O modelo gratuito raciocina antes de responder: precisa de espaço.
-  maxTokens: 4000,
+/** Principal e reserva. Na OpenRouter, `reasoning` desliga ou baixa o raciocínio (sem ele, a leitura leva 1 s em vez de 10). */
+function modelos(env: AmbienteIA): OpcoesProprio[] {
+  const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
+  const chave = env.OPENROUTER_KEY ?? "";
+  return [
+    { url, chave, modelo: env.IA_MODELO || "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: { reasoning: { enabled: false } } },
+    { url, chave, modelo: env.IA_MODELO_RESERVA || "meta/muse-ember-1.1:free", maxTokens: 4000, corpoExtra: { reasoning: { effort: "low" } } },
+  ];
+}
+
+/** Tenta cada modelo em ordem; o primeiro que responder vale. */
+async function comReserva<T>(env: AmbienteIA, fazer: (o: OpcoesProprio) => Promise<T>): Promise<T> {
+  let ultimo: unknown;
+  for (const o of modelos(env)) {
+    try {
+      return await fazer(o);
+    } catch (erro) {
+      ultimo = erro;
+      console.log(`${o.modelo} falhou:`, erro instanceof Error ? erro.message : String(erro));
+    }
+  }
+  throw ultimo;
+}
+
+const modeloComReserva = (env: AmbienteIA): ModeloDeLeitura => ({
+  nome: "openrouter",
+  ler: (png, instrucao, sinal) => comReserva(env, (o) => modeloProprio(o).ler(png, instrucao, sinal)),
 });
 
 export const json = (dados: unknown, status = 200) =>
@@ -33,7 +57,7 @@ const ligada = (env: AmbienteIA) => !!env.OPENROUTER_KEY;
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
   const sim = ligada(env);
-  return json({ leitura: sim, dicaGerada: sim, teste: sim });
+  return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim });
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
@@ -47,7 +71,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
     return json({ title: "Mande a linha como imagem PNG" }, 400);
   }
   try {
-    return json({ latex: await leitorDeLetra(modeloProprio(opcoes(env))).lerLinha(png, tracos, request.signal) });
+    return json({ latex: await leitorDeLetra(modeloComReserva(env)).lerLinha(png, tracos, request.signal) });
   } catch (erro) {
     console.log("leitura falhou:", erro instanceof Error ? erro.message : String(erro));
     return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
@@ -71,14 +95,32 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
   if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
-  const g = geradorProprio(opcoes(env));
   try {
-    const gerada = await g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000));
+    const gerada = await comReserva(env, (o) => {
+      const g = geradorProprio(o);
+      return g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000));
+    });
     if (!gerada) return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
   } catch (erro) {
     console.log("dica falhou:", erro instanceof Error ? erro.message : String(erro));
     return json({ texto: pronta, origem: "pronta", recusa: "falhou" });
+  }
+}
+
+/** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
+export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  const foto = new Uint8Array(await request.arrayBuffer());
+  const jpeg = foto[0] === 0xff && foto[1] === 0xd8;
+  const png = PNG.every((b, i) => foto[i] === b);
+  if (foto.length === 0 || foto.length > MAX_FOTO_BYTES || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
+  try {
+    const pagina = await comReserva(env, (o) => lerPagina(o, foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    return json(pagina);
+  } catch (erro) {
+    console.log("foto falhou:", erro instanceof Error ? erro.message : String(erro));
+    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);
   }
 }

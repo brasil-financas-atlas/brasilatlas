@@ -47,6 +47,9 @@ export function limparLatex(bruto: string): string {
   let s = bruto.trim().replace(/^```(?:latex)?|```$/gm, "").trim();
   s = s.replace(/^\$+|\$+$/g, "").trim();
   s = s.replace(/^\\\[|\\\]$|^\\\(|\\\)$/g, "").trim();
+  // Espaços do LaTeX (\quad, \qquad, \, \; \! \: e "\ ") não são o que o aluno escreveu.
+  s = s.replace(/\\(?:qquad|quad)\b|\\[,;:!]|\\ /g, " ");
+  s = s.replace(/\s{2,}/g, " ").trim();
   s = s.replace(/(?<=\d)\s+(?=\d)/g, "");
   return s.toUpperCase() === "EMPTY" ? "" : s;
 }
@@ -90,35 +93,120 @@ export function base64(png: Uint8Array): string {
  * O leitor da equipe: um servidor com a interface de chat do llama-server ou do vLLM
  * (POST {url} com messages e a imagem como data URL), o mesmo do protótipo Atlas Ink.
  */
-export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: string; maxTokens?: number }, buscar: typeof fetch = fetch): ModeloDeLeitura {
+export interface OpcoesProprio {
+  url: string;
+  modelo?: string;
+  chave?: string;
+  maxTokens?: number;
+  /** Campos a mais no pedido, por provedor (na OpenRouter: `reasoning: { enabled: false }` para responder rápido). */
+  corpoExtra?: Record<string, unknown>;
+}
+
+/** Um pedido com uma imagem e uma instrução, na interface de chat. Devolve o texto da resposta. */
+async function perguntarComImagem(
+  opcoes: OpcoesProprio,
+  imagem: Uint8Array,
+  tipo: "image/png" | "image/jpeg",
+  instrucao: string,
+  sinal: AbortSignal,
+  extra: Record<string, unknown>,
+  buscar: typeof fetch,
+): Promise<string> {
+  const resposta = await buscar(opcoes.url, {
+    method: "POST",
+    signal: AbortSignal.any([sinal, AbortSignal.timeout(PRAZO_LEITURA_MS)]),
+    headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
+    body: JSON.stringify({
+      ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
+      // Modelos que raciocinam antes precisam de mais espaço.
+      max_tokens: opcoes.maxTokens ?? 256,
+      temperature: 0,
+      // Qwen e parecidos: leitura não precisa de raciocínio.
+      chat_template_kwargs: { enable_thinking: false },
+      ...extra,
+      ...opcoes.corpoExtra,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url: `data:${tipo};base64,${base64(imagem)}` } },
+            { type: "text", text: instrucao },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!resposta.ok) throw new Error(`leitor respondeu ${resposta.status}`);
+  const dados = (await resposta.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
+  const escolha = dados.choices?.[0];
+  if (escolha?.finish_reason === "length") throw new Error("leitor cortado pelo limite de tokens");
+  return escolha?.message?.content ?? "";
+}
+
+export function modeloProprio(opcoes: OpcoesProprio, buscar: typeof fetch = fetch): ModeloDeLeitura {
   return {
     nome: opcoes.modelo || "proprio",
-    async ler(png, instrucao, sinal) {
-      const resposta = await buscar(opcoes.url, {
-        method: "POST",
-        signal: AbortSignal.any([sinal, AbortSignal.timeout(PRAZO_LEITURA_MS)]),
-        headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
-        body: JSON.stringify({
-          ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
-          // Modelos que raciocinam antes (como os gratuitos da OpenRouter) precisam de mais espaço.
-          max_tokens: opcoes.maxTokens ?? 256,
-          temperature: 0,
-          // Qwen e parecidos: leitura não precisa de raciocínio.
-          chat_template_kwargs: { enable_thinking: false },
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "image_url", image_url: { url: `data:image/png;base64,${base64(png)}` } },
-                { type: "text", text: instrucao },
-              ],
-            },
-          ],
-        }),
-      });
-      if (!resposta.ok) throw new Error(`leitor próprio respondeu ${resposta.status}`);
-      const dados = (await resposta.json()) as { choices?: { message?: { content?: string } }[] };
-      return dados.choices?.[0]?.message?.content ?? "";
-    },
+    ler: (png, instrucao, sinal) => perguntarComImagem(opcoes, png, "image/png", instrucao, sinal, {}, buscar),
   };
+}
+
+// ---------------------------------------------------------------- foto da página
+
+export const MAX_FOTO_BYTES = 3_000_000;
+
+export const INSTRUCOES_PAGINA =
+  "A imagem mostra uma resolução de matemática escrita à mão por um aluno (foto ou digitalização). " +
+  "Transcreva cada linha, de cima para baixo, exatamente como está escrita, sem corrigir erros. " +
+  'Se a primeira parte for o enunciado do problema, coloque-o em "problem"; senão deixe vazio. ' +
+  "Cada linha em LaTeX sem $, vírgula decimal como 1{,}02, palavras dentro de \\text{...}.";
+
+const FORMATO_PAGINA = {
+  type: "json_schema",
+  json_schema: {
+    name: "pagina",
+    schema: {
+      type: "object",
+      properties: { problem: { type: "string" }, lines: { type: "array", items: { type: "string" } } },
+      required: ["problem", "lines"],
+      additionalProperties: false,
+    },
+  },
+};
+
+export interface PaginaLida {
+  enunciado: string;
+  linhas: string[];
+}
+
+/** A foto de uma página inteira vira o enunciado (se estiver na foto) e as linhas, como no protótipo Atlas Ink. */
+export async function lerPagina(
+  opcoes: OpcoesProprio,
+  foto: Uint8Array,
+  tipo: "image/png" | "image/jpeg",
+  sinal: AbortSignal,
+  buscar: typeof fetch = fetch,
+): Promise<PaginaLida> {
+  const texto = await perguntarComImagem(
+    { ...opcoes, maxTokens: Math.max(opcoes.maxTokens ?? 0, 2048) },
+    foto,
+    tipo,
+    INSTRUCOES_PAGINA,
+    sinal,
+    { response_format: FORMATO_PAGINA },
+    buscar,
+  );
+  let dados: { problem?: unknown; lines?: unknown };
+  try {
+    dados = JSON.parse(texto.replace(/^```(?:json)?|```$/gm, "").trim()) as typeof dados;
+  } catch {
+    throw new Error("leitura da página fora do formato");
+  }
+  // O enunciado é texto para ler, não LaTeX: tira \text{...} e $.
+  const textoSimples = (s: string) => s.replace(/\\text\{([^}]*)\}/g, "$1").replace(/\$/g, "").replace(/\s+/g, " ").trim();
+  const enunciado = typeof dados.problem === "string" ? textoSimples(limparLatex(dados.problem)).slice(0, 1000) : "";
+  let linhas = Array.isArray(dados.lines) ? dados.lines.map((l) => limparLatex(String(l))).filter(Boolean) : [];
+  // O modelo às vezes repete o enunciado como primeira linha da resolução.
+  const igual = (a: string, b: string) => textoSimples(a).replace(/\s/g, "").toLowerCase() === b.replace(/\s/g, "").toLowerCase();
+  if (enunciado && linhas[0] && igual(linhas[0], enunciado)) linhas = linhas.slice(1);
+  return { enunciado, linhas: linhas.slice(0, 60) };
 }
