@@ -1,0 +1,12 @@
+# Teste da IA do caderno na Cloudflare Pages: projeto separado do site da empresa.
+# O site é o aplicativo já gerado (apps/web/dist); as funções em functions/ respondem às rotas de IA
+# do caderno chamando um modelo gratuito da OpenRouter. Segredos (nunca neste arquivo):
+#   SENHA           senha compartilhada do teste
+#   OPENROUTER_KEY  chave da OpenRouter
+# Publicar: ver README.md desta pasta.
+name = "atlas-caderno-teste"
+pages_build_output_dir = "../web/dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+IA_MODELO = "meta/muse-ember-1.1:free"

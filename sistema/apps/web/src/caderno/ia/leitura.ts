@@ -23,6 +23,12 @@ export interface LeitorDeLetra {
 }
 
 let leitor: LeitorDeLetra | null = null;
+let teste = false;
+
+/** O servidor é o de teste da IA (apps/api/src/servidor-teste-ia.ts, só em desenvolvimento). */
+export function iaDeTeste(): boolean {
+  return teste;
+}
 
 /** O leitor em uso, ou null (desligado, o padrão). */
 export function leitorDeLetra(): LeitorDeLetra | null {
@@ -71,7 +77,8 @@ export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Prom
   try {
     const r = await buscar("/v1/caderno/ia", { credentials: "same-origin" });
     if (!r.ok) return false;
-    const estado = (await r.json()) as { leitura?: boolean };
+    const estado = (await r.json()) as { leitura?: boolean; teste?: boolean };
+    teste = estado.teste === true;
     if (estado.leitura !== true) return false;
     registrarLeitor(leitorDoServidor(buscar));
     return true;

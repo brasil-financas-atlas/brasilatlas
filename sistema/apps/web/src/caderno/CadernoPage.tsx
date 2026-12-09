@@ -14,7 +14,7 @@ import {
   tracosPorLinha,
   type Traco,
 } from "./caneta/tinta";
-import { leitorDeLetra, ligarLeituraDoServidor } from "./ia/leitura";
+import { iaDeTeste, leitorDeLetra, ligarLeituraDoServidor } from "./ia/leitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
@@ -247,8 +247,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   }, []);
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
+  const [iaLigada, setIaLigada] = useState(false);
   useEffect(() => {
-    if (!emDemonstracao()) void ligarLeituraDoServidor();
+    if (emDemonstracao()) return;
+    let vivo = true;
+    void ligarLeituraDoServidor().then((ligou) => vivo && setIaLigada(ligou));
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   // Tinta guardada neste aparelho para este problema ou questão.
@@ -594,6 +600,33 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     }
   }
   const aviso = !primeiroErro ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
+
+  // Só com o servidor de teste da IA (desenvolvimento): no caderno livre, a dica do erro vem do modelo.
+  const tipoDoErro = resultado?.tipo_erro ?? null;
+  const notaDoErro = primeiroErro ? resultado?.linhas[primeiroErro - 1]?.nota : undefined;
+  useEffect(() => {
+    if (modoAtividade || !primeiroErro || notaDoErro === "enunciado" || !iaDeTeste()) return;
+    const controle = new AbortController();
+    fetch("/v1/caderno/dica-teste", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: controle.signal,
+      body: JSON.stringify({
+        enunciado: enunciadoRef.current ?? "",
+        linhas: linhasRef.current.slice(0, 60).map((l) => l.slice(0, 300)),
+        linha: primeiroErro,
+        tipoErro: tipoDoErro,
+      }),
+    })
+      .then((r) => (r.ok ? (r.json() as Promise<{ texto: string; origem: string }>) : null))
+      .then((d) => {
+        if (d?.origem === "gerada") setDicaServidor({ linha: primeiroErro, texto: d.texto, ajuda: false });
+      })
+      .catch(() => {
+        /* fica a dica pronta */
+      });
+    return () => controle.abort();
+  }, [modoAtividade, primeiroErro, tipoDoErro, notaDoErro]);
   const textoFinal = modoAtividade
     ? finalServidor === "confere"
       ? "Resposta final confere. Questão conferida."
@@ -1028,7 +1061,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       <p className="caderno-rodape">
         {modoAtividade
           ? "A conferência das linhas roda neste aparelho. A resolução fica guardada na escola: você e seu professor podem ver. A resposta certa não vem para este aparelho; a resposta final é conferida no servidor."
-          : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
+          : iaLigada
+            ? "Versão de teste com inteligência artificial: a imagem de cada linha escrita com a caneta e as linhas com erro vão para um modelo de IA de fora, que lê a letra e escreve a dica. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
+            : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
       </p>
     </main>
   );

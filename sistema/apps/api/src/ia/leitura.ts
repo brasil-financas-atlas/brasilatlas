@@ -9,8 +9,6 @@
  * - "claude": o Claude lê a imagem. A imagem sai do Brasil, então só com a decisão do dono e o
  *   parecer do advogado (transferência internacional na lei de proteção de dados).
  */
-import type Anthropic from "@anthropic-ai/sdk";
-import { clienteClaude, MODELO_PADRAO, pensamentoRapido, textoDaResposta } from "./claude.js";
 
 export const PRAZO_LEITURA_MS = 20_000;
 /** Imagem de uma linha: o caderno manda PNGs de poucos KB; isto barra abuso. */
@@ -81,43 +79,18 @@ export function leitorDeLetra(modelo: ModeloDeLeitura): LeitorDeLetra {
 
 // ---------------------------------------------------------------- modelos
 
-const base64 = (png: Uint8Array) => Buffer.from(png).toString("base64");
-
-/** Corpo do pedido ao Claude (exportado para o teste). */
-export function pedidoLeituraClaude(png: Uint8Array, instrucao: string, modelo: string) {
-  return {
-    model: modelo,
-    max_tokens: 400,
-    ...pensamentoRapido(modelo),
-    messages: [
-      {
-        role: "user" as const,
-        content: [
-          { type: "image" as const, source: { type: "base64" as const, media_type: "image/png" as const, data: base64(png) } },
-          { type: "text" as const, text: instrucao },
-        ],
-      },
-    ],
-  };
-}
-
-export function modeloClaude(modelo: string = MODELO_PADRAO, cliente: () => Anthropic = clienteClaude): ModeloDeLeitura {
-  return {
-    nome: modelo,
-    async ler(png, instrucao, sinal) {
-      const r = await cliente().messages.create(pedidoLeituraClaude(png, instrucao, modelo), { signal: sinal, timeout: PRAZO_LEITURA_MS });
-      const texto = textoDaResposta(r);
-      if (texto === null) throw new Error(`leitura sem resposta (${r.stop_reason})`);
-      return texto;
-    },
-  };
+/** Base64 sem Buffer, para rodar também nas funções da Cloudflare. */
+export function base64(png: Uint8Array): string {
+  let binario = "";
+  for (let i = 0; i < png.length; i += 0x8000) binario += String.fromCharCode(...png.subarray(i, i + 0x8000));
+  return btoa(binario);
 }
 
 /**
  * O leitor da equipe: um servidor com a interface de chat do llama-server ou do vLLM
  * (POST {url} com messages e a imagem como data URL), o mesmo do protótipo Atlas Ink.
  */
-export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: string }, buscar: typeof fetch = fetch): ModeloDeLeitura {
+export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: string; maxTokens?: number }, buscar: typeof fetch = fetch): ModeloDeLeitura {
   return {
     nome: opcoes.modelo || "proprio",
     async ler(png, instrucao, sinal) {
@@ -127,7 +100,8 @@ export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: st
         headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
         body: JSON.stringify({
           ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
-          max_tokens: 256,
+          // Modelos que raciocinam antes (como os gratuitos da OpenRouter) precisam de mais espaço.
+          max_tokens: opcoes.maxTokens ?? 256,
           temperature: 0,
           // Qwen e parecidos: leitura não precisa de raciocínio.
           chat_template_kwargs: { enable_thinking: false },

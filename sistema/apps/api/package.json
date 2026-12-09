@@ -9,6 +9,7 @@
     "tipos": "tsc --noEmit",
     "testar": "vitest run",
     "testar:ia": "vitest run --config vitest.ia.config.ts",
+    "teste-ia": "tsx src/servidor-teste-ia.ts",
     "openapi": "tsx src/gerar-openapi.ts",
     "criar-escola": "tsx --env-file=../../.env src/criar-escola.ts"
   },
