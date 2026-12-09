@@ -45,9 +45,9 @@ describe("filtro da dica gerada", () => {
     const eq2 = { enunciado: "Resolva 2x + 3 = 7.", linhas: ["2x + 3 = 7", "2x = 7 + 3"], gabarito: "x = 2" };
     expect(motivoRecusa("Você dividiu os dois lados da igualdade?", eq2)).toBeNull();
   });
-  it("aceita o valor do gabarito quando o aluno já o escreveu", () => {
+  it("recusa o valor do gabarito mesmo quando o aluno já o escreveu nas linhas (achado 4)", () => {
     const c = { ...contexto, linhas: [...contexto.linhas, "x = 4"] };
-    expect(motivoRecusa("Por que o 4 apareceu aqui?", c)).toBeNull();
+    expect(motivoRecusa("Por que o 4 apareceu aqui?", c)).toBe("gabarito");
   });
   it("recusa conta montada", () => {
     expect(motivoRecusa("Será que $2x = 8$?", contexto)).toBe("conta_montada");

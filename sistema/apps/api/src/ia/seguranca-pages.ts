@@ -48,11 +48,23 @@ export interface AmbienteSegurancaPages {
   verificarSessao?: (request: Request) => Promise<SessaoIA | null>;
 }
 
+/** Modelos gratuitos (:free, /free, free), Nemotron e DeepInfra são proibidos com material de alunos menores. */
+export const MODELO_PROIBIDO = /(?:^|\/|:)free(?::|$)|nemotron|deepinfra/i;
+
 export const respostaProblema = (status: number, title: string) =>
   new Response(JSON.stringify({ type: "about:blank", title, status }), {
     status,
-    headers: { "content-type": "application/problem+json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/problem+json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
   });
+
+async function sha256Hex(texto: string): Promise<string> {
+  const digesto = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(digesto), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 // ------------------------------------------------------------------ JWKS (cache em memória por isolado)
 
@@ -108,6 +120,7 @@ async function verificarJwtJwks(
   let carga: {
     sub?: string;
     exp?: number;
+    nbf?: number;
     aud?: string | string[];
     iss?: string;
     papel?: string;
@@ -120,19 +133,27 @@ async function verificarJwtJwks(
   } catch {
     return null;
   }
-  if (!carga.sub || typeof carga.exp !== "number" || carga.exp * 1000 <= Date.now()) return null;
+  const agoraMs = Date.now();
+  if (!carga.sub || typeof carga.exp !== "number" || carga.exp * 1000 <= agoraMs) return null;
+  if (carga.nbf !== undefined && (typeof carga.nbf !== "number" || carga.nbf * 1000 > agoraMs + 60_000)) return null;
 
-  const audEsperado = opcoes?.audEsperado || "authenticated";
+  const audEsperado = opcoes?.audEsperado?.trim() || "authenticated";
   const audOk = typeof carga.aud === "string" ? carga.aud === audEsperado : Array.isArray(carga.aud) && carga.aud.includes(audEsperado);
   if (!audOk) return null;
-  if (opcoes?.issEsperado && carga.iss !== opcoes.issEsperado) return null;
+  const issEsperado = opcoes?.issEsperado?.trim();
+  if (issEsperado && carga.iss !== issEsperado) return null;
 
   const alg = cab.alg;
   if (alg !== "RS256" && alg !== "ES256") return null;
 
   const chaves = await obterChavesJwks(jwksUrl, buscar);
   if (chaves.length > 1 && !cab.kid) return null;
-  const candidata = chaves.find((k) => (!cab.kid || k.kid === cab.kid) && (alg === "RS256" ? k.kty === "RSA" : k.kty === "EC"));
+  const candidata = chaves.find((k) => {
+    const ktyOk = alg === "RS256" ? k.kty === "RSA" : k.kty === "EC";
+    if (!ktyOk) return false;
+    if (k.kid !== undefined) return typeof cab.kid === "string" && cab.kid === k.kid;
+    return !cab.kid;
+  });
   if (!candidata) return null;
 
   try {
@@ -167,15 +188,26 @@ async function verificarSessaoCookie(
   request: Request,
   env: AmbienteSegurancaPages,
   buscar: typeof fetch,
-): Promise<SessaoIA | null> {
+): Promise<{ sessao: SessaoIA } | { erro: Response } | null> {
   const cookie = request.headers.get("cookie");
-  if (!cookie || !env.API_ORIGEM || !env.SEGREDO_REPASSE) return null;
-  const origem = new URL(env.API_ORIGEM);
-  if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") return null;
+  const apiOrigem = env.API_ORIGEM?.trim();
+  const segredoRepasse = env.SEGREDO_REPASSE?.trim();
+  if (!cookie || !apiOrigem || !segredoRepasse) return null;
 
-  const headers = { cookie, "x-atlas-repasse": env.SEGREDO_REPASSE };
+  let origem: URL;
+  try {
+    origem = new URL(apiOrigem);
+  } catch {
+    console.error(JSON.stringify({ erro: "api_origem_invalida" }));
+    return { erro: respostaProblema(503, "Serviço temporariamente indisponível.") };
+  }
+  if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") {
+    return { erro: respostaProblema(503, "Serviço temporariamente indisponível.") };
+  }
 
-  // Tenta /v1/eu primeiro (direção/professor) e, se for aluno ou 403, tenta /v1/aluno.
+  const headers = { cookie, "x-atlas-repasse": segredoRepasse };
+
+  // Tenta /v1/eu primeiro (direção/professor/aluno com vínculo ativo) e, se 403, tenta /v1/aluno.
   const rEu = await buscar(new URL("/v1/eu", origem), { method: "GET", headers }).catch(() => null);
   if (rEu && rEu.ok) {
     const dados = (await rEu.json().catch(() => null)) as {
@@ -183,39 +215,52 @@ async function verificarSessaoCookie(
       escolaAtual?: string | null;
       escolas?: { id: string; papeis: string[] }[];
     } | null;
-    if (dados?.email) {
-      const atual = dados.escolas?.find((e) => e.id === dados.escolaAtual) ?? dados.escolas?.[0];
-      const papeis = atual?.papeis ?? [];
-      const papel: PapelIA = papeis.includes("direcao")
-        ? "direcao"
-        : papeis.includes("professor")
-          ? "professor"
-          : "aluno";
-      return { usuarioId: dados.email, papel };
-    }
+    if (!dados?.email) return null;
+    const escolas = Array.isArray(dados.escolas) ? dados.escolas : [];
+    if (escolas.length === 0 || !dados.escolaAtual) return null;
+    const atual = escolas.find((e) => e.id === dados.escolaAtual);
+    if (!atual) return null;
+    const papeis = Array.isArray(atual.papeis) ? atual.papeis : [];
+    const papel: PapelIA | null = papeis.includes("direcao")
+      ? "direcao"
+      : papeis.includes("professor")
+        ? "professor"
+        : papeis.includes("aluno")
+          ? "aluno"
+          : null;
+    if (!papel) return null;
+    return { sessao: { usuarioId: dados.email, papel } };
   }
 
   const rAluno = await buscar(new URL("/v1/aluno", origem), { method: "GET", headers }).catch(() => null);
   if (rAluno && rAluno.ok) {
-    const dados = (await rAluno.json().catch(() => null)) as { nome?: string; escola?: string } | null;
-    if (dados?.nome) return { usuarioId: `aluno:${dados.escola ?? ""}:${dados.nome}`, papel: "aluno" };
+    const dados = (await rAluno.json().catch(() => null)) as {
+      id?: string;
+      pessoaId?: string;
+      nome?: string;
+      escola?: string;
+    } | null;
+    const identificador = dados?.pessoaId || dados?.id || (dados?.nome ? `${dados.escola ?? ""}:${dados.nome}` : "");
+    if (identificador) {
+      const sal = env.SAL_COTA?.trim() || segredoRepasse;
+      const hash = await sha256Hex(`${sal}:aluno:${identificador}`);
+      return { sessao: { usuarioId: `aluno:${hash}`, papel: "aluno" } };
+    }
   }
   return null;
 }
 
-const SAL_COTA_PADRAO = "brasilatlas-cota-anonima-v1";
-
-/** Resume CF-Connecting-IP com sal em SHA-256; o IP em claro nunca entra no KV nem nos registros. */
-export async function identidadeAnonima(request: Request, env: AmbienteSegurancaPages): Promise<string> {
-  const ip = request.headers.get("cf-connecting-ip")?.trim() || "sem-ip";
-  const sal = env.SAL_COTA || SAL_COTA_PADRAO;
-  const digesto = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${sal}:${ip}`));
-  const hex = Array.from(new Uint8Array(digesto), (b) => b.toString(16).padStart(2, "0")).join("");
+/** Resume CF-Connecting-IP com SAL_COTA em SHA-256; exige SAL_COTA e cf-connecting-ip (falha fechado). */
+export async function identidadeAnonima(request: Request, env: AmbienteSegurancaPages): Promise<string | null> {
+  const sal = env.SAL_COTA?.trim();
+  const ip = request.headers.get("cf-connecting-ip")?.trim();
+  if (!sal || !ip) return null;
+  const hex = await sha256Hex(`${sal}:${ip}`);
   return `anon:${hex}`;
 }
 
 /** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403.
- *  Quando permitirAnonimo=true e IA_ABERTA=1, aceita pedido sem sessão com identidade anônima por IP. */
+ *  Quando permitirAnonimo=true e IA_ABERTA=1, exige SAL_COTA (503 se ausente) e cf-connecting-ip (401 se ausente). */
 export async function exigirSessao(
   request: Request,
   env: AmbienteSegurancaPages,
@@ -228,18 +273,29 @@ export async function exigirSessao(
     sessao = await env.verificarSessao(request);
   } else {
     const auth = request.headers.get("authorization") ?? "";
-    if (auth.startsWith("Bearer ") && env.SUPABASE_JWKS_URL) {
-      sessao = await verificarJwtJwks(auth.slice(7).trim(), env.SUPABASE_JWKS_URL, buscar, {
-        ...(env.SUPABASE_JWT_AUD ? { audEsperado: env.SUPABASE_JWT_AUD } : {}),
-        ...(env.SUPABASE_JWT_ISS ? { issEsperado: env.SUPABASE_JWT_ISS } : {}),
+    const jwksUrl = env.SUPABASE_JWKS_URL?.trim();
+    if (auth.startsWith("Bearer ") && jwksUrl) {
+      sessao = await verificarJwtJwks(auth.slice(7).trim(), jwksUrl, buscar, {
+        ...(env.SUPABASE_JWT_AUD?.trim() ? { audEsperado: env.SUPABASE_JWT_AUD.trim() } : {}),
+        ...(env.SUPABASE_JWT_ISS?.trim() ? { issEsperado: env.SUPABASE_JWT_ISS.trim() } : {}),
       });
     }
     if (!sessao) {
-      sessao = await verificarSessaoCookie(request, env, buscar);
+      const resCookie = await verificarSessaoCookie(request, env, buscar);
+      if (resCookie && "erro" in resCookie) return { resposta: resCookie.erro };
+      if (resCookie) sessao = resCookie.sessao;
     }
   }
   if (!sessao && opcoes?.permitirAnonimo && env.IA_ABERTA === "1") {
-    sessao = { usuarioId: await identidadeAnonima(request, env), papel: "aluno", anonimo: true };
+    if (!env.SAL_COTA?.trim()) {
+      console.error(JSON.stringify({ erro: "sal_cota_ausente", detalhe: "IA_ABERTA=1 exige SAL_COTA configurado." }));
+      return { resposta: respostaProblema(503, "Serviço temporariamente indisponível.") };
+    }
+    const anonId = await identidadeAnonima(request, env);
+    if (!anonId) {
+      return { resposta: respostaProblema(401, "É preciso entrar.") };
+    }
+    sessao = { usuarioId: anonId, papel: "aluno", anonimo: true };
   }
   if (!sessao) return { resposta: respostaProblema(401, "É preciso entrar.") };
   if (!papeisAceitos.includes(sessao.papel)) {
@@ -318,7 +374,8 @@ function diaUtc(): string {
 }
 
 function numeroPositivo(bruto: string | undefined, padrao: number): number {
-  const n = Number(bruto);
+  if (!bruto || !bruto.trim()) return padrao;
+  const n = Number(bruto.trim());
   return Number.isFinite(n) && n >= 0 ? n : padrao;
 }
 
@@ -365,7 +422,14 @@ export async function verificarCotaETeto(
   }
 
   const limite = limiteRota(env, rota, opcoes?.anonimo);
-  const chaveUser = `cota:${dia}:${rota}:${usuarioId}`;
+  const jaResumido = /^(?:anon|aluno):[0-9a-f]{64}$/.test(usuarioId);
+  const salCota = env.SAL_COTA?.trim() || env.SEGREDO_REPASSE?.trim() || "";
+  const idChave = jaResumido
+    ? usuarioId
+    : salCota || usuarioId.startsWith("aluno:")
+      ? `u:${await sha256Hex(`${salCota}:${usuarioId}`)}`
+      : usuarioId;
+  const chaveUser = `cota:${dia}:${rota}:${idChave}`;
   const usados = Number((await kv.get(chaveUser)) ?? "0") || 0;
   if (usados >= limite) {
     return respostaProblema(429, "Limite diário atingido. Digite a linha no caderno e tente amanhã.");

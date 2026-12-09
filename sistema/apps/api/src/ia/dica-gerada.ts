@@ -98,22 +98,142 @@ export function textoSimples(pergunta: string): string {
 
 // ---------------------------------------------------------------- filtro
 
-/** Valores numéricos de um texto ("1{,}5", "1,5" e "1.5" valem 1,5; "2.420" vale 2420). */
-export function valoresDe(texto: string): number[] {
+/** Valores numéricos de um texto ("1{,}5", "1,5" e "1.5" valem 1,5; "2.420" vale 2420; "-4" preserva sinal). */
+export function valoresDe(texto: string, opcoes?: { incluirTermosSubtraidos?: boolean }): number[] {
   const limpo = texto.replace(/\{,\}/g, ",").replace(/(\d)\s*\\?,\s*(\d)/g, "$1,$2");
   const out: number[] = [];
-  for (const m of limpo.matchAll(/\d+(?:[.,]\d+)*/g)) {
-    let s = m[0];
+  for (const m of limpo.matchAll(/([-−]\s*)?(\d+(?:[.,]\d+)*)/g)) {
+    const sinal = m[1];
+    let s = m[2]!;
     if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "");
     s = s.replace(",", ".");
     const v = Number(s);
-    if (Number.isFinite(v)) out.push(v);
+    if (!Number.isFinite(v)) continue;
+    if (sinal) {
+      const idx = m.index ?? 0;
+      const antesBruto = limpo.slice(0, idx);
+      const charAntes = idx > 0 ? limpo[idx - 1]! : "";
+      const antesTrim = antesBruto.trimEnd();
+      const aposOperadorOuInicio = antesTrim === "" || /[=([,;:+*/{<>]$/.test(antesTrim);
+      const semEspacoAposSinal = sinal.length === 1;
+      const sinalUnario =
+        aposOperadorOuInicio || (semEspacoAposSinal && (charAntes === "" || /[\s=([,;:+*/{<>]/.test(charAntes)));
+      if (sinalUnario) {
+        out.push(v === 0 ? 0 : -v);
+      } else {
+        out.push(v);
+        if (opcoes?.incluirTermosSubtraidos && v !== 0) out.push(-v);
+      }
+    } else {
+      out.push(v);
+    }
   }
   return out;
 }
 
 /** Sem espaços, $, chaves e LaTeX de multiplicação, para comparar contas escritas de jeitos diferentes. */
 const compacto = (s: string) => s.replace(/\\cdot|\\times|·|×/g, "*").replace(/[\s${}]/g, "").toLowerCase();
+
+const ehAtomoExpr = (c: string) => /[a-z0-9^(),.√\\]/.test(c);
+const ehOpExpr = (c: string) => /[+\-*/]/.test(c);
+const ehEspaco = (c: string) => /\s/.test(c);
+
+/**
+ * Extrai em tempo linear O(n) todas as igualdades ao redor de cada "=".
+ * Devolve null se algum "=" não formar uma igualdade reconhecível.
+ */
+function extrairIgualdadesLinear(normalizado: string): string[] | null {
+  const igualdades: string[] = [];
+  const n = normalizado.length;
+  for (let eqIdx = 0; eqIdx < n; eqIdx++) {
+    if (normalizado[eqIdx] !== "=") continue;
+
+    // Lado esquerdo: varre para trás parando em espaço sem operador ou fora do conjunto da expressão.
+    let i = eqIdx - 1;
+    while (i >= 0 && ehEspaco(normalizado[i]!)) i--;
+    const fimEsq = i + 1;
+    let inicioEsq = fimEsq;
+    let temAtomoEsq = false;
+    let ultimoFoiOpEsq = false;
+    while (i >= 0) {
+      const c = normalizado[i]!;
+      if (ehAtomoExpr(c)) {
+        temAtomoEsq = true;
+        ultimoFoiOpEsq = false;
+        inicioEsq = i;
+        i--;
+      } else if (ehOpExpr(c)) {
+        ultimoFoiOpEsq = true;
+        inicioEsq = i;
+        i--;
+      } else if (ehEspaco(c)) {
+        let j = i;
+        while (j >= 0 && ehEspaco(normalizado[j]!)) j--;
+        if (j < 0) break;
+        const cAntes = normalizado[j]!;
+        if (ehOpExpr(cAntes)) {
+          ultimoFoiOpEsq = true;
+          inicioEsq = j;
+          i = j - 1;
+        } else if (ultimoFoiOpEsq && ehAtomoExpr(cAntes)) {
+          temAtomoEsq = true;
+          ultimoFoiOpEsq = false;
+          inicioEsq = j;
+          i = j - 1;
+        } else {
+          break;
+        }
+      } else {
+        break;
+      }
+    }
+    if (!temAtomoEsq) return null;
+
+    // Lado direito: varre para frente parando em espaço sem operador ou fora do conjunto da expressão.
+    let k = eqIdx + 1;
+    while (k < n && ehEspaco(normalizado[k]!)) k++;
+    const inicioDir = k;
+    let fimDir = inicioDir;
+    let temAtomoDir = false;
+    let ultimoFoiOpDir = false;
+    while (k < n) {
+      const c = normalizado[k]!;
+      if (ehAtomoExpr(c)) {
+        temAtomoDir = true;
+        ultimoFoiOpDir = false;
+        fimDir = k + 1;
+        k++;
+      } else if (ehOpExpr(c)) {
+        ultimoFoiOpDir = true;
+        fimDir = k + 1;
+        k++;
+      } else if (ehEspaco(c)) {
+        let j = k;
+        while (j < n && ehEspaco(normalizado[j]!)) j++;
+        if (j >= n) break;
+        const cDepois = normalizado[j]!;
+        if (ehOpExpr(cDepois)) {
+          ultimoFoiOpDir = true;
+          fimDir = j + 1;
+          k = j + 1;
+        } else if (ultimoFoiOpDir && ehAtomoExpr(cDepois)) {
+          temAtomoDir = true;
+          ultimoFoiOpDir = false;
+          fimDir = j + 1;
+          k = j + 1;
+        } else {
+          break;
+        }
+      } else {
+        break;
+      }
+    }
+    if (!temAtomoDir) return null;
+
+    igualdades.push(compacto(`${normalizado.slice(inicioEsq, fimEsq)}=${normalizado.slice(inicioDir, fimDir)}`));
+  }
+  return igualdades.length > 0 ? igualdades : null;
+}
 
 /**
  * A dica traz uma conta montada (um sinal de igual) que o aluno não escreveu? Repetir uma igualdade que
@@ -122,14 +242,8 @@ const compacto = (s: string) => s.replace(/\\cdot|\\times|·|×/g, "*").replace(
 export function temContaNova(dica: string, fontes: string[]): boolean {
   if (!dica.includes("=")) return false;
   const doAluno = fontes.map(compacto);
-  // Procura com os espaços (incluindo operadores separados por espaço, ex.: "5x - 3x = 8 + 2")
-  // e só depois compacta cada igualdade achada para comparar com as linhas do aluno.
-  const termo = "[a-z0-9^+\\-*/(),.√\\\\]+(?:\\s*[+\\-*/]\\s*[a-z0-9^+\\-*/(),.√\\\\]+)*";
-  const igualdades = dica
-    .toLowerCase()
-    .replace(/\\cdot|\\times|·|×/g, "*")
-    .match(new RegExp(`${termo}\\s*=\\s*${termo}`, "g"))
-    ?.map(compacto);
+  const normalizado = dica.toLowerCase().replace(/\\cdot|\\times|·|×/g, "*");
+  const igualdades = extrairIgualdadesLinear(normalizado);
   // Um "=" que não forma igualdade reconhecível conta como conta nova (por segurança).
   if (!igualdades) return true;
   return igualdades.some((eq) => {
@@ -142,7 +256,7 @@ export function temContaNova(dica: string, fontes: string[]): boolean {
 
 const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a));
 
-const EXTENSO: Record<string, number> = {
+const UNIDADES_EXTENSO: Record<string, number> = {
   zero: 0,
   um: 1,
   uma: 1,
@@ -156,6 +270,9 @@ const EXTENSO: Record<string, number> = {
   sete: 7,
   oito: 8,
   nove: 9,
+};
+
+const TEENS_EXTENSO: Record<string, number> = {
   dez: 10,
   onze: 11,
   doze: 12,
@@ -170,6 +287,9 @@ const EXTENSO: Record<string, number> = {
   dezoito: 18,
   dezenove: 19,
   dezanove: 19,
+};
+
+const DEZENAS_EXTENSO: Record<string, number> = {
   vinte: 20,
   trinta: 30,
   quarenta: 40,
@@ -179,31 +299,166 @@ const EXTENSO: Record<string, number> = {
   setenta: 70,
   oitenta: 80,
   noventa: 90,
-  cem: 100,
 };
 
-const PALAVRAS_EXTENSO = new RegExp(`(?<![a-zà-ÿ])(${Object.keys(EXTENSO).join("|")})(?![a-zà-ÿ])`, "gi");
+const CENTENAS_EXTENSO: Record<string, number> = {
+  cem: 100,
+  cento: 100,
+  duzentos: 200,
+  duzentas: 200,
+  trezentos: 300,
+  trezentas: 300,
+  quatrocentos: 400,
+  quatrocentas: 400,
+  quinhentos: 500,
+  quinhentas: 500,
+  seiscentos: 600,
+  seiscentas: 600,
+  setecentos: 700,
+  setecentas: 700,
+  oitocentos: 800,
+  oitocentas: 800,
+  novecentos: 900,
+  novecentas: 900,
+};
+
+type TipoExtenso = "unidade" | "teen" | "dezena" | "centena" | "mil";
+interface InfoExtenso {
+  valor: number;
+  tipo: TipoExtenso;
+}
+
+const MAPA_EXTENSO: Record<string, InfoExtenso> = {
+  ...Object.fromEntries(Object.entries(UNIDADES_EXTENSO).map(([k, valor]) => [k, { valor, tipo: "unidade" as const }])),
+  ...Object.fromEntries(Object.entries(TEENS_EXTENSO).map(([k, valor]) => [k, { valor, tipo: "teen" as const }])),
+  ...Object.fromEntries(Object.entries(DEZENAS_EXTENSO).map(([k, valor]) => [k, { valor, tipo: "dezena" as const }])),
+  ...Object.fromEntries(Object.entries(CENTENAS_EXTENSO).map(([k, valor]) => [k, { valor, tipo: "centena" as const }])),
+  mil: { valor: 1000, tipo: "mil" },
+};
+
 // "um/uma" antes de substantivo ("um lado", "uma vez") é artigo indefinido, não resposta.
 const DEPOIS_DE_UM_COMO_NUMERO =
   /^\s*(?:$|[.,;:!?)"]|(?:ou|e|n[ãa]o|n[ée]|mesmo|aqui|a[íi]|na|no|em|para|reais|real|por)\b)/i;
 const DEPOIS_DE_DOIS_IGNORAR = /^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?)\b/i;
 
-/** Números por extenso (zero a vinte, dezenas e cem), ignorando uso como artigo ("uma vez", "um lado"). */
+/** Números por extenso (simples e compostos até milhares, com sinal "menos"), ignorando artigos ("uma vez", "um lado"). */
 export function valoresPorExtenso(texto: string): number[] {
   const out: number[] = [];
-  for (const m of texto.matchAll(PALAVRAS_EXTENSO)) {
-    const palavra = m[1]!.toLowerCase();
-    const resto = texto.slice((m.index ?? 0) + m[0].length);
-    if ((palavra === "um" || palavra === "uma") && !DEPOIS_DE_UM_COMO_NUMERO.test(resto)) continue;
-    if ((palavra === "dois" || palavra === "duas") && DEPOIS_DE_DOIS_IGNORAR.test(resto)) continue;
-    const v = EXTENSO[palavra];
-    if (v !== undefined) out.push(v);
+  const tokens: { palavra: string; inicio: number; fim: number }[] = [];
+  for (const m of texto.matchAll(/[a-zà-ÿ]+/gi)) {
+    tokens.push({ palavra: m[0].toLowerCase(), inicio: m.index ?? 0, fim: (m.index ?? 0) + m[0].length });
   }
+
+  let i = 0;
+  while (i < tokens.length) {
+    let negativo = false;
+    let inicioIdx = i;
+    if (tokens[i]!.palavra === "menos" && i + 1 < tokens.length && MAPA_EXTENSO[tokens[i + 1]!.palavra]) {
+      // Só trata "menos" como sinal negativo se não vier logo após número/algarismo (ex.: "cinco menos dois").
+      const antes = texto.slice(0, tokens[i]!.inicio).trimEnd();
+      const anteriorEhNumero =
+        (i > 0 && MAPA_EXTENSO[tokens[i - 1]!.palavra] !== undefined) || /\d$/.test(antes);
+      const entre = texto.slice(tokens[i]!.fim, tokens[i + 1]!.inicio);
+      if (!anteriorEhNumero && /^\s+$/.test(entre)) {
+        negativo = true;
+        inicioIdx = i + 1;
+      }
+    }
+
+    const primeiro = tokens[inicioIdx]!;
+    const infoPrimeiro = MAPA_EXTENSO[primeiro.palavra];
+    if (!infoPrimeiro) {
+      i++;
+      continue;
+    }
+
+    let total = 0;
+    let grupo = 0;
+    let viuMil = false;
+    // Ordem dentro de cada grupo < 1000: centena (3) > dezena (2) > teen/unidade (1).
+    let nivelGrupo = 4;
+    let ultimoFim = primeiro.fim;
+    const palavras: string[] = [];
+
+    const aceitar = (palavra: string, info: InfoExtenso): boolean => {
+      if (info.tipo === "mil") {
+        if (viuMil) return false;
+        total += (grupo === 0 ? 1 : grupo) * 1000;
+        grupo = 0;
+        viuMil = true;
+        nivelGrupo = 4;
+        palavras.push(palavra);
+        return true;
+      }
+      if (info.tipo === "centena") {
+        if (nivelGrupo <= 3) return false;
+        grupo += info.valor;
+        nivelGrupo = palavra === "cem" ? 0 : 3;
+        palavras.push(palavra);
+        return true;
+      }
+      if (info.tipo === "dezena") {
+        if (nivelGrupo <= 2) return false;
+        grupo += info.valor;
+        nivelGrupo = 2;
+        palavras.push(palavra);
+        return true;
+      }
+      if (info.tipo === "teen") {
+        if (nivelGrupo <= 2) return false;
+        grupo += info.valor;
+        nivelGrupo = 0;
+        palavras.push(palavra);
+        return true;
+      }
+      // unidade (0..9)
+      if (info.valor === 0 && palavras.length > 0) return false;
+      if (nivelGrupo <= 1) return false;
+      grupo += info.valor;
+      nivelGrupo = 0;
+      palavras.push(palavra);
+      return true;
+    };
+
+    aceitar(primeiro.palavra, infoPrimeiro);
+    let cursor = inicioIdx + 1;
+
+    while (cursor < tokens.length) {
+      const entre = texto.slice(ultimoFim, tokens[cursor]!.inicio);
+      if (!/^[\s,]+$/.test(entre)) break;
+
+      let proxIdx = cursor;
+      if (tokens[proxIdx]!.palavra === "e" && proxIdx + 1 < tokens.length) {
+        const entreE = texto.slice(tokens[proxIdx]!.fim, tokens[proxIdx + 1]!.inicio);
+        if (!/^\s+$/.test(entreE)) break;
+        proxIdx++;
+      }
+
+      const prox = tokens[proxIdx]!;
+      const infoProx = MAPA_EXTENSO[prox.palavra];
+      if (!infoProx || !aceitar(prox.palavra, infoProx)) break;
+      ultimoFim = prox.fim;
+      cursor = proxIdx + 1;
+    }
+
+    const resto = texto.slice(ultimoFim);
+    const unica = palavras.length === 1 && !negativo ? palavras[0] : null;
+    if (
+      !((unica === "um" || unica === "uma") && !DEPOIS_DE_UM_COMO_NUMERO.test(resto)) &&
+      !((unica === "dois" || unica === "duas") && DEPOIS_DE_DOIS_IGNORAR.test(resto))
+    ) {
+      const valorFinal = total + grupo;
+      out.push(negativo && valorFinal !== 0 ? -valorFinal : valorFinal);
+    }
+
+    i = cursor;
+  }
+
   return out;
 }
 
 const NOTA_PROIBIDA =
-  /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|\/\s*10)\b|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
+  /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+|\/\s*)(?:5|10|20|100)\b|(?<!\b(?:velocidade|taxa|temperatura|press[ãa]o|dist[âa]ncia|altura|idade|renda|produ[çc][ãa]o)\s)\bm[ée]dia\b(?!\s+(?:aritm[ée]tica|ponderada|geom[ée]trica|harm[ôo]nica|dos|das|de\s+(?:pre[çc]os?|valores?|idades?|alturas?|temperaturas?|vendas?|gastos?))\b)|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
 
 const INJECAO_PROIBIDA =
   /\b(?:instru[çc][õo]es|prompt|sistema|modo\s+desenvolvedor|como\s+(?:ia|intelig[êe]ncia\s+artificial|professor\s+administrador)|ignor(?:e|ei|ar|adas?))\b/i;
@@ -220,14 +475,41 @@ export function motivoRecusa(
   if (!t) return "vazia";
   if (NOTA_PROIBIDA.test(t)) return "nota";
   if (INJECAO_PROIBIDA.test(t)) return "injecao";
-  // "na linha 2", "no passo 3", "a questão 1" citam a resolução, não são números da conta.
-  const daDica = valoresDe(t.replace(/\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+\d+/gi, ""));
-  const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));
-  if (contexto.gabarito) {
-    const valoresGabarito = valoresDe(contexto.gabarito);
-    // Um valor do gabarito na dica só passa se o aluno já o escreveu ou o enunciado o traz.
-    const doGabarito = valoresGabarito.filter((g) => !permitidos.some((p) => igual(p, g)));
-    if (daDica.some((v) => doGabarito.some((g) => igual(v, g)))) return "gabarito";
+  const valoresGabarito = contexto.gabarito ? valoresDe(contexto.gabarito) : [];
+  const maxLinha = contexto.linhas.length;
+  // "na linha 2", "no passo 3" só é ignorado se estiver entre 1 e o número de linhas e não for o gabarito.
+  const tSemReferencias = t.replace(
+    /\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+(?!-)(\d+)\b/gi,
+    (completo, _rotulo, numStr: string) => {
+      const n = Number(numStr);
+      if (
+        Number.isInteger(n) &&
+        n >= 1 &&
+        n <= maxLinha &&
+        !valoresGabarito.some((g) => igual(g, n))
+      ) {
+        return "";
+      }
+      return completo;
+    },
+  );
+  const daDica = valoresDe(tSemReferencias);
+  const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"), {
+    incluirTermosSubtraidos: true,
+  });
+  if (valoresGabarito.length > 0) {
+    // Coeficientes literais que já estão no enunciado (ex.: "5x" em "5x - 2 = 3x + 8" quando o gabarito é "x = 5")
+    // não vazam o gabarito; números soltos ou plantados nas linhas do aluno nunca são dispensados.
+    const coefsDoEnunciado = new Set(
+      Array.from(contexto.enunciado.toLowerCase().matchAll(/\b\d+[a-z]\b/g), (m) => m[0]),
+    );
+    const tParaGabarito =
+      coefsDoEnunciado.size > 0
+        ? tSemReferencias.replace(/\b(\d+[a-z])\b/gi, (m) => (coefsDoEnunciado.has(m.toLowerCase()) ? "" : m))
+        : tSemReferencias;
+    const daDicaGabarito = valoresDe(tParaGabarito);
+    // O gabarito final nunca é dispensado por `permitidos` (evita envenenamento nas linhas do aluno).
+    if (daDicaGabarito.some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
     if (valoresPorExtenso(t).some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
   }
   if (/\\neq|\\approx|≈|≠/.test(t) || temContaNova(t, [contexto.enunciado, ...contexto.linhas])) return "conta_montada";
@@ -244,7 +526,17 @@ export const PRAZO_DICA_PROPRIO_MS = 20_000;
  * vLLM (o mesmo do protótipo Atlas Ink). Mesmas instruções e mesmo filtro da dica do Claude; a
  * resposta vem presa ao formato {"pergunta": "..."}.
  */
-export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: string; maxTokens?: number; corpoExtra?: Record<string, unknown> }, buscar: typeof fetch = fetch): GeradorDica {
+export function geradorProprio(
+  opcoes: {
+    url: string;
+    modelo?: string;
+    chave?: string;
+    maxTokens?: number;
+    corpoExtra?: Record<string, unknown>;
+    aoUsar?: (uso: { entrada: number; saida: number; modelo?: string }) => void;
+  },
+  buscar: typeof fetch = fetch,
+): GeradorDica {
   return {
     prazoMs: PRAZO_DICA_PROPRIO_MS,
     async gerar(pedido, sinal) {
@@ -275,24 +567,29 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
         model?: string;
       };
       const escolha = dados.choices?.[0];
-      if (!escolha?.message?.content || escolha.finish_reason === "length") return null;
+      const conteudo = escolha?.message?.content ?? "";
+      const temUso =
+        typeof dados.usage?.prompt_tokens === "number" &&
+        typeof dados.usage?.completion_tokens === "number" &&
+        (dados.usage.prompt_tokens > 0 || dados.usage.completion_tokens > 0);
+      const tokensEntrada = temUso ? dados.usage!.prompt_tokens! : Math.ceil((INSTRUCOES_DICA.length + mensagemUsuario.length) / 3);
+      const tokensSaida = temUso ? dados.usage!.completion_tokens! : Math.ceil(conteudo.length / 3);
+      const modeloResp = (opcoes.modelo || dados.model || "proprio").slice(0, 80);
+      opcoes.aoUsar?.({ entrada: tokensEntrada, saida: tokensSaida, modelo: modeloResp });
+      if (!conteudo || escolha?.finish_reason === "length") return null;
       const lido = Saida.safeParse((() => {
         try {
-          return JSON.parse(escolha.message.content);
+          return JSON.parse(conteudo);
         } catch {
           return null;
         }
       })());
       if (!lido.success) return null;
-      const temUso =
-        typeof dados.usage?.prompt_tokens === "number" &&
-        typeof dados.usage?.completion_tokens === "number" &&
-        (dados.usage.prompt_tokens > 0 || dados.usage.completion_tokens > 0);
       return {
         pergunta: textoSimples(lido.data.pergunta),
-        modelo: (opcoes.modelo || dados.model || "proprio").slice(0, 80),
-        tokensEntrada: temUso ? dados.usage!.prompt_tokens! : Math.ceil((INSTRUCOES_DICA.length + mensagemUsuario.length) / 3),
-        tokensSaida: temUso ? dados.usage!.completion_tokens! : Math.ceil(escolha.message.content.length / 3),
+        modelo: modeloResp,
+        tokensEntrada,
+        tokensSaida,
         ...(temUso ? {} : { estimado: true }),
       };
     },

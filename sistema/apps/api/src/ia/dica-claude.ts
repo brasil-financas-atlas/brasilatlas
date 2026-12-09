@@ -17,17 +17,30 @@ export function montarPedido(p: PedidoDica, modelo: string) {
   };
 }
 
-export function geradorClaude(modelo: string = MODELO_PADRAO, cliente: () => Anthropic = clienteClaude): GeradorDica {
+export function geradorClaude(
+  modelo: string = MODELO_PADRAO,
+  cliente: () => Anthropic = clienteClaude,
+  aoUsar?: (uso: { entrada: number; saida: number; modelo?: string }) => void,
+): GeradorDica {
   return {
     async gerar(pedido, sinal) {
       const r = await cliente().messages.parse(montarPedido(pedido, modelo), { signal: sinal, timeout: PRAZO_DICA_MS });
+      const tokensEntrada =
+        (r.usage?.input_tokens ?? 0) +
+        (r.usage?.cache_read_input_tokens ?? 0) +
+        (r.usage?.cache_creation_input_tokens ?? 0);
+      const tokensSaida = r.usage?.output_tokens ?? 0;
+      const modeloResp = r.model || modelo;
+      if (tokensEntrada > 0 || tokensSaida > 0) {
+        aoUsar?.({ entrada: tokensEntrada, saida: tokensSaida, modelo: modeloResp });
+      }
       // Recusa do filtro de segurança da Anthropic ou resposta cortada: fica a dica pronta.
       if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens" || !r.parsed_output) return null;
       return {
         pergunta: textoSimples(r.parsed_output.pergunta),
-        modelo: r.model,
-        tokensEntrada: r.usage.input_tokens + (r.usage.cache_read_input_tokens ?? 0) + (r.usage.cache_creation_input_tokens ?? 0),
-        tokensSaida: r.usage.output_tokens,
+        modelo: modeloResp,
+        tokensEntrada,
+        tokensSaida,
       };
     },
   };

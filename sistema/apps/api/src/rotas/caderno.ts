@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Banco } from "../banco.js";
 import { exigirEscopo } from "../escopo.js";
 import { extrairPedidoLeitura, MAX_IMAGEM_BYTES } from "../ia/leitura.js";
+import { lerCorpoLimitado } from "../ia/seguranca-pages.js";
 import { limitePorHora, type ServicosIA } from "../ia/servicos.js";
 import { problema, respostaProblema } from "../problema.js";
 import type { BuscarSessao } from "../sessao.js";
@@ -38,8 +39,9 @@ const rotaLeitura = createRoute({
       description: "LaTeX da linha (vazio se não há nada escrito)",
       content: { "application/json": { schema: z.object({ latex: z.string(), suspeita: z.boolean().optional() }) } },
     },
-    400: respostaProblema("Imagem ausente, grande demais ou fora do formato PNG"),
+    400: respostaProblema("Imagem ausente ou fora do formato PNG"),
     401: respostaProblema("Entre para usar a leitura de letra"),
+    413: respostaProblema("Imagem grande demais"),
     429: respostaProblema("Leituras demais nesta hora"),
     502: respostaProblema("O leitor não respondeu"),
     503: respostaProblema("Leitura de letra desligada"),
@@ -58,9 +60,10 @@ export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: Servi
     const escopo = c.get("escopo");
     const { tracos } = c.req.valid("query");
     const tamanho = Number(c.req.header("content-length") ?? "0");
-    if (tamanho > MAX_IMAGEM_BYTES) return problema(c, 400, "Imagem grande demais");
-    const corpo = new Uint8Array(await c.req.arrayBuffer());
-    if (corpo.length === 0 || corpo.length > MAX_IMAGEM_BYTES) {
+    if (Number.isFinite(tamanho) && tamanho > MAX_IMAGEM_BYTES) return problema(c, 413, "Imagem grande demais");
+    const corpo = await lerCorpoLimitado(c.req.raw, MAX_IMAGEM_BYTES);
+    if (corpo === null) return problema(c, 413, "Imagem grande demais");
+    if (corpo.length === 0) {
       return problema(c, 400, "Mande a linha como imagem PNG");
     }
     const pedido = extrairPedidoLeitura(corpo, c.req.header("content-type") ?? null);

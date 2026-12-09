@@ -34,6 +34,7 @@ import {
   exigirSessao,
   lerCorpoLimitado,
   lerJsonLimitado,
+  MODELO_PROIBIDO,
   registrarChamadaIA,
   respostaProblema,
   somarGastoDiario,
@@ -64,17 +65,25 @@ export interface Motor {
   dica(pedido: PedidoDica): Promise<DicaGerada | null>;
 }
 
-function motorClaude(chave: string, modelo: string): Motor {
+interface UsoFaturado {
+  modelo: string;
+  entrada: number;
+  saida: number;
+}
+
+type ColetorUso = (uso: { entrada: number; saida: number; modelo?: string }) => void;
+
+function motorClaude(chave: string, modelo: string, aoUsar?: ColetorUso): Motor {
   // Nas funções da Cloudflare não há process.env: a chave vem do ambiente da função.
   const cliente = new Anthropic({ apiKey: chave, maxRetries: 0 });
   const daqui = () => cliente;
-  const leitor = modeloClaude(modelo, daqui);
-  const g = geradorClaude(modelo, daqui);
+  const leitor = modeloClaude(modelo, daqui, aoUsar);
+  const g = geradorClaude(modelo, daqui, aoUsar);
   return {
     nome: modelo,
     ler: leitor.ler,
     lerComUso: leitor.lerComUso,
-    pagina: (foto, tipo, sinal) => lerPaginaClaude(modelo, foto, tipo, sinal, daqui),
+    pagina: (foto, tipo, sinal) => lerPaginaClaude(modelo, foto, tipo, sinal, daqui, aoUsar),
     dica: (pedido) => g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 6000)),
   };
 }
@@ -91,9 +100,7 @@ function motorProprio(o: OpcoesProprio): Motor {
   };
 }
 
-const MODELO_PROIBIDO = /(?::free$|nemotron|deepinfra)/i;
-
-/** Modelos gratuitos (:free), Nemotron e DeepInfra são proibidos com material de alunos menores. */
+/** Modelos gratuitos (:free, /free), Nemotron e DeepInfra são proibidos com material de alunos menores. */
 function modeloSeguro(nome: string | undefined): string | null {
   const limpo = nome?.trim();
   if (!limpo || MODELO_PROIBIDO.test(limpo)) return null;
@@ -102,20 +109,23 @@ function modeloSeguro(nome: string | undefined): string | null {
 
 /** Os motores ligados, em ordem. Exportado para o teste.
  *  Na dica, a reserva só entra quando IA_RESERVA_APROVADA_DICA="1" (dica pronta é melhor que dica ruim). */
-export function motores(env: AmbienteIA, finalidade: "leitura" | "pagina" | "dica" = "leitura"): Motor[] {
+export function motores(env: AmbienteIA, finalidade: "leitura" | "pagina" | "dica" = "leitura", aoUsar?: ColetorUso): Motor[] {
   const lista: Motor[] = [];
-  if (env.ANTHROPIC_API_KEY) lista.push(motorClaude(env.ANTHROPIC_API_KEY, env.IA_CLAUDE_MODELO || MODELO_PADRAO));
-  if (env.OPENROUTER_KEY) {
-    const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
-    const chave = env.OPENROUTER_KEY;
+  if (env.ANTHROPIC_API_KEY?.trim()) {
+    const modClaude = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+    lista.push(motorClaude(env.ANTHROPIC_API_KEY.trim(), modClaude, aoUsar));
+  }
+  if (env.OPENROUTER_KEY?.trim()) {
+    const url = env.IA_URL?.trim() || "https://openrouter.ai/api/v1/chat/completions";
+    const chave = env.OPENROUTER_KEY.trim();
     const sem = { reasoning: { enabled: false }, provider: { data_collection: "deny" } };
     // Na OpenRouter, só modelos pagos com data_collection: "deny" (nunca :free nem Nemotron/DeepInfra).
     const principal = modeloSeguro(env.IA_MODELO) || "qwen/qwen3.6-35b-a3b";
-    lista.push(motorProprio({ url, chave, modelo: principal, maxTokens: 600, corpoExtra: sem }));
+    lista.push(motorProprio({ url, chave, modelo: principal, maxTokens: 600, corpoExtra: sem, ...(aoUsar ? { aoUsar } : {}) }));
     const reserva = modeloSeguro(env.IA_MODELO_RESERVA);
     const podeReserva = finalidade !== "dica" || env.IA_RESERVA_APROVADA_DICA === "1";
     if (reserva && reserva !== principal && podeReserva) {
-      lista.push(motorProprio({ url, chave, modelo: reserva, maxTokens: 600, corpoExtra: sem }));
+      lista.push(motorProprio({ url, chave, modelo: reserva, maxTokens: 600, corpoExtra: sem, ...(aoUsar ? { aoUsar } : {}) }));
     }
   }
   return lista;
@@ -133,9 +143,10 @@ async function comReserva<T>(
   env: AmbienteIA,
   finalidade: "leitura" | "pagina" | "dica",
   fazer: (m: Motor) => Promise<T>,
+  aoUsar?: ColetorUso,
 ): Promise<ResultadoReserva<T>> {
   let ultimo: unknown = new Error("nenhum motor de IA ligado");
-  const lista = motores(env, finalidade);
+  const lista = motores(env, finalidade, aoUsar);
   for (let i = 0; i < lista.length; i++) {
     const m = lista[i]!;
     try {
@@ -148,23 +159,31 @@ async function comReserva<T>(
   throw ultimo;
 }
 
+async function somarTodosGastos(env: AmbienteIA, usos: UsoFaturado[]): Promise<number> {
+  let total = 0;
+  for (const u of usos) {
+    total += await somarGastoDiario(env, u.modelo, u.entrada, u.saida);
+  }
+  return total;
+}
+
 interface MetaMotor {
   motor: string;
   reserva: boolean;
   tentativas: number;
 }
 
-const modeloComReserva = (env: AmbienteIA, meta: MetaMotor): ModeloDeLeitura => ({
+const modeloComReserva = (env: AmbienteIA, meta: MetaMotor, aoUsar?: ColetorUso): ModeloDeLeitura => ({
   nome: "reserva",
   ler: async (png, instrucao, sinal) => {
-    const r = await comReserva(env, "leitura", (m) => m.ler(png, instrucao, sinal));
+    const r = await comReserva(env, "leitura", (m) => m.ler(png, instrucao, sinal), aoUsar);
     meta.motor = r.motor;
     meta.reserva = meta.reserva || r.reserva;
     meta.tentativas = Math.max(meta.tentativas, r.tentativas);
     return r.valor;
   },
   lerComUso: async (png, instrucao, sinal) => {
-    const r = await comReserva(env, "leitura", (m) => m.lerComUso(png, instrucao, sinal));
+    const r = await comReserva(env, "leitura", (m) => m.lerComUso(png, instrucao, sinal), aoUsar);
     meta.motor = r.motor;
     meta.reserva = meta.reserva || r.reserva;
     meta.tentativas = Math.max(meta.tentativas, r.tentativas);
@@ -178,10 +197,11 @@ export const json = (dados: unknown, status = 200) =>
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
     },
   });
 
-const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY || env.OPENROUTER_KEY);
+const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY?.trim() || env.OPENROUTER_KEY?.trim());
 
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
@@ -210,8 +230,12 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   }
   const inicio = performance.now();
   const meta: MetaMotor = { motor: motores(env, "leitura")[0]?.nome ?? "nenhum", reserva: false, tentativas: 1 };
+  const usosFaturados: UsoFaturado[] = [];
+  const coletarUso: ColetorUso = (u) => {
+    usosFaturados.push({ modelo: u.modelo || meta.motor, entrada: u.entrada, saida: u.saida });
+  };
   try {
-    const { latex, usage, suspeita } = await leitorDeLetra(modeloComReserva(env, meta)).lerLinhaComUso(
+    const { latex, usage, suspeita } = await leitorDeLetra(modeloComReserva(env, meta, coletarUso)).lerLinhaComUso(
       pedido.png,
       tracos,
       request.signal,
@@ -219,7 +243,10 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
     );
     const ms = performance.now() - inicio;
     const motorResp = usage.modelo || meta.motor;
-    const custo = await somarGastoDiario(env, motorResp, usage.tokensEntrada, usage.tokensSaida);
+    const custo =
+      usosFaturados.length > 0
+        ? await somarTodosGastos(env, usosFaturados)
+        : await somarGastoDiario(env, motorResp, usage.tokensEntrada, usage.tokensSaida);
     registrarChamadaIA({
       rota: "leitura",
       motor: motorResp,
@@ -236,13 +263,16 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
     const ms = performance.now() - inicio;
     const lista = motores(env, "leitura");
     const motorFalha = lista[0]?.nome ?? "nenhum";
+    const custo = await somarTodosGastos(env, usosFaturados);
+    const entradaTotal = usosFaturados.reduce((s, u) => s + u.entrada, 0);
+    const saidaTotal = usosFaturados.reduce((s, u) => s + u.saida, 0);
     registrarChamadaIA({
       rota: "leitura",
       motor: motorFalha,
       ms,
-      tokensEntrada: 0,
-      tokensSaida: 0,
-      custoUsd: 0,
+      tokensEntrada: entradaTotal,
+      tokensSaida: saidaTotal,
+      custoUsd: custo,
       status: 502,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
@@ -277,18 +307,25 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   const pronta = dicaPronta(pedido.tipoErro);
   if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
   const inicio = performance.now();
+  const usosFaturados: UsoFaturado[] = [];
+  const coletarUso: ColetorUso = (u) => {
+    usosFaturados.push({ modelo: u.modelo || "proprio", entrada: u.entrada, saida: u.saida });
+  };
   try {
-    const resp = await comReserva(env, "dica", (m) => m.dica(pedido));
+    const resp = await comReserva(env, "dica", (m) => m.dica(pedido), coletarUso);
     const gerada = resp.valor;
     const ms = performance.now() - inicio;
     if (!gerada) {
+      const custo = await somarTodosGastos(env, usosFaturados);
+      const entradaTotal = usosFaturados.reduce((s, u) => s + u.entrada, 0);
+      const saidaTotal = usosFaturados.reduce((s, u) => s + u.saida, 0);
       registrarChamadaIA({
         rota: "dica",
         motor: resp.motor,
         ms,
-        tokensEntrada: 0,
-        tokensSaida: 0,
-        custoUsd: 0,
+        tokensEntrada: entradaTotal,
+        tokensSaida: saidaTotal,
+        custoUsd: custo,
         status: 200,
         recusa: "sem_resposta",
         ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
@@ -296,7 +333,10 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     }
     const motorResp = gerada.modelo || resp.motor;
-    const custo = await somarGastoDiario(env, motorResp, gerada.tokensEntrada, gerada.tokensSaida);
+    const custo =
+      usosFaturados.length > 0
+        ? await somarTodosGastos(env, usosFaturados)
+        : await somarGastoDiario(env, motorResp, gerada.tokensEntrada, gerada.tokensSaida);
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     registrarChamadaIA({
       rota: "dica",
@@ -315,13 +355,16 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
     const ms = performance.now() - inicio;
     const lista = motores(env, "dica");
     const motorFalha = lista[0]?.nome ?? "nenhum";
+    const custo = await somarTodosGastos(env, usosFaturados);
+    const entradaTotal = usosFaturados.reduce((s, u) => s + u.entrada, 0);
+    const saidaTotal = usosFaturados.reduce((s, u) => s + u.saida, 0);
     registrarChamadaIA({
       rota: "dica",
       motor: motorFalha,
       ms,
-      tokensEntrada: 0,
-      tokensSaida: 0,
-      custoUsd: 0,
+      tokensEntrada: entradaTotal,
+      tokensSaida: saidaTotal,
+      custoUsd: custo,
       status: 502,
       recusa: "falhou",
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
@@ -346,13 +389,25 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   const png = PNG.every((b, i) => foto[i] === b);
   if (foto.length === 0 || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
   const inicio = performance.now();
+  const usosFaturados: UsoFaturado[] = [];
+  const coletarUso: ColetorUso = (u) => {
+    usosFaturados.push({ modelo: u.modelo || "proprio", entrada: u.entrada, saida: u.saida });
+  };
   try {
-    const resp = await comReserva(env, "pagina", (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    const resp = await comReserva(
+      env,
+      "pagina",
+      (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal),
+      coletarUso,
+    );
     const pagina = resp.valor;
     const ms = performance.now() - inicio;
     const uso = pagina.usage;
     const motorResp = uso.modelo || resp.motor;
-    const custo = await somarGastoDiario(env, motorResp, uso.tokensEntrada, uso.tokensSaida);
+    const custo =
+      usosFaturados.length > 0
+        ? await somarTodosGastos(env, usosFaturados)
+        : await somarGastoDiario(env, motorResp, uso.tokensEntrada, uso.tokensSaida);
     registrarChamadaIA({
       rota: "pagina",
       motor: motorResp,
@@ -369,13 +424,16 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
     const ms = performance.now() - inicio;
     const lista = motores(env, "pagina");
     const motorFalha = lista[0]?.nome ?? "nenhum";
+    const custo = await somarTodosGastos(env, usosFaturados);
+    const entradaTotal = usosFaturados.reduce((s, u) => s + u.entrada, 0);
+    const saidaTotal = usosFaturados.reduce((s, u) => s + u.saida, 0);
     registrarChamadaIA({
       rota: "pagina",
       motor: motorFalha,
       ms,
-      tokensEntrada: 0,
-      tokensSaida: 0,
-      custoUsd: 0,
+      tokensEntrada: entradaTotal,
+      tokensSaida: saidaTotal,
+      custoUsd: custo,
       status: 502,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
