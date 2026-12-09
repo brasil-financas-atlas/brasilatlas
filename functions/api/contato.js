@@ -9,6 +9,10 @@ const LIMITE = 2000;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * @param {{ request: Request; env: { SUPABASE_URL?: string; SUPABASE_SERVICE_KEY?: string } }} contexto
+ * @returns {Promise<Response>}
+ */
 export async function onRequestPost({ request, env }) {
   const obrigado = Response.redirect(new URL("/obrigado", request.url), 303);
   let dados;
@@ -21,11 +25,12 @@ export async function onRequestPost({ request, env }) {
   // Armadilha para robôs: o campo fica fora da tela, fora do Tab e sem preenchimento automático.
   if (dados.get("campo-robo")) return obrigado;
 
+  /** @type {Record<string, string>} */
   const registro = {};
   for (const campo of CAMPOS) {
     registro[campo] = String(dados.get(campo) || "").trim().slice(0, LIMITE);
   }
-  if (!registro.nome || !registro.escola || !EMAIL.test(registro.email)) {
+  if (!registro.nome || !registro.escola || !registro.email || !EMAIL.test(registro.email)) {
     return pagina(400, "Faltou preencher nome, escola ou um e-mail válido. Volte e tente de novo.");
   }
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) {
@@ -52,6 +57,11 @@ export async function onRequestPost({ request, env }) {
   return obrigado;
 }
 
+/**
+ * @param {number} status
+ * @param {string} texto
+ * @returns {Response}
+ */
 function pagina(status, texto) {
   const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Brasil Atlas</title><link rel="stylesheet" href="/estilo.css"></head><body><main class="obrigado"><div><h1>Quase lá</h1><p>${texto}</p><a class="botao" href="/#contato">Voltar ao formulário</a></div></main></body></html>`;
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });

@@ -5,7 +5,9 @@
   "engines": { "node": ">=22.12" },
   "scripts": {
     "tipos": "pnpm -r run tipos",
+    "tipos:funcoes": "pnpm --filter @atlas/api exec tsc -p ../../tsconfig.funcoes.json --noEmit",
     "testar": "pnpm -r run testar",
+    "testar:funcoes": "pnpm --filter @atlas/api exec vitest run --root ../../testes/funcoes --config vitest.config.mjs",
     "dev": "pnpm --filter @atlas/api dev"
   }
 }

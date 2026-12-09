@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "webworker"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowJs": true,
+    "checkJs": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "vitest": ["./apps/api/node_modules/vitest"],
+      "vitest/*": ["./apps/api/node_modules/vitest/*"]
+    }
+  },
+  "include": [
+    "functions/**/*.ts",
+    "../functions/**/*.js",
+    "testes/funcoes/**/*.ts"
+  ]
+}

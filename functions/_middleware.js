@@ -5,6 +5,10 @@
 const PUBLICOS = new Set(["/", "/index.html", "/obrigado", "/obrigado.html", "/estilo.css", "/script.js"]);
 const PREFIXOS_PUBLICOS = ["/img/", "/fontes/", "/api/"];
 
+/**
+ * @param {string} url
+ * @returns {string | null}
+ */
 function caminhoNormalizado(url) {
   let caminho = new URL(url).pathname;
   try {
@@ -15,6 +19,10 @@ function caminhoNormalizado(url) {
   return caminho.replace(/\/{2,}/g, "/");
 }
 
+/**
+ * @param {{ request: Request; next: () => Promise<Response> }} contexto
+ * @returns {Promise<Response>}
+ */
 export async function onRequest({ request, next }) {
   const caminho = caminhoNormalizado(request.url);
   const publico =
