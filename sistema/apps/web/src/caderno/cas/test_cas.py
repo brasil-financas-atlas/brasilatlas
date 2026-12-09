@@ -461,3 +461,46 @@ def test_equacao_sem_solucao_nao_e_conta_certa_e_identidade_nao_e_erro():
     # Expressões com mesma parte literal e constante diferente são erro (não indeciso)
     r_expr = verificar(["2x + 1", "2x + 5"])
     assert r_expr["primeiro_erro"] == 2, r_expr
+
+
+def test_tolerancia_centavos_nao_vale_para_taxas_nem_menores_que_um():
+    # Erros conceituais clássicos dos problemas de exemplo não podem dar confere
+    r_juros_reais = verificar(["12% - 4% = 8%"], gabarito="7,69%")
+    assert r_juros_reais["primeiro_erro"] is None, r_juros_reais
+    assert r_juros_reais["final"] == "nao_confere", r_juros_reais
+
+    r_inflacao = verificar(["5% + 6% = 11%"], gabarito="11,3%")
+    assert r_inflacao["primeiro_erro"] is None, r_inflacao
+    assert r_inflacao["final"] == "nao_confere", r_inflacao
+
+    # Igualdades falsas em taxas ou números < 1 são erro
+    r_pct = verificar(["2% = 2,5%"])
+    assert r_pct["primeiro_erro"] == 1, r_pct
+    assert r_pct["linhas"][0]["estado"] == "erro", r_pct
+
+    r_pct_inv = verificar(["2,5% = 2%"])
+    assert r_pct_inv["primeiro_erro"] == 1, r_pct_inv
+
+    r_pct_grande = verificar(["120% = 120,4%"])
+    assert r_pct_grande["primeiro_erro"] == 1, r_pct_grande
+
+    r_frac = verificar(["1/200 = 0"])
+    assert r_frac["primeiro_erro"] == 1, r_frac
+
+    r_eq = verificar(["250x = 0", "x = 0,004"], gabarito="0")
+    assert r_eq["primeiro_erro"] == 2, r_eq
+    assert r_eq["final"] != "confere", r_eq
+
+    # Arredondamento / truncamento legítimo nas casas escritas continua aceito
+    r_arr = verificar(["(1,12 / 1,04) - 1", "= 7,69%"], gabarito="7,69%")
+    assert r_arr["primeiro_erro"] is None, r_arr
+    assert r_arr["final"] == "confere", r_arr
+
+    r_trunc = verificar(["1,01^12 - 1", "= 12,68%"], gabarito="12,68%")
+    assert r_trunc["primeiro_erro"] is None, r_trunc
+    assert r_trunc["final"] == "confere", r_trunc
+
+    # Arredondamento errado na última casa é rejeitado
+    r_err_casa = verificar(["(1,12 / 1,04) - 1", "= 7,70%"], gabarito="7,69%")
+    assert r_err_casa["primeiro_erro"] == 2, r_err_casa
+    assert r_err_casa["final"] == "nao_confere", r_err_casa

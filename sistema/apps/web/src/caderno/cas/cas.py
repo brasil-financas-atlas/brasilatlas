@@ -384,6 +384,9 @@ class Linha:
         self.identidade: bool | None = False  # linha com integral conferida sozinha (None: não deu)
         self.lados_integral: list[sp.Expr] = []
         self.conta_fechada = False  # só números dos dois lados: "2 * 4 = 8"
+        self.casas: int | None = None
+        self.casas_valores: list[int | None] = []
+        self.eh_taxa = False
 
     def como_equacao(self) -> sp.Expr | None:
         if self.tipo == "equacao":
@@ -472,7 +475,47 @@ def _iguais_com_integral(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
     return _iguais(da, db)
 
 
-def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
+_LITERAL_PCT_NORM = re.compile(r"^[+-]?\s*\(\s*(\d+(?:\.\d+)?)\s*/\s*100\s*\)$")
+_LITERAL_NUM_NORM = re.compile(r"^[+-]?\s*(\d+(?:\.\d+)?)$")
+_TEM_PCT_NORM = re.compile(r"\(\s*\d+(?:\.\d+)?\s*/\s*100\s*\)")
+
+
+def _info_literal_norm(texto_norm: str) -> tuple[int | None, bool]:
+    """Extrai (casas_decimais, eh_taxa) de uma parte já normalizada.
+    Para taxa inteira (ex.: '8%' -> '(8/100)'), devolve casas=0 (sem tolerância de arredondamento)."""
+    t = texto_norm.strip()
+    m_pct = _LITERAL_PCT_NORM.fullmatch(t)
+    if m_pct:
+        num = m_pct.group(1)
+        casas = len(num.split(".", 1)[1]) + 2 if "." in num else 0
+        return casas, True
+    m_num = _LITERAL_NUM_NORM.fullmatch(t)
+    if m_num:
+        num = m_num.group(1)
+        return (len(num.split(".", 1)[1]) if "." in num else 0), False
+    return None, bool(_TEM_PCT_NORM.search(t))
+
+
+def _arredondamento_decimal_ok(exato: float, escrito: float, casas: int) -> bool:
+    """Aceita arredondamento (<= meia unidade da última casa) ou truncamento em direção a zero
+    (< 1 unidade da última casa). Nunca aceita arredondar 0 para não-zero ou vice-versa."""
+    if casas < 1 or exato == 0.0 or escrito == 0.0 or exato * escrito < 0.0:
+        return False
+    unidade = 10.0 ** (-casas)
+    dif = exato - escrito
+    if abs(dif) <= 0.5 * unidade + 1e-12:
+        return True
+    delta = dif if exato > 0 else -dif
+    return 0.0 <= delta < unidade - 1e-12
+
+
+def _iguais(
+    a: sp.Expr,
+    b: sp.Expr,
+    *,
+    casas_b: int | None = None,
+    eh_taxa: bool = False,
+) -> tuple[bool | None, bool]:
     """(são iguais?, só por arredondamento?). None quando não dá para decidir."""
     if _tem_integral(a) or _tem_integral(b):
         return _iguais_com_integral(a, b)
@@ -486,13 +529,19 @@ def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
                 if math.isnan(v) or math.isinf(v):
                     return None, False
                 return (True, False) if v <= float(TOLERANCIA_RELATIVA) else (False, False)
-            ref = max(abs(complex(sp.N(a, 30))), abs(complex(sp.N(b, 30))), 1e-30)
+            ca, cb = complex(sp.N(a, 30)), complex(sp.N(b, 30))
+            ref = max(abs(ca), abs(cb), 1e-30)
         except (TypeError, ValueError, OverflowError):
             return None, False
         if math.isnan(v) or math.isinf(v) or math.isnan(ref) or math.isinf(ref):
             return None, False
         if v <= float(TOLERANCIA_RELATIVA) * ref:
             return True, False
+        if eh_taxa or min(abs(ca), abs(cb)) < 1.0:
+            if not ca.imag and not cb.imag and casas_b is not None:
+                if _arredondamento_decimal_ok(ca.real, cb.real, casas_b):
+                    return True, True
+            return False, False
         if v <= float(TOLERANCIA_CENTAVOS) / 2 + 1e-12:
             return True, True
         return False, False
@@ -538,14 +587,22 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
         return linha, notas
 
     # Corrente a = b = c: cada igualdade do meio precisa valer (e a primeira também, se for só números).
+    infos = [_info_literal_norm(p) for p in partes]
     inicio_corrente = 0 if len(exprs) >= 2 and not (exprs[0].free_symbols or exprs[1].free_symbols) else 1
     for k in range(inicio_corrente, len(exprs) - 1):
-        ok, _ = _iguais(exprs[k], exprs[k + 1])
+        ok, _ = _iguais(
+            exprs[k],
+            exprs[k + 1],
+            casas_b=infos[k + 1][0],
+            eh_taxa=infos[k][1] or infos[k + 1][1],
+        )
         if ok is False:
             notas.append(f"conta_interna:{k}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
 
     if len(exprs) == 1:
-        return Linha("expressao", expr=exprs[0]), notas
+        linha = Linha("expressao", expr=exprs[0])
+        linha.casas, linha.eh_taxa = infos[0]
+        return linha, notas
 
     esquerda, direita = exprs[0], exprs[-1]
     livres = set().union(*(e.free_symbols for e in exprs))
@@ -553,20 +610,31 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
         # Afirmação numérica "2000 * 1,21 = 2420": já conferida na corrente acima.
         linha = Linha("expressao", expr=direita)
         linha.conta_fechada = True
+        linha.casas, linha.eh_taxa = infos[-1]
         return linha, notas
 
     # Equação de verdade. "x = 5" com o número sozinho vira conjunto de soluções.
     if isinstance(esquerda, sp.Symbol) and not direita.free_symbols:
-        return Linha("solucoes", variavel=esquerda, valores=[direita]), notas
+        linha = Linha("solucoes", variavel=esquerda, valores=[direita])
+        linha.casas, linha.eh_taxa = infos[-1]
+        linha.casas_valores = [linha.casas]
+        return linha, notas
     if isinstance(direita, sp.Symbol) and not esquerda.free_symbols:
-        return Linha("solucoes", variavel=direita, valores=[esquerda]), notas
+        linha = Linha("solucoes", variavel=direita, valores=[esquerda])
+        linha.casas, linha.eh_taxa = infos[0]
+        linha.casas_valores = [linha.casas]
+        return linha, notas
     variavel = sorted(livres, key=str)[0] if len(livres) == 1 else None
-    return Linha("equacao", eq=esquerda - direita, variavel=variavel, lados=(esquerda, direita)), notas
+    linha = Linha("equacao", eq=esquerda - direita, variavel=variavel, lados=(esquerda, direita))
+    linha.eh_taxa = any(t for _, t in infos)
+    return linha, notas
 
 
 def _ler_solucoes(alternativas: list[str]) -> tuple[Linha, list[str]]:
     variavel = None
     valores: list[sp.Expr] = []
+    casas_valores: list[int | None] = []
+    eh_taxa = False
     for alt in alternativas:
         if "=" not in alt:
             raise ErroLeitura("solução sem =")
@@ -579,9 +647,17 @@ def _ler_solucoes(alternativas: list[str]) -> tuple[Linha, list[str]]:
             base = dir_.replace("+-", "+", 1)
             menos = dir_.replace("+-", "-", 1)
             valores += [_ler_expressao(base, ja_normalizado=True), _ler_expressao(menos, ja_normalizado=True)]
+            casas_valores += [None, None]
         else:
             valores.append(_ler_expressao(dir_, ja_normalizado=True))
-    return Linha("solucoes", variavel=variavel, valores=valores), []
+            casas_v, taxa_v = _info_literal_norm(dir_)
+            casas_valores.append(casas_v)
+            eh_taxa = eh_taxa or taxa_v
+    linha = Linha("solucoes", variavel=variavel, valores=valores)
+    linha.casas_valores = casas_valores
+    linha.casas = casas_valores[0] if len(casas_valores) == 1 else None
+    linha.eh_taxa = eh_taxa
+    return linha, []
 
 
 # --------------------------------------------------------------------------
@@ -604,12 +680,24 @@ def _conjunto(linha: Linha, variavel: sp.Symbol) -> sp.Set | None:
     return None
 
 
-def _contido(a: sp.Set, b: sp.Set) -> bool | None:
-    """a está contido em b? Conjuntos finitos comparados com tolerância de centavos."""
+def _contido(
+    a: sp.Set,
+    b: sp.Set,
+    *,
+    casas_a: dict[sp.Expr, int | None] | None = None,
+    casas_b: dict[sp.Expr, int | None] | None = None,
+    eh_taxa: bool = False,
+) -> bool | None:
+    """a está contido em b? Conjuntos finitos comparados com tolerância apropriada."""
     if isinstance(a, sp.FiniteSet) and isinstance(b, sp.FiniteSet):
         for x in a:
-            if not any(_iguais(x, y)[0] for y in b):
-                return False
+            if casas_a is not None:
+                if not any(_iguais(y, x, casas_b=casas_a.get(x), eh_taxa=eh_taxa)[0] for y in b):
+                    return False
+            else:
+                cb = casas_b or {}
+                if not any(_iguais(x, y, casas_b=cb.get(y), eh_taxa=eh_taxa)[0] for y in b):
+                    return False
         return True
     try:
         r = a.is_subset(b)
@@ -666,7 +754,8 @@ def _usa_o_resultado(valor: sp.Expr, atual: Linha) -> bool:
     if valor.free_symbols or atual.texto_normalizado is None:
         return False
     for pedaco in re.findall(r"\d+(?:\.\d+)?", atual.texto_normalizado):
-        if _iguais(sp.Rational(pedaco), valor)[0]:
+        casas_p = len(pedaco.split(".", 1)[1]) if "." in pedaco else 0
+        if _iguais(valor, sp.Rational(pedaco), casas_b=casas_p)[0]:
             return True
     return False
 
@@ -677,7 +766,12 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         novas = _letras_novas(anterior.expr, atual.expr)
         if novas:
             return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
-        ok, arred = _iguais(anterior.expr, atual.expr)
+        ok, arred = _iguais(
+            anterior.expr,
+            atual.expr,
+            casas_b=atual.casas,
+            eh_taxa=anterior.eh_taxa or atual.eh_taxa,
+        )
         if ok:
             return {"estado": "ok", "nota": "arredondamento" if arred else None}
         if ok is False and _usa_o_resultado(anterior.expr, atual):
@@ -694,10 +788,14 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         a, b = _conjunto(anterior, v), _conjunto(atual, v)
         if a is None or b is None:
             return {"estado": "indeciso"}
-        b_em_a, a_em_b = _contido(b, a), _contido(a, b)
+        mapa_casas_b = dict(zip(atual.valores, atual.casas_valores)) if atual.tipo == "solucoes" else {}
+        eh_taxa = anterior.eh_taxa or atual.eh_taxa
+        b_em_a = _contido(b, a, casas_a=mapa_casas_b, eh_taxa=eh_taxa)
+        a_em_b = _contido(a, b, casas_b=mapa_casas_b, eh_taxa=eh_taxa)
         if b_em_a and a_em_b:
             if isinstance(a, sp.FiniteSet) and isinstance(b, sp.FiniteSet) and len(a) == len(b) == 1:
-                if _iguais(next(iter(a)), next(iter(b)))[1]:
+                val_b = next(iter(b))
+                if _iguais(next(iter(a)), val_b, casas_b=mapa_casas_b.get(val_b), eh_taxa=eh_taxa)[1]:
                     return {"estado": "ok", "nota": "arredondamento"}
             return {"estado": "ok"}
         if a_em_b and b_em_a is False:
@@ -774,14 +872,40 @@ def _mesmas_letras_equivalentes(eq1: sp.Expr, eq2: sp.Expr) -> bool | None:
 # Resposta final
 # --------------------------------------------------------------------------
 
-def _numeros_do_gabarito(texto: str) -> list[sp.Expr]:
-    valores = []
+def _candidatos_do_gabarito(texto: str) -> list[tuple[sp.Expr, int | None, bool]]:
+    valores: list[tuple[sp.Expr, int | None, bool]] = []
     for pedaco in re.findall(r"-?\s*\d[\d.,]*\s*%?", str(texto or "")):
+        bruto = pedaco.replace(" ", "").rstrip(".,")
         try:
-            valores.append(_ler_expressao(pedaco.replace(" ", "").rstrip(".,")))
+            norm = normalizar(bruto)
+            expr = _ler_expressao(norm, ja_normalizado=True)
+            casas, eh_taxa = _info_literal_norm(norm)
+            valores.append((expr, casas, eh_taxa))
         except ErroLeitura:
             continue
     return valores
+
+
+def _numeros_do_gabarito(texto: str) -> list[sp.Expr]:
+    return [v for v, _, _ in _candidatos_do_gabarito(texto)]
+
+
+def _confere_com_candidato(
+    valor: sp.Expr,
+    casas_aluno: int | None,
+    taxa_aluno: bool,
+    cand: tuple[sp.Expr, int | None, bool],
+) -> bool | None:
+    c, casas_gab, taxa_gab = cand
+    eh_taxa = taxa_aluno or taxa_gab
+    ok, _ = _iguais(valor, c, casas_b=casas_gab, eh_taxa=eh_taxa)
+    if ok is True:
+        return True
+    if ok is False and casas_gab is None and casas_aluno is not None and casas_aluno >= 1:
+        ok2, _ = _iguais(c, valor, casas_b=casas_aluno, eh_taxa=eh_taxa)
+        if ok2 is True:
+            return True
+    return ok
 
 
 def _valor_final(linha: Linha) -> sp.Expr | None:
@@ -860,12 +984,19 @@ def _arredondamento_intermediario_ok(base: sp.Expr, primeiro: sp.Expr, texto_nor
     return 0.0 <= rel < unidade
 
 
-def _passo_continuado(base: sp.Expr, primeiro: sp.Expr, texto_norm: str = "") -> dict[str, Any]:
+def _passo_continuado(
+    base: sp.Expr,
+    primeiro: sp.Expr,
+    texto_norm: str = "",
+    *,
+    casas_b: int | None = None,
+    eh_taxa: bool = False,
+) -> dict[str, Any]:
     novas = _letras_novas(base, primeiro)
     if novas:
         return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
     try:
-        ok, arred = _iguais(base, primeiro)
+        ok, arred = _iguais(base, primeiro, casas_b=casas_b, eh_taxa=eh_taxa)
     except Exception:  # noqa: BLE001 - uma falha do SymPy numa linha nunca derruba a conferência
         return {"estado": "indeciso"}
     if ok:
@@ -889,9 +1020,15 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
     if any(not p.strip() for p in partes):
         raise ErroLeitura("lado vazio")
     exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
+    infos = [_info_literal_norm(p) for p in partes]
     notas = []
     for k in range(len(exprs) - 1):  # "= a = b": cada igualdade precisa valer
-        ok, _ = _iguais(exprs[k], exprs[k + 1])
+        ok, _ = _iguais(
+            exprs[k],
+            exprs[k + 1],
+            casas_b=infos[k + 1][0],
+            eh_taxa=infos[k][1] or infos[k + 1][1],
+        )
         if ok is False:
             notas.append(f"conta_interna:{k + 1}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
 
@@ -902,13 +1039,24 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
         raise ErroLeitura("linha começa com = sem conta acima")
     if base is not None and base.tipo == "solucoes":
         linha = Linha("solucoes", variavel=base.variavel, valores=[exprs[-1]])
+        linha.casas, linha.eh_taxa = infos[-1]
+        linha.casas_valores = [linha.casas]
     else:
         linha = Linha("expressao", expr=exprs[-1])
+        linha.casas, linha.eh_taxa = infos[-1]
 
     primeiro = exprs[0]
+    casas_primeiro, taxa_primeiro = infos[0]
+    taxa_base = base.eh_taxa if base is not None else False
     veredito: dict[str, Any] | None = None
     if valor_base is not None:
-        veredito = _passo_continuado(valor_base, primeiro, t)
+        veredito = _passo_continuado(
+            valor_base,
+            primeiro,
+            t,
+            casas_b=casas_primeiro,
+            eh_taxa=taxa_base or taxa_primeiro,
+        )
         if veredito["estado"] == "ok":
             return linha, notas, veredito
     for numero, valor in reversed(cadeia[-8:]):
@@ -916,7 +1064,7 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
         candidato = valor.xreplace(troca) if troca else valor
         if valor_base is not None and candidato == valor_base:
             continue
-        tentativa = _passo_continuado(candidato, primeiro, t)
+        tentativa = _passo_continuado(candidato, primeiro, t, casas_b=casas_primeiro, eh_taxa=taxa_primeiro)
         if tentativa["estado"] == "ok":
             return linha, notas, {**tentativa, "nota": tentativa.get("nota") or "continua_linha", "continua": numero}
     if veredito is None:
@@ -1108,9 +1256,11 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             and not algum_ilegivel):
         a, b = _conjunto(original, ultima.variavel), _conjunto(ultima, ultima.variavel)
         if a is not None and b is not None:
-            if _contido(b, a) is False:
+            mapa_casas_u = dict(zip(ultima.valores, ultima.casas_valores))
+            eh_taxa_ou = original.eh_taxa or ultima.eh_taxa
+            if _contido(b, a, casas_a=mapa_casas_u, eh_taxa=eh_taxa_ou) is False:
                 final = "raiz_falsa"
-            elif _contido(a, b) is False:
+            elif _contido(a, b, casas_b=mapa_casas_u, eh_taxa=eh_taxa_ou) is False:
                 final = "faltou_solucao"
     if final in ("raiz_falsa", "faltou_solucao"):
         indice = max(i for i, s in enumerate(significados) if s is ultima)
@@ -1121,17 +1271,24 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         varios = _valores_finais(ultima)
         if valor is None and varios and gabarito:
             # Mais de uma solução ("x = 2 ou x = 3"): o conjunto precisa ser o do gabarito.
-            candidatos = _numeros_do_gabarito(gabarito)
-            casa = all(any(_iguais(v, c)[0] for c in candidatos) for v in varios)
-            cobre = all(any(_iguais(v, c)[0] for v in varios) for c in candidatos)
+            candidatos = _candidatos_do_gabarito(gabarito)
+            casas_v = ultima.casas_valores if len(ultima.casas_valores) == len(varios) else [None] * len(varios)
+            casa = all(
+                any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for c in candidatos)
+                for v, cv in zip(varios, casas_v)
+            )
+            cobre = all(
+                any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for v, cv in zip(varios, casas_v))
+                for c in candidatos
+            )
             final = "confere" if casa and cobre else "nao_confere"
         elif valor is None:
             final = "sem_valor"
         elif not gabarito:
             final = "sem_gabarito"
         else:
-            candidatos = _numeros_do_gabarito(gabarito)
-            resultados = [_iguais(valor, c)[0] for c in candidatos]
+            candidatos = _candidatos_do_gabarito(gabarito)
+            resultados = [_confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, c) for c in candidatos]
             if any(r is True for r in resultados):
                 final = "confere"
             elif any(r is None for r in resultados):

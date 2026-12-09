@@ -24,7 +24,7 @@ Por enquanto o caderno não lê a letra. Embaixo da folha há a lista "O que est
 - passo de álgebra inválido, com reconhecimento de erro de sinal ao passar um termo para o outro lado;
 - passo que perde soluções (dividir por x, esquecer o negativo da raiz) e que ganha soluções (elevar ao quadrado; é só aviso);
 - raiz falsa e solução esquecida na resposta final, comparando com a equação do começo;
-- contas com dinheiro: vírgula decimal, `%`, `R$`, separador de milhar, tolerância de centavos, arredondamento cedo demais, porcentagem e vírgula trocadas;
+- contas com dinheiro e taxas: vírgula decimal, `%`, `R$`, separador de milhar, arredondamento cedo demais, porcentagem e vírgula trocadas; a tolerância absoluta de meio centavo (`0,005`) vale só para dinheiro/valores a partir de 1, nunca para taxas (`%`) nem números menores que 1, que são conferidos pelas casas decimais escritas (meia unidade da última casa ou truncamento);
 - integrais conferidas derivando o resultado (aceita falta do `dx`, `\ln|x| + C`, frações parciais);
 - linha que começa com `=` continua a expressão de antes, inclusive com resultados de contas feitas ao lado;
 - linha 1 contra a equação do enunciado (cópia errada vira erro com dica própria);
