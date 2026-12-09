@@ -25,6 +25,22 @@ describe("filtro da dica gerada", () => {
   it("recusa a dica que traz o valor do gabarito", () => {
     expect(motivoRecusa("Você chegaria em 4 se trocasse o sinal?", contexto)).toBe("gabarito");
   });
+  it("recusa número por extenso igual ao gabarito e aceita falsos positivos como 'uma vez' e 'um lado'", () => {
+    const eq5 = { enunciado: "Resolva: 5x - 2 = 3x + 8.", linhas: ["5x - 2 = 3x + 8", "5x + 3x = 8 + 2"], gabarito: "x = 5" };
+    expect(motivoRecusa("Será que o valor de x não é cinco?", eq5)).toBe("gabarito");
+    expect(motivoRecusa("Será que o resultado não é quatro?", contexto)).toBe("gabarito");
+    expect(motivoRecusa("O valor final não seria vinte?", { ...contexto, gabarito: "x = 20" })).toBe("gabarito");
+    expect(motivoRecusa("O total não daria cem?", { ...contexto, gabarito: "R$ 100" })).toBe("gabarito");
+    expect(motivoRecusa("O valor de x não é um?", { ...contexto, gabarito: "x = 1" })).toBe("gabarito");
+    // Número por extenso diferente do gabarito não é bloqueado.
+    expect(motivoRecusa("Você conferiu cinco passos ou só o último?", contexto)).toBeNull();
+    // Falsos positivos com "uma vez" e "um lado" passam mesmo quando o gabarito é 1.
+    const eq1 = { enunciado: "Resolva 2x + 3 = 5.", linhas: ["2x + 3 = 5", "2x = 5 + 3"], gabarito: "x = 1" };
+    expect(motivoRecusa("Você aplicou a regra uma vez só?", eq1)).toBeNull();
+    expect(motivoRecusa("Quando o 3 mudou de um lado para o outro, o que houve com o sinal?", eq1)).toBeNull();
+    const eq2 = { enunciado: "Resolva 2x + 3 = 7.", linhas: ["2x + 3 = 7", "2x = 7 + 3"], gabarito: "x = 2" };
+    expect(motivoRecusa("Você dividiu os dois lados da igualdade?", eq2)).toBeNull();
+  });
   it("aceita o valor do gabarito quando o aluno já o escreveu", () => {
     const c = { ...contexto, linhas: [...contexto.linhas, "x = 4"] };
     expect(motivoRecusa("Por que o 4 apareceu aqui?", c)).toBeNull();

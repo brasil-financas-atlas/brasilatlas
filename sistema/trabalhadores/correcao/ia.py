@@ -180,6 +180,43 @@ def _tem_nota(texto: str) -> bool:
     return bool(_NOTA_PROIBIDA.search(texto or ""))
 
 
+_EXTENSO: dict[str, float] = {
+    "zero": 0.0, "um": 1.0, "uma": 1.0, "dois": 2.0, "duas": 2.0, "tres": 3.0, "três": 3.0,
+    "quatro": 4.0, "cinco": 5.0, "seis": 6.0, "sete": 7.0, "oito": 8.0, "nove": 9.0, "dez": 10.0,
+    "onze": 11.0, "doze": 12.0, "treze": 13.0, "quatorze": 14.0, "catorze": 14.0, "quinze": 15.0,
+    "dezesseis": 16.0, "dezasseis": 16.0, "dezessete": 17.0, "dezassete": 17.0, "dezoito": 18.0,
+    "dezenove": 19.0, "dezanove": 19.0, "vinte": 20.0, "trinta": 30.0, "quarenta": 40.0,
+    "cinquenta": 50.0, "cinqüenta": 50.0, "sessenta": 60.0, "setenta": 70.0, "oitenta": 80.0,
+    "noventa": 90.0, "cem": 100.0,
+}
+_PALAVRAS_EXTENSO = re.compile(
+    r"(?<![a-zà-ÿ])(" + "|".join(_EXTENSO) + r")(?![a-zà-ÿ])",
+    re.I,
+)
+_DEPOIS_DE_UM_COMO_NUMERO = re.compile(
+    r'^\s*(?:$|[.,;:!?\)"]|(?:ou|e|n[ãa]o|n[ée]|mesmo|aqui|a[íi]|na|no|em|para|reais|real|por)\b)',
+    re.I,
+)
+_DEPOIS_DE_DOIS_IGNORAR = re.compile(
+    r"^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?)\b",
+    re.I,
+)
+
+
+def _valores_por_extenso(texto: str) -> list[float]:
+    out: list[float] = []
+    t = texto or ""
+    for m in _PALAVRAS_EXTENSO.finditer(t):
+        palavra = m.group(1).lower()
+        resto = t[m.end():]
+        if palavra in ("um", "uma") and not _DEPOIS_DE_UM_COMO_NUMERO.match(resto):
+            continue
+        if palavra in ("dois", "duas") and _DEPOIS_DE_DOIS_IGNORAR.match(resto):
+            continue
+        out.append(_EXTENSO[palavra])
+    return out
+
+
 def _entrega_resposta(dica: str, gabarito: str | None) -> bool:
     if _RESPOSTA_ENTREGUE.search(dica or ""):
         return True
@@ -187,6 +224,7 @@ def _entrega_resposta(dica: str, gabarito: str | None) -> bool:
         alvos = _valores_de(gabarito)
         if alvos:
             da_dica = _valores_de(re.sub(r"\b(?:linhas?|passos?|etapas?)\s+\d+", "", dica or "", flags=re.I))
+            da_dica.extend(_valores_por_extenso(dica or ""))
             if any(abs(v - g) <= 1e-9 * max(1.0, abs(g)) for v in da_dica for g in alvos):
                 return True
     return False

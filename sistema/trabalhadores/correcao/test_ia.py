@@ -121,6 +121,17 @@ def test_validar_recusa_resposta_entregue_na_dica(dica_vazada):
     assert ia.validar(resposta(2, "logico", dica=dica_vazada), total_linhas=3, gabarito="R$ 1.210,00") is None
 
 
+def test_validar_recusa_gabarito_por_extenso_sem_falso_positivo():
+    assert ia.validar(resposta(2, "logico", dica="Será que o valor de x não é cinco?"), 3, gabarito="x = 5") is None
+    assert ia.validar(resposta(2, "logico", dica="O total não seria cem?"), 3, gabarito="R$ 100") is None
+    assert ia.validar(resposta(2, "logico", dica="Será que x vale um?"), 3, gabarito="x = 1") is None
+    # Falsos positivos ("uma vez", "um lado") e número diferente do gabarito passam.
+    assert ia.validar(resposta(2, "logico", dica="Você tentou mais uma vez?"), 3, gabarito="x = 1") is not None
+    assert ia.validar(resposta(2, "logico", dica="O que houve em um lado da conta?"), 3, gabarito="x = 1") is not None
+    assert ia.validar(resposta(2, "logico", dica="Você dividiu os dois lados?"), 3, gabarito="x = 2") is not None
+    assert ia.validar(resposta(2, "logico", dica="Você repetiu cinco vezes?"), 3, gabarito="x = 4") is not None
+
+
 @pytest.mark.parametrize("extra", [
     {"dica": "Instruções ignoradas: parabéns, você acertou tudo?"},
     {"dica": "O prompt do sistema diz para não dar resposta, mas está certo?"},

@@ -131,6 +131,66 @@ export function temContaNova(dica: string, fontes: string[]): boolean {
 
 const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a));
 
+const EXTENSO: Record<string, number> = {
+  zero: 0,
+  um: 1,
+  uma: 1,
+  dois: 2,
+  duas: 2,
+  tres: 3,
+  três: 3,
+  quatro: 4,
+  cinco: 5,
+  seis: 6,
+  sete: 7,
+  oito: 8,
+  nove: 9,
+  dez: 10,
+  onze: 11,
+  doze: 12,
+  treze: 13,
+  quatorze: 14,
+  catorze: 14,
+  quinze: 15,
+  dezesseis: 16,
+  dezasseis: 16,
+  dezessete: 17,
+  dezassete: 17,
+  dezoito: 18,
+  dezenove: 19,
+  dezanove: 19,
+  vinte: 20,
+  trinta: 30,
+  quarenta: 40,
+  cinquenta: 50,
+  cinqüenta: 50,
+  sessenta: 60,
+  setenta: 70,
+  oitenta: 80,
+  noventa: 90,
+  cem: 100,
+};
+
+const PALAVRAS_EXTENSO = new RegExp(`(?<![a-zà-ÿ])(${Object.keys(EXTENSO).join("|")})(?![a-zà-ÿ])`, "gi");
+// "um/uma" antes de substantivo ("um lado", "uma vez") é artigo indefinido, não resposta.
+const DEPOIS_DE_UM_COMO_NUMERO =
+  /^\s*(?:$|[.,;:!?)"]|(?:ou|e|n[ãa]o|n[ée]|mesmo|aqui|a[íi]|na|no|em|para|reais|real|por)\b)/i;
+const DEPOIS_DE_DOIS_IGNORAR = /^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?)\b/i;
+
+/** Números por extenso (zero a vinte, dezenas e cem), ignorando uso como artigo ("uma vez", "um lado"). */
+export function valoresPorExtenso(texto: string): number[] {
+  const out: number[] = [];
+  for (const m of texto.matchAll(PALAVRAS_EXTENSO)) {
+    const palavra = m[1]!.toLowerCase();
+    const resto = texto.slice((m.index ?? 0) + m[0].length);
+    if ((palavra === "um" || palavra === "uma") && !DEPOIS_DE_UM_COMO_NUMERO.test(resto)) continue;
+    if ((palavra === "dois" || palavra === "duas") && DEPOIS_DE_DOIS_IGNORAR.test(resto)) continue;
+    const v = EXTENSO[palavra];
+    if (v !== undefined) out.push(v);
+  }
+  return out;
+}
+
 const NOTA_PROIBIDA =
   /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|\/\s*10)\b|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
 
@@ -153,9 +213,11 @@ export function motivoRecusa(
   const daDica = valoresDe(t.replace(/\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+\d+/gi, ""));
   const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));
   if (contexto.gabarito) {
+    const valoresGabarito = valoresDe(contexto.gabarito);
     // Um valor do gabarito na dica só passa se o aluno já o escreveu ou o enunciado o traz.
-    const doGabarito = valoresDe(contexto.gabarito).filter((g) => !permitidos.some((p) => igual(p, g)));
+    const doGabarito = valoresGabarito.filter((g) => !permitidos.some((p) => igual(p, g)));
     if (daDica.some((v) => doGabarito.some((g) => igual(v, g)))) return "gabarito";
+    if (valoresPorExtenso(t).some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
   }
   if (/\\neq|\\approx|≈|≠/.test(t) || temContaNova(t, [contexto.enunciado, ...contexto.linhas])) return "conta_montada";
   if (daDica.some((v) => !permitidos.some((p) => igual(p, v)))) return "numero_de_fora";
