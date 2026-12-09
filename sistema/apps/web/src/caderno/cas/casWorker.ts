@@ -2,12 +2,13 @@
 /* Trabalhador em segundo plano que roda o verificador simbólico (SymPy) no navegador
    pelo Pyodide. Fica fora da linha principal para a tela não travar enquanto confere. */
 import codigoCas from "./cas.py?raw";
+import { urlPyodide } from "../../pyodide";
 import type { Pedido, Resposta, Resultado } from "./tipos";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// A mesma versão do SymPy (1.14.0) que os testes de test_cas.py usam.
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// Servido do próprio site (/pyodide/<versao>/), com a mesma versão do SymPy (1.14.0) usada em test_cas.py.
+const PYODIDE = urlPyodide(self.location.origin);
 
 interface Pyodide {
   loadPackage(nomes: string[]): Promise<unknown>;
