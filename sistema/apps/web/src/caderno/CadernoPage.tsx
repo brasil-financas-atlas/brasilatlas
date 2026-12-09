@@ -1208,7 +1208,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                     aria-label={`Linha ${i + 1}`}
                     aria-invalid={estado === "erro" || undefined}
                     aria-describedby={nota ? `caderno-nota-${i}` : undefined}
-                    placeholder={i === 0 && linhas.length === 1 ? "ex.: M = 2000(1 + 0,1)^2" : ""}
+                    placeholder={i === 0 && linhas.length === 1 ? "Escreva aqui a primeira conta" : ""}
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
