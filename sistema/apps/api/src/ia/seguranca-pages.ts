@@ -17,18 +17,26 @@ export interface ArmazenamentoKV {
 export interface SessaoIA {
   usuarioId: string;
   papel: PapelIA;
+  anonimo?: boolean;
 }
 
 export interface AmbienteSegurancaPages {
   API_ORIGEM?: string;
   SEGREDO_REPASSE?: string;
   SUPABASE_JWKS_URL?: string;
+  /** Com "1", libera as rotas do caderno (leitura, página, dica) sem sessão, com cota por IP. */
+  IA_ABERTA?: string;
+  /** Sal fixo do ambiente para resumir CF-Connecting-IP em SHA-256 (nunca guarda o IP em claro). */
+  SAL_COTA?: string;
   /** Binding KV da Cloudflare Pages para cotas por usuário e teto diário global. */
   IA_COTAS?: ArmazenamentoKV;
   COTA_LEITURA?: string;
   COTA_PAGINA?: string;
   COTA_DICA?: string;
   COTA_PROVAS?: string;
+  COTA_ANONIMA_LEITURA?: string;
+  COTA_ANONIMA_PAGINA?: string;
+  COTA_ANONIMA_DICA?: string;
   TETO_DIARIO_USD?: string;
   /** Lista opcional de origens extras separadas por vírgula; sem ela, vale só a mesma origem do site. */
   ORIGENS_PERMITIDAS?: string;
@@ -171,12 +179,25 @@ async function verificarSessaoCookie(
   return null;
 }
 
-/** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403. */
+const SAL_COTA_PADRAO = "brasilatlas-cota-anonima-v1";
+
+/** Resume CF-Connecting-IP com sal em SHA-256; o IP em claro nunca entra no KV nem nos registros. */
+export async function identidadeAnonima(request: Request, env: AmbienteSegurancaPages): Promise<string> {
+  const ip = request.headers.get("cf-connecting-ip")?.trim() || "sem-ip";
+  const sal = env.SAL_COTA || SAL_COTA_PADRAO;
+  const digesto = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${sal}:${ip}`));
+  const hex = Array.from(new Uint8Array(digesto), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `anon:${hex}`;
+}
+
+/** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403.
+ *  Quando permitirAnonimo=true e IA_ABERTA=1, aceita pedido sem sessão com identidade anônima por IP. */
 export async function exigirSessao(
   request: Request,
   env: AmbienteSegurancaPages,
   papeisAceitos: readonly PapelIA[],
   buscar: typeof fetch = fetch,
+  opcoes?: { permitirAnonimo?: boolean },
 ): Promise<{ sessao: SessaoIA } | { resposta: Response }> {
   let sessao: SessaoIA | null = null;
   if (env.verificarSessao) {
@@ -189,6 +210,9 @@ export async function exigirSessao(
     if (!sessao) {
       sessao = await verificarSessaoCookie(request, env, buscar);
     }
+  }
+  if (!sessao && opcoes?.permitirAnonimo && env.IA_ABERTA === "1") {
+    sessao = { usuarioId: await identidadeAnonima(request, env), papel: "aluno", anonimo: true };
   }
   if (!sessao) return { resposta: respostaProblema(401, "É preciso entrar.") };
   if (!papeisAceitos.includes(sessao.papel)) {
@@ -245,6 +269,7 @@ export async function lerJsonLimitado(
 // ------------------------------------------------------------------ Cotas por usuário e teto diário global (KV)
 
 const COTAS_PADRAO: Record<RotaIA, number> = { leitura: 300, pagina: 20, dica: 60, provas: 30 };
+const COTAS_ANONIMAS_PADRAO: Record<RotaIA, number> = { leitura: 120, pagina: 8, dica: 30, provas: 0 };
 const TTL_COTA_S = 172_800; // 48 horas
 
 export function armazenamentoEmMemoria(): ArmazenamentoKV {
@@ -270,7 +295,16 @@ function numeroPositivo(bruto: string | undefined, padrao: number): number {
   return Number.isFinite(n) && n >= 0 ? n : padrao;
 }
 
-function limiteRota(env: AmbienteSegurancaPages, rota: RotaIA): number {
+function limiteRota(env: AmbienteSegurancaPages, rota: RotaIA, anonimo = false): number {
+  if (anonimo) {
+    const mapaAnon: Record<RotaIA, string | undefined> = {
+      leitura: env.COTA_ANONIMA_LEITURA,
+      pagina: env.COTA_ANONIMA_PAGINA,
+      dica: env.COTA_ANONIMA_DICA,
+      provas: "0",
+    };
+    return Math.floor(numeroPositivo(mapaAnon[rota], COTAS_ANONIMAS_PADRAO[rota]));
+  }
   const mapa: Record<RotaIA, string | undefined> = {
     leitura: env.COTA_LEITURA,
     pagina: env.COTA_PAGINA,
@@ -292,6 +326,7 @@ export async function verificarCotaETeto(
   env: AmbienteSegurancaPages,
   usuarioId: string,
   rota: RotaIA,
+  opcoes?: { anonimo?: boolean },
 ): Promise<Response | null> {
   const kv = env.IA_COTAS ?? memoriaIsolado;
   const dia = diaUtc();
@@ -302,7 +337,7 @@ export async function verificarCotaETeto(
     return respostaProblema(503, "Serviço temporariamente indisponível. Digite a linha no caderno.");
   }
 
-  const limite = limiteRota(env, rota);
+  const limite = limiteRota(env, rota, opcoes?.anonimo);
   const chaveUser = `cota:${dia}:${rota}:${usuarioId}`;
   const usados = Number((await kv.get(chaveUser)) ?? "0") || 0;
   if (usados >= limite) {
@@ -330,17 +365,34 @@ export async function somarGastoDiario(
 
 // ------------------------------------------------------------------ Verificação de Origin (sem CORS aberto)
 
-/** Recusa pedido com cabeçalho Origin de outro site (403). */
-export function verificarOrigem(request: Request, env: AmbienteSegurancaPages): Response | null {
-  const origem = request.headers.get("origin");
-  if (!origem) return null;
+/**
+ * Recusa pedido com cabeçalho Origin de outro site (403).
+ * No modo aberto (exigirCabecalho=true, quando IA_ABERTA=1), também recusa pedido sem Origin e sem
+ * Referer do próprio site (curl cru). Não é uma barreira forte (cabeçalhos podem ser forjados fora
+ * do navegador): serve apenas para barrar o abuso mais preguiçoso, somada às cotas por IP e ao teto global.
+ */
+export function verificarOrigem(request: Request, env: AmbienteSegurancaPages, exigirCabecalho = false): Response | null {
   const propria = new URL(request.url).origin;
-  if (origem === propria) return null;
   const extras = (env.ORIGENS_PERMITIDAS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (extras.includes(origem)) return null;
+  const permitida = (o: string) => o === propria || extras.includes(o);
+
+  const origem = request.headers.get("origin");
+  if (origem) {
+    return permitida(origem) ? null : respostaProblema(403, "Origem não permitida.");
+  }
+  if (!exigirCabecalho) return null;
+
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      if (permitida(new URL(referer).origin)) return null;
+    } catch {
+      // Referer malformado cai no 403 abaixo.
+    }
+  }
   return respostaProblema(403, "Origem não permitida.");
 }
 

@@ -272,3 +272,164 @@ describe("Item 7: OpenRouter sempre envia data_collection: deny e exclui modelos
     }
   });
 });
+
+describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com adulto", () => {
+  const fetchOpenRouterOk = (conteudo: string) =>
+    vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: conteudo }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 100, completion_tokens: 10 },
+        }),
+        { status: 200 },
+      ),
+    );
+
+  it("com IA_ABERTA=1, anônimo com Origin ou Referer do próprio site passa no caderno (leitura, página, dica)", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(fetchOpenRouterOk("2x + 3 = 11") as typeof fetch)
+      .mockImplementationOnce(fetchOpenRouterOk('{"problem":"2x=4","lines":["x=2"]}') as typeof fetch)
+      .mockImplementationOnce(fetchOpenRouterOk('{"pergunta":"O que houve com o sinal do 3?"}') as typeof fetch);
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", IA_COTAS: kv };
+
+    const rLeitura = await lerLinhaPages(
+      new Request("https://brasilatlas.org/v1/caderno/leitura", {
+        method: "POST",
+        headers: { origin: "https://brasilatlas.org", "cf-connecting-ip": "203.0.113.10" },
+        body: PNG_MIN,
+      }),
+      env,
+    );
+    expect(rLeitura.status).toBe(200);
+    expect(await rLeitura.json()).toEqual({ latex: "2x + 3 = 11" });
+
+    // Sem Origin, mas com Referer do próprio site
+    const rPagina = await lerPaginaPages(
+      new Request("https://brasilatlas.org/v1/caderno/pagina", {
+        method: "POST",
+        headers: { referer: "https://brasilatlas.org/sistema/#/caderno", "cf-connecting-ip": "203.0.113.10" },
+        body: PNG_MIN,
+      }),
+      env,
+    );
+    expect(rPagina.status).toBe(200);
+
+    const rDica = await dicaPages(
+      new Request("https://brasilatlas.org/v1/caderno/dica-teste", {
+        method: "POST",
+        headers: { origin: "https://brasilatlas.org", "cf-connecting-ip": "203.0.113.10" },
+        body: JSON.stringify({ enunciado: "2x+3=11", linhas: ["2x+3=11"], linha: 1, tipoErro: "sinal" }),
+      }),
+      env,
+    );
+    expect(rDica.status).toBe(200);
+  });
+
+  it("com IA_ABERTA=1, pedido sem Origin e sem Referer (curl cru) ou Referer estrangeiro leva 403 no caderno", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch");
+    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
+
+    expect(
+      (
+        await lerLinhaPages(
+          new Request("https://brasilatlas.org/v1/caderno/leitura", {
+            method: "POST",
+            headers: { "cf-connecting-ip": "203.0.113.10" },
+            body: PNG_MIN,
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    expect(
+      (
+        await lerPaginaPages(
+          new Request("https://brasilatlas.org/v1/caderno/pagina", {
+            method: "POST",
+            headers: { referer: "https://outro-site.exemplo/caderno", "cf-connecting-ip": "203.0.113.10" },
+            body: PNG_MIN,
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    expect(
+      (
+        await dicaPages(
+          new Request("https://brasilatlas.org/v1/caderno/dica-teste", {
+            method: "POST",
+            body: JSON.stringify({ enunciado: "2x=4", linhas: ["2x=4"], linha: 1, tipoErro: null }),
+          }),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it("com IA_ABERTA=1, /v1/provas/modelo continua exigindo sessão de adulto (401 para anônimo)", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch");
+    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
+    const r = await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        headers: { origin: "https://brasilatlas.org", "x-senha": "certa", "cf-connecting-ip": "203.0.113.10" },
+        body: JSON.stringify({ etapa: "revisar", resolucao: "x=2" }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(401);
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it("estoura cota anônima por IP (429), separa dois IPs e nunca grava IP em claro no KV nem nos logs", async () => {
+    const chavesGravadas: string[] = [];
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    const baseKv = armazenamentoEmMemoria();
+    const kv = {
+      get: (k: string) => baseKv.get(k),
+      put: async (k: string, v: string, op?: { expirationTtl?: number }) => {
+        chavesGravadas.push(k);
+        await baseKv.put(k, v, op);
+      },
+    };
+    const env = {
+      OPENROUTER_KEY: "or-teste",
+      IA_ABERTA: "1",
+      SAL_COTA: "sal-teste-fixo",
+      COTA_ANONIMA_LEITURA: "2",
+      COTA_LEITURA: "100",
+      IA_COTAS: kv,
+    };
+
+    const reqIp = (ip: string) =>
+      new Request("https://brasilatlas.org/v1/caderno/leitura", {
+        method: "POST",
+        headers: { origin: "https://brasilatlas.org", "cf-connecting-ip": ip },
+      });
+
+    // IP A consome as 2 cotas anônimas (corpo vazio -> 400 depois da cota) e estoura na 3a (429)
+    expect((await lerLinhaPages(reqIp("198.51.100.1"), env)).status).toBe(400);
+    expect((await lerLinhaPages(reqIp("198.51.100.1"), env)).status).toBe(400);
+    expect((await lerLinhaPages(reqIp("198.51.100.1"), env)).status).toBe(429);
+
+    // IP B tem cota própria e passa
+    expect((await lerLinhaPages(reqIp("198.51.100.2"), env)).status).toBe(400);
+
+    expect(chavesGravadas.length).toBeGreaterThanOrEqual(3);
+    for (const k of chavesGravadas) {
+      expect(k).not.toContain("198.51.100.1");
+      expect(k).not.toContain("198.51.100.2");
+    }
+    for (const l of logs) {
+      expect(l).not.toContain("198.51.100.1");
+      expect(l).not.toContain("198.51.100.2");
+    }
+  });
+});

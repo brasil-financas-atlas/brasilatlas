@@ -133,12 +133,13 @@ const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 /** POST /v1/caderno/leitura?tracos=N: a imagem PNG de uma linha vira o LaTeX dela. A imagem não é guardada. */
 export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  const erroOrigem = verificarOrigem(request, env);
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
   if (erroOrigem) return erroOrigem;
-  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
-  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "leitura");
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "leitura", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
   const png = await lerCorpoLimitado(request, MAX_IMAGEM_BYTES);
@@ -170,11 +171,12 @@ export function lerPedidoDica(d: unknown): PedidoDica | null {
 
 /** POST /v1/caderno/dica-teste: dica do erro no caderno livre, com o filtro das atividades. Falhou: dica pronta. */
 export async function dicaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  const erroOrigem = verificarOrigem(request, env);
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
   if (erroOrigem) return erroOrigem;
-  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
   if ("resposta" in auth) return auth.resposta;
-  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "dica");
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "dica", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const lido = await lerJsonLimitado(request, MAX_DICA_BYTES);
   if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
@@ -201,12 +203,13 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
 
 /** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
 export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  const erroOrigem = verificarOrigem(request, env);
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
   if (erroOrigem) return erroOrigem;
-  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
-  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "pagina");
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "pagina", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const foto = await lerCorpoLimitado(request, MAX_FOTO_BYTES);
   if (foto === null) return respostaProblema(413, "Foto grande demais (limite de 3 MB).");
