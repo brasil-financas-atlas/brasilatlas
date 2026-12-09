@@ -1395,3 +1395,114 @@ def test_casos_adversariais_3_regra_de_ouro(caso):
         assert r["primeiro_erro"] == esp, r
         assert sts[esp - 1] == "erro", r
         assert r["final"] != "confere", r
+
+
+# --- rodada adversarial 20b: unidades incompatíveis e álgebra do 8º e 9º ano (100 casos) ----
+
+def test_unidades_incompativeis_em_soma_e_subtracao():
+    for linhas, gab in (
+        (["5 m + 3 s = 8"], "8"),
+        (["2 kg + 3 m = 5"], "5"),
+        (["5 m - 3 s = 2"], "2"),
+        (["10 m² + 5 m = 15"], "15"),
+        (["10 m/s + 5 m/s² = 15"], "15"),
+        (["10 N + 5 J = 15"], "15"),
+        (["x = 5 m + 3 s"], None),
+        (["(5 m + 3 s) * 2 = 16"], "16"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] == 1, (linhas, r)
+        assert r["tipo_erro"] == "conta", (linhas, r)
+        assert r["linhas"][0]["nota"] == "unidades_incompativeis", (linhas, r)
+        assert r["final"] != "confere", (linhas, r)
+
+    # Somas e subtrações com unidades compatíveis seguem certas
+    for linhas, gab in (
+        (["2 m + 30 cm = 2,3 m"], "2,3 m"),
+        (["2 m + 30 cm = 230 cm"], "230 cm"),
+        (["2 m - 30 cm = 1,7 m"], "1,7 m"),
+        (["120 min + 1 h = 3 h"], "3 h"),
+        (["500 mL + 1,5 L = 2 L"], "2 L"),
+        (["36 km/h + 5 m/s = 15 m/s"], "15 m/s"),
+        (["10 m + 5 m/s x 8 s = 50 m"], "50 m"),
+        (["√2 m + 3 m = (3 + √2) m"], None),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] is None, (linhas, r)
+        assert all(e in ("inicio", "ok") for e in estados(r)), (linhas, r)
+        if gab is not None:
+            assert r["final"] == "confere", (linhas, r)
+
+    # Soma com unidade à esquerda e número sem unidade errado à direita nunca vira ok
+    r_sem_u = verificar(["2 m + 30 cm = 999"], gabarito="999")
+    assert estados(r_sem_u) == ["indeciso"], r_sem_u
+    assert r_sem_u["final"] != "confere", r_sem_u
+
+
+def test_algebra_8_9_ano_bhaskara_biquadrada_funcao_afim_e_gabarito_algebrico():
+    # Bhaskara com Delta ASCII e simplificação mental da quadrática
+    r_d = verificar(["2x² - 10x + 12 = 0", "Delta = (-5)² - 4·1·6 = 1", "x = (5 ± 1)/2"], gabarito="x = 2 ou x = 3")
+    assert r_d["primeiro_erro"] is None, r_d
+    assert r_d["final"] == "confere", r_d
+
+    # Biquadrada combinada com Bhaskara
+    r_biq = verificar(
+        [
+            "x⁴ - 5x² + 4 = 0",
+            "y = x²",
+            "y² - 5y + 4 = 0",
+            "Δ = (-5)² - 4·1·4 = 9",
+            "y = (5 ± 3)/2",
+            "x = ±2 ou x = ±1",
+        ],
+        gabarito="x = -2 ou x = -1 ou x = 1 ou x = 2",
+    )
+    assert r_biq["primeiro_erro"] is None, r_biq
+    assert r_biq["final"] == "confere", r_biq
+
+    # Biquadrada sem raízes reais com substituição errada não passa como ok
+    r_biq_err = verificar(["x⁴ + 5x² + 4 = 0", "y = x²", "y² + 2y + 2 = 0"])
+    assert r_biq_err["primeiro_erro"] == 3, r_biq_err
+
+    # Função afim com continuação "=" e com "f(x) = 0" explícito
+    r_fc = verificar(["f(x) = 2x + 5", "f(3) = 2·3 + 5", "= 6 + 5", "= 11"], gabarito="11")
+    assert r_fc["primeiro_erro"] is None and r_fc["final"] == "confere", r_fc
+
+    r_fz = verificar(["f(x) = 3x - 12", "f(x) = 0", "3x - 12 = 0", "x = 4"], gabarito="4")
+    assert r_fz["primeiro_erro"] is None and r_fz["final"] == "confere", r_fz
+
+    # Cópia errada da lei da função ao igualar a zero não fecha como confere nem ok
+    r_fbad = verificar(["f(x) = 3x - 12", "3x + 12 = 0", "x = -4"], gabarito="4")
+    assert estados(r_fbad)[1] == "indeciso" and r_fbad["final"] != "confere", r_fbad
+
+    # Superscrito negativo Unicode
+    r_sup = verificar(["2⁻³", "= 1/8"], gabarito="1/8")
+    assert r_sup["primeiro_erro"] is None and r_sup["final"] == "confere", r_sup
+
+
+_ARQ_ADV_4 = Path(__file__).with_name("casos_adversariais_4.json")
+_CASOS_ADV_4 = json.loads(_ARQ_ADV_4.read_text(encoding="utf-8"))
+
+
+def test_casos_adversariais_4_tem_100_metade_certa_metade_errada():
+    assert len(_CASOS_ADV_4) == 100
+    assert sum(1 for c in _CASOS_ADV_4 if c["esperado"] == "certa") == 50
+    assert sum(1 for c in _CASOS_ADV_4 if isinstance(c["esperado"], int)) == 50
+    assert all("inequa" not in c["tema"].lower() for c in _CASOS_ADV_4)
+
+
+@pytest.mark.parametrize("caso", [pytest.param(c, id=c["id"]) for c in _CASOS_ADV_4])
+def test_casos_adversariais_4_regra_de_ouro(caso):
+    r = verificar(caso["linhas"], gabarito=caso["gabarito"])
+    sts = estados(r)
+    esp = caso["esperado"]
+
+    assert all(l["latex"] for l in r["linhas"] if l["estado"] != "vazia"), r
+    if esp == "certa":
+        assert r["primeiro_erro"] is None, r
+        assert all(s in ("inicio", "ok", "aviso", "vazia") for s in sts), r
+        assert r["final"] == "confere", r
+    else:
+        assert r["primeiro_erro"] == esp, r
+        assert sts[esp - 1] == "erro", r
+        assert r["final"] != "confere", r
