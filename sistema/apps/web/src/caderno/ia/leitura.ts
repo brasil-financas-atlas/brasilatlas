@@ -24,6 +24,12 @@ export interface LeitorDeLetra {
 
 let leitor: LeitorDeLetra | null = null;
 let teste = false;
+let foto = false;
+
+/** O servidor lê a foto de uma página inteira (POST /v1/caderno/pagina). */
+export function fotoDisponivel(): boolean {
+  return foto;
+}
 
 /** O servidor é o de teste da IA (apps/api/src/servidor-teste-ia.ts, só em desenvolvimento). */
 export function iaDeTeste(): boolean {
@@ -77,12 +83,41 @@ export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Prom
   try {
     const r = await buscar("/v1/caderno/ia", { credentials: "same-origin" });
     if (!r.ok) return false;
-    const estado = (await r.json()) as { leitura?: boolean; teste?: boolean };
+    const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean };
     teste = estado.teste === true;
+    foto = estado.foto === true;
     if (estado.leitura !== true) return false;
     registrarLeitor(leitorDoServidor(buscar));
     return true;
   } catch {
     return false;
   }
+}
+
+/** O que a foto de uma página trouxe: o enunciado (se estava na foto) e as linhas, em LaTeX. */
+export interface PaginaLida {
+  enunciado: string;
+  linhas: string[];
+}
+
+/** Reduz a foto (no máximo 1600 px no lado maior, JPEG) e manda ao servidor, como no protótipo Atlas Ink. */
+export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetch): Promise<PaginaLida> {
+  const bitmap = await createImageBitmap(arquivo);
+  const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const tela = document.createElement("canvas");
+  tela.width = Math.round(bitmap.width * k);
+  tela.height = Math.round(bitmap.height * k);
+  const ctx = tela.getContext("2d");
+  if (!ctx) throw new Error("Este aparelho não conseguiu preparar a foto.");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, tela.width, tela.height);
+  ctx.drawImage(bitmap, 0, 0, tela.width, tela.height);
+  bitmap.close();
+  const jpeg = await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
+  const r = await buscar("/v1/caderno/pagina", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg });
+  if (!r.ok) {
+    const corpo = (await r.json().catch(() => ({}))) as { title?: string };
+    throw new Error(corpo.title || "Não deu para ler a foto agora. Tente de novo.");
+  }
+  return (await r.json()) as PaginaLida;
 }

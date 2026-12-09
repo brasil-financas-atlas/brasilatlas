@@ -334,3 +334,15 @@
 .caderno-tocar:hover { background: var(--fundo-claro); }
 .caderno-tocar__vazia { color: var(--cinza); font-size: .9rem; font-style: italic; }
 .caderno-ao-vivo { font-size: .8rem; color: var(--cinza); }
+
+/* Inteligência artificial: botão da foto, aviso da foto e linha sendo lida */
+.caderno-foto { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 600; position: relative; }
+.caderno-foto:focus-within { outline: 2px solid var(--azul, #13306b); outline-offset: 2px; }
+.caderno-foto--lendo { opacity: .7; cursor: progress; }
+.caderno-aviso-foto { margin: .6rem 0 0; padding: .6rem .8rem; border-radius: 8px; background: var(--fundo-suave, #f2f4f8); font-size: .9rem; }
+.caderno-ia-status { margin: .3rem 0 .6rem; font-size: .875rem; color: var(--azul, #13306b); font-weight: 600; }
+.caderno-ia-status::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .45rem; border-radius: 50%; background: currentColor; animation: caderno-pulso 1s ease-in-out infinite; vertical-align: middle; }
+.caderno-ia-status--falha { color: var(--vermelho, #a3271f); }
+.caderno-ia-status--falha::before { animation: none; }
+@keyframes caderno-pulso { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .caderno-ia-status::before { animation: none; } }

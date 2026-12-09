@@ -14,7 +14,7 @@ import {
   tracosPorLinha,
   type Traco,
 } from "./caneta/tinta";
-import { iaDeTeste, leitorDeLetra, ligarLeituraDoServidor } from "./ia/leitura";
+import { fotoDisponivel, iaDeTeste, leitorDeLetra, lerFotoDaPagina, ligarLeituraDoServidor } from "./ia/leitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
@@ -294,7 +294,30 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const lidas = useRef<{ assinatura: string; texto: string }[]>([]);
 
   /** Leitura de letra das linhas cuja tinta mudou (só com um leitor ligado; desligado por padrão). */
-  const lerLinhasNovas = useCallback(async () => {
+  // Qual linha a IA está lendo agora (para o aluno ver que ela está trabalhando).
+  const [lendoLinha, setLendoLinha] = useState<number | null>(null);
+  const [falhaLeitura, setFalhaLeitura] = useState(false);
+  // Uma leitura de cada vez; um pedido no meio dela roda logo depois (a linha nova pode ter terminado).
+  const leituraEmCurso = useRef<Promise<void> | null>(null);
+  const lerDeNovo = useRef(false);
+  const lerLinhasNovas = useCallback(async (): Promise<void> => {
+    if (leituraEmCurso.current) {
+      lerDeNovo.current = true;
+      return leituraEmCurso.current;
+    }
+    const rodada = lerUmaVez().finally(() => {
+      leituraEmCurso.current = null;
+      if (lerDeNovo.current) {
+        lerDeNovo.current = false;
+        void lerLinhasNovas();
+      }
+    });
+    leituraEmCurso.current = rodada;
+    return rodada;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const lerUmaVez = async () => {
     const leitor = leitorDeLetra();
     const controle = folha.current;
     if (!leitor || !controle) return;
@@ -309,11 +332,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       const imagem = await imagemDaLinha(tracos, altura);
       let texto: string;
       try {
+        setLendoLinha(r + 1);
         texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+        setFalhaLeitura(false);
       } catch {
+        setFalhaLeitura(true);
         // Leitor fora do ar ou limite: a linha fica como o aluno digitou e só é relida quando a tinta mudar.
         lidas.current[r] = { assinatura: sig, texto: linhasRef.current[r] ?? "" };
-        if (!leitorDeLetra()) return;
+        if (!leitorDeLetra()) {
+          setLendoLinha(null);
+          return;
+        }
         continue;
       }
       lidas.current[r] = { assinatura: sig, texto };
@@ -325,7 +354,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         return novo;
       });
     }
-  }, []);
+    setLendoLinha(null);
+  };
+
+  // A linha que o aluno acabou de deixar é lida logo, sem esperar a pausa da conferência ao vivo.
+  const relogioLeitura = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const agendarLeitura = useCallback(() => {
+    if (!leitorDeLetra()) return;
+    if (relogioLeitura.current) clearTimeout(relogioLeitura.current);
+    relogioLeitura.current = setTimeout(() => void lerLinhasNovas(), 250);
+  }, [lerLinhasNovas]);
 
   const rodarAoVivo = useCallback(async () => {
     const c = aoVivo.current;
@@ -387,10 +425,42 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         setLinhas((atual) => (atual.length > ultima ? atual : [...atual, ...Array<string>(ultima + 1 - atual.length).fill("")]));
       }
       agendarAoVivo(motivo === "traco" ? PAUSA_LINHA_MS : PAUSA_BORRACHA_MS);
+      // Só lê linhas fora da ativa: se o traço foi numa linha nova, a anterior já pode ser lida.
+      if (motivo === "traco") agendarLeitura();
     },
-    [salvarTinta, agendarAoVivo],
+    [salvarTinta, agendarAoVivo, agendarLeitura],
   );
-  const aoTrocarDeLinha = useCallback(() => agendarAoVivo(PAUSA_TROCA_DE_LINHA_MS), [agendarAoVivo]);
+  const aoTrocarDeLinha = useCallback(() => {
+    agendarLeitura();
+    agendarAoVivo(PAUSA_TROCA_DE_LINHA_MS);
+  }, [agendarAoVivo, agendarLeitura]);
+
+  const [lendoFoto, setLendoFoto] = useState(false);
+  const [avisoFoto, setAvisoFoto] = useState("");
+  /** Foto da página inteira: as linhas lidas entram no modo teclado e são conferidas na hora. */
+  const aoEscolherFoto = async (arquivo: File | undefined) => {
+    if (!arquivo || lendoFoto) return;
+    setLendoFoto(true);
+    setAvisoFoto("");
+    try {
+      const pagina = await lerFotoDaPagina(arquivo);
+      if (!pagina.linhas.length) {
+        setAvisoFoto("Não achei contas na foto. Tente com mais luz e a folha inteira no enquadramento.");
+        return;
+      }
+      const novoEnunciado = !problema && !modoAtividade && pagina.enunciado && !enunciado.trim() ? pagina.enunciado : null;
+      if (novoEnunciado) setEnunciado(novoEnunciado);
+      const novas = pagina.linhas.slice(0, LIMITE_LINHAS).map((l) => l.slice(0, LIMITE_CARACTERES));
+      setLinhas(novas);
+      trocarModo("teclado");
+      setAvisoFoto(`Li ${novas.length} ${novas.length === 1 ? "linha" : "linhas"} da foto. Confira se está tudo certo e corrija o que precisar.`);
+      setResultado(await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual));
+    } catch (falha) {
+      setAvisoFoto(falha instanceof Error ? falha.message : "Não deu para ler a foto agora.");
+    } finally {
+      setLendoFoto(false);
+    }
+  };
 
   const trocarModo = (novo: Modo) => {
     setModo(novo);
@@ -773,6 +843,23 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             Teclado
           </button>
         </div>
+        {iaLigada && fotoDisponivel() && !somenteLeitura && (
+          <label className={`caderno-ferramenta caderno-foto${lendoFoto ? " caderno-foto--lendo" : ""}`} title="Tirar ou enviar uma foto da resolução no papel">
+            <Icone nome="camera" />
+            {lendoFoto ? "Lendo a foto..." : "Foto"}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="visualmente-oculto"
+              disabled={lendoFoto}
+              onChange={(e) => {
+                void aoEscolherFoto(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
         {modo === "caneta" && (
           <div className="caderno-ferramentas" role="toolbar" aria-label="Ferramentas da caneta">
             <button
@@ -813,6 +900,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
       </div>
 
+      {avisoFoto && (
+        <p className="caderno-aviso-foto" role="status">
+          {avisoFoto}
+        </p>
+      )}
+
       {modo === "caneta" ? (
         <section aria-label="Sua resolução">
           {tintaInicial.chave === chaveDaTinta && (
@@ -832,7 +925,21 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           )}
           <div className="caderno-transcricao">
             <h2>O que está escrito em cada linha</h2>
-            <p>Toque numa linha para digitar ou corrigir. A conferência usa este texto.</p>
+            <p>
+              {iaLigada
+                ? "A IA lê cada linha quando você passa para a próxima. Toque numa linha para corrigir o que ela leu."
+                : "Toque numa linha para digitar ou corrigir. A conferência usa este texto."}
+            </p>
+            {lendoLinha !== null && (
+              <p className="caderno-ia-status" role="status">
+                Lendo a letra da linha {lendoLinha}...
+              </p>
+            )}
+            {lendoLinha === null && falhaLeitura && (
+              <p className="caderno-ia-status caderno-ia-status--falha" role="status">
+                A IA não conseguiu ler uma linha agora. Toque nela para digitar.
+              </p>
+            )}
             {linhasVisiveis.length > 0 && (
               <ol className="caderno-linhas caderno-folha">
                 {linhasVisiveis.map(({ texto, i }) => {
