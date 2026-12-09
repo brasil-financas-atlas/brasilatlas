@@ -4,6 +4,19 @@ Vitrine para escolas: o que a Brasil Atlas oferece (plataforma de treinamento, c
 
 Este repositório é do site da empresa. Por enquanto ele guarda também o código do sistema (pasta `sistema/`, ver `sistema/README.md`) e a pesquisa que levou a ele (`docs/backend/`), até o sistema ganhar repositório próprio.
 
+## Onde está no ar
+
+| Endereço | O que é | Onde está |
+| :--- | :--- | :--- |
+| [brasilatlas.org](https://brasilatlas.org) e `www.brasilatlas.org` | O aplicativo (`sistema/apps/web`): banco de problemas, guia de conceitos, caderno inteligente e a área da escola em demonstração | Cloudflare Pages, projeto `brasilatlas-org`, na conta da Brasil Atlas (dono: Lucas). Endereço provisório: `brasilatlas-org.pages.dev` |
+| (ainda sem endereço) | Este site da empresa, na raiz do repositório | Publicar como outro projeto do Pages, como explicado em "Publicar na Cloudflare" abaixo |
+
+Configuração do projeto `brasilatlas-org`: ramo `main`, pasta raiz `sistema`, comando de construção `npx pnpm@12.26.0 install --frozen-lockfile && npx pnpm@12.26.0 --filter @atlas/web construir`, pasta de saída `apps/web/dist`, variável `NODE_VERSION` = `24`.
+
+A inteligência artificial do caderno está **desligada** em produção: o projeto não tem `OPENROUTER_KEY`, e `https://brasilatlas.org/v1/caderno/ia` responde tudo `false`. Não colocar a chave de um modelo gratuito no projeto de produção: nos modelos gratuitos, quem roda o modelo pode guardar os pedidos, e o caderno é usado por alunos reais. A IA de produção entra pelo servidor, com conta paga e as regras de `docs/backend/09-atividades-painel-e-dicas.md`.
+
+Endereços antigos: `brasilatlas.pages.dev` (projeto apagado em 09/12/2026 da conta pessoal de um integrante) e `brasilaltas.netlify.app` (a tirar do ar). O Netlify ignora `functions/_middleware.js` e `_routes.json` e por isso publicava o repositório inteiro: não publicar este repositório no Netlify.
+
 ## O que tem aqui
 
 | Arquivo | Para que serve |

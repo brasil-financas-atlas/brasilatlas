@@ -31,7 +31,7 @@ Convenções:
 
 Não é erro. São três motivos somados:
 
-1. **A Cloudflare publica em produção só o `main`.** O trabalho de contas e turmas está no branch `claude/fase-1-contas`, que ainda não foi juntado ao `main`. Branches ganham um endereço de prévia próprio, no formato `claude-fase-1-contas.brasilatlas.pages.dev` (o endereço exato aparece no painel do projeto, aba de publicações).
+1. **A Cloudflare publica em produção só o `main`.** O trabalho de contas e turmas está no branch `claude/fase-1-contas`, que ainda não foi juntado ao `main`. Branches ganham um endereço de prévia próprio, no formato `claude-fase-1-contas.brasilatlas-org.pages.dev` (o endereço exato aparece no painel do projeto, aba de publicações).
 2. **O link "Área da escola" fica escondido** fora do ambiente de desenvolvimento, a não ser que a variável `VITE_COM_ESCOLAS=1` exista na montagem. Isso foi de propósito: sem servidor, a tela não teria como funcionar.
 3. **Não existe servidor nem banco publicados.** A Cloudflare Pages só serve arquivos (o site e o caderno). O login, os convites e as turmas precisam do servidor em Node.js e do Postgres, que hoje só rodam no computador de desenvolvimento e nos testes. A seção 4 diz como publicar os dois de graça.
 

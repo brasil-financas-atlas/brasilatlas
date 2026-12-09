@@ -23,7 +23,7 @@ Esta pasta está organizada como um repositório à parte, para poder virar o re
 | Sim | Aplicativo web (React, Vite e TypeScript) em `apps/web`, com o primeiro módulo: o caderno inteligente digitado, que confere cada linha com o SymPy no próprio navegador, sem inteligência artificial |
 | Fase 2 | Fila de correção, trabalhadores Python em `trabalhadores/`, leitor de letra próprio |
 | Sim | Peças para publicar os testes de graça (Cloudflare Pages, Cloud Run, Neon): repasse com segredo em `functions/`, limite de tentativas no banco, verificação contra robôs. Passo a passo em `docs/0003-publicacao-de-testes.md` |
-| Dono | Publicar os testes: criar as contas grátis (Neon, Google Cloud, Resend) e o domínio |
+| Dono | Publicar os testes: criar as contas grátis (Neon, Google Cloud, Resend). Domínio `brasilatlas.org` comprado e ligado ao aplicativo em 09/12/2026 |
 | Antes do piloto | Infraestrutura em OpenTofu (`infra/tofu`), rastreador de erros |
 
 ## Pastas

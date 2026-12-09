@@ -34,7 +34,7 @@ Navegador  ->  Cloudflare Pages (site + funções de repasse em sistema/function
 | Cloud Run (segredo) | `SEGREDO_REPASSE` | Outro valor aleatório; o mesmo vai na Cloudflare |
 | Cloud Run (segredo) | `SMTP_URL` | `smtps://resend:<chave do Resend>@smtp.resend.com:465` |
 | Cloud Run (segredo, opcional) | `TURNSTILE_SEGREDO` | Segredo do Turnstile |
-| Cloud Run | `URL_APLICATIVO` | Endereço do site, por exemplo `https://brasilatlas.pages.dev` |
+| Cloud Run | `URL_APLICATIVO` | Endereço do site, `https://brasilatlas.org` |
 | Cloud Run | `EMAIL_REMETENTE` | `Brasil Atlas <nao-responda@SEU-DOMINIO>` |
 | Cloud Run | `NODE_ENV` | `production` |
 | Cloudflare Pages (variável, ambiente de prévia ou produção) | `API_ORIGEM` | Endereço do Cloud Run (`https://atlas-api-....run.app`) |
@@ -95,7 +95,7 @@ gcloud run deploy atlas-api \
   --image southamerica-east1-docker.pkg.dev/PROJETO/atlas/api:TESTES \
   --region southamerica-east1 --allow-unauthenticated \
   --min-instances 0 --max-instances 2 --cpu 1 --memory 512Mi --port 3000 \
-  --set-env-vars NODE_ENV=production,URL_APLICATIVO=https://brasilatlas.pages.dev,EMAIL_REMETENTE="Brasil Atlas <nao-responda@SEU-DOMINIO>" \
+  --set-env-vars NODE_ENV=production,URL_APLICATIVO=https://brasilatlas.org,EMAIL_REMETENTE="Brasil Atlas <nao-responda@SEU-DOMINIO>" \
   --set-secrets DATABASE_URL=atlas-database-url:latest,AUTH_SEGREDO=atlas-auth-segredo:latest,SEGREDO_REPASSE=atlas-segredo-repasse:latest,SMTP_URL=atlas-smtp-url:latest
 ```
 
@@ -103,7 +103,7 @@ gcloud run deploy atlas-api \
 
 ### 4. Cloudflare Pages
 
-No projeto `brasilatlas`, em Configurações, Variáveis e segredos: `API_ORIGEM`, `SEGREDO_REPASSE` (como segredo), `VITE_COM_ESCOLAS=1` e, se usado, `VITE_TURNSTILE_CHAVE`. Depois, publicar de novo. Conferir: `https://brasilatlas.pages.dev/v1/eu` responde 401 ("É preciso entrar").
+No projeto `brasilatlas-org`, em Configurações, Variáveis e segredos: `API_ORIGEM`, `SEGREDO_REPASSE` (como segredo), `VITE_COM_ESCOLAS=1` e, se usado, `VITE_TURNSTILE_CHAVE`. Depois, publicar de novo. Conferir: `https://brasilatlas.org/v1/eu` responde 401 ("É preciso entrar").
 
 ### 5. Monitor e erros
 
