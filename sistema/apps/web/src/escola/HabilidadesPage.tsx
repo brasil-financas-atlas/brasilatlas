@@ -92,7 +92,7 @@ export default function HabilidadesPage({ turma }: { turma?: string | null }) {
             <div>
               <Selo />
               <h2 id="habilidades">{nomeTurma}</h2>
-              <p className="assist-resumo">
+              <p className="assist-resumo" aria-live="polite">
                 {trabalhadas.length} de {linhas.length} habilidades já trabalhadas, em {atividades}{" "}
                 {atividades === 1 ? "atividade publicada" : "atividades publicadas"}.
               </p>

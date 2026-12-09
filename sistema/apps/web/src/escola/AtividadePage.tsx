@@ -63,6 +63,7 @@ export default function AtividadePage({
   );
   const [filtro, setFiltro] = useState<Filtro>(FILTRO_VAZIO);
   const [erro, setErro] = useState("");
+  const [erroCampo, setErroCampo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
 
@@ -134,15 +135,29 @@ export default function AtividadePage({
       return nova;
     });
 
+  const indicarErro = (texto: string, campo: string | null = null, elementoId?: string) => {
+    setErro(texto);
+    setErroCampo(campo);
+    if (elementoId) requestAnimationFrame(() => document.getElementById(elementoId)?.focus());
+  };
+
   const guardar = async (publicar: boolean) => {
     setErro("");
+    setErroCampo(null);
     const prontas = questoes.filter((q) => q.enunciado.trim() || q.gabarito.trim());
-    if (!titulo.trim()) return setErro("Dê um título à atividade.");
-    if (prontas.length === 0) return setErro("Inclua pelo menos uma questão.");
+    if (!idTurma) return indicarErro("Escolha uma turma.", "turma", "atividade-turma");
+    if (!titulo.trim()) return indicarErro("Dê um título à atividade.", "titulo", "atividade-titulo");
+    if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) {
+      return indicarErro("O prazo precisa ser depois da abertura.", "prazo", "atividade-prazo");
+    }
+    if (prontas.length === 0) return indicarErro("Inclua pelo menos uma questão.", "questoes", "questoes");
     const incompleta = prontas.findIndex((q) => !q.enunciado.trim() || !q.gabarito.trim());
-    if (incompleta >= 0) return setErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`);
-    if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) return setErro("O prazo precisa ser depois da abertura.");
-    if (!idTurma) return setErro("Escolha uma turma.");
+    if (incompleta >= 0) {
+      const q = prontas[incompleta]!;
+      const faltaEnunciado = !q.enunciado.trim();
+      const campo = faltaEnunciado ? `enunciado-${q.chave}` : `gabarito-${q.chave}`;
+      return indicarErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`, campo, `atividade-${campo}`);
+    }
     const corpo = {
       titulo: titulo.trim(),
       abreEm: paraIso(abreEm),
@@ -157,7 +172,7 @@ export default function AtividadePage({
       const salva = atividade ? await api.editarAtividade(atividade.id, corpo) : await api.criarAtividade(idTurma, corpo);
       window.location.hash = publicar ? `#/escola/painel?id=${salva.id}` : `#/escola/turma?id=${idTurma}`;
     } catch (falha) {
-      setErro(mensagem(falha));
+      indicarErro(mensagem(falha));
     } finally {
       setOcupado(false);
     }
@@ -224,7 +239,13 @@ export default function AtividadePage({
             {!atividade && !turmaId && (
               <label>
                 Turma
-                <select value={turmaEscolhida} onChange={(e) => setTurmaEscolhida(e.target.value)}>
+                <select
+                  id="atividade-turma"
+                  value={turmaEscolhida}
+                  onChange={(e) => setTurmaEscolhida(e.target.value)}
+                  aria-invalid={erroCampo === "turma" ? true : undefined}
+                  aria-describedby={erroCampo === "turma" ? "atividade-erro" : undefined}
+                >
                   <option value="">Escolha uma turma</option>
                   {turmas.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -236,7 +257,16 @@ export default function AtividadePage({
             )}
             <label>
               Título
-              <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="ex.: Juros compostos, lista 2" required />
+              <input
+                id="atividade-titulo"
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+                maxLength={120}
+                placeholder="ex.: Juros compostos, lista 2"
+                required
+                aria-invalid={erroCampo === "titulo" ? true : undefined}
+                aria-describedby={erroCampo === "titulo" ? "atividade-erro" : undefined}
+              />
             </label>
             <div className="atividade-datas">
               <label>
@@ -249,7 +279,14 @@ export default function AtividadePage({
                 <span>
                   Prazo <span className="opcional">(vazio: sem prazo)</span>
                 </span>
-                <input type="datetime-local" value={fechaEm} onChange={(e) => setFechaEm(e.target.value)} />
+                <input
+                  id="atividade-prazo"
+                  type="datetime-local"
+                  value={fechaEm}
+                  onChange={(e) => setFechaEm(e.target.value)}
+                  aria-invalid={erroCampo === "prazo" ? true : undefined}
+                  aria-describedby={erroCampo === "prazo" ? "atividade-erro" : undefined}
+                />
               </label>
             </div>
             {turmaAtual && turmaAtual.etapa !== "anos_iniciais" && (
@@ -268,7 +305,9 @@ export default function AtividadePage({
           </div>
 
           <section className="escola-secao" aria-labelledby="questoes">
-            <h2 id="questoes">Questões</h2>
+            <h2 id="questoes" tabIndex={-1}>
+              Questões
+            </h2>
             {editavel && (
               <>
                 <p className="escola-ajuda">Escolha problemas prontos ou escreva os seus. A resposta certa nunca aparece para o aluno.</p>
@@ -337,18 +376,32 @@ export default function AtividadePage({
                     )}
                   </div>
                   <label className="atividade-campo">
-                    <span>Enunciado</span>
-                    <textarea rows={2} value={q.enunciado} onChange={(e) => mudar(q.chave, "enunciado", e.target.value)} maxLength={1000} />
+                    <span>
+                      Enunciado<span className="visualmente-oculto"> da questão {i + 1}</span>
+                    </span>
+                    <textarea
+                      id={`atividade-enunciado-${q.chave}`}
+                      rows={2}
+                      value={q.enunciado}
+                      onChange={(e) => mudar(q.chave, "enunciado", e.target.value)}
+                      maxLength={1000}
+                      aria-invalid={erroCampo === `enunciado-${q.chave}` ? true : undefined}
+                      aria-describedby={erroCampo === `enunciado-${q.chave}` ? "atividade-erro" : undefined}
+                    />
                   </label>
                   <label className="atividade-campo atividade-campo--gabarito">
                     <span>
                       <Icone nome="cadeado" tamanho={14} /> Resposta certa (só você vê)
+                      <span className="visualmente-oculto"> da questão {i + 1}</span>
                     </span>
                     <input
+                      id={`atividade-gabarito-${q.chave}`}
                       value={q.gabarito}
                       onChange={(e) => mudar(q.chave, "gabarito", e.target.value)}
                       maxLength={200}
                       placeholder="ex.: R$ 2.420,00 · x = 5 · x = 2 ou x = -3"
+                      aria-invalid={erroCampo === `gabarito-${q.chave}` ? true : undefined}
+                      aria-describedby={erroCampo === `gabarito-${q.chave}` ? "atividade-erro" : undefined}
                     />
                   </label>
                 </li>
@@ -369,7 +422,7 @@ export default function AtividadePage({
         </fieldset>
 
         {erro && (
-          <p className="escola-erro" role="alert">
+          <p id="atividade-erro" className="escola-erro" role="alert">
             {erro}
           </p>
         )}

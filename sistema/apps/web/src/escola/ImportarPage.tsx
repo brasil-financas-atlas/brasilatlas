@@ -116,7 +116,13 @@ export default function ImportarPage() {
           <Icone nome="enviar" tamanho={28} />
           <strong>{arquivo ? `Arquivo: ${arquivo}` : "Escolha o arquivo ou arraste para cá"}</strong>
           <span className="escola-ajuda">Planilha (CSV), até 2.000 alunos</span>
-          <input type="file" accept=".csv,text/csv" onChange={(e) => escolher(e.target.files)} />
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => escolher(e.target.files)}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? "importar-erro" : undefined}
+          />
         </label>
       )}
 
@@ -130,7 +136,7 @@ export default function ImportarPage() {
       )}
 
       {erro && (
-        <p className="escola-erro" role="alert">
+        <p id="importar-erro" className="escola-erro" role="alert">
           {erro}
         </p>
       )}
@@ -213,18 +219,23 @@ function Linhas({ linhas }: { linhas: LinhaImportacao[] }) {
   return (
     <div className="escola-tabela-moldura">
       <table className="escola-tabela">
+        <caption className="visualmente-oculto">Prévia das linhas da planilha</caption>
         <thead>
           <tr>
-            <th className="num">Linha</th>
-            <th>Nome</th>
-            <th>Turma</th>
-            <th>Resultado</th>
+            <th scope="col" className="num">
+              Linha
+            </th>
+            <th scope="col">Nome</th>
+            <th scope="col">Turma</th>
+            <th scope="col">Resultado</th>
           </tr>
         </thead>
         <tbody>
           {ordem.map((l) => (
             <tr key={l.linha}>
-              <td className="num">{l.linha}</td>
+              <th scope="row" className="num">
+                {l.linha}
+              </th>
               <td>
                 <strong>{l.nome || "(sem nome)"}</strong>
                 {l.matricula && <span className="escola-ajuda"> · {l.matricula}</span>}

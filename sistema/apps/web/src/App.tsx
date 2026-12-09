@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type MouseEvent } from "react";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
@@ -35,8 +35,21 @@ export default function App() {
     if (primeiraVisita) window.location.hash = "#/comecar";
   }, [primeiraVisita]);
 
+  const pularParaConteudo = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const principal = document.querySelector<HTMLElement>("main");
+    if (!principal) return;
+    if (!principal.hasAttribute("tabindex")) principal.setAttribute("tabindex", "-1");
+    principal.focus();
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    principal.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+  };
+
   return (
     <>
+      <a className="pular-conteudo" href="#conteudo-principal" onClick={pularParaConteudo}>
+        Pular para o conteúdo
+      </a>
       <header className="topo">
         <a href="#/" onClick={marcarBoasVindas}>
           <img src="/simbolo.svg" alt="" width="28" height="28" />
@@ -57,7 +70,11 @@ export default function App() {
           </a>
         </nav>
         {!areaDoAluno && (
-          <a className="topo-escola" href={destinoEscola()}>
+          <a
+            className="topo-escola"
+            href={destinoEscola()}
+            aria-current={caminho.startsWith("/escola") || caminho === "/demonstracao" ? "page" : undefined}
+          >
             Área da escola
             {!COM_ESCOLAS && <span className="topo-escola-demo"> (demonstração)</span>}
           </a>

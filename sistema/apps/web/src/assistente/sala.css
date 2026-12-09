@@ -25,12 +25,12 @@
 .sala-linha__corpo p { margin: .3rem 0 0; color: var(--cinza); }
 .sala-linha__corpo .assist-conceito { color: var(--tinta); font-size: .92rem; }
 .sala-problema { display: grid; gap: .3rem; padding: .55rem .7rem; border-radius: 8px; background: #FFF8DC; border-left: 4px solid var(--ambar); color: var(--tinta) !important; }
-.sala-problema a { font-weight: 700; font-size: .9rem; color: var(--azul); }
+.sala-problema a { display: inline-flex; align-items: center; min-height: 28px; width: fit-content; font-weight: 700; font-size: .9rem; color: var(--azul); }
 .sala-saida { margin-top: .25rem; padding: .8rem 1rem; border-radius: 12px; background: var(--azul); color: #fff; }
 .sala-saida p { margin: .25rem 0 0; font-size: 1.05rem; }
 .sala-saida strong { color: var(--ambar); }
 
-.sala-grupos { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; }
+.sala-grupos { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
 .sala-grupo { display: flex; flex-direction: column; gap: .45rem; padding: .9rem 1rem 1rem; border-radius: 12px; border: 1px solid var(--linha); border-top: 4px solid #B91C1C; background: #fff; }
 .sala-grupo--andamento { border-top-color: var(--azul); }
 .sala-grupo--terminaram { border-top-color: #15803D; }
@@ -41,11 +41,11 @@
 .sala-grupo__nomes { margin: 0; font-weight: 700; color: var(--tinta); font-size: .93rem; }
 .sala-grupo__tarefa { margin: 0; color: var(--cinza); font-size: .9rem; }
 .sala-grupo__problemas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
-.sala-grupo__problemas a { display: inline-block; padding: .25rem .6rem; border-radius: 999px; background: #F3F6FD; border: 1px solid #C9D3E3; font-size: .82rem; font-weight: 700; color: var(--azul); text-decoration: none; }
+.sala-grupo__problemas a { display: inline-flex; align-items: center; min-height: 28px; padding: .25rem .6rem; border-radius: 999px; background: #F3F6FD; border: 1px solid #C9D3E3; font-size: .82rem; font-weight: 700; color: var(--azul); text-decoration: none; }
 .sala-grupo__problemas a:hover { background: #E8EEFA; }
 .sala-grupo__acao { margin-top: auto; align-self: flex-start; }
 
-.sala-recados__lista { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .9rem; }
+.sala-recados__lista { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .9rem; }
 .sala-recado { padding: .9rem 1rem; border-radius: 12px; border: 1px solid var(--linha); background: #fff; }
 .sala-recado h3 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .4rem; font-size: 1rem; color: var(--azul); }
 .sala-recado p { margin: .35rem 0 0; font-size: .92rem; color: var(--tinta); }
@@ -70,7 +70,7 @@
 .ouvir:hover { background: #F3F6FD; }
 .ouvir--lendo { background: var(--azul); border-color: var(--azul); color: #fff; }
 .ouvir--lendo:hover { background: #011E66; }
-.ouvir:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.ouvir:focus-visible { outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
 
 @media (max-width: 640px) {
   .sala-linha > li { grid-template-columns: 1fr; gap: .25rem; }
@@ -113,5 +113,5 @@
   body.imprimir-secao .hab-barra__trilho { border: 1px solid #000; }
   body.imprimir-secao .painel-filtro { display: none !important; }
 }
-.escola-tabela-rolagem { overflow-x: auto; }
+.escola-tabela-rolagem { position: relative; overflow-x: auto; }
 .hab-turmas { margin-top: 1rem; }

@@ -78,24 +78,30 @@ export function Cronograma({ atividades }: { atividades: ResumoAtividadeAluno[] 
 
 /* ---------- Professor: retorno da turma ---------- */
 
-export function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
+export function Copiar({ texto, rotulo, contexto }: { texto: string; rotulo: string; contexto?: string }) {
   const [feito, setFeito] = useState(false);
   return (
-    <button
-      type="button"
-      className="escola-botao escola-botao--secundario"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(texto);
-          setFeito(true);
-          setTimeout(() => setFeito(false), 2000);
-        } catch {
-          setFeito(false);
-        }
-      }}
-    >
-      {feito ? "Copiado" : rotulo}
-    </button>
+    <>
+      <button
+        type="button"
+        className="escola-botao escola-botao--secundario"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(texto);
+            setFeito(true);
+            setTimeout(() => setFeito(false), 2000);
+          } catch {
+            setFeito(false);
+          }
+        }}
+      >
+        {feito ? "Copiado" : rotulo}
+        {contexto && <span className="visualmente-oculto"> {contexto}</span>}
+      </button>
+      <span className="visualmente-oculto" role="status" aria-live="polite">
+        {feito ? "Texto copiado." : ""}
+      </span>
+    </>
   );
 }
 
@@ -167,6 +173,7 @@ export function RetornoTurma({ painel }: { painel: PainelAtividade }) {
           )}
           <h3>Mensagem para a turma</h3>
           <label className="assist-mensagem">
+            <span className="visualmente-oculto">Mensagem para a turma. </span>
             <span className="escola-ajuda">Edite antes de mandar no grupo ou ler em sala.</span>
             <textarea rows={5} value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
           </label>

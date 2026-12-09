@@ -9,9 +9,12 @@
 .provas-painel h2 small { font-weight: 400; color: var(--cinza); font-size: .85rem; }
 .provas-form { display: grid; gap: 1rem; }
 .provas-form label { display: grid; gap: .3rem; min-width: 0; font-size: .9rem; font-weight: 700; }
-.provas-form input[type="password"], .provas-form select { font: inherit; padding: .55rem .7rem; border: 1px solid var(--linha); border-radius: 8px; width: 100%; min-width: 0; max-width: min(24rem, 100%); }
-.provas-arquivos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .9rem; }
-.provas-arquivo { border: 1.5px dashed var(--linha); border-radius: 10px; padding: .9rem; background: var(--fundo-claro, #fafaf7); }
+.provas-form input[type="password"], .provas-form select { font: inherit; padding: .55rem .7rem; border: 1px solid #768294; border-radius: 8px; width: 100%; min-width: 0; max-width: min(24rem, 100%); }
+.provas-form input[aria-invalid="true"], .provas-form select[aria-invalid="true"] { border-color: #a3271f; }
+.provas-arquivos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .9rem; }
+.provas-arquivo { border: 1.5px dashed #768294; border-radius: 10px; padding: .9rem; background: var(--fundo-claro, #fafaf7); }
+.provas-arquivo:has(input:focus-visible) { border-color: var(--azul); }
+.provas-arquivo:has(input[aria-invalid="true"]) { border-color: #a3271f; }
 .provas-arquivo small { font-weight: 400; color: var(--cinza); }
 .provas-arquivo em { font-style: normal; font-weight: 400; font-size: .85rem; color: var(--cinza); overflow-wrap: anywhere; }
 .provas-opcoes { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; }
@@ -43,11 +46,11 @@
 .provas-texto { margin: .5rem 0 0; font-size: .92rem; }
 .provas-dica { background: var(--fundo-claro, #f6f7fb); padding: .5rem .7rem; border-radius: 8px; }
 .provas-verificacoes { margin-top: .6rem; font-size: .85rem; }
-.provas-verificacoes summary { cursor: pointer; color: var(--cinza); }
+.provas-verificacoes summary { cursor: pointer; color: var(--cinza); min-height: 32px; padding: .2rem 0; }
 .provas-tex { overflow-x: auto; max-width: 100%; display: inline-block; vertical-align: middle; }
 /* O nome dos arquivos já aparece embaixo: o campo nativo fica só com o botão. */
 .provas-arquivo input[type="file"] { font-size: .85rem; color: transparent; max-width: 11rem; }
-.provas-arquivo input[type="file"]::file-selector-button { color: var(--tinta); font: inherit; padding: .35rem .7rem; border: 1px solid var(--linha); border-radius: 8px; background: #fff; cursor: pointer; }
+.provas-arquivo input[type="file"]::file-selector-button { color: var(--tinta); font: inherit; min-height: 36px; padding: .35rem .7rem; border: 1px solid #768294; border-radius: 8px; background: #fff; cursor: pointer; }
 .provas-folha { margin-top: .75rem; font-size: .88rem; }
-.provas-folha summary { cursor: pointer; color: var(--azul); font-weight: 600; }
+.provas-folha summary { cursor: pointer; color: var(--azul); font-weight: 600; min-height: 32px; padding: .2rem 0; }
 .provas-folha img { display: block; width: 100%; max-width: 640px; margin-top: .5rem; border: 1px solid var(--linha); border-radius: 8px; }
