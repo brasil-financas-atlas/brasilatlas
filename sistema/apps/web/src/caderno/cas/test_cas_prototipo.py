@@ -66,7 +66,7 @@ def test_continuacao_com_igual():
 
 
 @pytest.mark.parametrize("linhas, esperado", [
-    (["1=1", "1=2"], ["inicio", "erro"]),
+    (["1=1", "1=2"], ["ok", "erro"]),  # conta fechada certa abre a resolução como certa
     (["1", "1=2"], ["inicio", "erro"]),
     (["2x+3=11", "2x=8", r"2 \cdot 4 = 8", "x=4"], ["inicio", "ok", "ok", "ok"]),
     (["2x+3=11", "2x=8", r"2\cdot 4=9", "x=4"], ["inicio", "ok", "erro", "ok"]),

@@ -11,7 +11,7 @@ Entrada aceita em cada linha (o aluno digita como numa calculadora, ou vem LaTeX
 da leitura da letra):
   2x + 3 = 7          x = (7 - 3)/2        M = 2000(1,1)^2 = 2420
   = 2420  (continua a conta da linha de cima)
-  10% de 250  ->  escreva 10% * 250 ou 0,1 * 250
+  10% de 250 = 25     250 * 0,9 = 225      preço final = R$ 213,75   Resposta: 213,75
   x = 2 ou x = -3     x = \\pm 3           \\frac{7-3}{2}     \\sqrt{x+2}
   \\int x^2 dx = \\frac{x^3}{3} + C          \\ln|1+x|           x = 2 \\text{ ou } x = 3
 Números no formato brasileiro: 1.000,50 é mil e cinquenta centavos; 1,1 é um vírgula um.
@@ -269,6 +269,26 @@ def _trocar_integrais(t: str) -> str:
         t = t[:i] + f"Integral(({corpo}), {alvo})" + t[achou.end() :]
 
 
+# Rótulo em palavras antes da conta: "Resposta: 213,75", "R: 213,75", "preço final = R$ 213,75".
+# A primeira palavra do rótulo tem 3 letras ou mais, para não engolir uma variável como "x = 5".
+_ROTULO = re.compile(
+    r"^\s*(?:(?:resposta|resp\.?|r)\s*[:=]|[A-Za-zÀ-ÿ]{3,}(?:\s+[A-Za-zÀ-ÿ]{2,})*\s*[:=])\s*(?=\S)", re.I)
+_FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt"}
+
+
+_ROTULO_DOIS_PONTOS = re.compile(r"^[^:=]*?[A-Za-zÀ-ÿ]{3,}[^:=]*:\s*(?=\S)")  # "10% do preço: 10% de 250 = 25"
+
+
+def _sem_rotulo(t: str) -> str:
+    m = _ROTULO.match(t) or _ROTULO_DOIS_PONTOS.match(t)
+    if not m:
+        return t
+    if any(p.lower() in _FUNCOES_ROTULO for p in re.findall(r"[A-Za-zÀ-ÿ]+", m.group(0))):
+        return t
+    resto = t[m.end():]
+    return resto if re.search(r"\d", resto) else t
+
+
 def normalizar(texto: str) -> str:
     t = str(texto or "").strip()
     t = re.sub(r"\\text\s*\{\s*(ou|or)\s*\}", " ou ", t)
@@ -282,6 +302,8 @@ def normalizar(texto: str) -> str:
     t = t.replace("×", "*").replace("·", "*").replace("÷", "/").replace("\\div", "/")
     t = t.replace("−", "-").replace("–", "-")
     t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2.000
+    t = re.sub(r"\\text\s*\{\s*(de|do|da|sobre)\s*\}", r" \1 ", t)  # leitura de letra: 10\% \text{de} 250
+    t = _sem_rotulo(t)
     t = t.replace("$", " ")  # $...$ em volta da conta, como a leitura de letra pode devolver
     t = t.replace("\\,", " ").replace("\\;", " ").replace("\\ ", " ")
     t = _trocar_frac(t)
@@ -292,6 +314,8 @@ def normalizar(texto: str) -> str:
     t = re.sub(r"\\(ln|log|exp|sin|sen|cos|tan|tg)(?![A-Za-z])", r" \1", t)
     t = t.replace("{", "(").replace("}", ")")
     t = t.replace("\\%", "%")
+    # "10% de 250" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
+    t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,])", "% * ", t, flags=re.I)
     t = re.sub(r"\d[\d.,]*", _trocar_numero_br, t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
@@ -979,6 +1003,9 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 # da de cima (ex.: calcular os juros compostos e depois os simples, para comparar).
                 veredito = {"estado": "inicio", "nota": "nova_conta"}
             item.update(veredito)
+        if item["estado"] == "inicio" and atual.conta_fechada:
+            # "250 * 0,9 = 225" abrindo uma conta: certa por dentro (uma conta errada já virou conta_interna).
+            item.update(estado="ok", nota=item.get("nota") or "conta_certa")
 
         ao_lado = _resultado_ao_lado(atual, cadeia)
         if ao_lado:
