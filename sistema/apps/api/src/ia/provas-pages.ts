@@ -15,6 +15,7 @@
  * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
  */
 
+import { TOKENS_IMAGEM_ESTIMADOS } from "./leitura.js";
 import { PROMPTS_PROVAS, type PromptProvaPermitido } from "./prompts-provas.gerado.js";
 import {
   exigirSessao,
@@ -189,7 +190,76 @@ function iguais(a: string, b: string): boolean {
 export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Record<string, unknown> {
   const { chat_template_kwargs: _ignorado, model: _modelo, provider: _provedor, ...resto } = corpo;
   const max = typeof resto.max_tokens === "number" ? Math.min(resto.max_tokens, MAX_TOKENS) : 4000;
-  return { ...resto, model: modelo, max_tokens: max, stream: true, provider: { data_collection: "deny" } };
+  return {
+    ...resto,
+    model: modelo,
+    max_tokens: max,
+    stream: true,
+    usage: { include: true },
+    provider: { data_collection: "deny" },
+  };
+}
+
+/** Repassa o streaming da OpenRouter sem alterar bytes e extrai o usage do último evento (ou estima se não vier). */
+export function acompanharStreamingOpenRouter(
+  entrada: ReadableStream<Uint8Array>,
+  estimativaEntrada: number,
+  aoFinalizar: (uso: { entrada: number; saida: number; estimado: boolean }) => Promise<void> | void,
+): ReadableStream<Uint8Array> {
+  const de = new TextDecoder();
+  let resto = "";
+  let charsSaida = 0;
+  let usoReal: { entrada: number; saida: number } | null = null;
+
+  const processarLinha = (l: string) => {
+    if (!l.startsWith("data:")) return;
+    const dado = l.slice(5).trim();
+    if (!dado || dado === "[DONE]") return;
+    let ev: Record<string, unknown>;
+    try {
+      ev = JSON.parse(dado) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const escolhas = Array.isArray(ev.choices) ? (ev.choices as Record<string, unknown>[]) : [];
+    for (const ch of escolhas) {
+      const d = ch.delta as Record<string, unknown> | undefined;
+      if (!d) continue;
+      if (typeof d.content === "string") charsSaida += d.content.length;
+      if (typeof d.reasoning === "string") charsSaida += d.reasoning.length;
+      if (typeof d.reasoning_content === "string") charsSaida += d.reasoning_content.length;
+    }
+    const u = ev.usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
+    if (
+      u &&
+      typeof u.prompt_tokens === "number" &&
+      typeof u.completion_tokens === "number" &&
+      (u.prompt_tokens > 0 || u.completion_tokens > 0)
+    ) {
+      usoReal = { entrada: u.prompt_tokens, saida: u.completion_tokens };
+    }
+  };
+
+  return entrada.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(pedaco, saida) {
+        saida.enqueue(pedaco);
+        resto += de.decode(pedaco, { stream: true });
+        const linhas = resto.split("\n");
+        resto = linhas.pop() ?? "";
+        for (const l of linhas) processarLinha(l);
+      },
+      async flush() {
+        resto += de.decode();
+        if (resto) processarLinha(resto);
+        if (usoReal) {
+          await aoFinalizar({ entrada: usoReal.entrada, saida: usoReal.saida, estimado: false });
+        } else {
+          await aoFinalizar({ entrada: estimativaEntrada, saida: Math.ceil(charsSaida / 3), estimado: true });
+        }
+      },
+    }),
+  );
 }
 
 export type BlocoProva =
@@ -339,9 +409,24 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
     if (resposta.status === 402) return problema(402, "A conta do modelo está sem crédito. Avise quem cuida do site.");
     return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
-  registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
-  return new Response(resposta.body, {
-    status: 200,
-    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
-  });
+  const estimativaEntrada = validado.totalImagens * TOKENS_IMAGEM_ESTIMADOS + Math.ceil(validado.totalTextoEntrada / 3);
+  return new Response(
+    acompanharStreamingOpenRouter(resposta.body, estimativaEntrada, async ({ entrada, saida, estimado }) => {
+      const custo = await somarGastoDiario(env, modeloOR, entrada, saida);
+      registrarChamadaIA({
+        rota: "provas",
+        motor: modeloOR,
+        ms: performance.now() - inicioOR,
+        tokensEntrada: entrada,
+        tokensSaida: saida,
+        custoUsd: custo,
+        status: 200,
+        ...(estimado ? { estimado: true } : {}),
+      });
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+    },
+  );
 }

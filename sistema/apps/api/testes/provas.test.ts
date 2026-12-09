@@ -173,12 +173,20 @@ describe("rota de modelo da pré-correção de provas", () => {
     expect(await validarPedidoProva({ ...corpoValidoRubrica(), provider: { data_collection: "allow" } })).toBeNull();
   });
 
-  it("força o modelo pago, o provedor que não guarda dados e o streaming; limita os tokens", () => {
+  it("força o modelo pago, o provedor que não guarda dados, usage no stream e o streaming; limita os tokens", () => {
     const p = pedidoProvas(
       { model: "qualquer:free", provider: { order: ["x"] }, chat_template_kwargs: { enable_thinking: true }, max_tokens: 99_999, messages: [], reasoning: { enabled: true } },
       "qwen/qwen3.6-35b-a3b",
     );
-    expect(p).toEqual({ model: "qwen/qwen3.6-35b-a3b", provider: { data_collection: "deny" }, stream: true, max_tokens: 16_000, messages: [], reasoning: { enabled: true } });
+    expect(p).toEqual({
+      model: "qwen/qwen3.6-35b-a3b",
+      provider: { data_collection: "deny" },
+      stream: true,
+      usage: { include: true },
+      max_tokens: 16_000,
+      messages: [],
+      reasoning: { enabled: true },
+    });
   });
 
   it("sem configuração fica desligada; senha errada é recusada antes de chamar o modelo", async () => {

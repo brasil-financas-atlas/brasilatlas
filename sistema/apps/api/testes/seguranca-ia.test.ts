@@ -679,3 +679,97 @@ describe("05b Item 4: validação estrita de JWT do Supabase (aud, iss, kid)", (
     expect("sessao" in rComKid2 && rComKid2.sessao).toEqual({ usuarioId: "u2", papel: "direcao" });
   });
 });
+
+describe("05c: reserva OpenRouter em provas contabiliza usage do stream (ou estimativa) no teto diário", () => {
+  const hoje = () => new Date().toISOString().slice(0, 10);
+
+  const streamCortado = (texto: string) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        const meio = Math.floor(texto.length / 2);
+        c.enqueue(new TextEncoder().encode(texto.slice(0, meio)));
+        c.enqueue(new TextEncoder().encode(texto.slice(meio)));
+        c.close();
+      },
+    });
+
+  it("envia usage.include=true e soma o custo pelo usage do último evento do stream", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    const sseTexto =
+      'data: {"choices":[{"delta":{"content":"{\\"items\\":[]}"}}]}\n\n' +
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":5000,"completion_tokens":1000}}\n\n' +
+      "data: [DONE]\n\n";
+    const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(streamCortado(sseTexto), { status: 200 }));
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    const r = await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        headers: { "x-senha": "certa" },
+        body: JSON.stringify(corpoProvaValido("Questão 1: 2x = 4")),
+      }),
+      env,
+    );
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(sseTexto);
+
+    const enviado = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(enviado.usage).toEqual({ include: true });
+    expect(enviado.provider).toEqual({ data_collection: "deny" });
+
+    // (5000 * 0.2 + 1000 * 0.6) / 1e6 = 0.0016
+    const gasto = Number(await kv.get(`gasto:${hoje()}`));
+    expect(gasto).toBeCloseTo(0.0016, 6);
+
+    const reg = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(reg.rota).toBe("provas");
+    expect(reg.motor).toBe("qwen/qwen3.6-35b-a3b");
+    expect(reg.tokensEntrada).toBe(5000);
+    expect(reg.tokensSaida).toBe(1000);
+    expect(reg.estimado).toBeUndefined();
+  });
+
+  it("quando a OpenRouter não manda usage no stream, soma estimativa (imagens*1600 + texto/3) e marca estimado: true", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    const sseTexto =
+      'data: {"choices":[{"delta":{"reasoning":"verificando passo a passo","content":"{\\"status\\":\\"sem_erros\\"}"}}]}\n\n' +
+      "data: [DONE]\n\n";
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(streamCortado(sseTexto), { status: 200 }));
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    const r = await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        headers: { "x-senha": "certa" },
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: PROMPT_RUBRICA },
+            {
+              role: "user",
+              content: [
+                { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } },
+                { type: "text", text: "Questão 1: 2x = 4" },
+              ],
+            },
+          ],
+        }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(sseTexto);
+
+    const gasto = Number(await kv.get(`gasto:${hoje()}`));
+    expect(gasto).toBeGreaterThan(0);
+
+    const reg = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(reg.rota).toBe("provas");
+    expect(reg.estimado).toBe(true);
+    expect(Number(reg.tokensEntrada)).toBeGreaterThanOrEqual(1600);
+    expect(Number(reg.tokensSaida)).toBeGreaterThan(0);
+  });
+});
