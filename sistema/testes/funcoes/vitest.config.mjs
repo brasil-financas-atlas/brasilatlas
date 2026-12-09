@@ -1,5 +1,5 @@
 export default {
   test: {
-    include: ["site.test.ts"],
+    include: ["site.test.ts", "seguranca-funcoes.test.ts"],
   },
 };

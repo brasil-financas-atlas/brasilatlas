@@ -11,6 +11,7 @@ export default defineConfig({
       "testes/provas.test.ts",
       "testes/bench.test.ts",
       "testes/seguranca-ia.test.ts",
+      "testes/seguranca-api.test.ts",
       "testes/estresse-filtros/*.test.ts",
     ],
   },
