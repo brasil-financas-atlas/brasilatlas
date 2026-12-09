@@ -6,5 +6,9 @@ sourcemaps/
 __pycache__/
 .pytest_cache/
 .wrangler/
+test-results/
+playwright-report/
 .dev.vars
 .wrangler/
+test-results/
+playwright-report/
