@@ -409,3 +409,25 @@ def test_arredondamento_intermediario_rejeita_para_cima_errado_e_aceita_truncado
     r_baixo = verificar(["5000 * 1,04^4", "= 5000 * 1,1697"])
     assert r_baixo["linhas"][1]["estado"] == "erro"
     assert r_baixo["tipo_erro"] == "arredondamento"
+
+
+# --- correções da auditoria 06 --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "linha, tipo_esperado",
+    [
+        ("2 + 3 * 4 = 5 * 4 = 20", "conta"),
+        ("2000 * 1,1^2 = 2000 * 1,2 = 2400", "arredondamento"),
+        ("10% de 250 = 10 * 250 = 2500", "porcentagem"),
+        ("Delta = (-5)^2 - 4*1*6 = 25 + 24 = 49", "conta"),
+    ],
+)
+def test_corrente_numerica_sem_variavel_confere_primeira_igualdade(linha, tipo_esperado):
+    r = verificar([linha])
+    assert r["primeiro_erro"] == 1, r
+    assert r["linhas"][0]["estado"] == "erro", r
+    assert r["linhas"][0]["tipo"] == tipo_esperado, r
+    # Corrente certa sem variável continua ok
+    r_ok = verificar(["2 + 3 * 4 = 2 + 12 = 14"])
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert r_ok["linhas"][0]["estado"] == "ok", r_ok

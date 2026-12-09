@@ -533,8 +533,9 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
         linha.lados_integral = exprs
         return linha, notas
 
-    # Corrente a = b = c: cada igualdade do meio precisa valer.
-    for k in range(1, len(exprs) - 1):
+    # Corrente a = b = c: cada igualdade do meio precisa valer (e a primeira também, se for só números).
+    inicio_corrente = 0 if len(exprs) >= 2 and not (exprs[0].free_symbols or exprs[1].free_symbols) else 1
+    for k in range(inicio_corrente, len(exprs) - 1):
         ok, _ = _iguais(exprs[k], exprs[k + 1])
         if ok is False:
             notas.append(f"conta_interna:{k}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
@@ -546,7 +547,7 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
     livres = (esquerda - direita).free_symbols
     if not livres:
         # Afirmação numérica "2000 * 1,21 = 2420": precisa ser verdadeira.
-        if len(exprs) == 2 and _iguais(esquerda, direita)[0] is False:
+        if len(exprs) == 2 and inicio_corrente == 1 and _iguais(esquerda, direita)[0] is False:
             notas.append("conta_interna:0:" + _tipo_erro_numerico(esquerda, direita))
         linha = Linha("expressao", expr=direita)
         linha.conta_fechada = True
