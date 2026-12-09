@@ -57,3 +57,146 @@ def test_questoes_em_paginas_diferentes():
     km = rx.key_question_pages(_gabarito(p1, p2), {}, log=lambda _m: None)
     # como no protótipo: a questão vai até a página onde começa a seguinte (pode terminar no meio dela)
     assert km["pages"] == {1: [1, 2], 2: [2]}
+
+
+# ---------------------------------------------------------------- lista branca de /v1/provas/modelo
+import json  # noqa: E402
+import re  # noqa: E402
+import grade_exam as ge  # noqa: E402
+
+CAMPOS_SERVIDOR = {"etapa", "questao", "enunciado", "gabarito", "resolucao", "imagens"}
+ETAPAS_SERVIDOR = {"transcrever", "gabarito", "revisar"}
+LIMITES_TEXTO = {"questao": 200, "enunciado": 4_000, "gabarito": 8_000, "resolucao": 12_000}
+DATA_URL_SERVIDOR = re.compile(r"^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+$")
+PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+JPG_DATA_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAA=="
+
+
+def _confere_lista_branca(payload: dict) -> None:
+    """Mesma validação de validarPedidoProva em apps/api/src/ia/provas-pages.ts."""
+    assert isinstance(payload, dict)
+    assert set(payload.keys()) <= CAMPOS_SERVIDOR, f"campos proibidos: {set(payload.keys()) - CAMPOS_SERVIDOR}"
+    assert payload.get("etapa") in ETAPAS_SERVIDOR
+    for campo, limite in LIMITES_TEXTO.items():
+        if campo in payload:
+            assert isinstance(payload[campo], str)
+            assert len(payload[campo]) <= limite, f"{campo} excedeu {limite}"
+    if "imagens" in payload:
+        imgs = payload["imagens"]
+        assert isinstance(imgs, list) and 1 <= len(imgs) <= 4
+        for img in imgs:
+            assert isinstance(img, str) and len(img) <= 4_000_000
+            assert DATA_URL_SERVIDOR.match(img), f"data URL inválida: {img[:40]}"
+    assert any(payload.get(k) for k in ("imagens", "resolucao", "gabarito", "enunciado"))
+
+
+def test_ponte_adapta_transcricao_para_lista_branca():
+    body = {
+        "messages": [{"role": "user", "content": [
+            {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
+            {"type": "text", "text": ge.TRANSCRIBE_PROMPT["student"]},
+        ]}],
+        "max_tokens": 4096,
+        "temperature": 0.0,
+        "reasoning": {"enabled": False},
+        "stream": True,
+    }
+    payload = ponte.adaptar_pedido(body)
+    _confere_lista_branca(payload)
+    assert payload["etapa"] == "transcrever"
+    assert payload["imagens"] == [PNG_DATA_URL]
+
+
+def test_ponte_adapta_rubrica_do_gabarito():
+    body = {
+        "messages": [
+            {"role": "system", "content": rx.RUBRIC_SYSTEM},
+            {"role": "user", "content": f"Questão 1:\n\n{PROVA_3}\n\n{rx.RUBRIC_RULES}\n\nFormato JSON:\n{rx.RUBRIC_FORMAT}"},
+        ],
+        "max_tokens": 12000,
+        "reasoning": {"enabled": True},
+    }
+    payload = ponte.adaptar_pedido(body)
+    _confere_lista_branca(payload)
+    assert payload["etapa"] == "gabarito"
+    assert payload["questao"] == "Questão 1"
+    assert "juros compostos" in payload["gabarito"]
+
+
+def test_ponte_adapta_revisao_hibrida_e_respeita_limites():
+    user = (
+        "# Questão 2: enunciado e solução oficial (gabarito)\n\n"
+        + ("Gabarito longo. " * 900)
+        + "\n\n# Resolução manuscrita do aluno (transcrição OCR)\n\n"
+        + ("Passo do aluno. " * 1200)
+    )
+    content = [
+        {"type": "text", "text": "# Folhas originais do aluno (imagens)"},
+        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
+        {"type": "image_url", "image_url": {"url": JPG_DATA_URL}},
+        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
+        {"type": "image_url", "image_url": {"url": JPG_DATA_URL}},
+        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},  # 5a imagem deve ser cortada
+        {"type": "image_url", "image_url": {"url": "https://site-estranho.exemplo/x.png"}},  # URL externa ignorada
+        {"type": "text", "text": user},
+    ]
+    body = {
+        "messages": [{"role": "system", "content": ge.GRADE_SYSTEM}, {"role": "user", "content": content}],
+        "max_tokens": 16000,
+        "model": "algum-modelo",
+        "reasoning": {"enabled": True},
+    }
+    payload = ponte.adaptar_pedido(body)
+    _confere_lista_branca(payload)
+    assert payload["etapa"] == "revisar"
+    assert payload["questao"] == "Questão 2"
+    assert len(payload["imagens"]) == 4
+    assert len(payload["gabarito"]) <= 8_000
+    assert len(payload["resolucao"]) <= 12_000
+
+
+def test_ponte_adapta_review_item_com_enunciado_gabarito_e_resolucao():
+    text = (
+        "Questão 1, item (a), vale 20 pontos. O item pede: encontre x.\n\n"
+        "Solução oficial do item: 2x = 8 -> x = 4\nRespostas oficiais: ['x = 4']\n\n"
+        "Resolução do aluno (transcrição; linhas relidas já corrigidas):\n2x = 8\nx = 2\n"
+    )
+    body = {
+        "messages": [{"role": "system", "content": rx.ITEM_SYSTEM}, {"role": "user", "content": text}],
+        "max_tokens": 1500,
+        "reasoning": {"enabled": False},
+    }
+    payload = ponte.adaptar_pedido(body)
+    _confere_lista_branca(payload)
+    assert payload["etapa"] == "revisar"
+    assert "Questão 1" in payload["questao"]
+    assert "encontre x" in payload["enunciado"]
+    assert "x = 4" in payload["gabarito"]
+    assert "x = 2" in payload["resolucao"]
+
+
+def test_stream_envia_corpo_na_lista_branca_e_le_sse():
+    enviado = []
+
+    def falso_chamar(corpo_json: str) -> str:
+        enviado.append(json.loads(corpo_json))
+        return 'data: {"choices":[{"delta":{"content":"{\\"status\\":\\"sem_erros\\"}"}}]}\n\ndata: [DONE]\n\n'
+
+    antigo = ponte.chamar_modelo
+    ponte.chamar_modelo = falso_chamar
+    try:
+        resp = ponte._stream({
+            "messages": [
+                {"role": "system", "content": ge.GRADE_SYSTEM},
+                {"role": "user", "content": "# Questão 1: enunciado e solução oficial\n\n2x=4\n\n# Resolução manuscrita do aluno\n\nx=2"},
+            ],
+            "max_tokens": 8000,
+            "reasoning": {"enabled": True},
+        })
+    finally:
+        ponte.chamar_modelo = antigo
+
+    assert len(enviado) == 1
+    _confere_lista_branca(enviado[0])
+    assert "messages" not in enviado[0]
+    assert resp["choices"][0]["message"]["content"] == '{"status":"sem_erros"}'
