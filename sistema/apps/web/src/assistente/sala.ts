@@ -163,6 +163,7 @@ const PERGUNTA_DE_SAIDA: Record<TipoErroGuardado, string> = {
   raiz_falsa: "Como você testa se uma resposta serve mesmo para a equação do enunciado?",
   faltou_solucao: "Quantas soluções x² = 9 tem? Quais são?",
   ganhou_solucoes: "Como você testa se uma resposta serve mesmo para a equação do enunciado?",
+  interpretacao: "Releia o enunciado: o segundo desconto vale sobre o preço original ou sobre o novo preço?",
 };
 
 export function planoDeAula(p: PainelAtividade): PlanoAula {

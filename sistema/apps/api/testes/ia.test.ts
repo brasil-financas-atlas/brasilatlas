@@ -1,6 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { geradorProprio, montarMensagem, motivoRecusa, textoSimples, valoresDe } from "../src/ia/dica-gerada.js";
+import { geradorProprio, INSTRUCOES_DICA, montarMensagem, motivoRecusa, textoSimples, valoresDe } from "../src/ia/dica-gerada.js";
+import { DICAS_PRONTAS, dicaPronta, TIPOS_ERRO } from "../src/dicas-prontas.js";
+import { lerPedidoDica } from "../src/ia/rotas-pages.js";
 import { geradorClaude, montarPedido } from "../src/ia/dica-claude.js";
 import { pedidoLeituraClaude } from "../src/ia/leitura-claude.js";
 import { pensamentoRapido } from "../src/ia/claude.js";
@@ -112,6 +114,33 @@ describe("pedido da dica", () => {
     const r = await geradorClaude("claude-haiku-5-5", () => cliente).gerar(pedido, new AbortController().signal);
     expect(r).toEqual({ pergunta: "O que aconteceu com o sinal do 3?", modelo: "claude-haiku-5-5", tokensEntrada: 1500, tokensSaida: 40 });
     expect(parse.mock.calls[0]?.[1]).toMatchObject({ timeout: 6000 });
+  });
+
+  it("suporta tipoErro 'interpretacao' com dica pronta, exemplo no prompt e mensagem sem acusar erro de conta", () => {
+    expect((TIPOS_ERRO as readonly string[]).includes("interpretacao")).toBe(true);
+    expect(dicaPronta("interpretacao")).toBe("Releia o enunciado: cada número entrou na conta do jeito que ele pede?");
+    expect(DICAS_PRONTAS.interpretacao.explicacao).toContain(
+      "Todas as contas estão certas, mas a resposta não é a que o enunciado pede",
+    );
+    expect(INSTRUCOES_DICA).toContain(
+      "O segundo desconto é sobre qual preço: o original ou o que sobrou depois do primeiro?",
+    );
+    const msg = montarMensagem({
+      enunciado: "Um produto de R$ 250 teve desconto de 10% e depois 5% sobre o novo preço.",
+      linhas: ["10% + 5% = 15%", "250 * 0,85 = 212,50"],
+      linha: 2,
+      tipoErro: "interpretacao",
+    });
+    expect(msg).toContain("Todas as contas estão certas, mas a resposta não é a que o enunciado pede");
+    expect(msg).not.toContain("provou um erro na linha");
+    expect(
+      lerPedidoDica({
+        enunciado: "Desconto sucessivo",
+        linhas: ["250 * 0,85 = 212,50"],
+        linha: 1,
+        tipoErro: "interpretacao",
+      }),
+    ).not.toBeNull();
   });
 });
 

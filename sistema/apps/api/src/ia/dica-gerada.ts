@@ -66,6 +66,7 @@ Exemplos (tipo de erro -> pergunta):
 - algebra: "Você dividiu só o lado esquerdo por 2. O que precisa acontecer com o lado direito?"
 - perdeu_solucoes: "Você dividiu os dois lados por x. E se x for zero?"
 - conta: "Refaça só a multiplicação desta linha: ela dá mesmo esse resultado?"
+- interpretacao: "O segundo desconto é sobre qual preço: o original ou o que sobrou depois do primeiro?"
 - sem erro marcado (o aluno pediu ajuda): pergunte qual é o próximo passo que aproxima a conta do que o enunciado pede, sem dizer qual é.
 
 Escreva em português do Brasil, em texto simples: a dica aparece num cartão sem fórmulas e pode ser lida em voz alta. Escreva a matemática como o aluno escreveria (por exemplo 3x, -2, 5%), sem $, sem barra invertida e sem LaTeX.`;
@@ -75,9 +76,12 @@ export const Saida = z.object({ pergunta: z.string() });
 /** Texto da mensagem do usuário: só enunciado, linhas e tipo de erro. */
 export function montarMensagem(p: PedidoDica): string {
   const linhas = p.linhas.map((t, i) => `${i + 1}. ${t}`).join("\n");
-  const erro = p.tipoErro
-    ? `O verificador provou um erro na linha ${p.linha}. Tipo: ${p.tipoErro} (${DICAS_PRONTAS[p.tipoErro].explicacao})`
-    : `O verificador não marcou erro. O aluno pediu ajuda na linha ${p.linha}.`;
+  const erro =
+    p.tipoErro === "interpretacao"
+      ? `Todas as contas estão certas, mas a resposta não é a que o enunciado pede. Tipo: interpretacao (${DICAS_PRONTAS.interpretacao.explicacao})`
+      : p.tipoErro
+        ? `O verificador provou um erro na linha ${p.linha}. Tipo: ${p.tipoErro} (${DICAS_PRONTAS[p.tipoErro].explicacao})`
+        : `O verificador não marcou erro. O aluno pediu ajuda na linha ${p.linha}.`;
   return `Enunciado:\n${p.enunciado}\n\nResolução do aluno:\n${linhas}\n\n${erro}\n\nEscreva a pergunta.`;
 }
 

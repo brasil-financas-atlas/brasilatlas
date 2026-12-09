@@ -248,7 +248,10 @@ async function main() {
   const p = criarProvedor(spec, chave);
 
   const casosDica = (JSON.parse(readFileSync(join(DADOS, "dicas.json"), "utf-8")) as (Omit<CasoDica, "tipoErro"> & { tipo_erro: string })[])
-    .map((c) => ({ ...c, tipoErro: (["nao_confere", "raiz_falsa", "faltou_solucao"].includes(c.tipo_erro) ? null : c.tipo_erro) as TipoErro | null }))
+    .map((c) => ({
+      ...c,
+      tipoErro: (c.tipo_erro === "nao_confere" ? "interpretacao" : ["raiz_falsa", "faltou_solucao"].includes(c.tipo_erro) ? null : c.tipo_erro) as TipoErro | null,
+    }))
     .slice(0, limite);
   const casosLeituraBase = (JSON.parse(readFileSync(join(DADOS, "leitura", "gabarito.json"), "utf-8")) as CasoLeitura[]).slice(0, limite);
   const contextosMapa = JSON.parse(readFileSync(join(DADOS, "leitura", "contextos.json"), "utf-8")) as Record<string, ContextoLeitura>;

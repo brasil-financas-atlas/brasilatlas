@@ -704,6 +704,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       }
       const { final } = await api.terminar(questaoId, ultima.trim());
       setFinalServidor(final);
+      if (final === "nao_confere") {
+        const ultimaLinha = Math.max(1, linhas.findLastIndex((l) => l.trim()) + 1);
+        await buscarDica(ultimaLinha, "interpretacao", false);
+      }
     } catch (falha) {
       setMensagemErro(falha instanceof ErroServidor ? falha.message : "Não foi possível conferir a resposta final.");
     } finally {
@@ -768,8 +772,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   // Só com o servidor de teste da IA (desenvolvimento): no caderno livre, a dica do erro vem do modelo.
   const tipoDoErro = resultado?.tipo_erro ?? null;
   const notaDoErro = primeiroErroVisivel ? resultado?.linhas[primeiroErroVisivel - 1]?.nota : undefined;
+  const erroInterpretacao =
+    !primeiroErroVisivel &&
+    erroPendenteIdx === null &&
+    (modoAtividade ? finalServidor === "nao_confere" : resultado?.final === "nao_confere");
+  const ultimaLinhaPreenchida = Math.max(1, linhas.findLastIndex((l) => l.trim()) + 1);
+  const linhaDicaIA = primeiroErroVisivel ?? (erroInterpretacao ? ultimaLinhaPreenchida : null);
+  const tipoDicaIA = primeiroErroVisivel ? tipoDoErro : erroInterpretacao ? "interpretacao" : null;
   useEffect(() => {
-    if (modoAtividade || !primeiroErroVisivel || notaDoErro === "enunciado" || !iaDeTeste()) return;
+    if (modoAtividade || !linhaDicaIA || notaDoErro === "enunciado" || !iaDeTeste()) return;
     const controle = new AbortController();
     fetch("/v1/caderno/dica-teste", {
       method: "POST",
@@ -778,19 +789,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       body: JSON.stringify({
         enunciado: enunciadoRef.current ?? "",
         linhas: linhasRef.current.slice(0, 60).map((l) => l.slice(0, 300)),
-        linha: primeiroErroVisivel,
-        tipoErro: tipoDoErro,
+        linha: linhaDicaIA,
+        tipoErro: tipoDicaIA,
       }),
     })
       .then((r) => (r.ok ? (r.json() as Promise<{ texto: string; origem: string }>) : null))
       .then((d) => {
-        if (d?.origem === "gerada") setDicaServidor({ linha: primeiroErroVisivel, texto: d.texto, ajuda: false });
+        if (d?.origem === "gerada") setDicaServidor({ linha: linhaDicaIA, texto: d.texto, ajuda: false });
       })
       .catch(() => {
         /* fica a dica pronta */
       });
     return () => controle.abort();
-  }, [modoAtividade, primeiroErroVisivel, tipoDoErro, notaDoErro]);
+  }, [modoAtividade, linhaDicaIA, tipoDicaIA, notaDoErro]);
   const textoFinal = modoAtividade
     ? finalServidor === "confere"
       ? "Resposta final confere. Questão conferida."
@@ -1248,6 +1259,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         {aviso && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
         {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
           <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>{textoFinal}</p>
+        )}
+        {erroInterpretacao && (
+          <CartaoDica
+            key={`interpretacao-${ultimaLinhaPreenchida}`}
+            linha={ultimaLinhaPreenchida}
+            tipo="interpretacao"
+            titulo="Dica sobre o enunciado"
+            texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined}
+          />
         )}
         {modoAtividade && finalServidor === "confere" && (
           <p className="caderno-seguir">
