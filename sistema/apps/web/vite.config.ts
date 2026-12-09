@@ -217,7 +217,8 @@ function empacotarPyodide(versao: string): Plugin {
         const swConteudo = fs
           .readFileSync(swPath, "utf8")
           .replaceAll("__PYODIDE_VERSAO__", versao)
-          .replaceAll("__BUILD_ID__", buildId);
+          .replaceAll("__BUILD_ID__", buildId)
+          .replace("/*__PRECACHE_SECUNDARIAS__*/ []", JSON.stringify(recursosPrecacheSw));
         fs.writeFileSync(swPath, swConteudo, "utf8");
       }
     },
@@ -257,6 +258,15 @@ function empacotarPdfJs(versao: string): Plugin {
       const raizDist = path.resolve(RAIZ_WEB, outDir);
       if (!fs.existsSync(raizDist)) return;
 
+      // Confere se _headers tem a regra de cache imutável para esta versão.
+      const headersPath = path.join(RAIZ_WEB, "public", "_headers");
+      if (fs.existsSync(headersPath)) {
+        const headers = fs.readFileSync(headersPath, "utf8");
+        if (!headers.includes(`/pdfjs/${versao}/*`)) {
+          throw new Error(`public/_headers precisa declarar Cache-Control para /pdfjs/${versao}/*`);
+        }
+      }
+
       const destino = path.join(raizDist, "pdfjs", versao);
       fs.rmSync(destino, { recursive: true, force: true });
       fs.mkdirSync(destino, { recursive: true });
@@ -287,6 +297,11 @@ const ROTAS_PRECARGA: ReadonlyArray<readonly [rota: string, sufixoArquivo: strin
   ["/caderno", "/src/caderno/CadernoPage.tsx"],
   ["/provas", "/src/provas/ProvasPage.tsx"],
 ];
+
+/** Rotas secundárias cujos pedaços (JS/CSS) o Service Worker pré-cacheia depois da 1ª visita. */
+const ROTAS_PRECACHE_SW = ["/src/banco/BancoPage.tsx", "/src/banco/ConceitosPage.tsx"] as const;
+
+let recursosPrecacheSw: string[] = [];
 
 /** Remove formatos legados (.ttf e .woff redundante quando há .woff2) do CSS do KaTeX. */
 function otimizarCssKatex(): Plugin {
@@ -386,6 +401,26 @@ function otimizarHtmlInicial(): Plugin {
           mapaRotas[rota] = fontes ? [Array.from(js), Array.from(css), fontes] : [Array.from(js), Array.from(css)];
         }
       }
+
+      const precacheSw = new Set<string>();
+      for (const sufixo of ROTAS_PRECACHE_SW) {
+        const raiz = Array.from(chunksPorArquivo.values()).find((c) => c.facadeModuleId?.endsWith(sufixo));
+        if (!raiz) continue;
+        const visitados = new Set<string>();
+        const percorrerSw = (arquivo: string) => {
+          if (visitados.has(arquivo)) return;
+          visitados.add(arquivo);
+          const c = chunksPorArquivo.get(arquivo);
+          if (!c) return;
+          if (bundle[c.fileName]) precacheSw.add(`/${c.fileName}`);
+          for (const folha of c.importedCss) {
+            if (bundle[folha]) precacheSw.add(`/${folha}`);
+          }
+          for (const dep of c.imports) percorrerSw(dep);
+        };
+        percorrerSw(raiz.fileName);
+      }
+      recursosPrecacheSw = Array.from(precacheSw).sort();
 
       if (Object.keys(mapaRotas).length > 0) {
         const script =

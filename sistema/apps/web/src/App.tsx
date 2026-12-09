@@ -1,31 +1,58 @@
-import { lazy, Suspense, useEffect, type MouseEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
+import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
 import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
-const InicioPage = lazy(() => import("./inicio/InicioPage"));
-const CadernoPage = lazy(() => import("./caderno/CadernoPage"));
-const EntrarPage = lazy(() => import("./escola/EntrarPage"));
-const EscolaPage = lazy(() => import("./escola/EscolaPage"));
-const DemonstracaoPage = lazy(() => import("./escola/DemonstracaoPage"));
-const TurmaPage = lazy(() => import("./escola/TurmaPage"));
-const ImportarPage = lazy(() => import("./escola/ImportarPage"));
-const EntrarAlunoPage = lazy(() => import("./aluno/EntrarAlunoPage"));
-const AlunoPage = lazy(() => import("./aluno/AlunoPage"));
-const PerguntasPage = lazy(() => import("./aluno/PerguntasPage"));
-const AtividadePage = lazy(() => import("./escola/AtividadePage"));
-const PainelPage = lazy(() => import("./escola/PainelPage"));
-const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
-const BancoPage = lazy(() => import("./banco/BancoPage"));
-const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
-const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
-const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
-const ProvasPage = lazy(() => import("./provas/ProvasPage"));
+// Criados numa função para permitir tentar de novo se o carregamento falhar sem internet.
+function criarPaginas() {
+  return {
+    InicioPage: lazy(() => import("./inicio/InicioPage")),
+    CadernoPage: lazy(() => import("./caderno/CadernoPage")),
+    EntrarPage: lazy(() => import("./escola/EntrarPage")),
+    EscolaPage: lazy(() => import("./escola/EscolaPage")),
+    DemonstracaoPage: lazy(() => import("./escola/DemonstracaoPage")),
+    TurmaPage: lazy(() => import("./escola/TurmaPage")),
+    ImportarPage: lazy(() => import("./escola/ImportarPage")),
+    EntrarAlunoPage: lazy(() => import("./aluno/EntrarAlunoPage")),
+    AlunoPage: lazy(() => import("./aluno/AlunoPage")),
+    PerguntasPage: lazy(() => import("./aluno/PerguntasPage")),
+    AtividadePage: lazy(() => import("./escola/AtividadePage")),
+    PainelPage: lazy(() => import("./escola/PainelPage")),
+    AtividadeAlunoPage: lazy(() => import("./aluno/AtividadeAlunoPage")),
+    BancoPage: lazy(() => import("./banco/BancoPage")),
+    ConceitosPage: lazy(() => import("./banco/ConceitosPage")),
+    HabilidadesPage: lazy(() => import("./escola/HabilidadesPage")),
+    RoteiroDemonstracao: lazy(() => import("./escola/RoteiroDemonstracao")),
+    ProvasPage: lazy(() => import("./provas/ProvasPage")),
+  };
+}
 
 export default function App() {
   const { caminho, parametros } = useRota();
+  const [tentativa, setTentativa] = useState(0);
+  const {
+    InicioPage,
+    CadernoPage,
+    EntrarPage,
+    EscolaPage,
+    DemonstracaoPage,
+    TurmaPage,
+    ImportarPage,
+    EntrarAlunoPage,
+    AlunoPage,
+    PerguntasPage,
+    AtividadePage,
+    PainelPage,
+    AtividadeAlunoPage,
+    BancoPage,
+    ConceitosPage,
+    HabilidadesPage,
+    RoteiroDemonstracao,
+    ProvasPage,
+  } = useMemo(() => criarPaginas(), [tentativa]);
   const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
   const emAtividade = caminho === "/caderno" && parametros.has("atividade");
   const areaDoAluno = caminho.startsWith("/aluno") || emAtividade;
@@ -94,59 +121,61 @@ export default function App() {
           </button>
         </div>
       )}
-      <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
-        {caminho === "/caderno" ? (
-          <CadernoPage
-            key={parametros.toString()}
-            problemaId={parametros.get("problema")}
-            atividadeId={parametros.get("atividade")}
-            questaoId={parametros.get("questao")}
-          />
-        ) : caminho === "/entrar" ? (
-          <EntrarPage />
-        ) : caminho === "/escola" ? (
-          <EscolaPage key={parametros.toString()} />
-        ) : caminho === "/escola/turma" ? (
-          <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
-        ) : caminho === "/escola/atividade" ? (
-          <AtividadePage
-            key={parametros.toString()}
-            id={parametros.get("id")}
-            turmaId={parametros.get("turma")}
-            problemas={parametros.get("problemas")}
-          />
-        ) : caminho === "/escola/painel" ? (
-          <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
-        ) : caminho === "/escola/habilidades" ? (
-          <HabilidadesPage key={parametros.toString()} turma={parametros.get("turma")} />
-        ) : caminho === "/escola/importar" ? (
-          <ImportarPage key={parametros.toString()} />
-        ) : caminho === "/aluno/entrar" ? (
-          <EntrarAlunoPage key={parametros.toString()} />
-        ) : caminho === "/aluno/atividade" ? (
-          <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
-        ) : caminho === "/aluno" ? (
-          <AlunoPage />
-        ) : caminho === "/comecar" || primeiraVisita ? (
-          <PerguntasPage />
-        ) : caminho === "/problemas" ? (
-          <BancoPage />
-        ) : caminho === "/conceitos" ? (
-          <ConceitosPage />
-        ) : caminho === "/provas" ? (
-          <ProvasPage />
-        ) : caminho === "/demonstracao" ? (
-          <DemonstracaoPage />
-        ) : (
-          <InicioPage />
-        )}
-        {comRoteiro && (
-          <>
-            <div className="roteiro-espaco" aria-hidden="true" />
-            <RoteiroDemonstracao />
-          </>
-        )}
-      </Suspense>
+      <ErroRota chave={`${caminho}?${parametros.toString()}`} aoTentarDeNovo={() => setTentativa((n) => n + 1)}>
+        <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
+          {caminho === "/caderno" ? (
+            <CadernoPage
+              key={parametros.toString()}
+              problemaId={parametros.get("problema")}
+              atividadeId={parametros.get("atividade")}
+              questaoId={parametros.get("questao")}
+            />
+          ) : caminho === "/entrar" ? (
+            <EntrarPage />
+          ) : caminho === "/escola" ? (
+            <EscolaPage key={parametros.toString()} />
+          ) : caminho === "/escola/turma" ? (
+            <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
+          ) : caminho === "/escola/atividade" ? (
+            <AtividadePage
+              key={parametros.toString()}
+              id={parametros.get("id")}
+              turmaId={parametros.get("turma")}
+              problemas={parametros.get("problemas")}
+            />
+          ) : caminho === "/escola/painel" ? (
+            <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
+          ) : caminho === "/escola/habilidades" ? (
+            <HabilidadesPage key={parametros.toString()} turma={parametros.get("turma")} />
+          ) : caminho === "/escola/importar" ? (
+            <ImportarPage key={parametros.toString()} />
+          ) : caminho === "/aluno/entrar" ? (
+            <EntrarAlunoPage key={parametros.toString()} />
+          ) : caminho === "/aluno/atividade" ? (
+            <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
+          ) : caminho === "/aluno" ? (
+            <AlunoPage />
+          ) : caminho === "/comecar" || primeiraVisita ? (
+            <PerguntasPage />
+          ) : caminho === "/problemas" ? (
+            <BancoPage />
+          ) : caminho === "/conceitos" ? (
+            <ConceitosPage />
+          ) : caminho === "/provas" ? (
+            <ProvasPage />
+          ) : caminho === "/demonstracao" ? (
+            <DemonstracaoPage />
+          ) : (
+            <InicioPage />
+          )}
+          {comRoteiro && (
+            <>
+              <div className="roteiro-espaco" aria-hidden="true" />
+              <RoteiroDemonstracao />
+            </>
+          )}
+        </Suspense>
+      </ErroRota>
     </>
   );
 }

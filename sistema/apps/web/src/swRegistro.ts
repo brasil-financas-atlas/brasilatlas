@@ -44,6 +44,43 @@ export function guardarRecursosDaPagina(): void {
   if (urls.length) alvo.postMessage({ tipo: "cachear-pagina", urls });
 }
 
+let precacheAgendado = false;
+
+/**
+ * Depois que a página termina de carregar, pede ao Service Worker para pré-cachear em segundo
+ * plano os pedaços das telas de Problemas e Conceitos, sem disputar banda com a primeira visita.
+ */
+export function agendarPrecacheSecundarias(): void {
+  if (precacheAgendado) return;
+  if (!deveRegistrarServiceWorker(import.meta.env.PROD, typeof navigator !== "undefined" && "serviceWorker" in navigator)) {
+    return;
+  }
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  precacheAgendado = true;
+
+  const enviar = () => {
+    const alvo = navigator.serviceWorker.controller;
+    if (alvo) alvo.postMessage({ tipo: "precachear-rotas" });
+  };
+
+  const dispararOcioso = () => {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      w.requestIdleCallback(enviar, { timeout: 1500 });
+    } else {
+      window.setTimeout(enviar, 150);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    dispararOcioso();
+  } else {
+    window.addEventListener("load", dispararOcioso, { once: true });
+  }
+}
+
 /** Registra `/sw.js` em produção e devolve uma promessa que resolve assim que ele controla a página (ou no limite). */
 export function registrarServiceWorker(): Promise<void> {
   if (esperaSw) return esperaSw;
@@ -57,6 +94,7 @@ export function registrarServiceWorker(): Promise<void> {
   const controlar = new Promise<void>((resolver) => {
     if (sw.controller) {
       guardarRecursosDaPagina();
+      agendarPrecacheSecundarias();
       resolver();
       return;
     }
@@ -68,6 +106,7 @@ export function registrarServiceWorker(): Promise<void> {
       clearTimeout(relogio);
       sw.removeEventListener("controllerchange", aoControlar);
       guardarRecursosDaPagina();
+      agendarPrecacheSecundarias();
       resolver();
     };
     sw.addEventListener("controllerchange", aoControlar);
