@@ -7,6 +7,9 @@
  *
  * Variáveis (opcionais): IA_URL (padrão: o llama-server do protótipo Atlas Ink, porta 8081),
  * IA_MODELO, PORT (padrão 3000, o endereço que o Vite do aplicativo já encaminha em /v1).
+ * Um provedor de fora com a mesma interface (por exemplo a OpenRouter) também serve: IA_URL,
+ * IA_MODELO, IA_CHAVE_ARQUIVO (arquivo com a chave, para ela não ficar na linha de comando) e
+ * IA_MAX_TOKENS (modelos que raciocinam antes de responder precisam de uns 4000).
  *
  * Para mostrar a outras pessoas por um túnel (cloudflared), sem expor a placa de vídeo:
  * - SENHA_ARQUIVO: arquivo com uma senha compartilhada. Toda página e rota pede a senha antes;
@@ -28,7 +31,9 @@ import { TIPOS_ERRO, dicaPronta } from "./dicas-prontas.js";
 const url = process.env.IA_URL ?? "http://127.0.0.1:8081/v1/chat/completions";
 const modelo = process.env.IA_MODELO;
 const porta = Number(process.env.PORT ?? 3000);
-const opcoes = { url, ...(modelo ? { modelo } : {}) };
+const chaveIA = process.env.IA_CHAVE_ARQUIVO ? readFileSync(process.env.IA_CHAVE_ARQUIVO, "utf-8").trim() : "";
+const maxTokens = process.env.IA_MAX_TOKENS ? Number(process.env.IA_MAX_TOKENS) : undefined;
+const opcoes = { url, ...(modelo ? { modelo } : {}), ...(chaveIA ? { chave: chaveIA } : {}), ...(maxTokens ? { maxTokens } : {}) };
 const leitor = leitorDeLetra(modeloProprio(opcoes));
 const gerador = geradorProprio(opcoes);
 

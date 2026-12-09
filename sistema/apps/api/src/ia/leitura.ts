@@ -117,7 +117,7 @@ export function modeloClaude(modelo: string = MODELO_PADRAO, cliente: () => Anth
  * O leitor da equipe: um servidor com a interface de chat do llama-server ou do vLLM
  * (POST {url} com messages e a imagem como data URL), o mesmo do protótipo Atlas Ink.
  */
-export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: string }, buscar: typeof fetch = fetch): ModeloDeLeitura {
+export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: string; maxTokens?: number }, buscar: typeof fetch = fetch): ModeloDeLeitura {
   return {
     nome: opcoes.modelo || "proprio",
     async ler(png, instrucao, sinal) {
@@ -127,7 +127,8 @@ export function modeloProprio(opcoes: { url: string; modelo?: string; chave?: st
         headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
         body: JSON.stringify({
           ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
-          max_tokens: 256,
+          // Modelos que raciocinam antes (como os gratuitos da OpenRouter) precisam de mais espaço.
+          max_tokens: opcoes.maxTokens ?? 256,
           temperature: 0,
           // Qwen e parecidos: leitura não precisa de raciocínio.
           chat_template_kwargs: { enable_thinking: false },

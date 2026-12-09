@@ -167,7 +167,7 @@ export const PRAZO_DICA_PROPRIO_MS = 20_000;
  * vLLM (o mesmo do protótipo Atlas Ink). Mesmas instruções e mesmo filtro da dica do Claude; a
  * resposta vem presa ao formato {"pergunta": "..."}.
  */
-export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: string }, buscar: typeof fetch = fetch): GeradorDica {
+export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: string; maxTokens?: number }, buscar: typeof fetch = fetch): GeradorDica {
   return {
     prazoMs: PRAZO_DICA_PROPRIO_MS,
     async gerar(pedido, sinal) {
@@ -177,7 +177,7 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
         headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
         body: JSON.stringify({
           ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
-          max_tokens: 300,
+          max_tokens: opcoes.maxTokens ?? 300,
           temperature: 0.3,
           // Uma pergunta curta não precisa de raciocínio (Qwen e parecidos).
           chat_template_kwargs: { enable_thinking: false },
