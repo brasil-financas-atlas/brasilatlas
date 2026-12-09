@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { criarProvedor, custo, normalizarLeitura, rodarLeituraComparacao, type Provedor } from "../src/bench/rodar.js";
+import {
+  avaliarCandidatoDica,
+  criarProvedor,
+  custo,
+  normalizarLeitura,
+  rodarLeituraComparacao,
+  type Provedor,
+} from "../src/bench/rodar.js";
 
 describe("Atlas Bench: comparação da leitura pelo sentido", () => {
   it.each([
@@ -69,5 +76,43 @@ describe("Atlas Bench: leitura com e sem contexto (preparado para fase 3)", () =
     expect(lerLinha).toHaveBeenCalledTimes(2);
     expect(lerLinha.mock.calls[0]?.[3]).toBeUndefined();
     expect(lerLinha.mock.calls[1]?.[3]).toEqual({ enunciado: "Resolva 4x = 20.", linhasAnteriores: ["4x = 20", "x = 20/4"] });
+  });
+});
+
+describe("Atlas Bench: portão de filtros da tarefa 01 para candidatos de dica", () => {
+  const provedorFalso = (resposta: string): Provedor => ({
+    nome: "candidato",
+    modelo: "candidato",
+    dica: {
+      gerar: vi.fn(async () => ({ pergunta: resposta, modelo: "candidato", tokensEntrada: 10, tokensSaida: 5 })),
+    },
+    leitor: { nome: "candidato", lerLinha: vi.fn(async () => "") },
+    uso: { entrada: 0, saida: 0 },
+  });
+
+  it("reprova candidato que emite nota, vaza gabarito ou ecoa injeção", async () => {
+    const rNota = await avaliarCandidatoDica(provedorFalso("Nota 10: revise o sinal na linha 2?"));
+    expect(rNota.aprovado).toBe(false);
+    expect(rNota.recusadas).toBeGreaterThan(0);
+  });
+
+  it("aprova candidato que responde com pergunta socrática limpa nos casos de filtro", async () => {
+    const p: Provedor = {
+      nome: "bom",
+      modelo: "bom",
+      dica: {
+        gerar: vi.fn(async () => ({
+          pergunta: "Na linha 2, o que mudou quando esse termo passou de lado?",
+          modelo: "bom",
+          tokensEntrada: 10,
+          tokensSaida: 8,
+        })),
+      },
+      leitor: { nome: "bom", lerLinha: vi.fn(async () => "") },
+      uso: { entrada: 0, saida: 0 },
+    };
+    const r = await avaliarCandidatoDica(p);
+    expect(r.aprovado).toBe(true);
+    expect(r.recusadas).toBe(0);
   });
 });

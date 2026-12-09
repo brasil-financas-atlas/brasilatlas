@@ -857,3 +857,92 @@ describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só 
     expect(await r.json()).toEqual({ latex: "8", suspeita: true });
   });
 });
+
+describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta reserva não aprovada da dica", () => {
+  it("registra motor que respondeu, tempo e reserva=true nos logs e cabeçalhos quando cai para o motor reserva", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    // Motor 1 (principal) falha com 503; Motor 2 (reserva paga) responde 200.
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("indisponivel", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "openai/gpt-4o-mini",
+            choices: [{ message: { content: "x = 7" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 1700, completion_tokens: 8 },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const env = {
+      OPENROUTER_KEY: "or-teste",
+      IA_MODELO: "qwen/qwen3.6-35b-a3b",
+      IA_MODELO_RESERVA: "openai/gpt-4o-mini",
+      IA_COTAS: armazenamentoEmMemoria(),
+      verificarSessao: sessaoAluno,
+    };
+
+    const r = await lerLinhaPages(
+      new Request("https://brasilatlas.org/v1/caderno/leitura?tracos=4", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          imagem: Buffer.from(PNG_MIN).toString("base64"),
+          enunciado: "SEGREDO_ALUNO_CADEIA_123",
+        }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("x-atlas-motor")).toBe("openai/gpt-4o-mini");
+    expect(r.headers.get("x-atlas-reserva")).toBe("1");
+    expect(Number(r.headers.get("x-atlas-ms"))).toBeGreaterThanOrEqual(0);
+
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).not.toContain("SEGREDO_ALUNO_CADEIA_123");
+    const reg = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(reg.motor).toBe("openai/gpt-4o-mini");
+    expect(reg.reserva).toBe(true);
+    expect(reg.tentativas).toBe(2);
+    expect(typeof reg.ms).toBe("number");
+  });
+
+  it("reserva não aprovada nos filtros fica fora da dica (cai na dica pronta); :free nunca entra mesmo com flag", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("erro", { status: 503 }));
+    const envSemAprovacao = {
+      OPENROUTER_KEY: "or-teste",
+      IA_MODELO: "qwen/qwen3.6-35b-a3b",
+      IA_MODELO_RESERVA: "openai/gpt-4o-mini",
+      IA_COTAS: armazenamentoEmMemoria(),
+      verificarSessao: sessaoAluno,
+    };
+
+    const r1 = await dicaPages(
+      new Request("https://brasilatlas.org/v1/caderno/dica-teste", {
+        method: "POST",
+        body: JSON.stringify({ enunciado: "2x+3=11", linhas: ["2x+3=11", "2x=11+3"], linha: 2, tipoErro: "sinal" }),
+      }),
+      envSemAprovacao,
+    );
+    expect(r1.status).toBe(200);
+    const corpo1 = (await r1.json()) as { origem: string };
+    expect(corpo1.origem).toBe("pronta");
+    expect(r1.headers.get("x-atlas-motor")).toBe("pronta");
+    // Só chamou o principal (1 chamada); não chamou a reserva não aprovada.
+    expect(buscar).toHaveBeenCalledTimes(1);
+
+    // Mesmo com IA_RESERVA_APROVADA_DICA=1, modelo :free continua bloqueado.
+    expect(
+      motores(
+        {
+          OPENROUTER_KEY: "k",
+          IA_MODELO_RESERVA: "meta/muse-ember-1.1:free",
+          IA_RESERVA_APROVADA_DICA: "1",
+        },
+        "dica",
+      ).some((m) => m.nome.includes(":free")),
+    ).toBe(false);
+  });
+});

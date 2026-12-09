@@ -434,6 +434,12 @@ export interface RegistroIA {
   custoUsd: number;
   status: number;
   estimado?: boolean;
+  /** True quando a chamada caiu para um motor reserva da cadeia. */
+  reserva?: boolean;
+  /** Quantos motores foram tentados até responder (omitido quando 1). */
+  tentativas?: number;
+  /** Motivo de recusa do filtro da dica (somente código curto, nunca texto do aluno). */
+  recusa?: string;
 }
 
 /** Registra apenas metadados da chamada: nunca texto/imagem do aluno, cabeçalhos ou chaves. */
@@ -448,6 +454,9 @@ export function registrarChamadaIA(reg: RegistroIA): void {
       custoUsd: Number(reg.custoUsd.toFixed(6)),
       status: reg.status,
       ...(reg.estimado ? { estimado: true } : {}),
+      ...(reg.reserva ? { reserva: true } : {}),
+      ...(reg.tentativas && reg.tentativas > 1 ? { tentativas: reg.tentativas } : {}),
+      ...(reg.recusa ? { recusa: reg.recusa } : {}),
     }),
   );
 }

@@ -6,7 +6,8 @@
  * Motores, em ordem (o primeiro que responder vale):
  * 1. Claude Haiku 5.5, quando existe o segredo ANTHROPIC_API_KEY (IA_CLAUDE_MODELO troca o modelo);
  * 2. o Qwen3.6-35B-A3B do protótipo, pela OpenRouter (segredo OPENROUTER_KEY, IA_MODELO troca);
- * 3. gratuitos da OpenRouter, com teto diário de pedidos sem crédito (IA_MODELO_RESERVA troca o último).
+ * 3. reserva paga opcional (IA_MODELO_RESERVA, nunca :free/Nemotron/DeepInfra; só entra na dica com
+ *    IA_RESERVA_APROVADA_DICA=1 depois de passar nos filtros da tarefa 01 — senão fica a dica pronta).
  * Ligar o Haiku é só gravar a chave: nada no código muda. Sem nenhuma chave, a IA fica desligada:
  * o caderno usa a dica pronta e o aluno digita as linhas.
  */
@@ -49,6 +50,8 @@ export interface AmbienteIA extends AmbienteSegurancaPages {
   OPENROUTER_KEY?: string;
   IA_MODELO?: string;
   IA_MODELO_RESERVA?: string;
+  /** Com "1", libera IA_MODELO_RESERVA também para dicas (apenas após aprovação nos filtros da tarefa 01). */
+  IA_RESERVA_APROVADA_DICA?: string;
   IA_URL?: string;
 }
 
@@ -97,8 +100,9 @@ function modeloSeguro(nome: string | undefined): string | null {
   return limpo;
 }
 
-/** Os motores ligados, em ordem. Exportado para o teste. */
-export function motores(env: AmbienteIA): Motor[] {
+/** Os motores ligados, em ordem. Exportado para o teste.
+ *  Na dica, a reserva só entra quando IA_RESERVA_APROVADA_DICA="1" (dica pronta é melhor que dica ruim). */
+export function motores(env: AmbienteIA, finalidade: "leitura" | "pagina" | "dica" = "leitura"): Motor[] {
   const lista: Motor[] = [];
   if (env.ANTHROPIC_API_KEY) lista.push(motorClaude(env.ANTHROPIC_API_KEY, env.IA_CLAUDE_MODELO || MODELO_PADRAO));
   if (env.OPENROUTER_KEY) {
@@ -109,19 +113,34 @@ export function motores(env: AmbienteIA): Motor[] {
     const principal = modeloSeguro(env.IA_MODELO) || "qwen/qwen3.6-35b-a3b";
     lista.push(motorProprio({ url, chave, modelo: principal, maxTokens: 600, corpoExtra: sem }));
     const reserva = modeloSeguro(env.IA_MODELO_RESERVA);
-    if (reserva && reserva !== principal) {
+    const podeReserva = finalidade !== "dica" || env.IA_RESERVA_APROVADA_DICA === "1";
+    if (reserva && reserva !== principal && podeReserva) {
       lista.push(motorProprio({ url, chave, modelo: reserva, maxTokens: 600, corpoExtra: sem }));
     }
   }
   return lista;
 }
 
-/** Tenta cada motor em ordem; o primeiro que responder vale. */
-async function comReserva<T>(env: AmbienteIA, fazer: (m: Motor) => Promise<T>): Promise<T> {
+interface ResultadoReserva<T> {
+  valor: T;
+  motor: string;
+  reserva: boolean;
+  tentativas: number;
+}
+
+/** Tenta cada motor em ordem; o primeiro que responder vale, devolvendo qual motor respondeu e se foi reserva. */
+async function comReserva<T>(
+  env: AmbienteIA,
+  finalidade: "leitura" | "pagina" | "dica",
+  fazer: (m: Motor) => Promise<T>,
+): Promise<ResultadoReserva<T>> {
   let ultimo: unknown = new Error("nenhum motor de IA ligado");
-  for (const m of motores(env)) {
+  const lista = motores(env, finalidade);
+  for (let i = 0; i < lista.length; i++) {
+    const m = lista[i]!;
     try {
-      return await fazer(m);
+      const valor = await fazer(m);
+      return { valor, motor: m.nome, reserva: i > 0, tentativas: i + 1 };
     } catch (erro) {
       ultimo = erro;
     }
@@ -129,14 +148,45 @@ async function comReserva<T>(env: AmbienteIA, fazer: (m: Motor) => Promise<T>): 
   throw ultimo;
 }
 
-const modeloComReserva = (env: AmbienteIA): ModeloDeLeitura => ({
+interface MetaMotor {
+  motor: string;
+  reserva: boolean;
+  tentativas: number;
+}
+
+const modeloComReserva = (env: AmbienteIA, meta: MetaMotor): ModeloDeLeitura => ({
   nome: "reserva",
-  ler: (png, instrucao, sinal) => comReserva(env, (m) => m.ler(png, instrucao, sinal)),
-  lerComUso: (png, instrucao, sinal) => comReserva(env, (m) => m.lerComUso(png, instrucao, sinal)),
+  ler: async (png, instrucao, sinal) => {
+    const r = await comReserva(env, "leitura", (m) => m.ler(png, instrucao, sinal));
+    meta.motor = r.motor;
+    meta.reserva = meta.reserva || r.reserva;
+    meta.tentativas = Math.max(meta.tentativas, r.tentativas);
+    return r.valor;
+  },
+  lerComUso: async (png, instrucao, sinal) => {
+    const r = await comReserva(env, "leitura", (m) => m.lerComUso(png, instrucao, sinal));
+    meta.motor = r.motor;
+    meta.reserva = meta.reserva || r.reserva;
+    meta.tentativas = Math.max(meta.tentativas, r.tentativas);
+    return r.valor;
+  },
 });
 
-export const json = (dados: unknown, status = 200) =>
-  new Response(JSON.stringify(dados), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+export const json = (dados: unknown, status = 200, meta?: { motor: string; ms: number; reserva?: boolean }) =>
+  new Response(JSON.stringify(dados), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...(meta
+        ? {
+            "x-atlas-motor": meta.motor,
+            "x-atlas-ms": String(Math.max(0, Math.round(meta.ms))),
+            "x-atlas-reserva": meta.reserva ? "1" : "0",
+          }
+        : {}),
+    },
+  });
 
 const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY || env.OPENROUTER_KEY);
 
@@ -166,28 +216,48 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
     return json({ title: "Mande a linha como imagem PNG" }, 400);
   }
   const inicio = performance.now();
+  const meta: MetaMotor = { motor: motores(env, "leitura")[0]?.nome ?? "nenhum", reserva: false, tentativas: 1 };
   try {
-    const { latex, usage, suspeita } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(
+    const { latex, usage, suspeita } = await leitorDeLetra(modeloComReserva(env, meta)).lerLinhaComUso(
       pedido.png,
       tracos,
       request.signal,
       pedido.contexto,
     );
-    const custo = await somarGastoDiario(env, usage.modelo, usage.tokensEntrada, usage.tokensSaida);
+    const ms = performance.now() - inicio;
+    const motorResp = usage.modelo || meta.motor;
+    const custo = await somarGastoDiario(env, motorResp, usage.tokensEntrada, usage.tokensSaida);
     registrarChamadaIA({
       rota: "leitura",
-      motor: usage.modelo,
-      ms: performance.now() - inicio,
+      motor: motorResp,
+      ms,
       tokensEntrada: usage.tokensEntrada,
       tokensSaida: usage.tokensSaida,
       custoUsd: custo,
       status: 200,
       ...(usage.estimado ? { estimado: true } : {}),
+      ...(meta.reserva ? { reserva: true, tentativas: meta.tentativas } : {}),
     });
-    return json(suspeita ? { latex, suspeita: true } : { latex });
+    return json(suspeita ? { latex, suspeita: true } : { latex }, 200, { motor: motorResp, ms, reserva: meta.reserva });
   } catch {
-    registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
-    return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
+    const ms = performance.now() - inicio;
+    const lista = motores(env, "leitura");
+    const motorFalha = lista[0]?.nome ?? "nenhum";
+    registrarChamadaIA({
+      rota: "leitura",
+      motor: motorFalha,
+      ms,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoUsd: 0,
+      status: 502,
+      ...(lista.length > 1 ? { tentativas: lista.length } : {}),
+    });
+    return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502, {
+      motor: motorFalha,
+      ms,
+      reserva: lista.length > 1,
+    });
   }
 }
 
@@ -216,30 +286,70 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   const pedido = lerPedidoDica(lido.dados);
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
-  if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
+  if (!ligada(env)) return json({ texto: pronta, origem: "pronta" }, 200, { motor: "pronta", ms: 0, reserva: false });
   const inicio = performance.now();
   try {
-    const gerada = await comReserva(env, (m) => m.dica(pedido));
+    const resp = await comReserva(env, "dica", (m) => m.dica(pedido));
+    const gerada = resp.valor;
+    const ms = performance.now() - inicio;
     if (!gerada) {
-      registrarChamadaIA({ rota: "dica", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
-      return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
+      registrarChamadaIA({
+        rota: "dica",
+        motor: resp.motor,
+        ms,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        custoUsd: 0,
+        status: 200,
+        recusa: "sem_resposta",
+        ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
+      });
+      return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" }, 200, {
+        motor: "pronta",
+        ms,
+        reserva: resp.reserva,
+      });
     }
-    const custo = await somarGastoDiario(env, gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida);
+    const motorResp = gerada.modelo || resp.motor;
+    const custo = await somarGastoDiario(env, motorResp, gerada.tokensEntrada, gerada.tokensSaida);
+    const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     registrarChamadaIA({
       rota: "dica",
-      motor: gerada.modelo,
-      ms: performance.now() - inicio,
+      motor: motorResp,
+      ms,
       tokensEntrada: gerada.tokensEntrada,
       tokensSaida: gerada.tokensSaida,
       custoUsd: custo,
       status: 200,
       ...(gerada.estimado ? { estimado: true } : {}),
+      ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
+      ...(recusa ? { recusa } : {}),
     });
-    const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
-    return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
+    return json(
+      recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" },
+      200,
+      { motor: recusa ? "pronta" : motorResp, ms, reserva: resp.reserva },
+    );
   } catch {
-    registrarChamadaIA({ rota: "dica", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
-    return json({ texto: pronta, origem: "pronta", recusa: "falhou" });
+    const ms = performance.now() - inicio;
+    const lista = motores(env, "dica");
+    const motorFalha = lista[0]?.nome ?? "nenhum";
+    registrarChamadaIA({
+      rota: "dica",
+      motor: motorFalha,
+      ms,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoUsd: 0,
+      status: 502,
+      recusa: "falhou",
+      ...(lista.length > 1 ? { tentativas: lista.length } : {}),
+    });
+    return json({ texto: pronta, origem: "pronta", recusa: "falhou" }, 200, {
+      motor: "pronta",
+      ms,
+      reserva: lista.length > 1,
+    });
   }
 }
 
@@ -260,22 +370,46 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   if (foto.length === 0 || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
   const inicio = performance.now();
   try {
-    const pagina = await comReserva(env, (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    const resp = await comReserva(env, "pagina", (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    const pagina = resp.valor;
+    const ms = performance.now() - inicio;
     const uso = pagina.usage;
-    const custo = await somarGastoDiario(env, uso.modelo, uso.tokensEntrada, uso.tokensSaida);
+    const motorResp = uso.modelo || resp.motor;
+    const custo = await somarGastoDiario(env, motorResp, uso.tokensEntrada, uso.tokensSaida);
     registrarChamadaIA({
       rota: "pagina",
-      motor: uso.modelo,
-      ms: performance.now() - inicio,
+      motor: motorResp,
+      ms,
       tokensEntrada: uso.tokensEntrada,
       tokensSaida: uso.tokensSaida,
       custoUsd: custo,
       status: 200,
       ...(uso.estimado ? { estimado: true } : {}),
+      ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
     });
-    return json({ enunciado: pagina.enunciado, linhas: pagina.linhas });
+    return json({ enunciado: pagina.enunciado, linhas: pagina.linhas }, 200, {
+      motor: motorResp,
+      ms,
+      reserva: resp.reserva,
+    });
   } catch {
-    registrarChamadaIA({ rota: "pagina", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
-    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);
+    const ms = performance.now() - inicio;
+    const lista = motores(env, "pagina");
+    const motorFalha = lista[0]?.nome ?? "nenhum";
+    registrarChamadaIA({
+      rota: "pagina",
+      motor: motorFalha,
+      ms,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoUsd: 0,
+      status: 502,
+      ...(lista.length > 1 ? { tentativas: lista.length } : {}),
+    });
+    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502, {
+      motor: motorFalha,
+      ms,
+      reserva: lista.length > 1,
+    });
   }
 }
