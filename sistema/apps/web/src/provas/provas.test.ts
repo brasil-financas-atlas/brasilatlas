@@ -7,7 +7,7 @@ import {
   mensagemErroModelo,
   type CanalTrabalhador,
 } from "./executarTrabalhador";
-import { carregarPdfJs, limparCachePdfJs } from "./paginas";
+import { carregarPdfJs, limparCachePdfJs, PDFJS_VERSAO, URL_PDFJS } from "./paginas";
 import { nomeDaFonte, textoVolumeIA } from "./ProvasPage";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
@@ -151,7 +151,13 @@ describe("carregarPdfJs (achado 9)", () => {
     await expect(carregarPdfJs(importar)).resolves.toBe(modulo);
     await expect(carregarPdfJs(importar)).resolves.toBe(modulo);
     expect(importar).toHaveBeenCalledTimes(2);
-    expect(modulo.GlobalWorkerOptions.workerSrc).toContain("pdf.worker.min.mjs");
+    expect(modulo.GlobalWorkerOptions.workerSrc).toBe(`${URL_PDFJS}pdf.worker.min.mjs`);
+  });
+
+  it("carrega pdf.js apenas do próprio site (/pdfjs/<versao>/), sem CDN externa", () => {
+    expect(PDFJS_VERSAO).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(URL_PDFJS).toBe(`/pdfjs/${PDFJS_VERSAO}/`);
+    expect(URL_PDFJS).not.toMatch(/https?:|cdn|jsdelivr|unpkg/i);
   });
 });
 

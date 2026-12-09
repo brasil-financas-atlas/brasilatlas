@@ -2,7 +2,10 @@
    lado maior; num PDF digital, o texto de cada página vai junto (o pipeline usa para achar as questões). */
 import type { Pagina } from "./tipos";
 
-const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+declare const __PDFJS_VERSAO__: string | undefined;
+
+export const PDFJS_VERSAO = typeof __PDFJS_VERSAO__ === "string" ? __PDFJS_VERSAO__ : "4.10.38";
+export const URL_PDFJS = `/pdfjs/${PDFJS_VERSAO}/`;
 const LADO_MAIOR = 1600;
 export const MAX_PAGINAS = 20;
 
@@ -22,14 +25,14 @@ interface PdfJs {
 
 let pdfjs: Promise<PdfJs> | null = null;
 
-/** Carrega o pdf.js uma vez; se o carregamento falhar, limpa o cache para permitir nova tentativa. */
+/** Carrega o pdf.js local uma vez sob demanda; se falhar, limpa o cache para permitir nova tentativa. */
 export function carregarPdfJs(
-  importar: () => Promise<PdfJs> = () => import(/* @vite-ignore */ `${PDFJS}pdf.min.mjs`),
+  importar: () => Promise<PdfJs> = () => import(/* @vite-ignore */ `${URL_PDFJS}pdf.min.mjs`),
 ): Promise<PdfJs> {
   if (!pdfjs) {
     pdfjs = importar()
       .then((m) => {
-        m.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
+        m.GlobalWorkerOptions.workerSrc = `${URL_PDFJS}pdf.worker.min.mjs`;
         return m;
       })
       .catch((erro: unknown) => {
