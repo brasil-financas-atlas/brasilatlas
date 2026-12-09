@@ -1144,11 +1144,11 @@ _LISTA_OU_GAB = re.compile(
 )
 
 
-def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, sp.Expr, int | None, bool]]]:
+def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, sp.Expr, int | None, bool, str]]]:
     t = str(texto or "")
     t = _FRAC_LATEX_GAB.sub(r"\1/\2", t)
     t = _FRAC_CURTA_GAB.sub(r"\1/\2", t)
-    valores: list[tuple[int, int, sp.Expr, int | None, bool]] = []
+    valores: list[tuple[int, int, sp.Expr, int | None, bool, str]] = []
     for m in _NUM_OU_FRAC_GAB.finditer(t):
         bruto = m.group(0).replace(" ", "").rstrip(".,")
         if _RS_ANTES_GAB.search(t[: m.start()]):
@@ -1159,7 +1159,7 @@ def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, 
             if expr.has(sp.zoo, sp.oo, sp.nan):
                 continue
             casas, eh_taxa = _info_literal_norm(norm)
-            valores.append((m.start(), m.end(), expr, casas, eh_taxa))
+            valores.append((m.start(), m.end(), expr, casas, eh_taxa, bruto))
         except ErroLeitura:
             continue
     return t, valores
@@ -1167,11 +1167,11 @@ def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, 
 
 def _candidatos_do_gabarito(texto: str) -> list[tuple[sp.Expr, int | None, bool]]:
     _, itens = _extrair_candidatos_gabarito(texto)
-    return [(e, c, tx) for _, _, e, c, tx in itens]
+    return [(e, c, tx) for _, _, e, c, tx, _ in itens]
 
 
-def _analisar_gabarito(texto: str) -> tuple[str, list[tuple[sp.Expr, int | None, bool]]]:
-    """Classifica o gabarito em ('solucoes' | 'unico' | 'indeciso', candidatos).
+def _analisar_gabarito(texto: str) -> tuple[str, list[tuple[sp.Expr, int | None, bool]], str | None]:
+    """Classifica o gabarito em ('solucoes' | 'unico' | 'indeciso', candidatos, texto_valor).
     - Várias soluções ('x = 2 ou x = 3', 'x = ±3'): exige todas.
     - Texto com vários números ('R$ 220,00 em 2 parcelas'): usa o valor com R$ (se único)
       ou o primeiro valor com unidade; se não der para saber, 'indeciso'."""
@@ -1189,31 +1189,31 @@ def _analisar_gabarito(texto: str) -> tuple[str, list[tuple[sp.Expr, int | None,
                     if len(l_gab.casas_valores) == len(l_gab.valores)
                     else [None] * len(l_gab.valores)
                 )
-                return "solucoes", [(v, c, l_gab.eh_taxa) for v, c in zip(l_gab.valores, casas_g)]
+                return "solucoes", [(v, c, l_gab.eh_taxa) for v, c in zip(l_gab.valores, casas_g)], None
         except ErroLeitura:
             pass
 
     t, itens = _extrair_candidatos_gabarito(bruto)
     if not itens:
-        return "indeciso", []
+        return "indeciso", [], None
     if len(itens) == 1:
-        _, _, e, c, tx = itens[0]
-        return "unico", [(e, c, tx)]
+        _, _, e, c, tx, txt = itens[0]
+        return "unico", [(e, c, tx)], txt
     if _LISTA_OU_GAB.fullmatch(t):
-        return "solucoes", [(e, c, tx) for _, _, e, c, tx in itens]
+        return "solucoes", [(e, c, tx) for _, _, e, c, tx, _ in itens], None
 
     com_rs = [item for item in itens if _RS_ANTES_GAB.search(t[: item[0]])]
     if len(com_rs) == 1:
-        _, _, e, c, tx = com_rs[0]
-        return "unico", [(e, c, tx)]
+        _, _, e, c, tx, txt = com_rs[0]
+        return "unico", [(e, c, tx)], txt
     if len(com_rs) > 1:
-        return "indeciso", []
+        return "indeciso", [], None
 
-    for _, fim, e, c, tx in itens:
+    for _, fim, e, c, tx, txt in itens:
         if tx or _UNIDADE_DEPOIS_GAB.match(t[fim:]):
-            return "unico", [(e, c, tx)]
+            return "unico", [(e, c, tx)], txt
 
-    return "indeciso", []
+    return "indeciso", [], None
 
 
 def _numeros_do_gabarito(texto: str) -> list[sp.Expr]:
@@ -1860,7 +1860,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         ):
             conhecidos[atual.variavel] = atual.valores[0]
         base_orig = atual.primeira_implicacao or atual
-        if original is None and base_orig.tipo in ("equacao", "solucoes") and base_orig.variavel is not None and not ao_lado:
+        if original is None and base_orig.tipo == "equacao" and base_orig.variavel is not None and not ao_lado:
             original = base_orig
         if atual.tipo == "expressao":
             cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
@@ -1955,7 +1955,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         varios = _valores_finais(ultima)
         if valor is None and varios and gabarito:
             # Mais de uma solução ("x = 2 ou x = 3"): o conjunto precisa ser o do gabarito.
-            modo_gab, candidatos = _analisar_gabarito(gabarito)
+            modo_gab, candidatos, _ = _analisar_gabarito(gabarito)
             if modo_gab == "indeciso" or not candidatos:
                 final = "indeciso"
             else:
@@ -1974,7 +1974,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         elif not gabarito:
             final = "sem_gabarito"
         else:
-            modo_gab, candidatos = _analisar_gabarito(gabarito)
+            modo_gab, candidatos, texto_gab = _analisar_gabarito(gabarito)
             if modo_gab == "indeciso" or not candidatos:
                 final = "indeciso"
             elif modo_gab == "solucoes":
@@ -1982,6 +1982,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 final = "faltou_solucao" if any(r is True for r in resultados) else "nao_confere"
             else:
                 res_unico = _confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, candidatos[0])
+                mudou_por_arred_interm = False
                 if (
                     res_unico is False
                     and exato_ref is not None
@@ -1991,8 +1992,20 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                     res_exato = _confere_com_candidato(exato_ref, None, ultima.eh_taxa, candidatos[0])
                     if res_exato is True:
                         res_unico = True
+                        mudou_por_arred_interm = True
                 if res_unico is True:
                     final = "confere"
+                    if mudou_por_arred_interm and ultima_ref is not None:
+                        indice = max(i for i, s in enumerate(significados) if s is ultima_ref)
+                        valor_fmt = texto_gab or str(gabarito).strip()
+                        resultado[indice].update(
+                            estado="aviso",
+                            tipo=None,
+                            motivo=(
+                                "Certo pelo caminho que você fez. "
+                                f"Com mais casas no meio da conta, o valor exato é {valor_fmt}."
+                            ),
+                        )
                 elif res_unico is None:
                     final = "sem_valor"
                 else:

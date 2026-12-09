@@ -422,7 +422,10 @@ def test_arredondamento_intermediario_variavel_repetida_subtracao_e_propagacao()
         gabarito="R$ 1.269,73",
     )
     assert r_4casas["primeiro_erro"] is None, r_4casas
-    assert all(e in ("inicio", "ok") for e in estados(r_4casas)), r_4casas
+    assert estados(r_4casas) == ["inicio", "ok", "aviso"], r_4casas
+    assert r_4casas["linhas"][2]["motivo"] == (
+        "Certo pelo caminho que você fez. Com mais casas no meio da conta, o valor exato é R$ 1.269,73."
+    ), r_4casas
     assert r_4casas["final"] == "confere", r_4casas
 
     # Continuação com "=" e 4 casas partindo do valor escrito (sem virar raiz_falsa)
@@ -922,6 +925,82 @@ def test_notacoes_tarefa_10_porcentagem_calculadora_bhaskara_linha_e_log():
     assert verificar([r"n = \log 2 / \log 1,1", "n = 7,27"], gabarito="7,27")["final"] == "confere"
     assert verificar(["log 2 = 0,693"])["primeiro_erro"] == 1
     assert verificar(["1,1^n = 2", "n = log 2 - log 1,1", "n = 0,26"])["primeiro_erro"] == 2
+
+
+def test_aviso_arredondamento_intermediario_que_muda_o_final():
+    r_price = verificar(
+        [
+            "PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))",
+            "PMT = 24 / (1 - 0,8880)",
+            "PMT = 24 / 0,112",
+            "PMT = R$ 214,29",
+        ],
+        gabarito="R$ 214,23",
+    )
+    assert r_price["primeiro_erro"] is None, r_price
+    assert r_price["final"] == "confere", r_price
+    assert estados(r_price) == ["inicio", "ok", "ok", "aviso"], r_price
+    assert r_price["linhas"][-1]["tipo"] is None, r_price
+    assert r_price["linhas"][-1]["motivo"] == (
+        "Certo pelo caminho que você fez. Com mais casas no meio da conta, o valor exato é R$ 214,23."
+    ), r_price
+
+    # Taxa com truncamento intermediário que muda o final
+    r_taxa = verificar(
+        ["(1 + 5%)^12 - 1", "= 1,7958 - 1", "= 0,7958", "= 79,58%"],
+        gabarito="79,59%",
+    )
+    assert r_taxa["primeiro_erro"] is None, r_taxa
+    assert r_taxa["final"] == "confere", r_taxa
+    assert r_taxa["linhas"][-1]["estado"] == "aviso", r_taxa
+    assert r_taxa["linhas"][-1]["tipo"] is None, r_taxa
+    assert r_taxa["linhas"][-1]["motivo"] == (
+        "Certo pelo caminho que você fez. Com mais casas no meio da conta, o valor exato é 79,59%."
+    ), r_taxa
+
+    # Sem aviso quando a diferença entre o final do aluno e o gabarito é zero
+    r_zero_corrente = verificar(
+        ["M = 1000 * 1,01^24 = 1000 * 1,26973 = 1269,73"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_zero_corrente["final"] == "confere", r_zero_corrente
+    assert r_zero_corrente["linhas"][-1]["estado"] != "aviso", r_zero_corrente
+    assert r_zero_corrente["linhas"][-1]["motivo"] is None, r_zero_corrente
+
+    r_zero_linhas = verificar(
+        ["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,1576", "= 5.788,12"],
+        gabarito="R$ 5.788,12",
+    )
+    assert r_zero_linhas["final"] == "confere", r_zero_linhas
+    assert r_zero_linhas["linhas"][-1]["estado"] == "ok", r_zero_linhas
+    assert r_zero_linhas["linhas"][-1]["motivo"] is None, r_zero_linhas
+
+    r_zero_log = verificar(
+        ["1,1^n = 2", "n = log(2) / log(1,1)", "n = 0,3010 / 0,0414", "n = 7,27"],
+        gabarito="7,27",
+    )
+    assert r_zero_log["final"] == "confere", r_zero_log
+    assert r_zero_log["linhas"][-1]["estado"] == "ok", r_zero_log
+    assert r_zero_log["linhas"][-1]["motivo"] is None, r_zero_log
+
+
+def test_conta_dinheiro_ou_taxa_errada_e_nao_confere_nao_raiz_falsa():
+    r_dinheiro = verificar(
+        ["M = 1000 * 1,01^24", "M = 1000 * 1,27", "M = 1270"],
+        gabarito="R$ 1.269,73",
+    )
+    assert r_dinheiro["primeiro_erro"] == 2, r_dinheiro
+    assert r_dinheiro["tipo_erro"] == "arredondamento", r_dinheiro
+    assert r_dinheiro["final"] == "nao_confere", r_dinheiro
+    assert r_dinheiro["linhas"][-1]["tipo"] != "raiz_falsa", r_dinheiro
+
+    r_taxa = verificar(
+        ["r = 1,12 / 1,04 - 1", "r = 1,08 - 1", "r = 8%"],
+        gabarito="7,69%",
+    )
+    assert r_taxa["primeiro_erro"] == 2, r_taxa
+    assert r_taxa["final"] == "nao_confere", r_taxa
+    assert r_taxa["linhas"][-1]["tipo"] != "raiz_falsa", r_taxa
 
 
 # --- casos típicos de aluno para cada problema de src/problemas.ts ------------------
