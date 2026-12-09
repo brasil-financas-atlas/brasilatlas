@@ -40,6 +40,9 @@ from sympy.parsing.sympy_parser import (
 TOLERANCIA_CENTAVOS = sp.Rational(1, 100)  # diferença aceita em respostas com dinheiro
 TOLERANCIA_RELATIVA = sp.Rational(1, 10**9)
 
+_NOME_SUBSCRITO_RE = re.compile(r"^[A-Za-z]_(?:[A-Za-z0-9]+|oo)$")
+
+
 def _separar_letras(nome: str) -> bool:
     """"2ab" é 2 vezes a vezes b: toda letra é uma variável. Nomes conhecidos (VF, sqrt, ln...) ficam inteiros."""
     return (
@@ -47,6 +50,7 @@ def _separar_letras(nome: str) -> bool:
         and nome != "root_n"
         and not nome.startswith("_ARRED")
         and not nome.startswith("_U_")
+        and not _NOME_SUBSCRITO_RE.fullmatch(nome)
     )
 
 
@@ -263,6 +267,15 @@ def _sem_unidades(e: sp.Expr) -> sp.Expr:
     return e.xreplace({s: sp.Integer(1) for s in us}) if us else e
 
 
+def _trig_com_grau(fn: Any) -> Any:
+    def _env(arg: sp.Expr) -> sp.Expr:
+        if isinstance(arg, sp.Basic) and arg.has(_UNIDADE_SIMBOLOS["_U_deg"]):
+            arg = arg.xreplace({_UNIDADE_SIMBOLOS["_U_deg"]: sp.pi / 180})
+        return fn(arg)
+
+    return _env
+
+
 # Toda letra vira variável comum. Sem isto, o SymPy leria E como a constante de Euler,
 # S, N, O e Q como funções internas, e I como unidade imaginária.
 _LOCAIS: dict[str, Any] = {letra: sp.Symbol(letra) for letra in string.ascii_letters}
@@ -281,11 +294,13 @@ _LOCAIS.update(
         "exp": sp.exp,
         "pi": sp.pi,
         "oo": sp.oo,
-        "sin": sp.sin,
-        "sen": sp.sin,
-        "cos": sp.cos,
-        "tan": sp.tan,
-        "tg": sp.tan,
+        "sin": _trig_com_grau(sp.sin),
+        "sen": _trig_com_grau(sp.sin),
+        "cos": _trig_com_grau(sp.cos),
+        "tan": _trig_com_grau(sp.tan),
+        "tg": _trig_com_grau(sp.tan),
+        "_comb": sp.binomial,
+        "_arranjo": sp.ff,
         "Abs": sp.Abs,
         "Integral": sp.Integral,
     }
@@ -344,10 +359,39 @@ _MILHAR_ZERO_FIM_RE = re.compile(r"[1-9]\d{0,2}\.\d{2}0")
 _TEM_RS_RE = re.compile(r"R\s*\\?\$")
 
 
+_COMB_CALL_RE = re.compile(r"(?<![A-Za-zÀ-ÿ])([CA])\s*\(\s*([^(),=]+?)\s*,\s*([^(),=]+?)\s*\)")
+_COMB_SUB_RE = re.compile(r"(?<![A-Za-zÀ-ÿ])([CA])_\{\s*([^,{}]+?)\s*,\s*([^,{}]+?)\s*\}")
+
+
+def _eh_par_combinatoria(a: str, b: str) -> bool:
+    a, b = a.strip(), b.strip()
+    if a.isdigit() and b.isdigit():
+        return int(a) >= int(b)
+    return bool(re.search(r"[A-Za-z]", a) or re.search(r"[A-Za-z]", b))
+
+
+def _trocar_combinatoria(texto: str) -> str:
+    saida = re.sub(
+        r"\\binom\s*\{\s*([^{}=]+?)\s*\}\s*\{\s*([^{}=]+?)\s*\}",
+        r"_comb((\1), (\2))",
+        texto,
+    )
+
+    def _sub(m: re.Match[str]) -> str:
+        nome, a, b = m.group(1), m.group(2).strip(), m.group(3).strip()
+        if not _eh_par_combinatoria(a, b):
+            return m.group(0)
+        fn = "_comb" if nome == "C" else "_arranjo"
+        return f"{fn}(({a}), ({b}))"
+
+    saida = _COMB_SUB_RE.sub(_sub, saida)
+    return _COMB_CALL_RE.sub(_sub, saida)
+
+
 def _analisar_formato_numeros(texto: str) -> tuple[bool, bool, bool, bool]:
     """Devolve (tem_virgula_dec, tem_ponto_dec_claro, tem_milhar_unico, tem_milhar_ambiguo).
     Ignora valores inteiros precedidos por R$ (que são sempre milhar)."""
-    t = str(texto or "").replace("{,}", ",")
+    t = _trocar_combinatoria(str(texto or "").replace("{,}", ","))
     t_sem_rs = re.sub(r"R\s*\\?\$\s*[1-9]\d{0,2}(?:\.\d{3})+(?![\d.,])", "", t)
     tem_virgula_dec = False
     tem_ponto_dec_claro = False
@@ -540,7 +584,7 @@ def _trocar_integrais(t: str) -> str:
 # Rótulo em palavras antes da conta: "Resposta: 213,75", "R: 213,75", "preço final = R$ 213,75".
 # A primeira palavra do rótulo tem 3 letras ou mais, para não engolir uma variável como "x = 5".
 _ROTULO = re.compile(
-    r"^\s*(?:(?:resposta|resp\.?|r)\s*[:=]|[A-Za-zÀ-ÿ]{3,}(?:\s+[A-Za-zÀ-ÿ]{2,})*\s*[:=])\s*(?=\S)", re.I)
+    r"^\s*(?:(?:resposta|resp\.?)\s*[:=]|r\s*:|[A-Za-zÀ-ÿ]{3,}(?:\s+[A-Za-zÀ-ÿ]{2,})*\s*[:=])\s*(?=\S)", re.I)
 _FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt", "pmt", "vp", "vf", "delta"}
 
 
@@ -552,7 +596,7 @@ def _sem_rotulo(t: str) -> str:
     mc = _CONECTIVO.match(t)
     if mc:
         resto_c = t[mc.end():]
-        if re.search(r"[\d=]", resto_c):
+        if re.search(r"[\d=≈]", resto_c):
             t = resto_c
     m = _ROTULO.match(t) or _ROTULO_DOIS_PONTOS.match(t)
     if not m:
@@ -606,6 +650,76 @@ _LOG_SEM_PAR_RE = re.compile(
     r"((?:\d+(?:\.\d+)?(?:[A-Za-z](?![A-Za-z(]))?|pi(?![A-Za-z(])|[A-Za-z](?![A-Za-z(]))"
     r"(?:\s*\*\*\s*(?:\([^)]+\)|[+-]?\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z(])))?)"
 )
+_TRIG_SEM_PAR_RE = re.compile(
+    r"\b(sen|sin|cos|tan|tg)\s+"
+    r"((?:\d+(?:\.\d+)?(?:\s*\*\s*_U_deg)?|pi(?:\s*/\s*\d+)?|[A-Za-z](?![A-Za-z(])))"
+)
+_SUBSCRITO_DIG_MAP = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+
+
+def _ler_grupo_par(s: str, i: int) -> tuple[str, int] | None:
+    if i >= len(s) or s[i] != "(":
+        return None
+    nivel, k = 0, i
+    while k < len(s):
+        if s[k] == "(":
+            nivel += 1
+        elif s[k] == ")":
+            nivel -= 1
+            if nivel == 0:
+                return s[i + 1 : k], k + 1
+        k += 1
+    raise ErroLeitura("parênteses sem fechar")
+
+
+_LOG_BASE_INI_RE = re.compile(r"\blog_")
+_LOG_ARG_SIMPLES_RE = re.compile(
+    r"((?:\d+(?:\.\d+)?(?:[A-Za-z](?![A-Za-z(]))?|pi(?![A-Za-z(])|[A-Za-z](?![A-Za-z(]))"
+    r"(?:\s*\*\*\s*(?:\([^)]+\)|[+-]?\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z(])))?)"
+)
+
+
+def _trocar_log_base(t: str) -> str:
+    """Converte log_2(8), log_(1/2)(8), log_2 8 em log((arg), (base))."""
+    if "log_" not in t:
+        return t
+    saida: list[str] = []
+    pos = 0
+    while True:
+        m = _LOG_BASE_INI_RE.search(t, pos)
+        if not m:
+            saida.append(t[pos:])
+            return "".join(saida)
+        saida.append(t[pos : m.start()])
+        j = m.end()
+        if j < len(t) and t[j] == "(":
+            grp = _ler_grupo_par(t, j)
+            assert grp is not None
+            base_s, j = grp
+        else:
+            mb = re.match(r"(\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z0-9_]))", t[j:])
+            if not mb:
+                saida.append(t[m.start() : j])
+                pos = j
+                continue
+            base_s = mb.group(1)
+            j += mb.end()
+        while j < len(t) and t[j] == " ":
+            j += 1
+        if j < len(t) and t[j] == "(":
+            grp_a = _ler_grupo_par(t, j)
+            assert grp_a is not None
+            arg_s, j = grp_a
+        else:
+            ma = _LOG_ARG_SIMPLES_RE.match(t, j)
+            if not ma:
+                raise ErroLeitura("logaritmo sem argumento")
+            arg_s = ma.group(1)
+            j = ma.end()
+        arg_s = _trocar_log_base(arg_s)
+        base_s = _trocar_log_base(base_s)
+        saida.append(f"log(({arg_s}), ({base_s}))")
+        pos = j
 
 
 _DESIGUALDADE_RE = re.compile(r"\\(?:leq?|geq?|neq)(?![A-Za-z])|[≤≥≠]")
@@ -866,7 +980,13 @@ def normalizar(
     if _DESIGUALDADE_RE.search(t):
         raise ErroLeitura("desigualdade")
     t = re.sub(r"\\(displaystyle|quad|qquad|!)(?![A-Za-z])", " ", t)
+    t = re.sub(r"\\approx(?![A-Za-z])", "=", t)
+    t = t.replace("≈", "=")
+    t = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", "°", t)
     t = t.replace("{,}", ",").replace("\\mathrm{d}", "d").replace("\\infty", "oo").replace("∞", "oo")
+    t = re.sub(r"\blog([₀₁₂₃₄₅₆₇₈₉]+)", lambda m: "log_" + m.group(1).translate(_SUBSCRITO_DIG_MAP), t)
+    t = re.sub(r"(?<![A-Za-z])([A-Za-z])_\{\s*([A-Za-z0-9]+|oo)\s*\}", r"\1_\2", t)
+    t = _trocar_combinatoria(t)
     t = _trocar_superscritos(t).replace("√(", "sqrt(")
     t = t.replace("\\left", "").replace("\\right", "")
     t = re.sub(r"\\(cdot|times)", "*", t)
@@ -915,7 +1035,9 @@ def normalizar(
     t = re.sub(r"\s+", " ", t).strip()
     if "|" in t:
         t = _trocar_modulos(t)
+    t = _trocar_log_base(t)
     t = _LOG_SEM_PAR_RE.sub(r"\1(\2)", t)
+    t = _TRIG_SEM_PAR_RE.sub(r"\1(\2)", t)
     if "\\int" in t:
         t = _trocar_integrais(t)
     if "\\" in t:
@@ -928,6 +1050,9 @@ def _tem_numero_gigante(t: str) -> bool:
         return True
     for m in re.finditer(r"\*\*\s*\(?\s*[-+]?\s*(\d+)", t):
         if int(m.group(1)) > 1000:
+            return True
+    for m in re.finditer(r"(?:\(\s*)?(\d+)(?:\s*\))?\s*!", t):
+        if int(m.group(1)) > 200:
             return True
     return False
 
@@ -993,8 +1118,39 @@ class Linha:
 
 def _latex(expr: sp.Expr) -> str:
     texto = re.sub(r"(\d)\.(\d)", r"\1{,}\2", sp.latex(expr, symbol_names=_LATEX_UNIDADES))
+    texto = texto.replace("_{oo}", r"_{\infty}")
     # O SymPy junta "5000" e "{1,08}^{3}" só com espaço, o que na tela vira "50001,08³": põe o ponto de vezes.
     return re.sub(r"(\d\}?)\s+(\{?\d)", r"\1 \\cdot \2", texto)
+
+
+class _LogBaseTela(sp.Function):
+    @classmethod
+    def eval(cls, x: sp.Expr, base: sp.Expr) -> None:
+        return None
+
+    def _latex(self, printer: Any) -> str:
+        return rf"\log_{{{printer._print(self.args[1])}}}\left({printer._print(self.args[0])}\right)"
+
+
+def _log_tela(x: sp.Expr, base: sp.Expr | None = None, **_kw: Any) -> sp.Expr:
+    if base is None:
+        return sp.log(x, evaluate=False)
+    return _LogBaseTela(x, base)
+
+
+def _locais_tela() -> dict[str, Any]:
+    return dict(
+        _LOCAIS,
+        log=_log_tela,
+        root_n=lambda n, x, **_kw: sp.root(x, n),
+        sin=sp.sin,
+        sen=sp.sin,
+        cos=sp.cos,
+        tan=sp.tan,
+        tg=sp.tan,
+        _comb=sp.Function("C"),
+        _arranjo=sp.Function("A"),
+    )
 
 
 def _tem_integral(e: Any) -> bool:
@@ -1456,6 +1612,63 @@ def _ler_solucoes(alternativas: list[str]) -> tuple[Linha, list[str]]:
 # Comparação entre linhas
 # --------------------------------------------------------------------------
 
+def _resolver_real_transcendente(eq: sp.Expr, variavel: sp.Symbol) -> sp.Set | None:
+    """Fallback para equações logarítmicas e exponenciais quando solveset devolve ConditionSet.
+    Valida explicitamente o domínio real de cada log(arg) (arg > 0) e verifica eq(r) == 0."""
+    tem_log = eq.has(sp.log)
+    tem_exp = eq.has(sp.exp) or any(
+        isinstance(p, sp.Pow) and p.exp.has(variavel) for p in eq.atoms(sp.Pow)
+    )
+    if not (tem_log or tem_exp):
+        return None
+    candidatos: list[sp.Expr] = []
+    try:
+        eq_comb = sp.logcombine(eq, force=True) if tem_log else eq
+        sols = sp.solve(eq_comb, variavel)
+        if isinstance(sols, list):
+            candidatos.extend(sols)
+    except Exception:  # noqa: BLE001
+        return None
+    if not candidatos:
+        return None
+    logs_orig = list(eq.atoms(sp.log))
+    validas: list[sp.Expr] = []
+    for r in candidatos:
+        if r.free_symbols:
+            return None
+        try:
+            rc = complex(sp.N(r, 30))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not (math.isfinite(rc.real) and math.isfinite(rc.imag)) or abs(rc.imag) > 1e-10:
+            continue
+        r_real = sp.re(r) if r.has(sp.I) else r
+        # Domínio real de todo logaritmo na equação original: argumento estritamente positivo.
+        dom_ok = True
+        for lg in logs_orig:
+            arg = lg.args[0]
+            if not arg.has(variavel):
+                continue
+            try:
+                ac = complex(sp.N(arg.subs(variavel, r_real), 30))
+            except (TypeError, ValueError, OverflowError):
+                dom_ok = False
+                break
+            if not math.isfinite(ac.real) or abs(ac.imag) > 1e-10 or ac.real <= 1e-12:
+                dom_ok = False
+                break
+        if not dom_ok:
+            continue
+        try:
+            res = eq.subs(variavel, r_real)
+            vc = complex(sp.N(res, 30))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if math.isfinite(vc.real) and math.isfinite(vc.imag) and abs(vc) <= 1e-9:
+            validas.append(sp.simplify(r_real))
+    return sp.FiniteSet(*validas) if validas else None
+
+
 def _conjunto(linha: Linha, variavel: sp.Symbol) -> sp.Set | None:
     if linha.tipo == "solucoes":
         if linha.variavel != variavel:
@@ -1465,9 +1678,9 @@ def _conjunto(linha: Linha, variavel: sp.Symbol) -> sp.Set | None:
         try:
             conj = sp.solveset(linha.eq, variavel, domain=sp.S.Reals)
         except Exception:  # noqa: BLE001
-            return None
-        if isinstance(conj, sp.ConditionSet):
-            return None
+            conj = None
+        if conj is None or isinstance(conj, sp.ConditionSet):
+            return _resolver_real_transcendente(linha.eq, variavel)
         return conj
     return None
 
@@ -1708,6 +1921,15 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
                 anterior.expr_texto_norm or "",
             ):
                 return {"estado": "ok", "nota": "arredondamento"}
+        if (
+            isinstance(a, sp.FiniteSet)
+            and isinstance(b, sp.FiniteSet)
+            and len(a) == len(b) == 1
+            and anterior.tipo == "equacao"
+            and atual.tipo == "equacao"
+            and _equacao_arredondou_transcendente(anterior, atual)
+        ):
+            return {"estado": "ok", "nota": "arredondamento"}
         tipo = "algebra"
         if _mudou_de_lado_sem_trocar_sinal(anterior, atual):
             tipo = "sinal"
@@ -1808,6 +2030,21 @@ def _so_descartou_negativas(anterior: Linha, atual: Linha) -> bool:
     return _so_descartou_negativas_conj(_conjunto(anterior, v), _conjunto(atual, v))
 
 
+def _prefixo_continuacao(texto_limpo: str) -> str | None:
+    """Se a linha começa com '=', '≈' ou '\\approx' (mas não '=>'), devolve o prefixo."""
+    if texto_limpo.startswith("=") and not texto_limpo.startswith("=>"):
+        return "="
+    if texto_limpo.startswith("≈"):
+        return "≈"
+    if re.match(r"^\\approx(?![A-Za-z])", texto_limpo):
+        return r"\approx"
+    return None
+
+
+def _tem_unidade_fisica_positiva(norm: str) -> bool:
+    return bool(re.search(r"_U_(?!deg\b)", norm))
+
+
 def _resolucao_eh_grandeza_positiva(
     linhas: list[str], gabarito: str | None, vars_proibidas: set[str]
 ) -> bool:
@@ -1816,7 +2053,7 @@ def _resolucao_eh_grandeza_positiva(
         if modo_g == "solucoes":
             return False
         try:
-            if "_U_" in normalizar(gabarito):
+            if _tem_unidade_fisica_positiva(normalizar(gabarito)):
                 return True
         except ErroLeitura:
             pass
@@ -1824,10 +2061,11 @@ def _resolucao_eh_grandeza_positiva(
         txt = str(l or "").strip()
         if not txt:
             continue
-        if txt.startswith("=") and not txt.startswith("=>"):
-            txt = txt[1:]
+        pref = _prefixo_continuacao(txt)
+        if pref is not None:
+            txt = txt[len(pref):]
         try:
-            if "_U_" in normalizar(txt, vars_proibidas=vars_proibidas):
+            if _tem_unidade_fisica_positiva(normalizar(txt, vars_proibidas=vars_proibidas)):
                 return True
         except ErroLeitura:
             continue
@@ -2098,6 +2336,52 @@ _MOTIVO_CONTINUA = "Não deu para saber qual conta esta linha continua."
 
 
 _DEC_INTERMED_RE = re.compile(r"\(\s*(\d+\.(\d{2,}))\s*/\s*100\s*\)|(?<!\d)(\d+\.(\d{4,}))(?!\d)")
+_DEC_INTERMED_TRANS_RE = re.compile(r"\(\s*(\d+\.(\d{2,}))\s*/\s*100\s*\)|(?<!\d)(\d+\.(\d{2,}))(?!\d)")
+
+
+def _tem_transcendente_ou_irracional(e: sp.Expr) -> bool:
+    if e.has(sp.log, sp.exp, sp.sin, sp.cos, sp.tan, sp.pi):
+        return True
+    for p in e.atoms(sp.Pow):
+        if isinstance(p.exp, sp.Rational) and p.exp.q > 1:
+            return True
+    return False
+
+
+def _equacao_arredondou_transcendente(anterior: Linha, atual: Linha) -> bool:
+    """Confere substituição de tabela trigonométrica/logarítmica em equação (ex.: sen 37° = h/20 -> 0,60 = h/20)."""
+    if (
+        anterior.lados is None
+        or atual.lados is None
+        or anterior.eq is None
+        or not _tem_transcendente_ou_irracional(anterior.eq)
+        or not atual.texto_normalizado
+    ):
+        return False
+    partes_at = [p.strip() for p in re.split(r"(?<![<>!=])=(?!=)", atual.texto_normalizado)]
+    if len(partes_at) != 2:
+        return False
+    l1, r1 = anterior.lados
+    l2, r2 = atual.lados
+    c_l2, tx_l2 = _info_literal_norm(partes_at[0])
+    c_r2, tx_r2 = _info_literal_norm(partes_at[1])
+    for (a1, b1, a2, b2, cas_a2, tx_a2) in (
+        (l1, r1, l2, r2, c_l2, tx_l2),
+        (r1, l1, r2, l2, c_r2, tx_r2),
+        (l1, r1, r2, l2, c_r2, tx_r2),
+        (r1, l1, l2, r2, c_l2, tx_l2),
+    ):
+        if (
+            not _variaveis_livres(a1)
+            and not _variaveis_livres(a2)
+            and _tem_transcendente_ou_irracional(a1)
+            and cas_a2 is not None
+            and cas_a2 >= 2
+            and _iguais(b1, b2)[0] is True
+            and _iguais(a1, a2, casas_b=cas_a2, eh_taxa=tx_a2)[0] is True
+        ):
+            return True
+    return False
 
 
 def _arredondamento_intermediario_ok(
@@ -2107,7 +2391,8 @@ def _arredondamento_intermediario_ok(
     base_texto_norm: str = "",
 ) -> bool:
     """Aceita arredondamento (diferença <= meia unidade da última casa) ou truncamento em direção
-    a zero (< 1 unidade da última casa) de subvalores com 4+ casas decimais (ou 2+ casas em %).
+    a zero (< 1 unidade da última casa) de subvalores com 4+ casas decimais (ou 2+ casas em % ou
+    quando `base` contém função transcendente/irracional como log, sen, cos, tg, raiz).
     Substitui os literais recém-arredondados por símbolos na expressão do aluno e prova, por
     avaliação de caixa válida e bisseção construtiva, que existe um valor verdadeiro dentro da
     faixa de arredondamento/truncamento que produz exatamente `base`."""
@@ -2124,8 +2409,9 @@ def _arredondamento_intermediario_ok(
     if not (math.isfinite(vb) and math.isfinite(vp)):
         return False
 
+    padrao_dec = _DEC_INTERMED_TRANS_RE if _tem_transcendente_ou_irracional(base) else _DEC_INTERMED_RE
     ocorrencias: list[tuple[int, int, float, int]] = []
-    for m in _DEC_INTERMED_RE.finditer(texto_norm):
+    for m in padrao_dec.finditer(texto_norm):
         if m.group(1) is not None:
             num_str, frac_str = m.group(1), m.group(2)
             ini, fim = m.start(1), m.end(1)
@@ -2269,7 +2555,9 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
     sempre: nas frações parciais, as contas ao lado (1 = A(1+x) + B(1-x), A = 1/2, B = 1/2) ficam entre
     "= \\int A/(1-x) + B/(1+x)" e "= 1/2 \\int 1/(1-x) + ...". Tenta as expressões recentes, com os
     resultados ao lado já substituídos."""
-    t = normalizar(str(texto).strip()[1:], milhar_ponto=milhar_ponto, vars_proibidas=vars_proibidas)
+    bruto_cont = str(texto).strip()
+    pref_cont = _prefixo_continuacao(bruto_cont)
+    t = normalizar(bruto_cont[len(pref_cont) if pref_cont else 1:], milhar_ponto=milhar_ponto, vars_proibidas=vars_proibidas)
     partes = re.split(r"(?<![<>!=])=(?!=)", t)
     if any(not p.strip() for p in partes):
         raise ErroLeitura("lado vazio")
@@ -2570,10 +2858,75 @@ _FUNC_LINHA_RE = re.compile(r"^\s*([fghpqFGHPQ])\s*\(\s*([^()=]+?)\s*\)\s*=(?!=)
 
 
 def _latex_parte_norm(parte_norm: str) -> str:
-    locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
+    locais = _locais_tela()
     p = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", parte_norm)
     e = parse_expr(p, local_dict=locais, transformations=_TRANSFORMACOES_TELA, evaluate=False)
     return _latex(e)
+
+
+def _coefs_funcao_quadratica(param: sp.Symbol, expr: sp.Expr) -> tuple[sp.Symbol, sp.Expr, sp.Expr, sp.Expr] | None:
+    """Se `expr` é polinômio do 2º grau em `param` com coeficientes numéricos, devolve (param, a, b, c)."""
+    if _tem_unidade(expr) or (_variaveis_livres(expr) - {param}):
+        return None
+    try:
+        poly = sp.Poly(sp.expand(expr), param)
+    except Exception:  # noqa: BLE001
+        return None
+    if poly.degree() != 2:
+        return None
+    a, b, c = poly.all_coeffs()
+    if any(_variaveis_livres(k) for k in (a, b, c)):
+        return None
+    return param, a, b, c
+
+
+def _verificar_auxiliar_funcao_quadratica(
+    quad_funcao: tuple[sp.Symbol, sp.Expr, sp.Expr, sp.Expr],
+    atual: Linha,
+) -> dict[str, Any] | None:
+    """Confere Δ, x_v e y_v logo após a definição de uma função quadrática f(x) = ax² + bx + c."""
+    if (
+        atual.tipo != "solucoes"
+        or len(atual.valores) != 1
+        or atual.variavel is None
+        or _variaveis_livres(atual.valores[0])
+        or _tem_unidade(atual.valores[0])
+    ):
+        return None
+    _, a, b, c = quad_funcao
+    nome = atual.variavel.name
+    val = atual.valores[0]
+    disc = sp.simplify(b**2 - 4 * a * c)
+    if nome == "Δ":
+        ok, arred = _iguais(disc, val, casas_b=atual.casas, eh_taxa=atual.eh_taxa)
+        if ok is True:
+            return {"estado": "ok", "nota": "arredondamento" if arred else "conta_ao_lado"}
+        if ok is False:
+            if (
+                _iguais(b**2 + 4 * a * c, val)[0] is True
+                or _iguais(-(b**2) - 4 * a * c, val)[0] is True
+                or _iguais(-disc, val)[0] is True
+            ):
+                return {"estado": "erro", "tipo": "sinal"}
+            return {"estado": "erro", "tipo": _tipo_erro_numerico(disc, val)}
+        return None
+    if nome in ("x_v", "xv", "x_V"):
+        esperado = sp.simplify(-b / (2 * a))
+        ok, arred = _iguais(esperado, val, casas_b=atual.casas, eh_taxa=atual.eh_taxa)
+        if ok is True:
+            return {"estado": "ok", "nota": "arredondamento" if arred else "conta_ao_lado"}
+        if ok is False:
+            return {"estado": "erro", "tipo": _tipo_erro_numerico(esperado, val)}
+        return None
+    if nome in ("y_v", "yv", "y_V"):
+        esperado = sp.simplify(-disc / (4 * a))
+        ok, arred = _iguais(esperado, val, casas_b=atual.casas, eh_taxa=atual.eh_taxa)
+        if ok is True:
+            return {"estado": "ok", "nota": "arredondamento" if arred else "conta_ao_lado"}
+        if ok is False:
+            return {"estado": "erro", "tipo": _tipo_erro_numerico(esperado, val)}
+        return None
+    return None
 
 
 def _tentar_linha_funcao(
@@ -2738,6 +3091,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
     substituicao: tuple[sp.Symbol, sp.Expr, sp.Symbol] | None = None
     funcoes: dict[str, tuple[sp.Symbol, sp.Expr]] = {}
     anterior_funcao: tuple[str, sp.Symbol, sp.Expr] | None = None
+    quad_funcao: tuple[sp.Symbol, sp.Expr, sp.Expr, sp.Expr] | None = None
     gab_sistema = _gabarito_sistema(gabarito) if gabarito else None
     linhas_nao_vazias = sum(1 for l in linhas if str(l or "").strip())
     vars_proibidas = _vars_proibidas_resolucao(linhas)
@@ -2758,7 +3112,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             significados.append(None)
             continue
         texto_limpo = str(texto).strip()
-        continuacao = texto_limpo.startswith("=") and not texto_limpo.startswith("=>")
+        continuacao = _prefixo_continuacao(texto_limpo) is not None
         tem_virg_l, tem_ponto_l, tem_milhar_u_l, tem_milhar_amb_l = _analisar_formato_numeros(texto_limpo)
         linha_rs = bool(_TEM_RS_RE.search(texto_limpo))
         ponto_ambiguo = False
@@ -2831,6 +3185,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 if func_info["modo"] == "def":
                     funcoes[func_info["nome"]] = (func_info["param"], func_info["expr"])
                     anterior_funcao = (func_info["nome"], func_info["param"], func_info["expr"])
+                    quad_funcao = _coefs_funcao_quadratica(func_info["param"], func_info["expr"])
                     resultado.append(item)
                     significados.append(None)
                     anterior = None
@@ -2957,6 +3312,15 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 if sub_det is None and atual.primeira_implicacao is None
                 else None
             )
+            ver_qfunc = (
+                _verificar_auxiliar_funcao_quadratica(quad_funcao, atual)
+                if quad_funcao is not None
+                and sub_det is None
+                and ver_quad is None
+                and atual.primeira_implicacao is None
+                and (anterior.variavel != atual.variavel or anterior.tipo != "solucoes")
+                else None
+            )
             if sub_det is not None:
                 substituicao = sub_det
                 def_substituicao = True
@@ -2964,6 +3328,8 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             elif ver_quad is not None:
                 aux_quadratica = True
                 veredito = ver_quad
+            elif ver_qfunc is not None:
+                veredito = ver_qfunc
             else:
                 ant_cmp, alvo_cmp = anterior, alvo
                 usou_sub = False
@@ -3057,7 +3423,14 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             item.update(veredito)
         elif anterior_funcao is not None:
             _, param_f, rhs_f = anterior_funcao
-            if atual.tipo == "equacao" and atual.variavel == param_f and atual.lados is not None:
+            ver_qf0 = (
+                _verificar_auxiliar_funcao_quadratica(quad_funcao, atual)
+                if quad_funcao is not None and atual.primeira_implicacao is None
+                else None
+            )
+            if ver_qf0 is not None:
+                item.update(ver_qf0)
+            elif atual.tipo == "equacao" and atual.variavel == param_f and atual.lados is not None:
                 esq_f, dir_f = atual.lados
                 casa_f = (
                     (_iguais(esq_f, rhs_f)[0] is True and not _variaveis_livres(dir_f))
@@ -3068,6 +3441,10 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 else:
                     item.update(estado="indeciso")
             anterior_funcao = None
+        elif quad_funcao is not None and atual.primeira_implicacao is None:
+            ver_qf1 = _verificar_auxiliar_funcao_quadratica(quad_funcao, atual)
+            if ver_qf1 is not None:
+                item.update(ver_qf1)
 
         # Sistema linear 2x2: reconhece as duas primeiras equações e valida passos seguintes contra a solução do sistema.
         sigs_validos = [s for s in significados if s is not None]
@@ -3137,9 +3514,13 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             elif item["estado"] == "ok":
                 if item.get("nota") == "arredondamento" and atual.casas is None and exato_ref is None and anterior is not None:
                     val_ant = _valor_final(anterior)
+                    if val_ant is None and anterior.tipo == "equacao" and anterior.variavel is not None:
+                        c_ant = _conjunto(anterior, anterior.variavel)
+                        if isinstance(c_ant, sp.FiniteSet) and len(c_ant) == 1:
+                            val_ant = next(iter(c_ant))
                     if val_ant is not None:
                         exato_ref = val_ant
-                        exato_var = atual.variavel if atual.tipo == "solucoes" else None
+                        exato_var = atual.variavel if atual.tipo in ("solucoes", "equacao") else None
                 elif atual.exato_interno is not None and exato_ref is None:
                     exato_ref = atual.exato_interno
                     exato_var = atual.variavel if atual.tipo == "solucoes" else None
@@ -3444,16 +3825,17 @@ def _latex_da_linha(
 ) -> str | None:
     try:
         bruto = str(texto).strip()
-        prefixo = "= " if bruto.startswith("=") and not bruto.startswith("=>") else ""
-        if prefixo:
-            bruto = bruto[1:]
+        pref_c = _prefixo_continuacao(bruto)
+        prefixo = ("\\approx " if pref_c in ("≈", r"\approx") else "= ") if pref_c is not None else ""
+        if pref_c is not None:
+            bruto = bruto[len(pref_c):]
         t = re.sub(
             r"\\pm|±",
             "+-",
             normalizar(bruto, milhar_ponto=milhar_ponto, vars_proibidas=vars_proibidas),
         )
         if "=>" in t:
-            locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
+            locais = _locais_tela()
             passos_latex = []
             for passo in t.split("=>"):
                 partes_p = re.split(r"(?<![<>!=])=(?!=)", passo)
@@ -3470,7 +3852,7 @@ def _latex_da_linha(
         if linha.indice_raiz is not None and linha.tipo == "solucoes" and len(linha.valores) == 1:
             return f"{sp.latex(linha.variavel)}_{{{linha.indice_raiz}}} = {_latex(linha.valores[0])}"
         partes = re.split(r"(?<![<>!=])=(?!=)", t)
-        locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
+        locais = _locais_tela()
         latex = []
         for p in partes:
             p = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", p)
