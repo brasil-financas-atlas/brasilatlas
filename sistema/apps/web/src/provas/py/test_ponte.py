@@ -1,21 +1,41 @@
-"""Testes da ponte da pré-correção: separação das questões do gabarito (sem modelo, sem rede)."""
+"""Testes da ponte da pré-correção: separação das questões, sincronia dos prompts e validação do servidor."""
 from __future__ import annotations
 
+import importlib.util
+import json
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+import grade_exam as ge  # noqa: E402
 import ponte  # noqa: E402
 import review_exam as rx  # noqa: E402
 
+RAIZ_SISTEMA = Path(__file__).resolve().parents[5]
+PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+JPG_DATA_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAA=="
+
 
 class _Pagina:
-    def __init__(self, texto: str):
+    def __init__(self, texto: str, imagem: str = PNG_DATA_URL):
+        self._dados = {"texto": texto, "imagem": imagem, "largura": 1000, "altura": 1400}
         self.texto = texto
 
     def get_text(self, *_a, **_k) -> str:
         return self.texto
+
+
+class _DocFalso:
+    def __init__(self, *paginas: _Pagina):
+        self.paginas = list(paginas)
+
+    def __len__(self):
+        return len(self.paginas)
+
+    def __getitem__(self, i):
+        return self.paginas[i]
 
 
 def _gabarito(*paginas: str) -> list:
@@ -61,10 +81,7 @@ def test_questoes_em_paginas_diferentes():
 
 def test_prompts_gerados_atualizados():
     """Regenera os resumos SHA-256 a partir do protótipo e falha se prompts-provas.gerado.ts estiver desatualizado."""
-    import importlib.util
-
-    raiz_sistema = Path(__file__).resolve().parents[5]
-    script = raiz_sistema / "scripts" / "gerar-prompts-provas.py"
+    script = RAIZ_SISTEMA / "scripts" / "gerar-prompts-provas.py"
     spec = importlib.util.spec_from_file_location("gerar_prompts_provas", script)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
@@ -79,144 +96,234 @@ def test_prompts_gerados_atualizados():
     assert len(mod.extrair_prompts()) >= 20
 
 
-# ---------------------------------------------------------------- lista branca de /v1/provas/modelo
-import json  # noqa: E402
-import re  # noqa: E402
-import grade_exam as ge  # noqa: E402
+# ---------------------------------------------------------------- validação cruzada com o servidor (provas-pages.ts)
 
-CAMPOS_SERVIDOR = {"etapa", "questao", "enunciado", "gabarito", "resolucao", "imagens"}
-ETAPAS_SERVIDOR = {"transcrever", "gabarito", "revisar"}
-LIMITES_TEXTO = {"questao": 200, "enunciado": 4_000, "gabarito": 8_000, "resolucao": 12_000}
-DATA_URL_SERVIDOR = re.compile(r"^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+$")
-PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-JPG_DATA_URL = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAA=="
-
-
-def _confere_lista_branca(payload: dict) -> None:
-    """Mesma validação de validarPedidoProva em apps/api/src/ia/provas-pages.ts."""
-    assert isinstance(payload, dict)
-    assert set(payload.keys()) <= CAMPOS_SERVIDOR, f"campos proibidos: {set(payload.keys()) - CAMPOS_SERVIDOR}"
-    assert payload.get("etapa") in ETAPAS_SERVIDOR
-    for campo, limite in LIMITES_TEXTO.items():
-        if campo in payload:
-            assert isinstance(payload[campo], str)
-            assert len(payload[campo]) <= limite, f"{campo} excedeu {limite}"
-    if "imagens" in payload:
-        imgs = payload["imagens"]
-        assert isinstance(imgs, list) and 1 <= len(imgs) <= 4
-        for img in imgs:
-            assert isinstance(img, str) and len(img) <= 4_000_000
-            assert DATA_URL_SERVIDOR.match(img), f"data URL inválida: {img[:40]}"
-    assert any(payload.get(k) for k in ("imagens", "resolucao", "gabarito", "enunciado"))
+def _sse(conteudo: str, *, finish: str = "stop", reasoning: str = "") -> str:
+    eventos = []
+    if reasoning:
+        eventos.append({"choices": [{"delta": {"reasoning": reasoning}, "finish_reason": None}]})
+    if conteudo:
+        eventos.append({"choices": [{"delta": {"content": conteudo}, "finish_reason": None}]})
+    eventos.append({"choices": [{"delta": {}, "finish_reason": finish}]})
+    return "".join(f"data: {json.dumps(e, ensure_ascii=False)}\n\n" for e in eventos) + "data: [DONE]\n\n"
 
 
-def test_ponte_adapta_transcricao_para_lista_branca():
-    body = {
-        "messages": [{"role": "user", "content": [
-            {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
-            {"type": "text", "text": ge.TRANSCRIBE_PROMPT["student"]},
-        ]}],
-        "max_tokens": 4096,
-        "temperature": 0.0,
-        "reasoning": {"enabled": False},
-        "stream": True,
-    }
-    payload = ponte.adaptar_pedido(body)
-    _confere_lista_branca(payload)
-    assert payload["etapa"] == "transcrever"
-    assert payload["imagens"] == [PNG_DATA_URL]
+def _validar_no_servidor(casos: list[dict]) -> dict[str, dict]:
+    """Chama a função pura `validarPedidoProva` real de apps/api/src/ia/provas-pages.ts via tsx."""
+    tsx_cli = RAIZ_SISTEMA / "apps" / "api" / "node_modules" / "tsx" / "dist" / "cli.mjs"
+    script = RAIZ_SISTEMA / "scripts" / "validar-pedido-prova.ts"
+    proc = subprocess.run(
+        ["node", str(tsx_cli), str(script)],
+        input=json.dumps(casos, ensure_ascii=False),
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"falha ao chamar validarPedidoProva: {proc.stderr}"
+    return {item["nome"]: item for item in json.loads(proc.stdout)}
 
 
-def test_ponte_adapta_rubrica_do_gabarito():
-    body = {
+def test_ponte_nao_tem_adaptar_pedido_e_remove_campos_proibidos():
+    assert not hasattr(ponte, "adaptar_pedido")
+    bruto = {
         "messages": [
             {"role": "system", "content": rx.RUBRIC_SYSTEM},
-            {"role": "user", "content": f"Questão 1:\n\n{PROVA_3}\n\n{rx.RUBRIC_RULES}\n\nFormato JSON:\n{rx.RUBRIC_FORMAT}"},
+            {"role": "user", "content": "Questão 1"},
         ],
+        "model": "algum-modelo",
         "max_tokens": 12000,
         "reasoning": {"enabled": True},
+        "temperature": 0.2,
+        "chat_template_kwargs": {"enable_thinking": True},
+        "tools": [],
+        "provider": {"data_collection": "allow"},
+        "stream": True,
+        "stream_options": {"include_usage": True},
     }
-    payload = ponte.adaptar_pedido(body)
-    _confere_lista_branca(payload)
-    assert payload["etapa"] == "gabarito"
-    assert payload["questao"] == "Questão 1"
-    assert "juros compostos" in payload["gabarito"]
+    preparado = ponte.preparar_pedido(bruto)
+    assert list(preparado.keys()) == ["messages"]
+    assert preparado["messages"] == bruto["messages"]
 
 
-def test_ponte_adapta_revisao_hibrida_e_respeita_limites():
-    user = (
-        "# Questão 2: enunciado e solução oficial (gabarito)\n\n"
-        + ("Gabarito longo. " * 900)
-        + "\n\n# Resolução manuscrita do aluno (transcrição OCR)\n\n"
-        + ("Passo do aluno. " * 1200)
-    )
-    content = [
-        {"type": "text", "text": "# Folhas originais do aluno (imagens)"},
-        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
-        {"type": "image_url", "image_url": {"url": JPG_DATA_URL}},
-        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},
-        {"type": "image_url", "image_url": {"url": JPG_DATA_URL}},
-        {"type": "image_url", "image_url": {"url": PNG_DATA_URL}},  # 5a imagem deve ser cortada
-        {"type": "image_url", "image_url": {"url": "https://site-estranho.exemplo/x.png"}},  # URL externa ignorada
-        {"type": "text", "text": user},
-    ]
-    body = {
-        "messages": [{"role": "system", "content": ge.GRADE_SYSTEM}, {"role": "user", "content": content}],
-        "max_tokens": 16000,
-        "model": "algum-modelo",
-        "reasoning": {"enabled": True},
-    }
-    payload = ponte.adaptar_pedido(body)
-    _confere_lista_branca(payload)
-    assert payload["etapa"] == "revisar"
-    assert payload["questao"] == "Questão 2"
-    assert len(payload["imagens"]) == 4
-    assert len(payload["gabarito"]) <= 8_000
-    assert len(payload["resolucao"]) <= 12_000
+def test_todas_as_chamadas_do_prototipo_passam_na_validacao_do_servidor():
+    """Executa cada chamada real que o protótipo (grade_exam.py e review_exam.py) faz, com dublê de rede,
+    e confere que TODOS os pedidos enviados pela ponte passam na validação real de provas-pages.ts."""
+    capturados: list[dict] = []
+    respostas: list[str] = []
 
+    def registrar(nome: str, fn, fila_sse: list[str]):
+        respostas.clear()
+        respostas.extend(fila_sse)
+        antes = len(capturados)
+        fn()
+        novos = capturados[antes:]
+        assert novos, f"{nome} não fez nenhuma chamada ao modelo"
+        return [(f"{nome}#{i}", p) for i, p in enumerate(novos)]
 
-def test_ponte_adapta_review_item_com_enunciado_gabarito_e_resolucao():
-    text = (
-        "Questão 1, item (a), vale 20 pontos. O item pede: encontre x.\n\n"
-        "Solução oficial do item: 2x = 8 -> x = 4\nRespostas oficiais: ['x = 4']\n\n"
-        "Resolução do aluno (transcrição; linhas relidas já corrigidas):\n2x = 8\nx = 2\n"
-    )
-    body = {
-        "messages": [{"role": "system", "content": rx.ITEM_SYSTEM}, {"role": "user", "content": text}],
-        "max_tokens": 1500,
-        "reasoning": {"enabled": False},
-    }
-    payload = ponte.adaptar_pedido(body)
-    _confere_lista_branca(payload)
-    assert payload["etapa"] == "revisar"
-    assert "Questão 1" in payload["questao"]
-    assert "encontre x" in payload["enunciado"]
-    assert "x = 4" in payload["gabarito"]
-    assert "x = 2" in payload["resolucao"]
-
-
-def test_stream_envia_corpo_na_lista_branca_e_le_sse():
-    enviado = []
-
-    def falso_chamar(corpo_json: str) -> str:
-        enviado.append(json.loads(corpo_json))
-        return 'data: {"choices":[{"delta":{"content":"{\\"status\\":\\"sem_erros\\"}"}}]}\n\ndata: [DONE]\n\n'
+    def dublê_chamar(corpo_json: str) -> str:
+        capturados.append(json.loads(corpo_json))
+        return respostas.pop(0) if respostas else _sse("{}")
 
     antigo = ponte.chamar_modelo
-    ponte.chamar_modelo = falso_chamar
+    ponte.chamar_modelo = dublê_chamar
+    casos: list[dict] = []
+
     try:
-        resp = ponte._stream({
-            "messages": [
-                {"role": "system", "content": ge.GRADE_SYSTEM},
-                {"role": "user", "content": "# Questão 1: enunciado e solução oficial\n\n2x=4\n\n# Resolução manuscrita do aluno\n\nx=2"},
-            ],
-            "max_tokens": 8000,
-            "reasoning": {"enabled": True},
-        })
+        kdoc = _DocFalso(_Pagina("Questão 1. Calcule x.\nSolução: x = 2.", PNG_DATA_URL))
+        sdoc = _DocFalso(
+            _Pagina("", PNG_DATA_URL),
+            _Pagina("", JPG_DATA_URL),
+        )
+
+        # 1. grade_exam.transcribe (key e student)
+        for nome, p in registrar("transcribe_key", lambda: ge.transcribe(kdoc, 1, "key", {}, "key"), [_sse("Questão 1")]):
+            assert p["messages"][0] == {"role": "system", "content": ge.TRANSCRIBE_PROMPT["key"]}
+            casos.append({"nome": nome, "payload": p})
+
+        for nome, p in registrar("transcribe_student", lambda: ge.transcribe(sdoc, 1, "student", {}, "student"), [_sse("x = 2")]):
+            assert p["messages"][0] == {"role": "system", "content": ge.TRANSCRIBE_PROMPT["student"]}
+            casos.append({"nome": nome, "payload": p})
+
+        # 2. review_exam.student_question_pages (MAP_PROMPT)
+        km = {"pages": {1: [1], 2: [2]}, "titles": {1: "Questão 1", 2: "Questão 2"}}
+        cache_mapa = {"student:1": "Questão 1: x = 2", "student:2": "Questão 2: y = 3"}
+        for nome, p in registrar(
+            "map_pages",
+            lambda: rx.student_question_pages(sdoc, km, cache_mapa, log=lambda _m: None),
+            [_sse('{"pages": [{"page": 1, "questions": [1]}, {"page": 2, "questions": [2]}]}')],
+        ):
+            casos.append({"nome": nome, "payload": p})
+
+        # 3. review_exam.build_rubric (RUBRIC_SYSTEM)
+        rubrica_json = json.dumps({
+            "question": 1,
+            "variables": [{"latex": "x", "meaning": "incógnita", "dims": {}}],
+            "items": [{"item": "a", "points": 10, "type": "calculo", "asks": "encontre x", "final_answers": ["x = 2"], "solution": "2x = 4 -> x = 2"}],
+        }, ensure_ascii=False)
+        for nome, p in registrar("build_rubric", lambda: rx.build_rubric(1, PROVA_3, {}), [_sse(rubrica_json)]):
+            assert p["messages"][0] == {"role": "system", "content": rx.RUBRIC_SYSTEM}
+            casos.append({"nome": nome, "payload": p})
+
+        rubrica = json.loads(rubrica_json)
+
+        # 4. review_exam.split_items (SPLIT_SYSTEM)
+        split_json = json.dumps({
+            "items": [{"item": "a", "done": True, "pages": [1], "lines": ["2x = 4", "x = 3"], "final_answers": ["x = 3"]}],
+        }, ensure_ascii=False)
+        for nome, p in registrar("split_items", lambda: rx.split_items(1, rubrica, "a) 2x = 4\nx = 3", {}, "split:1"), [_sse(split_json)]):
+            assert p["messages"][0] == {"role": "system", "content": rx.SPLIT_SYSTEM}
+            casos.append({"nome": nome, "payload": p})
+
+        # 5. review_exam.reread (REREAD_PROMPT)
+        for nome, p in registrar("reread", lambda: rx.reread(PNG_DATA_URL, "P = m", "dimensões diferentes"), [_sse("P = mg")]):
+            casos.append({"nome": nome, "payload": p})
+
+        # 6. review_exam.review_item (todas as 4 combinações: scores x confirm)
+        rit = rubrica["items"][0]
+        sit = {"done": True, "lines": ["2x = 4", "x = 3"], "final_answers": ["x = 3"], "pages": [1]}
+        for scores in (False, True):
+            for confirm in (False, True):
+                rotulo = f"review_item_s{int(scores)}_c{int(confirm)}"
+                for nome, p in registrar(
+                    rotulo,
+                    lambda sc=scores, cf=confirm: rx.review_item(
+                        1, rit, sit, "- resposta final: mismatch", [PNG_DATA_URL] if cf else [], sc, cf, quick={"status": "com_erros"}
+                    ),
+                    [_sse('{"status": "com_erros", "first_error": "x = 3", "error_type": "algebrico", "explanation": "erro", "hint": "revise"}')],
+                ):
+                    esperado_sys = rx.ITEM_SYSTEM + (ge.SCORE_RULE if scores else "") + (rx.CONFIRM_RULE if confirm else rx.FAST_RULE)
+                    assert p["messages"][0] == {"role": "system", "content": esperado_sys}
+                    casos.append({"nome": nome, "payload": p})
+
+        # 7. review_exam.verify_accusation (VERIFY_PROMPT)
+        for nome, p in registrar(
+            "verify_accusation",
+            lambda: rx.verify_accusation(1, PROVA_3, "2x = 4\nx = 3", "a", {"first_error": "x = 3", "explanation": "4/2 = 2"}),
+            [_sse('{"confirma": true, "motivo": "conta errada"}')],
+        ):
+            assert p["messages"][0] == {"role": "system", "content": rx.VERIFY_PROMPT}
+            casos.append({"nome": nome, "payload": p})
+
+        # 8. review_exam.hybrid_question (fast pass -> main truncado -> salvage -> verify_accusation -> evidence reread)
+        erro_item = json.dumps({
+            "question": 1,
+            "items": [{
+                "item": "a", "status": "com_erros", "student_answer": "x = 3", "official_answer": "x = 2",
+                "first_error": "x = 3", "error_type": "algebrico", "explanation": "4/2 = 2", "hint": "quanto é 4/2?", "other_issues": "",
+            }],
+            "ocr_issues": "",
+        }, ensure_ascii=False)
+        for scores in (False, True):
+            items_s = {"a": {"done": True, "lines": ["2x = 4", "x = 3"], "final_answers": ["x = 3"], "pages": [1]}}
+            fila = [
+                _sse(erro_item),                                        # 1. fast pass (acusa -> escala)
+                _sse("", finish="length", reasoning="analisando 2x=4"), # 2. main pass cortado -> chama salvage
+                _sse(erro_item),                                        # 3. salvage -> retorna JSON
+                _sse('{"confirma": true, "motivo": "confirmado"}'),     # 4. verify_accusation
+                _sse("x = 3"),                                          # 5. EVIDENCE_PROMPT releitura
+            ]
+            novos = registrar(
+                f"hybrid_s{int(scores)}",
+                lambda sc=scores, it=items_s: rx.hybrid_question(1, rubrica, PROVA_3, "a) 2x = 4\nx = 3", it, sdoc, [1, 2], sc),
+                fila,
+            )
+            assert len(novos) == 5, f"esperava 5 chamadas no modo híbrido (fast, main, salvage, verify, evidence), veio {len(novos)}"
+            for nome, p in novos:
+                casos.append({"nome": nome, "payload": p})
+
+        # 9. grade_exam.grade (com e sem scores)
+        for scores in (False, True):
+            for nome, p in registrar(
+                f"grade_s{int(scores)}",
+                lambda sc=scores: ge.grade(1, PROVA_3, "x = 2", think=True, scores=sc),
+                [_sse('{"question": 1, "items": []}')],
+            ):
+                esperado_sys = ge.GRADE_SYSTEM + (ge.SCORE_RULE if scores else "")
+                assert p["messages"][0] == {"role": "system", "content": esperado_sys}
+                casos.append({"nome": nome, "payload": p})
     finally:
         ponte.chamar_modelo = antigo
 
-    assert len(enviado) == 1
-    _confere_lista_branca(enviado[0])
-    assert "messages" not in enviado[0]
-    assert resp["choices"][0]["message"]["content"] == '{"status":"sem_erros"}'
+    # Todos os pedidos capturados do protótipo têm somente a chave "messages".
+    for c in casos:
+        assert list(c["payload"].keys()) == ["messages"], f"campo extra em {c['nome']}: {list(c['payload'].keys())}"
+
+    # Casos negativos na mesma validação real do servidor.
+    negativos = [
+        {
+            "nome": "neg_alterado_1_char",
+            "payload": {
+                "messages": [
+                    {"role": "system", "content": rx.RUBRIC_SYSTEM[:-1] + "!"},
+                    {"role": "user", "content": "Questão 1"},
+                ],
+            },
+        },
+        {
+            "nome": "neg_system_no_meio",
+            "payload": {
+                "messages": [
+                    {"role": "system", "content": rx.RUBRIC_SYSTEM},
+                    {"role": "user", "content": "Questão 1"},
+                    {"role": "system", "content": rx.RUBRIC_SYSTEM},
+                ],
+            },
+        },
+        {
+            "nome": "neg_tools",
+            "payload": {
+                "messages": [
+                    {"role": "system", "content": rx.RUBRIC_SYSTEM},
+                    {"role": "user", "content": "Questão 1"},
+                ],
+                "tools": [{"type": "function", "function": {"name": "x"}}],
+            },
+        },
+    ]
+
+    resultados = _validar_no_servidor(casos + negativos)
+    for c in casos:
+        assert resultados[c["nome"]]["ok"] is True, f"servidor recusou pedido legítimo do protótipo: {c['nome']}"
+    for n in negativos:
+        assert resultados[n["nome"]]["ok"] is False, f"servidor aceitou pedido inválido: {n['nome']}"

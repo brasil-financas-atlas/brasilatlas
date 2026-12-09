@@ -174,124 +174,60 @@ llm.LLM_KEY = "pela-rota-do-site"  # liga o campo "reasoning" do pedido; a chave
 llm.LLM_MODEL = ""  # quem escolhe o modelo é a rota do site
 
 
-_LIMITE_QUESTAO = 200
-_LIMITE_ENUNCIADO = 4_000
-_LIMITE_GABARITO = 8_000
-_LIMITE_RESOLUCAO = 12_000
-_MAX_IMAGENS = 4
-_MAX_IMAGEM_CHARS = 4_000_000
-_DATA_URL_IMAGEM = re.compile(r"^data:image/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+$")
+_SISTEMA_RELEITURA = rx.REREAD_PROMPT.split("símbolo mal lido. ", 1)[1]
+_SISTEMA_EVIDENCIA = rx.EVIDENCE_PROMPT.split("{line}\n\n", 1)[1]
+_SISTEMA_MAPA = (
+    rx.MAP_PROMPT.split("{titles}\n\n", 1)[1].split("\n\n{pages}", 1)[0]
+    + "\n\n"
+    + rx.MAP_PROMPT.split("{pages}\n\n", 1)[1].replace("{{", "{").replace("}}", "}")
+)
+_PREFIXO_RELEITURA = rx.REREAD_PROMPT.split("{line}", 1)[0]
+_PREFIXO_EVIDENCIA = rx.EVIDENCE_PROMPT.split("{line}", 1)[0]
+_PREFIXO_MAPA = rx.MAP_PROMPT.split("{titles}", 1)[0]
+_MEIO_MAPA = _SISTEMA_MAPA.split("\n\n", 1)[0]
 
 
-def adaptar_pedido(body: dict) -> dict:
-    """Converte o {messages, ...} do protótipo para a lista branca de /v1/provas/modelo.
-    Campos aceitos pelo servidor: etapa, questao, enunciado, gabarito, resolucao, imagens."""
-    sistema_partes: list[str] = []
-    usuario_partes: list[str] = []
-    imagens: list[str] = []
+def _sistema_para_chamada_sem_system(msgs: list) -> str | None:
+    """As 4 chamadas do protótipo enviadas só com mensagem `user` (transcrição, releitura,
+    evidência e mapa de páginas) recebem como `system` a instrução fixa do próprio protótipo,
+    mantendo a mensagem `user` intacta."""
+    if not msgs or not isinstance(msgs[0], dict) or msgs[0].get("role") != "user":
+        return None
+    conteudo = msgs[0].get("content")
+    textos: list[str] = []
+    if isinstance(conteudo, str):
+        textos.append(conteudo)
+    elif isinstance(conteudo, list):
+        for b in conteudo:
+            if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str):
+                textos.append(b["text"])
+    for t in textos:
+        if t == ge.TRANSCRIBE_PROMPT["key"]:
+            return ge.TRANSCRIBE_PROMPT["key"]
+        if t == ge.TRANSCRIBE_PROMPT["student"]:
+            return ge.TRANSCRIBE_PROMPT["student"]
+        if t.startswith(_PREFIXO_RELEITURA) and t.endswith(_SISTEMA_RELEITURA):
+            return _SISTEMA_RELEITURA
+        if t.startswith(_PREFIXO_EVIDENCIA) and t.endswith(_SISTEMA_EVIDENCIA):
+            return _SISTEMA_EVIDENCIA
+        if t.startswith(_PREFIXO_MAPA) and _MEIO_MAPA in t:
+            return _SISTEMA_MAPA
+    return None
 
-    for m in body.get("messages") or []:
-        if not isinstance(m, dict):
-            continue
-        papel = m.get("role", "")
-        conteudo = m.get("content")
-        if papel == "system":
-            if isinstance(conteudo, str) and conteudo.strip():
-                sistema_partes.append(conteudo.strip())
-            elif isinstance(conteudo, list):
-                for b in conteudo:
-                    if isinstance(b, dict) and b.get("type") == "text" and str(b.get("text") or "").strip():
-                        sistema_partes.append(str(b["text"]).strip())
-            continue
 
-        if isinstance(conteudo, str):
-            if conteudo.strip():
-                usuario_partes.append(conteudo.strip())
-        elif isinstance(conteudo, list):
-            for b in conteudo:
-                if not isinstance(b, dict):
-                    continue
-                if b.get("type") == "image_url":
-                    url = str((b.get("image_url") or {}).get("url") or "")
-                    if len(imagens) < _MAX_IMAGENS and len(url) <= _MAX_IMAGEM_CHARS and _DATA_URL_IMAGEM.match(url):
-                        imagens.append(url)
-                elif b.get("type") == "text":
-                    txt = str(b.get("text") or "").strip()
-                    if txt and not txt.startswith("[página ") and txt != "# Folhas originais do aluno (imagens)":
-                        usuario_partes.append(txt)
-
-    sistema = "\n\n".join(sistema_partes)
-    usuario = "\n\n".join(usuario_partes)
-    sist_l = sistema.lower()
-    usr_l = usuario.lower()
-
-    if "rubrica" in sist_l:
-        etapa = "gabarito"
-    elif (
-        "revisar" in sist_l
-        or "erros" in sist_l
-        or "pré-correção" in sist_l
-        or "confirma" in sist_l
-        or "resolução manuscrita do aluno" in usr_l
-        or "solução oficial do item" in usr_l
-    ):
-        etapa = "revisar"
-    elif "transcreva" in usr_l or "releia" in usr_l or "transcrição" in sist_l or (imagens and not sistema):
-        etapa = "transcrever"
-    else:
-        etapa = "revisar"
-
-    m_q = re.search(r"Quest[aã]o\s+\d+(?:\s*,\s*item\s*\([^)]+\))?", usuario, re.I)
-    questao = m_q.group(0).strip()[:_LIMITE_QUESTAO] if m_q else ""
-
-    enunciado = ""
-    gabarito = ""
-    resolucao = ""
-
-    if etapa == "gabarito":
-        gabarito = usuario[:_LIMITE_GABARITO]
-    elif etapa == "revisar":
-        m_res = re.search(r"^#\s*Resolu[çc][aã]o\b", usuario, re.M | re.I)
-        if m_res:
-            gabarito = usuario[:m_res.start()].strip()[:_LIMITE_GABARITO]
-            resolucao = usuario[m_res.start():].strip()[:_LIMITE_RESOLUCAO]
-        else:
-            m_sol = re.search(r"^Solu[çc][aã]o oficial do item:", usuario, re.M | re.I)
-            m_alu = re.search(r"^Resolu[çc][aã]o do aluno\b", usuario, re.M | re.I)
-            if m_sol and m_alu and m_sol.start() < m_alu.start():
-                enunciado = usuario[:m_sol.start()].strip()[:_LIMITE_ENUNCIADO]
-                gabarito = usuario[m_sol.start():m_alu.start()].strip()[:_LIMITE_GABARITO]
-                resolucao = usuario[m_alu.start():].strip()[:_LIMITE_RESOLUCAO]
-            else:
-                resolucao = usuario[:_LIMITE_RESOLUCAO]
-    else:
-        m_tr = re.search(r"^Transcri[çc][aã]o do aluno:", usuario, re.M | re.I)
-        if m_tr:
-            enunciado = usuario[:m_tr.start()].strip()[:_LIMITE_ENUNCIADO]
-            resolucao = usuario[m_tr.start():].strip()[:_LIMITE_RESOLUCAO]
-        elif "prova/gabarito" in usr_l:
-            enunciado = usuario[:_LIMITE_ENUNCIADO]
-        elif usuario:
-            resolucao = usuario[:_LIMITE_RESOLUCAO]
-
-    payload: dict = {"etapa": etapa}
-    if questao:
-        payload["questao"] = questao
-    if enunciado:
-        payload["enunciado"] = enunciado
-    if gabarito:
-        payload["gabarito"] = gabarito
-    if resolucao:
-        payload["resolucao"] = resolucao
-    if imagens:
-        payload["imagens"] = imagens
-    if not any(payload.get(k) for k in ("imagens", "resolucao", "gabarito", "enunciado")):
-        payload["resolucao"] = (sistema or "Prova")[:_LIMITE_RESOLUCAO]
-    return payload
+def preparar_pedido(body: dict) -> dict:
+    """Mantém o pedido do protótipo como ele é, apenas sem os campos que o servidor controla
+    (model, max_tokens, reasoning, temperature, stream, etc.)."""
+    msgs = list(body.get("messages") or [])
+    if msgs and isinstance(msgs[0], dict) and msgs[0].get("role") != "system":
+        sistema = _sistema_para_chamada_sem_system(msgs)
+        if sistema is not None:
+            msgs = [{"role": "system", "content": sistema}, *msgs]
+    return {"messages": msgs}
 
 
 def _stream(body: dict) -> dict:
-    payload = adaptar_pedido(body)
+    payload = preparar_pedido(body)
     texto = chamar_modelo(json.dumps(payload, ensure_ascii=False))
     content, reasoning, finish, usage = [], [], None, {}
     for line in str(texto).splitlines():
