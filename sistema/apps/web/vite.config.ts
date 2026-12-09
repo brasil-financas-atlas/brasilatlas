@@ -276,6 +276,131 @@ function empacotarPdfJs(versao: string): Plugin {
   };
 }
 
+/** Rotas de entrada cujos chunks são pré-carregados conforme o hash antes do React montar. */
+const ROTAS_PRECARGA: ReadonlyArray<readonly [rota: string, sufixoArquivo: string]> = [
+  ["/", "/src/inicio/InicioPage.tsx"],
+  ["/comecar", "/src/aluno/PerguntasPage.tsx"],
+  ["/caderno", "/src/caderno/CadernoPage.tsx"],
+  ["/provas", "/src/provas/ProvasPage.tsx"],
+];
+
+/** Remove formatos legados (.ttf e .woff redundante quando há .woff2) do CSS do KaTeX. */
+function otimizarCssKatex(): Plugin {
+  return {
+    name: "otimizar-css-katex",
+    enforce: "pre",
+    transform(code, id) {
+      const normalizado = id.replace(/\\/g, "/");
+      if (!normalizado.endsWith("/katex/dist/katex.min.css")) return null;
+      const enxuto = code.replace(/@font-face\{[^}]+\}/g, (bloco) => {
+        if (bloco.includes(".woff2")) {
+          return bloco
+            .replace(/,url\([^)]+\.woff\) format\("woff"\)/g, "")
+            .replace(/,url\([^)]+\.ttf\) format\("truetype"\)/g, "");
+        }
+        return bloco.replace(/,url\([^)]+\.ttf\) format\("truetype"\)/g, "");
+      });
+      return { code: enxuto, map: null };
+    },
+  };
+}
+
+/**
+ * Embute o CSS base pequeno em index.html (evita ida extra bloqueante na 1ª visita) e injeta
+ * pré-carga direcionada dos chunks JS/CSS da rota atual pelo hash antes do React montar.
+ */
+function otimizarHtmlInicial(): Plugin {
+  return {
+    name: "otimizar-html-inicial",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      const htmlAsset = bundle["index.html"];
+      if (!htmlAsset || htmlAsset.type !== "asset" || typeof htmlAsset.source !== "string") return;
+
+      let html = htmlAsset.source;
+
+      // 0. Prioriza o script principal de entrada acima das fontes pré-carregadas.
+      html = html.replace(
+        /<script type="module" crossorigin src="(\/assets\/index-[^"]+\.js)"><\/script>/,
+        '<script type="module" crossorigin fetchpriority="high" src="$1"></script>',
+      );
+
+      // 1. Embute o CSS base de entrada (< 5 kB) para evitar bloqueio de renderização em rede lenta.
+      const matchCss = html.match(/<link rel="stylesheet"[^>]*href="\/(assets\/index-[^"]+\.css)"[^>]*>/);
+      if (matchCss) {
+        const cssFile = matchCss[1]!;
+        const cssAsset = bundle[cssFile];
+        if (cssAsset && cssAsset.type === "asset" && typeof cssAsset.source === "string") {
+          html = html.replace(matchCss[0], `<style>${cssAsset.source}</style>`);
+          delete bundle[cssFile];
+        }
+      }
+
+      // 2. Coleta chunks já referenciados no HTML inicial para não duplicar preloads.
+      const jaNoHtml = new Set<string>();
+      for (const m of html.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)) {
+        jaNoHtml.add(m[1]!);
+      }
+
+      const chunksPorArquivo = new Map<
+        string,
+        { fileName: string; facadeModuleId: string | null; imports: string[]; importedCss: string[] }
+      >();
+      for (const item of Object.values(bundle)) {
+        if (item.type !== "chunk") continue;
+        const meta = (item as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
+        chunksPorArquivo.set(item.fileName, {
+          fileName: item.fileName,
+          facadeModuleId: item.facadeModuleId ? item.facadeModuleId.replace(/\\/g, "/") : null,
+          imports: item.imports,
+          importedCss: meta?.importedCss ? Array.from(meta.importedCss) : [],
+        });
+      }
+
+      const mapaRotas: Record<string, [string[], string[], string[]?]> = {};
+      for (const [rota, sufixo] of ROTAS_PRECARGA) {
+        const raiz = Array.from(chunksPorArquivo.values()).find((c) => c.facadeModuleId?.endsWith(sufixo));
+        if (!raiz) continue;
+        const js = new Set<string>();
+        const css = new Set<string>();
+        const visitados = new Set<string>();
+        const percorrer = (arquivo: string) => {
+          if (visitados.has(arquivo)) return;
+          visitados.add(arquivo);
+          const c = chunksPorArquivo.get(arquivo);
+          if (!c) return;
+          if (!jaNoHtml.has(c.fileName)) js.add(c.fileName);
+          for (const folha of c.importedCss) {
+            if (!jaNoHtml.has(folha) && bundle[folha]) css.add(folha);
+          }
+          for (const dep of c.imports) percorrer(dep);
+        };
+        percorrer(raiz.fileName);
+        if (js.size || css.size) {
+          // Na tela de apresentação (#/), o <h1> (LCP) usa Playfair Display 700 e compete com Caveat/Kalam.
+          const fontes = rota === "/" ? ["fontes/playfair-display-700.woff2"] : undefined;
+          mapaRotas[rota] = fontes ? [Array.from(js), Array.from(css), fontes] : [Array.from(js), Array.from(css)];
+        }
+      }
+
+      if (Object.keys(mapaRotas).length > 0) {
+        const script =
+          `<script>(function(){var r=${JSON.stringify(mapaRotas)};` +
+          `var h=(location.hash||"").replace(/^#/,"").split("?")[0]||"/";` +
+          `if(h==="/"){try{if(localStorage.getItem("atlas.boasVindas")!=="1"&&!sessionStorage.getItem("atlas-demonstracao"))h="/comecar"}catch{}}` +
+          `var a=r[h];if(!a)return;var d=document,hd=d.head;` +
+          `a[0].forEach(function(u){var l=d.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href="/"+u;hd.appendChild(l)});` +
+          `a[1].forEach(function(u){var l=d.createElement("link");l.rel="preload";l.as="style";l.crossOrigin="";l.fetchPriority="low";l.href="/"+u;hd.appendChild(l)});` +
+          `(a[2]||[]).forEach(function(u){var l=d.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";l.crossOrigin="";l.fetchPriority="low";l.href="/"+u;hd.appendChild(l)})` +
+          `})();</script>`;
+        html = html.replace("</head>", `    ${script}\n  </head>`);
+      }
+
+      htmlAsset.source = html;
+    },
+  };
+}
+
 /** Mantém os sourcemaps ocultos fora de dist/, para não publicá-los em produção. */
 function moverSourcemaps(): Plugin {
   let outDir = "dist";
@@ -315,9 +440,39 @@ export default defineConfig({
     __PYODIDE_VERSAO__: JSON.stringify(PYODIDE_VERSAO),
     __PDFJS_VERSAO__: JSON.stringify(PDFJS_VERSAO),
   },
-  plugins: [react(), empacotarPyodide(PYODIDE_VERSAO), empacotarPdfJs(PDFJS_VERSAO), moverSourcemaps()],
+  plugins: [
+    react(),
+    otimizarCssKatex(),
+    otimizarHtmlInicial(),
+    empacotarPyodide(PYODIDE_VERSAO),
+    empacotarPdfJs(PDFJS_VERSAO),
+    moverSourcemaps(),
+  ],
   worker: { format: "es" },
-  build: { outDir: "dist", sourcemap: "hidden" },
+  build: {
+    outDir: "dist",
+    sourcemap: "hidden",
+    target: "es2022",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "katex",
+              test: /[\\/]node_modules[\\/]katex[\\/]/,
+              priority: 25,
+            },
+            {
+              name: "conceitos-comum",
+              test: /[\\/]src[\\/](?:conceitos[\\/]|katex\.ts|voz\.tsx|assistente[\\/]sala\.css)|[\\/]api[\\/]src[\\/]dicas-prontas\.ts/,
+              includeDependenciesRecursively: false,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     // No ambiente local, o servidor (apps/api) responde no mesmo endereço do aplicativo,
