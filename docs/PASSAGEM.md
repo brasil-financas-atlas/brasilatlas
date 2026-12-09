@@ -107,7 +107,7 @@ Pilha decidida: TypeScript com Hono no servidor; PostgreSQL 18 com segurança po
 
 0. **Próxima etapa planejada** em `docs/backend/08-proxima-etapa.md`: publicar os testes (depende das contas grátis do dono) e a fase 1, parte B (alunos).
 
-1. **Prévia do caderno na Cloudflare Pages:** feita, no projeto `brasilatlas` (`brasilatlas.pages.dev`). O site da empresa, quando for para a Cloudflare, precisa de outro projeto e outro nome.
+1. **Aplicativo na Cloudflare Pages:** no ar em `brasilatlas.org` (projeto `brasilatlas-org`, conta da Brasil Atlas, desde 09/12/2026; o projeto antigo `brasilatlas.pages.dev` foi apagado). IA do caderno desligada em produção (sem `OPENROUTER_KEY`). O site da empresa, quando for para a Cloudflare, precisa de outro projeto e outro nome.
 2. **Caderno:** escrita com caneta num canvas pautado (eventos de ponteiro, pressão, celular e Chromebook); service worker para funcionar sem internet; problemas vindos das atividades do professor; ligar o leitor de letra próprio quando existir; usar o mesmo `cas.py` no trabalhador de correção do servidor.
 3. **Fase 1 do sistema** (`docs/backend/06-aplicacao-propria.md`, seção 8): parte A pronta (login por link no e-mail, convites, turmas). Falta a parte B (alunos: código da turma, código pessoal, planilha da secretaria) e a parte C (Google e Microsoft, exportar e apagar um aluno, aviso aos responsáveis). A parte C depende do cadastro do aplicativo no Google e na Microsoft.
 4. **Fases 2 e 3:** fila de correção e trabalhadores Python; painel do professor (o professor confirma cada nota, sem botão "aprovar tudo").
@@ -138,7 +138,7 @@ O site da empresa e o aplicativo web são projetos separados na Cloudflare Pages
 
 | Campo | Valor |
 | :--- | :--- |
-| Nome do projeto | `brasil-atlas-app` (endereço `brasil-atlas-app.pages.dev`) |
+| Nome do projeto | `brasilatlas-org` (endereço `brasilatlas.org`; provisório `brasilatlas-org.pages.dev`) |
 | Repositório | `brasil-financas-atlas/brasilatlas` |
 | Ramo de produção | `main` |
 | Predefinição de estrutura | Nenhuma |
@@ -147,4 +147,4 @@ O site da empresa e o aplicativo web são projetos separados na Cloudflare Pages
 | Pasta raiz | `sistema` |
 | Variável de ambiente | `NODE_VERSION` = `24` |
 
-Cada ramo enviado ao GitHub ganha uma prévia própria em `<ramo>.brasil-atlas-app.pages.dev`. Para não construir o aplicativo em mudanças que só tocam o site, use em "Caminhos de inclusão" (Configurações, Construções) o caminho `sistema/apps/web/*` e `sistema/pnpm-lock.yaml`.
+Cada ramo enviado ao GitHub ganha uma prévia própria em `<ramo>.brasilatlas-org.pages.dev`. Para não construir o aplicativo em mudanças que só tocam o site, use em "Caminhos de inclusão" (Configurações, Construções) o caminho `sistema/apps/web/*` e `sistema/pnpm-lock.yaml`.
