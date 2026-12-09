@@ -1,0 +1,1196 @@
+[
+  {
+    "id": "vel-01-certa",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Velocidade média em km/h seguida de conversão para m/s dividindo por 3,6",
+    "linhas": [
+      "v = 180 km ÷ 2 h",
+      "v = 90 km/h",
+      "v = 90 ÷ 3,6 m/s = 25 m/s",
+      "Logo, 25 m/s"
+    ],
+    "gabarito": "25 m/s",
+    "esperado": "certa"
+  },
+  {
+    "id": "vel-02-certa",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Conversão de m/s para km/h multiplicando por 3,6 com vírgula decimal",
+    "linhas": [
+      "15 m/s = 15 x 3,6 km/h",
+      "= 54 km/h",
+      "Logo, 54 km/h"
+    ],
+    "gabarito": "54 km/h",
+    "esperado": "certa"
+  },
+  {
+    "id": "vel-03-certa",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Velocidade média com conversão prévia de minutos para horas",
+    "linhas": [
+      "30 min = 0,5 h",
+      "v = 45 km ÷ 0,5 h",
+      "v = 90 km/h"
+    ],
+    "gabarito": "90 km/h",
+    "esperado": "certa"
+  },
+  {
+    "id": "vel-04-certa",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Conversão de km/h para m/s e cálculo da distância percorrida",
+    "linhas": [
+      "108 km/h = 30 m/s",
+      "d = 30 m/s x 12 s = 360 m",
+      "Logo, 360 m"
+    ],
+    "gabarito": "360 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "vel-05-errada",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Multiplicar km/h por 3,6 em vez de dividir ao converter para m/s",
+    "linhas": [
+      "v = 108 km/h",
+      "v = 108 x 3,6 m/s = 388,8 m/s"
+    ],
+    "gabarito": "30 m/s",
+    "esperado": 2
+  },
+  {
+    "id": "vel-06-errada",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Dividir m/s por 3,6 em vez de multiplicar ao converter para km/h",
+    "linhas": [
+      "20 m/s = 20 ÷ 3,6 km/h = 5,56 km/h"
+    ],
+    "gabarito": "72 km/h",
+    "esperado": 1
+  },
+  {
+    "id": "vel-07-errada",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Dividir km por minutos e escrever o resultado em km/h sem converter",
+    "linhas": [
+      "v = 60 km ÷ 30 min = 2 km/h"
+    ],
+    "gabarito": "120 km/h",
+    "esperado": 1
+  },
+  {
+    "id": "vel-08-errada",
+    "tema": "Velocidade média e conversão",
+    "descricao": "Multiplicar por 0,5 em vez de dividir por 0,5 na velocidade média",
+    "linhas": [
+      "v = 45 km ÷ 0,5 h",
+      "v = 22,5 km/h"
+    ],
+    "gabarito": "90 km/h",
+    "esperado": 2
+  },
+  {
+    "id": "mru-01-certa",
+    "tema": "MRU",
+    "descricao": "Função horária da posição S = S0 + vt com x como vezes e unidade no fim",
+    "linhas": [
+      "S = 20 + 15 x 4",
+      "S = 20 + 60",
+      "Logo, S = 80 m"
+    ],
+    "gabarito": "80 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "mru-02-certa",
+    "tema": "MRU",
+    "descricao": "Determinar o instante t na equação horária do MRU",
+    "linhas": [
+      "150 = 30 + 20t",
+      "150 - 30 = 20t",
+      "120 = 20t",
+      "t = 120 ÷ 20 = 6",
+      "Logo, 6 s"
+    ],
+    "gabarito": "6 s",
+    "esperado": "certa"
+  },
+  {
+    "id": "mru-03-certa",
+    "tema": "MRU",
+    "descricao": "Movimento retrógrado passando pela origem (S = 0)",
+    "linhas": [
+      "0 = 80 - 16t",
+      "16t = 80",
+      "t = 80 ÷ 16",
+      "Logo, t = 5 s"
+    ],
+    "gabarito": "5 s",
+    "esperado": "certa"
+  },
+  {
+    "id": "mru-04-certa",
+    "tema": "MRU",
+    "descricao": "Encontro de dois móveis em sentidos opostos no MRU",
+    "linhas": [
+      "10 + 15t = 130 - 5t",
+      "15t + 5t = 130 - 10",
+      "20t = 120",
+      "t = 6 s"
+    ],
+    "gabarito": "6 s",
+    "esperado": "certa"
+  },
+  {
+    "id": "mru-05-errada",
+    "tema": "MRU",
+    "descricao": "Somar posição inicial e velocidade antes de multiplicar pelo tempo",
+    "linhas": [
+      "S = 20 + 15 x 4",
+      "S = 35 x 4",
+      "S = 140 m"
+    ],
+    "gabarito": "80 m",
+    "esperado": 2
+  },
+  {
+    "id": "mru-06-errada",
+    "tema": "MRU",
+    "descricao": "Passar S0 para o outro lado sem trocar o sinal",
+    "linhas": [
+      "150 = 30 + 20t",
+      "150 + 30 = 20t",
+      "180 = 20t",
+      "t = 9 s"
+    ],
+    "gabarito": "6 s",
+    "esperado": 2
+  },
+  {
+    "id": "mru-07-errada",
+    "tema": "MRU",
+    "descricao": "Errar o sinal da velocidade negativa no encontro de dois móveis",
+    "linhas": [
+      "10 + 15t = 130 - 5t",
+      "15t - 5t = 130 - 10",
+      "10t = 120",
+      "t = 12 s"
+    ],
+    "gabarito": "6 s",
+    "esperado": 2
+  },
+  {
+    "id": "mru-08-errada",
+    "tema": "MRU",
+    "descricao": "Unidade incompatível na soma da posição com deslocamento em segundos",
+    "linhas": [
+      "S = 10 m + 5 m/s x 8 s",
+      "S = 10 m + 40 s",
+      "S = 50 m"
+    ],
+    "gabarito": "50 m",
+    "esperado": 2
+  },
+  {
+    "id": "dens-01-certa",
+    "tema": "Densidade",
+    "descricao": "Cálculo direto da densidade em g/cm³ com vírgula decimal",
+    "linhas": [
+      "d = 540 g ÷ 200 cm³",
+      "d = 2,7 g/cm³",
+      "Logo, 2,7 g/cm³"
+    ],
+    "gabarito": "2,7 g/cm³",
+    "esperado": "certa"
+  },
+  {
+    "id": "dens-02-certa",
+    "tema": "Densidade",
+    "descricao": "Conversão de g/cm³ para kg/m³ multiplicando por 1000",
+    "linhas": [
+      "1,2 g/cm³ = 1,2 x 1000 kg/m³",
+      "= 1.200 kg/m³",
+      "Logo, 1200 kg/m³"
+    ],
+    "gabarito": "1200 kg/m³",
+    "esperado": "certa"
+  },
+  {
+    "id": "dens-03-certa",
+    "tema": "Densidade",
+    "descricao": "Calcular massa em g e converter para kg a partir de d = m ÷ V",
+    "linhas": [
+      "2,5 g/cm³ = m ÷ 400 cm³",
+      "m = 2,5 g/cm³ x 400 cm³",
+      "m = 1000 g = 1 kg"
+    ],
+    "gabarito": "1 kg",
+    "esperado": "certa"
+  },
+  {
+    "id": "dens-04-errada",
+    "tema": "Densidade",
+    "descricao": "Multiplicar g/cm³ por 100 em vez de 1000 ao converter para kg/m³",
+    "linhas": [
+      "1,2 g/cm³ = 120 kg/m³"
+    ],
+    "gabarito": "1200 kg/m³",
+    "esperado": 1
+  },
+  {
+    "id": "dens-05-errada",
+    "tema": "Densidade",
+    "descricao": "Escrever unidade de área g/cm² em vez de g/cm³ na densidade",
+    "linhas": [
+      "d = 540 g ÷ 200 cm³ = 2,7 g/cm²"
+    ],
+    "gabarito": "2,7 g/cm³",
+    "esperado": 1
+  },
+  {
+    "id": "dens-06-errada",
+    "tema": "Densidade",
+    "descricao": "Errar fator de potência de 10 na conversão de g/cm³ para kg/m³",
+    "linhas": [
+      "d = 800 g ÷ 1000 cm³",
+      "d = 0,8 g/cm³",
+      "0,8 g/cm³ = 8000 kg/m³"
+    ],
+    "gabarito": "800 kg/m³",
+    "esperado": 3
+  },
+  {
+    "id": "pres-01-certa",
+    "tema": "Pressão",
+    "descricao": "Pressão como força sobre área (N ÷ m² = Pa)",
+    "linhas": [
+      "P = 600 N ÷ 0,5 m²",
+      "P = 1.200 Pa",
+      "Logo, 1200 Pa"
+    ],
+    "gabarito": "1200 Pa",
+    "esperado": "certa"
+  },
+  {
+    "id": "pres-02-certa",
+    "tema": "Pressão",
+    "descricao": "Conversão de cm² para m² seguida de cálculo de pressão em kPa",
+    "linhas": [
+      "A = 200 cm² = 0,02 m²",
+      "P = 400 N ÷ 0,02 m²",
+      "P = 20.000 Pa = 20 kPa"
+    ],
+    "gabarito": "20 kPa",
+    "esperado": "certa"
+  },
+  {
+    "id": "pres-03-certa",
+    "tema": "Pressão",
+    "descricao": "Determinar força em N a partir de pressão em Pa e área em m²",
+    "linhas": [
+      "250 Pa = F ÷ 4 m²",
+      "F = 250 Pa x 4 m²",
+      "Logo, F = 1000 N"
+    ],
+    "gabarito": "1000 N",
+    "esperado": "certa"
+  },
+  {
+    "id": "pres-04-errada",
+    "tema": "Pressão",
+    "descricao": "Converter cm² para m² dividindo por 100 em vez de 10.000",
+    "linhas": [
+      "A = 200 cm² = 2 m²",
+      "P = 400 N ÷ 2 m² = 200 Pa"
+    ],
+    "gabarito": "20000 Pa",
+    "esperado": 1
+  },
+  {
+    "id": "pres-05-errada",
+    "tema": "Pressão",
+    "descricao": "Multiplicar por 0,5 em vez de dividir por 0,5 no cálculo da pressão",
+    "linhas": [
+      "P = 600 N ÷ 0,5 m²",
+      "P = 300 Pa"
+    ],
+    "gabarito": "1200 Pa",
+    "esperado": 2
+  },
+  {
+    "id": "pres-06-errada",
+    "tema": "Pressão",
+    "descricao": "Converter Pa para kPa dividindo por 100 em vez de 1000",
+    "linhas": [
+      "P = 5000 N ÷ 0,25 m²",
+      "P = 20.000 Pa",
+      "Logo, 200 kPa"
+    ],
+    "gabarito": "20 kPa",
+    "esperado": 3
+  },
+  {
+    "id": "ener-01-certa",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Energia cinética Ec = mv²/2 com potência e unidade J no fim",
+    "linhas": [
+      "E = (4 x 5²) ÷ 2",
+      "E = (4 x 25) ÷ 2",
+      "E = 100 ÷ 2",
+      "Logo, 50 J"
+    ],
+    "gabarito": "50 J",
+    "esperado": "certa"
+  },
+  {
+    "id": "ener-02-certa",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Energia cinética com conversão prévia de km/h para m/s e resultado em kJ",
+    "linhas": [
+      "72 km/h = 20 m/s",
+      "E = (10 x 20²) ÷ 2",
+      "E = 2.000 J = 2 kJ"
+    ],
+    "gabarito": "2 kJ",
+    "esperado": "certa"
+  },
+  {
+    "id": "ener-03-certa",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Energia potencial gravitacional Ep = mgh com unidades SI",
+    "linhas": [
+      "E = 5 kg x 10 m/s² x 8 m",
+      "E = 400 J",
+      "Logo, 400 J"
+    ],
+    "gabarito": "400 J",
+    "esperado": "certa"
+  },
+  {
+    "id": "ener-04-certa",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Energia potencial com g = 9,8 e vírgula decimal",
+    "linhas": [
+      "E = 2 x 9,8 x 5",
+      "= 98",
+      "Logo, 98 J"
+    ],
+    "gabarito": "98 J",
+    "esperado": "certa"
+  },
+  {
+    "id": "ener-05-errada",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Calcular 5² como 10 na fórmula da energia cinética",
+    "linhas": [
+      "E = (4 x 5²) ÷ 2",
+      "E = (4 x 10) ÷ 2",
+      "E = 20 J"
+    ],
+    "gabarito": "50 J",
+    "esperado": 2
+  },
+  {
+    "id": "ener-06-errada",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Multiplicar massa por velocidade antes de elevar ao quadrado",
+    "linhas": [
+      "E = (4 x 5²) ÷ 2",
+      "E = 20² ÷ 2",
+      "E = 200 J"
+    ],
+    "gabarito": "50 J",
+    "esperado": 2
+  },
+  {
+    "id": "ener-07-errada",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Esquecer de dividir por 2 na energia cinética",
+    "linhas": [
+      "E = (6 x 10²) ÷ 2",
+      "E = 6 x 100",
+      "E = 600 J"
+    ],
+    "gabarito": "300 J",
+    "esperado": 2
+  },
+  {
+    "id": "ener-08-errada",
+    "tema": "Energia cinética e potencial",
+    "descricao": "Erro de conta decimal com g = 9,8 na energia potencial",
+    "linhas": [
+      "E = 3 x 9,8 x 4",
+      "E = 116,6 J"
+    ],
+    "gabarito": "117,6 J",
+    "esperado": 2
+  },
+  {
+    "id": "elet-01-certa",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Primeira Lei de Ohm U = R x i com unidades Ω, A e V",
+    "linhas": [
+      "U = 12 Ω x 2,5 A",
+      "U = 30 V",
+      "Logo, 30 V"
+    ],
+    "gabarito": "30 V",
+    "esperado": "certa"
+  },
+  {
+    "id": "elet-02-certa",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Cálculo da corrente elétrica i em U = Ri",
+    "linhas": [
+      "220 = 44i",
+      "i = 220 ÷ 44",
+      "Logo, i = 5 A"
+    ],
+    "gabarito": "5 A",
+    "esperado": "certa"
+  },
+  {
+    "id": "elet-03-certa",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Potência elétrica P = U x i com conversão de W para kW",
+    "linhas": [
+      "P = 220 V x 10 A",
+      "P = 2.200 W = 2,2 kW",
+      "Logo, 2,2 kW"
+    ],
+    "gabarito": "2,2 kW",
+    "esperado": "certa"
+  },
+  {
+    "id": "elet-04-certa",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Potência elétrica P = U² ÷ R com quadrado de inteiro",
+    "linhas": [
+      "P = 120² ÷ 24",
+      "P = 14.400 ÷ 24",
+      "Logo, P = 600 W"
+    ],
+    "gabarito": "600 W",
+    "esperado": "certa"
+  },
+  {
+    "id": "elet-05-errada",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Inverter a divisão (R ÷ U em vez de U ÷ R) ao isolar a corrente",
+    "linhas": [
+      "220 = 44i",
+      "i = 44 ÷ 220",
+      "i = 0,2 A"
+    ],
+    "gabarito": "5 A",
+    "esperado": 2
+  },
+  {
+    "id": "elet-06-errada",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Calcular 120² como 240 na potência elétrica P = U² ÷ R",
+    "linhas": [
+      "P = 120² ÷ 24",
+      "P = 240 ÷ 24",
+      "P = 10 W"
+    ],
+    "gabarito": "600 W",
+    "esperado": 2
+  },
+  {
+    "id": "elet-07-errada",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Converter W para kW dividindo por 100 em vez de 1000",
+    "linhas": [
+      "P = 220 V x 15 A",
+      "P = 3.300 W",
+      "Logo, 33 kW"
+    ],
+    "gabarito": "3,3 kW",
+    "esperado": 3
+  },
+  {
+    "id": "elet-08-errada",
+    "tema": "Ohm e potência elétrica",
+    "descricao": "Escrever unidade V em vez de W para potência elétrica",
+    "linhas": [
+      "P = 110 V x 4 A = 440 V"
+    ],
+    "gabarito": "440 W",
+    "esperado": 1
+  },
+  {
+    "id": "area-01-certa",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Área do círculo deixada em função de π com símbolo Unicode",
+    "linhas": [
+      "A = π x 6²",
+      "A = 36π cm²",
+      "Logo, 36π cm²"
+    ],
+    "gabarito": "36π cm²",
+    "esperado": "certa"
+  },
+  {
+    "id": "area-02-certa",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Área do círculo aproximando π por 3,14 no passo seguinte",
+    "linhas": [
+      "A = π x 4²",
+      "A = 3,14 x 16",
+      "Logo, A = 50,24 cm²"
+    ],
+    "gabarito": "50,24 cm²",
+    "esperado": "certa"
+  },
+  {
+    "id": "area-03-certa",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Área do trapézio com vírgula decimal e unidade m² no fim",
+    "linhas": [
+      "A = ((12 + 8) x 4,5) ÷ 2",
+      "A = (20 x 4,5) ÷ 2",
+      "A = 90 ÷ 2 = 45",
+      "Logo, 45 m²"
+    ],
+    "gabarito": "45 m²",
+    "esperado": "certa"
+  },
+  {
+    "id": "area-04-certa",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Área do triângulo levando unidade cm dentro da conta até cm²",
+    "linhas": [
+      "A = (14 cm x 9 cm) ÷ 2",
+      "= 126 cm² ÷ 2",
+      "= 63 cm²"
+    ],
+    "gabarito": "63 cm²",
+    "esperado": "certa"
+  },
+  {
+    "id": "area-05-errada",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Calcular 6² como 12 na área do círculo com π",
+    "linhas": [
+      "A = π x 6²",
+      "A = 12π cm²"
+    ],
+    "gabarito": "36π cm²",
+    "esperado": 2
+  },
+  {
+    "id": "area-06-errada",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Errar multiplicação com 3,14 na área do círculo",
+    "linhas": [
+      "A = 3,14 x 4²",
+      "A = 3,14 x 16",
+      "A = 48,24 cm²"
+    ],
+    "gabarito": "50,24 cm²",
+    "esperado": 3
+  },
+  {
+    "id": "area-07-errada",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Multiplicar só a base menor pela altura na área do trapézio",
+    "linhas": [
+      "A = ((12 + 8) x 5) ÷ 2",
+      "A = (12 + 40) ÷ 2",
+      "A = 26 m²"
+    ],
+    "gabarito": "50 m²",
+    "esperado": 2
+  },
+  {
+    "id": "area-08-errada",
+    "tema": "Área (círculo, trapézio, triângulo)",
+    "descricao": "Usar unidade linear cm em vez de cm² na área do triângulo",
+    "linhas": [
+      "A = (14 cm x 9 cm) ÷ 2 = 63 cm"
+    ],
+    "gabarito": "63 cm²",
+    "esperado": 1
+  },
+  {
+    "id": "pit-01-certa",
+    "tema": "Pitágoras",
+    "descricao": "Cálculo de hipotenusa inteira com √ sem parênteses e unidade no fim",
+    "linhas": [
+      "c² = 6² + 8²",
+      "c² = 36 + 64",
+      "c² = 100",
+      "c = √100 = 10",
+      "Logo, 10 cm"
+    ],
+    "gabarito": "10 cm",
+    "esperado": "certa"
+  },
+  {
+    "id": "pit-02-certa",
+    "tema": "Pitágoras",
+    "descricao": "Determinar cateto positivo em triângulo retângulo (5-12-13)",
+    "linhas": [
+      "13² = 5² + b²",
+      "169 = 25 + b²",
+      "b² = 169 - 25",
+      "b² = 144",
+      "b = 12 m"
+    ],
+    "gabarito": "12 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "pit-03-certa",
+    "tema": "Pitágoras",
+    "descricao": "Hipotenusa irracional simplificada com radical Unicode",
+    "linhas": [
+      "h² = 5² + 5²",
+      "h² = 25 + 25 = 50",
+      "h = √50 = 5√2",
+      "Logo, 5√2 cm"
+    ],
+    "gabarito": "5√2 cm",
+    "esperado": "certa"
+  },
+  {
+    "id": "pit-04-certa",
+    "tema": "Pitágoras",
+    "descricao": "Pitágoras resolvido direto dentro da raiz quadrada",
+    "linhas": [
+      "c = √(9² + 12²)",
+      "c = √(81 + 144)",
+      "c = √225",
+      "Logo, c = 15 m"
+    ],
+    "gabarito": "15 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "pit-05-errada",
+    "tema": "Pitágoras",
+    "descricao": "Distribuir a raiz quadrada sobre a soma dos quadrados",
+    "linhas": [
+      "c = √(6² + 8²)",
+      "c = 6 + 8",
+      "c = 14 cm"
+    ],
+    "gabarito": "10 cm",
+    "esperado": 2
+  },
+  {
+    "id": "pit-06-errada",
+    "tema": "Pitágoras",
+    "descricao": "Somar em vez de subtrair ao isolar um cateto no teorema de Pitágoras",
+    "linhas": [
+      "13² = 5² + b²",
+      "169 = 25 + b²",
+      "b² = 169 + 25",
+      "b² = 194"
+    ],
+    "gabarito": "12 m",
+    "esperado": 3
+  },
+  {
+    "id": "pit-07-errada",
+    "tema": "Pitágoras",
+    "descricao": "Dividir por 2 em vez de extrair a raiz quadrada de c²",
+    "linhas": [
+      "c² = 6² + 8²",
+      "c² = 100",
+      "c = 50 cm"
+    ],
+    "gabarito": "10 cm",
+    "esperado": 3
+  },
+  {
+    "id": "pit-08-errada",
+    "tema": "Pitágoras",
+    "descricao": "Multiplicar os catetos por 2 em vez de elevar ao quadrado",
+    "linhas": [
+      "c² = 9² + 12²",
+      "c² = 18 + 24",
+      "c² = 42"
+    ],
+    "gabarito": "15 m",
+    "esperado": 2
+  },
+  {
+    "id": "vol-01-certa",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Volume de paralelepípedo em cm³ convertido para litros",
+    "linhas": [
+      "V = 50 cm x 30 cm x 20 cm",
+      "V = 30.000 cm³",
+      "V = 30 L",
+      "Logo, 30 L"
+    ],
+    "gabarito": "30 L",
+    "esperado": "certa"
+  },
+  {
+    "id": "vol-02-certa",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Volume de reservatório em m³ convertido para litros",
+    "linhas": [
+      "V = 2 m x 1,5 m x 1 m",
+      "V = 3 m³",
+      "Logo, 3.000 L"
+    ],
+    "gabarito": "3000 L",
+    "esperado": "certa"
+  },
+  {
+    "id": "vol-03-certa",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Equivalência entre dm³ e litros em produto de dimensões",
+    "linhas": [
+      "V = 4 dm x 2 dm x 3 dm = 24 dm³",
+      "24 dm³ = 24 L",
+      "Logo, 24 L"
+    ],
+    "gabarito": "24 L",
+    "esperado": "certa"
+  },
+  {
+    "id": "vol-04-certa",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Volume do cilindro com 3,14 e equivalência 1 cm³ = 1 mL",
+    "linhas": [
+      "V = 3,14 x 5² x 10",
+      "V = 3,14 x 250",
+      "V = 785 cm³ = 785 mL"
+    ],
+    "gabarito": "785 mL",
+    "esperado": "certa"
+  },
+  {
+    "id": "vol-05-errada",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Converter cm³ para L dividindo por 100 em vez de 1000",
+    "linhas": [
+      "V = 50 cm x 30 cm x 20 cm",
+      "V = 30.000 cm³",
+      "V = 300 L"
+    ],
+    "gabarito": "30 L",
+    "esperado": 3
+  },
+  {
+    "id": "vol-06-errada",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Converter m³ para L multiplicando por 100 em vez de 1000",
+    "linhas": [
+      "V = 2 m x 1,5 m x 1 m = 3 m³",
+      "3 m³ = 300 L"
+    ],
+    "gabarito": "3000 L",
+    "esperado": 2
+  },
+  {
+    "id": "vol-07-errada",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Escrever cm² em vez de cm³ no volume de paralelepípedo",
+    "linhas": [
+      "V = 10 cm x 5 cm x 4 cm = 200 cm²"
+    ],
+    "gabarito": "200 cm³",
+    "esperado": 1
+  },
+  {
+    "id": "vol-08-errada",
+    "tema": "Volume com litros e cm³",
+    "descricao": "Multiplicar L por 100 em vez de 1000 ao converter para mL",
+    "linhas": [
+      "2,5 L = 250 mL"
+    ],
+    "gabarito": "2500 mL",
+    "esperado": 1
+  },
+  {
+    "id": "esc-01-certa",
+    "tema": "Escala de mapa",
+    "descricao": "Distância real em cm convertida para km usando escala 1:50.000",
+    "linhas": [
+      "D = 6 cm x 50.000",
+      "D = 300.000 cm",
+      "D = 3 km",
+      "Logo, 3 km"
+    ],
+    "gabarito": "3 km",
+    "esperado": "certa"
+  },
+  {
+    "id": "esc-02-certa",
+    "tema": "Escala de mapa",
+    "descricao": "Distância no mapa a partir da distância real em km e escala 1:200.000",
+    "linhas": [
+      "10 km = 1.000.000 cm",
+      "d = 1.000.000 cm ÷ 200.000",
+      "Logo, d = 5 cm"
+    ],
+    "gabarito": "5 cm",
+    "esperado": "certa"
+  },
+  {
+    "id": "esc-03-certa",
+    "tema": "Escala de mapa",
+    "descricao": "Proporção com dois pontos na escala 1 : 25.000 e conversão para km",
+    "linhas": [
+      "1 : 25.000 = 4 / D",
+      "D = 4 x 25.000 = 100.000",
+      "100.000 cm = 1 km"
+    ],
+    "gabarito": "1 km",
+    "esperado": "certa"
+  },
+  {
+    "id": "esc-04-errada",
+    "tema": "Escala de mapa",
+    "descricao": "Converter cm para km dividindo por 1.000 em vez de 100.000",
+    "linhas": [
+      "D = 6 cm x 50.000",
+      "D = 300.000 cm",
+      "D = 300 km"
+    ],
+    "gabarito": "3 km",
+    "esperado": 3
+  },
+  {
+    "id": "esc-05-errada",
+    "tema": "Escala de mapa",
+    "descricao": "Converter km para cm multiplicando por 10.000 em vez de 100.000",
+    "linhas": [
+      "10 km = 100.000 cm",
+      "d = 100.000 cm ÷ 200.000 = 0,5 cm"
+    ],
+    "gabarito": "5 cm",
+    "esperado": 1
+  },
+  {
+    "id": "esc-06-errada",
+    "tema": "Escala de mapa",
+    "descricao": "Errar o corte de zeros ao dividir pela escala",
+    "linhas": [
+      "8 km = 800.000 cm",
+      "d = 800.000 cm ÷ 400.000",
+      "d = 20 cm"
+    ],
+    "gabarito": "2 cm",
+    "esperado": 3
+  },
+  {
+    "id": "r3u-01-certa",
+    "tema": "Regra de três com unidades",
+    "descricao": "Regra de três direta de consumo de combustível com unidade L no fim",
+    "linhas": [
+      "120/10 = 300/x",
+      "120x = 300 x 10",
+      "120x = 3.000",
+      "x = 3.000 ÷ 120 = 25",
+      "Logo, 25 L"
+    ],
+    "gabarito": "25 L",
+    "esperado": "certa"
+  },
+  {
+    "id": "r3u-02-certa",
+    "tema": "Regra de três com unidades",
+    "descricao": "Conversão de kg para g antes da regra de três de preço",
+    "linhas": [
+      "1,5 kg = 1.500 g",
+      "300/18 = 1.500/x",
+      "300x = 18 x 1.500",
+      "300x = 27.000",
+      "x = 90",
+      "Logo, R$ 90,00"
+    ],
+    "gabarito": "R$ 90,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "r3u-03-certa",
+    "tema": "Regra de três com unidades",
+    "descricao": "Regra de três inversa de velocidade e tempo com unidade h no fim",
+    "linhas": [
+      "80 x 3 = 60t",
+      "240 = 60t",
+      "t = 240 ÷ 60",
+      "Logo, t = 4 h"
+    ],
+    "gabarito": "4 h",
+    "esperado": "certa"
+  },
+  {
+    "id": "r3u-04-errada",
+    "tema": "Regra de três com unidades",
+    "descricao": "Multiplicar em paralelo em vez de cruzado na regra de três direta",
+    "linhas": [
+      "120/10 = 300/x",
+      "10x = 120 x 300",
+      "x = 3.600 L"
+    ],
+    "gabarito": "25 L",
+    "esperado": 2
+  },
+  {
+    "id": "r3u-05-errada",
+    "tema": "Regra de três com unidades",
+    "descricao": "Errar conversão de kg para g antes da regra de três",
+    "linhas": [
+      "1,5 kg = 150 g",
+      "300/18 = 150/x",
+      "x = 9"
+    ],
+    "gabarito": "R$ 90,00",
+    "esperado": 1
+  },
+  {
+    "id": "r3u-06-errada",
+    "tema": "Regra de três com unidades",
+    "descricao": "Escrever min em vez de h no tempo obtido de km ÷ (km/h)",
+    "linhas": [
+      "80 km/h x 3 h = 240 km",
+      "t = 240 km ÷ 60 km/h = 4 min"
+    ],
+    "gabarito": "4 h",
+    "esperado": 2
+  },
+  {
+    "id": "ncu-01-certa",
+    "tema": "Notação científica com unidades",
+    "descricao": "Produto em notação científica com unidades físicas (m/s x s = m)",
+    "linhas": [
+      "d = (3 x 10^8 m/s) x (2 x 10^2 s)",
+      "d = 6 x 10^10 m",
+      "Logo, 6 x 10^10 m"
+    ],
+    "gabarito": "6 x 10^10 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "ncu-02-certa",
+    "tema": "Notação científica com unidades",
+    "descricao": "Conversão de km para m em notação científica (distância astronômica)",
+    "linhas": [
+      "1,5 x 10^8 km = 1,5 x 10^11 m",
+      "Logo, 1,5 x 10^11 m"
+    ],
+    "gabarito": "1,5 x 10^11 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "ncu-03-certa",
+    "tema": "Notação científica com unidades",
+    "descricao": "Conversão de mm para m com expoente negativo em notação científica",
+    "linhas": [
+      "4,5 mm = 4,5 x 10^(-3) m",
+      "Logo, 4,5 x 10^(-3) m"
+    ],
+    "gabarito": "4,5 x 10^(-3) m",
+    "esperado": "certa"
+  },
+  {
+    "id": "ncu-04-errada",
+    "tema": "Notação científica com unidades",
+    "descricao": "Multiplicar os expoentes em vez de somá-los no produto em notação científica",
+    "linhas": [
+      "d = (3 x 10^8 m/s) x (2 x 10^2 s)",
+      "d = 6 x 10^16 m"
+    ],
+    "gabarito": "6 x 10^10 m",
+    "esperado": 2
+  },
+  {
+    "id": "ncu-05-errada",
+    "tema": "Notação científica com unidades",
+    "descricao": "Subtrair 3 do expoente em vez de somar 3 ao converter km para m",
+    "linhas": [
+      "1,5 x 10^8 km = 1,5 x 10^5 m"
+    ],
+    "gabarito": "1,5 x 10^11 m",
+    "esperado": 1
+  },
+  {
+    "id": "ncu-06-errada",
+    "tema": "Notação científica com unidades",
+    "descricao": "Usar 10^(-2) em vez de 10^(-3) na conversão de mm para m",
+    "linhas": [
+      "4,5 mm = 4,5 x 10^(-2) m"
+    ],
+    "gabarito": "4,5 x 10^(-3) m",
+    "esperado": 1
+  },
+  {
+    "id": "desc-01-certa",
+    "tema": "Desconto encadeado",
+    "descricao": "Dois descontos sucessivos em estilo calculadora separados por linha",
+    "linhas": [
+      "200 - 20% = 160",
+      "160 - 10% = 144",
+      "Logo, R$ 144,00"
+    ],
+    "gabarito": "R$ 144,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "desc-02-certa",
+    "tema": "Desconto encadeado",
+    "descricao": "Dois descontos sucessivos com fatores multiplicativos e x como vezes",
+    "linhas": [
+      "P = 500 x 0,8 x 0,9",
+      "P = 500 x 0,72",
+      "P = 360",
+      "Logo, R$ 360,00"
+    ],
+    "gabarito": "R$ 360,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "desc-03-certa",
+    "tema": "Desconto encadeado",
+    "descricao": "Desconto encadeado na mesma linha com continuação '='",
+    "linhas": [
+      "400 - 25% - 10%",
+      "= 300 - 10%",
+      "= 270",
+      "Logo, R$ 270,00"
+    ],
+    "gabarito": "R$ 270,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "desc-04-certa",
+    "tema": "Desconto encadeado",
+    "descricao": "Descontos encadeados escritos com fatores (1 - p%)",
+    "linhas": [
+      "150 x (1 - 10%) x (1 - 20%)",
+      "= 150 x 0,9 x 0,8",
+      "= 108",
+      "Logo, R$ 108,00"
+    ],
+    "gabarito": "R$ 108,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "desc-05-errada",
+    "tema": "Desconto encadeado",
+    "descricao": "Somar descontos sucessivos (20% + 10% = 30%)",
+    "linhas": [
+      "200 - 20% - 10%",
+      "= 200 - 30%",
+      "= 140"
+    ],
+    "gabarito": "R$ 144,00",
+    "esperado": 2
+  },
+  {
+    "id": "desc-06-errada",
+    "tema": "Desconto encadeado",
+    "descricao": "Trocar produto dos fatores (0,8 x 0,9) por 0,7 (soma dos descontos)",
+    "linhas": [
+      "P = 500 x (1 - 20%) x (1 - 10%)",
+      "P = 500 x 0,7",
+      "P = 350"
+    ],
+    "gabarito": "R$ 360,00",
+    "esperado": 2
+  },
+  {
+    "id": "desc-07-errada",
+    "tema": "Desconto encadeado",
+    "descricao": "Calcular o segundo desconto sobre o valor original em vez do valor descontado",
+    "linhas": [
+      "400 - 25% = 300",
+      "300 - 10% = 260"
+    ],
+    "gabarito": "R$ 270,00",
+    "esperado": 2
+  },
+  {
+    "id": "desc-08-errada",
+    "tema": "Desconto encadeado",
+    "descricao": "Achar que desconto de 20% seguido de aumento de 20% volta ao preço original",
+    "linhas": [
+      "250 - 20% = 200",
+      "200 + 20% = 250"
+    ],
+    "gabarito": "R$ 240,00",
+    "esperado": 2
+  },
+  {
+    "id": "mpon-01-certa",
+    "tema": "Média ponderada",
+    "descricao": "Média ponderada de três notas com pesos 2, 3 e 5",
+    "linhas": [
+      "M = (7 x 2 + 8 x 3 + 9 x 5) ÷ (2 + 3 + 5)",
+      "M = (14 + 24 + 45) ÷ 10",
+      "M = 83 ÷ 10",
+      "Logo, M = 8,3"
+    ],
+    "gabarito": "8,3",
+    "esperado": "certa"
+  },
+  {
+    "id": "mpon-02-certa",
+    "tema": "Média ponderada",
+    "descricao": "Média ponderada com decimais e arredondamento final em 2 casas",
+    "linhas": [
+      "(6,5 x 1 + 7,5 x 2 + 8,5 x 3) ÷ 6",
+      "= (6,5 + 15 + 25,5) ÷ 6",
+      "= 47 ÷ 6",
+      "= 7,83"
+    ],
+    "gabarito": "7,83",
+    "esperado": "certa"
+  },
+  {
+    "id": "mpon-03-certa",
+    "tema": "Média ponderada",
+    "descricao": "Média ponderada feita em etapas separadas (numerador, soma dos pesos, divisão)",
+    "linhas": [
+      "6 x 2 + 8 x 3 + 10 x 5 = 12 + 24 + 50 = 86",
+      "2 + 3 + 5 = 10",
+      "86 ÷ 10 = 8,6",
+      "Logo, 8,6"
+    ],
+    "gabarito": "8,6",
+    "esperado": "certa"
+  },
+  {
+    "id": "mpon-04-errada",
+    "tema": "Média ponderada",
+    "descricao": "Dividir pela quantidade de notas (3) em vez da soma dos pesos (10)",
+    "linhas": [
+      "M = (7 x 2 + 8 x 3 + 9 x 5) ÷ (2 + 3 + 5)",
+      "M = 83 ÷ 3",
+      "M = 27,67"
+    ],
+    "gabarito": "8,3",
+    "esperado": 2
+  },
+  {
+    "id": "mpon-05-errada",
+    "tema": "Média ponderada",
+    "descricao": "Esquecer parênteses ao dividir a soma ponderada",
+    "linhas": [
+      "7 x 2 + 8 x 3 + 9 x 5 ÷ 10 = 8,3"
+    ],
+    "gabarito": "8,3",
+    "esperado": 1
+  },
+  {
+    "id": "mpon-06-errada",
+    "tema": "Média ponderada",
+    "descricao": "Somar nota e peso (8 + 3 = 11) em vez de multiplicar (8 x 3 = 24)",
+    "linhas": [
+      "M = (6 x 2 + 8 x 3 + 10 x 5) ÷ 10",
+      "M = (12 + 11 + 50) ÷ 10",
+      "M = 7,3"
+    ],
+    "gabarito": "8,6",
+    "esperado": 2
+  }
+]

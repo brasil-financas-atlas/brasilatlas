@@ -1277,3 +1277,121 @@ def test_casos_adversariais_regra_de_ouro(caso):
         assert r["primeiro_erro"] == esp, r
         assert sts[esp - 1] == "erro", r
         assert r["final"] != "confere", r
+
+
+# --- rodada adversarial 18b: física, geometria, π/3,14, √, unidades SI e 100 casos ----
+
+def test_unidades_fisica_si_dimensoes_e_protecao_de_variaveis():
+    for linhas, gab in (
+        (["600 N ÷ 0,5 m² = 1200 Pa"], "1200 Pa"),
+        (["600 N ÷ 0,5 m² = 1200 N/m²"], "1200 Pa"),
+        (["20.000 Pa = 20 kPa"], "20 kPa"),
+        (["5 kg x 10 m/s² x 8 m = 400 J"], "400 J"),
+        (["E = (10 x 20²) ÷ 2", "E = 2.000 J = 2 kJ"], "2 kJ"),
+        (["12 Ω x 2,5 A = 30 V"], "30 V"),
+        (["220 V x 10 A = 2.200 W = 2,2 kW"], "2,2 kW"),
+        (["5 kW x 2 h = 10 kWh"], "10 kWh"),
+        (["5 kW x 2 h = 36.000.000 J"], "10 kWh"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] is None, (linhas, r)
+        assert all(e in ("inicio", "ok") for e in estados(r)), (linhas, r)
+        assert r["final"] == "confere", (linhas, r)
+        assert all(l["latex"] for l in r["linhas"]), (linhas, r)
+
+    # Erros dimensionais e de conversão em física são rejeitados
+    for linhas, gab, linha_err in (
+        (["600 N ÷ 0,5 m² = 1200 N"], "1200 Pa", 1),
+        (["12 Ω x 2 A = 24 W"], "24 V", 1),
+        (["220 V x 5 A = 1100 V"], "1100 W", 1),
+        (["E = (10 x 20²) ÷ 2", "E = 200 J = 0,2 kJ"], "2 kJ", 2),
+        (["E = (10 x 20²) ÷ 2", "E = 2.000 J = 20 kJ"], "2 kJ", 2),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] == linha_err, (linhas, r)
+        assert r["final"] != "confere", (linhas, r)
+
+    # Variáveis algébricas A, V, J e produtos ma/mv não viram unidades elétricas
+    r_alg_a = verificar(["A = 10", "2 A = 20"])
+    assert r_alg_a["primeiro_erro"] is None, r_alg_a
+    r_alg_v = verificar(["V = 5", "3 V = 15"])
+    assert r_alg_v["primeiro_erro"] is None, r_alg_v
+    assert "_U_mA" not in normalizar("F = 2 ma")
+    assert "_U_mV" not in normalizar("E = 2 mv²")
+
+
+def test_pi_unicode_aproximacao_314_e_raiz_sem_parenteses():
+    r_pi = verificar(["A = π x 4²", "A = 3,14 x 16", "Logo, A = 50,24 cm²"], gabarito="50,24 cm²")
+    assert r_pi["primeiro_erro"] is None, r_pi
+    assert r_pi["final"] == "confere", r_pi
+
+    r_circ = verificar(["C = 2 x π x 5", "C = 10π cm"], gabarito="10π cm")
+    assert r_circ["primeiro_erro"] is None, r_circ
+    assert r_circ["final"] == "confere", r_circ
+
+    # Aproximação errada ou conta errada com π continua sendo erro
+    r_err_pi = verificar(["A = π x 4²", "A = 3,14 x 8", "A = 25,12 cm²"], gabarito="50,24 cm²")
+    assert r_err_pi["primeiro_erro"] == 2, r_err_pi
+
+    r_err_3 = verificar(["A = π x 4²", "A = 3 x 16", "A = 48 cm²"], gabarito="50,24 cm²")
+    assert r_err_3["primeiro_erro"] == 2, r_err_3
+
+    # Raiz Unicode sem parênteses (√100, √2,25, 5√2)
+    r_sqrt = verificar(["c = √2,25 = 1,5", "Logo, 1,5 m"], gabarito="1,5 m")
+    assert r_sqrt["primeiro_erro"] is None, r_sqrt
+    assert r_sqrt["final"] == "confere", r_sqrt
+
+    r_sqrt_err = verificar(["c = 5√2 = √10"])
+    assert r_sqrt_err["primeiro_erro"] == 1, r_sqrt_err
+
+
+def test_pitagoras_grandeza_positiva_nao_enfraquece_algebra_pura():
+    # Pitágoras com unidade física aceita descartar apenas a raiz estritamente negativa
+    r_pit = verificar(["c² = 6² + 8²", "c² = 100", "c = √100 = 10", "Logo, 10 cm"], gabarito="10 cm")
+    assert r_pit["primeiro_erro"] is None, r_pit
+    assert r_pit["final"] == "confere", r_pit
+
+    # Álgebra pura sem unidades continua exigindo ±3
+    r_alg = verificar(["x^2 = 9", "x = 3"])
+    assert r_alg["primeiro_erro"] == 2, r_alg
+    assert r_alg["tipo_erro"] == "perdeu_solucoes", r_alg
+
+    # Mesmo com unidade física, perder a raiz 0 ou manter só a negativa continua erro
+    r_zero = verificar(["x^2 = 2x", "x = 2"], gabarito="2 m")
+    assert r_zero["primeiro_erro"] == 2, r_zero
+    assert r_zero["tipo_erro"] == "perdeu_solucoes", r_zero
+
+    r_neg = verificar(["c² = 100", "c = -10 cm"], gabarito="10 cm")
+    assert r_neg["primeiro_erro"] == 2, r_neg
+    assert r_neg["final"] != "confere", r_neg
+
+    # Se o gabarito exige as duas raízes, não descarta a negativa
+    r_duas = verificar(["c² = 100", "c = 10 cm"], gabarito="c = 10 cm ou c = -10 cm")
+    assert r_duas["primeiro_erro"] == 2, r_duas
+    assert r_duas["tipo_erro"] == "perdeu_solucoes", r_duas
+
+
+_ARQ_ADV_3 = Path(__file__).with_name("casos_adversariais_3.json")
+_CASOS_ADV_3 = json.loads(_ARQ_ADV_3.read_text(encoding="utf-8"))
+
+
+def test_casos_adversariais_3_tem_100_metade_certa_metade_errada():
+    assert len(_CASOS_ADV_3) == 100
+    assert sum(1 for c in _CASOS_ADV_3 if c["esperado"] == "certa") == 50
+    assert sum(1 for c in _CASOS_ADV_3 if isinstance(c["esperado"], int)) == 50
+
+
+@pytest.mark.parametrize("caso", [pytest.param(c, id=c["id"]) for c in _CASOS_ADV_3])
+def test_casos_adversariais_3_regra_de_ouro(caso):
+    r = verificar(caso["linhas"], gabarito=caso["gabarito"])
+    sts = estados(r)
+    esp = caso["esperado"]
+
+    if esp == "certa":
+        assert r["primeiro_erro"] is None, r
+        assert all(s in ("inicio", "ok", "aviso", "vazia") for s in sts), r
+        assert r["final"] == "confere", r
+    else:
+        assert r["primeiro_erro"] == esp, r
+        assert sts[esp - 1] == "erro", r
+        assert r["final"] != "confere", r

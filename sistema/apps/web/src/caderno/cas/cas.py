@@ -55,14 +55,15 @@ _TRANSFORMACOES = standard_transformations + (_SEPARAR, implicit_multiplication,
 _TRANSFORMACOES_TELA = standard_transformations + (_SEPARAR, implicit_multiplication, convert_xor)  # mantém 1,1 como decimal
 
 # Símbolos internos para unidades físicas (nunca tratados como incógnitas algébricas).
-_U_M = sp.Symbol("_U_m")
-_U_S = sp.Symbol("_U_s")
-_U_G = sp.Symbol("_U_g")
-_U_DEG = sp.Symbol("_U_deg")
-_U_MES = sp.Symbol("_U_mes")
+_U_M = sp.Symbol("_U_m", positive=True)
+_U_S = sp.Symbol("_U_s", positive=True)
+_U_G = sp.Symbol("_U_g", positive=True)
+_U_A = sp.Symbol("_U_A", positive=True)
+_U_DEG = sp.Symbol("_U_deg", positive=True)
+_U_MES = sp.Symbol("_U_mes", positive=True)
 
 _UNIDADE_SIMBOLOS: dict[str, sp.Symbol] = {
-    nome: sp.Symbol(nome)
+    nome: sp.Symbol(nome, positive=True)
     for nome in (
         "_U_km", "_U_hm", "_U_dam", "_U_m", "_U_dm", "_U_cm", "_U_mm", "_U_ha",
         "_U_L", "_U_mL",
@@ -70,8 +71,23 @@ _UNIDADE_SIMBOLOS: dict[str, sp.Symbol] = {
         "_U_s", "_U_min", "_U_h", "_U_dia",
         "_U_mes", "_U_ano",
         "_U_deg",
+        "_U_N", "_U_kN",
+        "_U_Pa", "_U_kPa", "_U_MPa",
+        "_U_J", "_U_kJ", "_U_MJ", "_U_Wh", "_U_kWh",
+        "_U_W", "_U_kW", "_U_MW",
+        "_U_A", "_U_mA",
+        "_U_V", "_U_kV", "_U_mV",
+        "_U_ohm", "_U_kohm",
+        "_U_Hz",
     )
 }
+
+_U_SI_N = sp.Integer(1000) * _U_G * _U_M / (_U_S ** 2)
+_U_SI_PA = _U_SI_N / (_U_M ** 2)
+_U_SI_J = _U_SI_N * _U_M
+_U_SI_W = _U_SI_J / _U_S
+_U_SI_V = _U_SI_W / _U_A
+_U_SI_OHM = _U_SI_V / _U_A
 
 _SI_UNIDADE: dict[sp.Symbol, sp.Expr] = {
     _UNIDADE_SIMBOLOS["_U_km"]: sp.Integer(1000) * _U_M,
@@ -94,6 +110,27 @@ _SI_UNIDADE: dict[sp.Symbol, sp.Expr] = {
     _UNIDADE_SIMBOLOS["_U_mes"]: _U_MES,
     _UNIDADE_SIMBOLOS["_U_ano"]: sp.Integer(12) * _U_MES,
     _UNIDADE_SIMBOLOS["_U_deg"]: _U_DEG,
+    _UNIDADE_SIMBOLOS["_U_N"]: _U_SI_N,
+    _UNIDADE_SIMBOLOS["_U_kN"]: sp.Integer(1000) * _U_SI_N,
+    _UNIDADE_SIMBOLOS["_U_Pa"]: _U_SI_PA,
+    _UNIDADE_SIMBOLOS["_U_kPa"]: sp.Integer(1000) * _U_SI_PA,
+    _UNIDADE_SIMBOLOS["_U_MPa"]: sp.Integer(1000000) * _U_SI_PA,
+    _UNIDADE_SIMBOLOS["_U_J"]: _U_SI_J,
+    _UNIDADE_SIMBOLOS["_U_kJ"]: sp.Integer(1000) * _U_SI_J,
+    _UNIDADE_SIMBOLOS["_U_MJ"]: sp.Integer(1000000) * _U_SI_J,
+    _UNIDADE_SIMBOLOS["_U_Wh"]: sp.Integer(3600) * _U_SI_J,
+    _UNIDADE_SIMBOLOS["_U_kWh"]: sp.Integer(3600000) * _U_SI_J,
+    _UNIDADE_SIMBOLOS["_U_W"]: _U_SI_W,
+    _UNIDADE_SIMBOLOS["_U_kW"]: sp.Integer(1000) * _U_SI_W,
+    _UNIDADE_SIMBOLOS["_U_MW"]: sp.Integer(1000000) * _U_SI_W,
+    _UNIDADE_SIMBOLOS["_U_A"]: _U_A,
+    _UNIDADE_SIMBOLOS["_U_mA"]: sp.Rational(1, 1000) * _U_A,
+    _UNIDADE_SIMBOLOS["_U_V"]: _U_SI_V,
+    _UNIDADE_SIMBOLOS["_U_kV"]: sp.Integer(1000) * _U_SI_V,
+    _UNIDADE_SIMBOLOS["_U_mV"]: sp.Rational(1, 1000) * _U_SI_V,
+    _UNIDADE_SIMBOLOS["_U_ohm"]: _U_SI_OHM,
+    _UNIDADE_SIMBOLOS["_U_kohm"]: sp.Integer(1000) * _U_SI_OHM,
+    _UNIDADE_SIMBOLOS["_U_Hz"]: sp.Integer(1) / _U_S,
 }
 
 _LATEX_UNIDADES: dict[sp.Symbol, str] = {
@@ -117,6 +154,27 @@ _LATEX_UNIDADES: dict[sp.Symbol, str] = {
     _UNIDADE_SIMBOLOS["_U_mes"]: r"\text{meses}",
     _UNIDADE_SIMBOLOS["_U_ano"]: r"\text{anos}",
     _UNIDADE_SIMBOLOS["_U_deg"]: r"^\circ",
+    _UNIDADE_SIMBOLOS["_U_N"]: r"\text{N}",
+    _UNIDADE_SIMBOLOS["_U_kN"]: r"\text{kN}",
+    _UNIDADE_SIMBOLOS["_U_Pa"]: r"\text{Pa}",
+    _UNIDADE_SIMBOLOS["_U_kPa"]: r"\text{kPa}",
+    _UNIDADE_SIMBOLOS["_U_MPa"]: r"\text{MPa}",
+    _UNIDADE_SIMBOLOS["_U_J"]: r"\text{J}",
+    _UNIDADE_SIMBOLOS["_U_kJ"]: r"\text{kJ}",
+    _UNIDADE_SIMBOLOS["_U_MJ"]: r"\text{MJ}",
+    _UNIDADE_SIMBOLOS["_U_Wh"]: r"\text{Wh}",
+    _UNIDADE_SIMBOLOS["_U_kWh"]: r"\text{kWh}",
+    _UNIDADE_SIMBOLOS["_U_W"]: r"\text{W}",
+    _UNIDADE_SIMBOLOS["_U_kW"]: r"\text{kW}",
+    _UNIDADE_SIMBOLOS["_U_MW"]: r"\text{MW}",
+    _UNIDADE_SIMBOLOS["_U_A"]: r"\text{A}",
+    _UNIDADE_SIMBOLOS["_U_mA"]: r"\text{mA}",
+    _UNIDADE_SIMBOLOS["_U_V"]: r"\text{V}",
+    _UNIDADE_SIMBOLOS["_U_kV"]: r"\text{kV}",
+    _UNIDADE_SIMBOLOS["_U_mV"]: r"\text{mV}",
+    _UNIDADE_SIMBOLOS["_U_ohm"]: r"\Omega",
+    _UNIDADE_SIMBOLOS["_U_kohm"]: r"\text{k}\Omega",
+    _UNIDADE_SIMBOLOS["_U_Hz"]: r"\text{Hz}",
 }
 
 
@@ -485,7 +543,7 @@ _LOG_SEM_PAR_RE = re.compile(
 
 
 _DESIGUALDADE_RE = re.compile(r"\\(?:leq?|geq?|neq)(?![A-Za-z])|[≤≥≠]")
-_VAR_UNIDADE_CAND = frozenset({"m", "g", "h", "s", "l", "L"})
+_VAR_UNIDADE_CAND = frozenset({"m", "g", "h", "s", "l", "L", "N", "J", "W", "V", "A"})
 
 _UNIDADE_PALAVRA_MAP: dict[str, str | None] = {
     "km": "_U_km",
@@ -534,6 +592,39 @@ _UNIDADE_PALAVRA_MAP: dict[str, str | None] = {
     "mes": "_U_mes",
     "graus": "_U_deg",
     "grau": "_U_deg",
+    "ohms": "_U_ohm",
+    "ohm": "_U_ohm",
+    "newtons": "_U_N",
+    "newton": "_U_N",
+    "pascals": "_U_Pa",
+    "pascal": "_U_Pa",
+    "joules": "_U_J",
+    "joule": "_U_J",
+    "watts": "_U_W",
+    "watt": "_U_W",
+    "volts": "_U_V",
+    "volt": "_U_V",
+    "amperes": "_U_A",
+    "ampere": "_U_A",
+}
+
+_UNIDADE_SI_CS_MAP: dict[str, str] = {
+    "Pa": "_U_Pa",
+    "kPa": "_U_kPa",
+    "MPa": "_U_MPa",
+    "kN": "_U_kN",
+    "kJ": "_U_kJ",
+    "MJ": "_U_MJ",
+    "Wh": "_U_Wh",
+    "kWh": "_U_kWh",
+    "kW": "_U_kW",
+    "MW": "_U_MW",
+    "kV": "_U_kV",
+    "mV": "_U_mV",
+    "mA": "_U_mA",
+    "Hz": "_U_Hz",
+    "Ω": "_U_ohm",
+    "kΩ": "_U_kohm",
 }
 
 _UNID_COMP_MAP: dict[str, str] = {
@@ -541,42 +632,50 @@ _UNID_COMP_MAP: dict[str, str] = {
     "kg": "_U_kg", "g": "_U_g", "mg": "_U_mg",
     "L": "_U_L", "l": "_U_L", "mL": "_U_mL", "ml": "_U_mL",
     "s": "_U_s", "min": "_U_min", "seg": "_U_s", "h": "_U_h", "hs": "_U_h", "dia": "_U_dia",
+    "N": "_U_N", "kN": "_U_kN", "J": "_U_J", "kJ": "_U_kJ", "W": "_U_W", "kW": "_U_kW",
+    "V": "_U_V", "A": "_U_A",
 }
+_ANTES_UNID = r"(?:(?<=[\d)])|(?<![A-Za-zÀ-ÿ]pi)(?<=pi))"
 _UNIDADE_COMPOSTA_RAW_RE = re.compile(
-    r"(?<=[\d)])\s*"
-    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|m|g|[lL])"
+    rf"{_ANTES_UNID}\s*"
+    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|kN|kJ|kW|m|g|[lL]|N|J|W|V)"
     r"(\s*(?:[²³]|\^\s*[23]|\*\*\s*[23]))?"
     r"\s*/\s*"
-    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL])"
+    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL]|A)"
     r"(\s*(?:[²³]|\^\s*[23]|\*\*\s*[23]))?"
     r"(?![A-Za-zÀ-ÿ\d(])"
 )
 _UNIDADE_COMPOSTA_RE = re.compile(
-    r"(?<=[\d)])\s*"
-    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|m|g|[lL])"
+    rf"{_ANTES_UNID}\s*"
+    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|kN|kJ|kW|m|g|[lL]|N|J|W|V)"
     r"(\s*\*\*\s*[23])?"
     r"\s*/\s*"
-    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL])"
+    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL]|A)"
     r"(\s*\*\*\s*[23])?"
     r"(?![A-Za-zÀ-ÿ\d(])"
 )
 _UNID_TERMO_RE = r"(?:\(?_U_[A-Za-z0-9]+(?:\s*\*\*\s*[23])?(?:\s*/\s*_U_[A-Za-z0-9]+(?:\s*\*\*\s*[23])?)?\)?)"
 _DIV_QUANTIDADE_RE = re.compile(
-    rf"({_UNID_TERMO_RE}\)?)\s*/\s*(\d+(?:\.\d+)?\s*\*\s*{_UNID_TERMO_RE})"
+    rf"({_UNID_TERMO_RE}\)?|(?<![A-Za-z0-9_])[A-Za-z](?![A-Za-z0-9_]))\s*/\s*(\d+(?:\.\d+)?\s*\*\s*{_UNID_TERMO_RE})"
 )
-_UNIDADE_GRAU_RE = re.compile(r"(?<=[\d)])\s*[°º](?![A-Za-zÀ-ÿ(])")
+_UNIDADE_GRAU_RE = re.compile(rf"{_ANTES_UNID}\s*[°º](?![A-Za-zÀ-ÿ(])")
+_UNIDADE_OHM_RE = re.compile(rf"{_ANTES_UNID}\s*(k?Ω)(?![A-Za-zÀ-ÿ(])")
+_UNIDADE_SI_CS_RE = re.compile(
+    rf"{_ANTES_UNID}\s+(kPa|MPa|Pa|kWh|Wh|kN|kJ|MJ|kW|MW|kV|mV|mA|Hz)(?![A-Za-zÀ-ÿ(])"
+)
 _UNIDADE_MULTI_EXP_RE = re.compile(
-    r"(?<=[\d)])\s*(km|hm|dam|dm|cm|mm)\s*(\*\*\s*[23])(?![A-Za-zÀ-ÿ\d(])"
+    rf"{_ANTES_UNID}\s*(km|hm|dam|dm|cm|mm)\s*(\*\*\s*[23])(?![A-Za-zÀ-ÿ\d(])"
 )
 _UNIDADE_MULTI_RE = re.compile(
-    r"(?<=[\d)])\s+(km|hm|dam|dm|cm|mm|ha|kg|mg|m[lL]|min|seg|hs|"
+    rf"{_ANTES_UNID}\s+(km|hm|dam|dm|cm|mm|ha|kg|mg|m[lL]|min|seg|hs|"
     r"reais|real|dias?|horas?|minutos?|segundos?|metros?|"
-    r"cent[ií]metros?|quil[oô]metros?|litros?|quilos?|gramas?|anos?|m[eê]s(?:es)?|graus?)"
+    r"cent[ií]metros?|quil[oô]metros?|litros?|quilos?|gramas?|anos?|m[eê]s(?:es)?|graus?|"
+    r"ohms?|newtons?|pascals?|joules?|watts?|volts?|amperes?)"
     r"(\s*\*\*\s*[23])?(?![A-Za-zÀ-ÿ(])",
     re.I,
 )
 _UNIDADE_1LETRA_RE = re.compile(
-    r"(?<=[\d)])\s+(m(?:\s*\*\*\s*[23])?|g|h|s|[lL])(?=(?:\s|$|[=+\-*/,;)]|\s+x\s))(?![A-Za-zÀ-ÿ(])"
+    rf"{_ANTES_UNID}\s+(m(?:\s*\*\*\s*[23])?|g|h|s|[lL]|N|J|W|V|A)(?=(?:\s|$|[=+\-*/,;)]|\s+x\s))(?![A-Za-zÀ-ÿ(])"
 )
 
 
@@ -585,9 +684,9 @@ def _vars_proibidas_linha(texto: str) -> set[str]:
     Ignora letras que aparecem dentro de unidades compostas (km/h, m/s, m/s², g/cm³)."""
     t = _UNIDADE_COMPOSTA_RAW_RE.sub(" ", str(texto or ""))
     proib: set[str] = set()
-    for m in re.finditer(r"(?:^|[=+\-*/(,;])\s*([mghslL])(?![A-Za-zÀ-ÿ])", t):
+    for m in re.finditer(r"(?:^|[=+\-*/(,;])\s*([mghslLNJWVA])(?![A-Za-zÀ-ÿ])", t):
         proib.add(m.group(1))
-    for m in re.finditer(r"\d([mghslL])(?![A-Za-zÀ-ÿ])", t):
+    for m in re.finditer(r"\d([mghslLNJWVA])(?![A-Za-zÀ-ÿ])", t):
         proib.add(m.group(1))
     return proib
 
@@ -617,6 +716,8 @@ def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
 
     t = _UNIDADE_COMPOSTA_RE.sub(_sub_comp, t)
     t = _UNIDADE_GRAU_RE.sub(" * _U_deg", t)
+    t = _UNIDADE_OHM_RE.sub(lambda m: f" * {_UNIDADE_SI_CS_MAP[m.group(1)]}", t)
+    t = _UNIDADE_SI_CS_RE.sub(lambda m: f" * {_UNIDADE_SI_CS_MAP[m.group(1)]}", t)
 
     def _sub_multi_exp(m: re.Match[str]) -> str:
         u = m.group(1).lower()
@@ -646,7 +747,10 @@ def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
             return m.group(0)
         if raw.startswith("m**"):
             return f" * (_U_m{raw[1:]})"
-        mapa = {"m": "_U_m", "g": "_U_g", "h": "_U_h", "s": "_U_s", "l": "_U_L", "L": "_U_L"}
+        mapa = {
+            "m": "_U_m", "g": "_U_g", "h": "_U_h", "s": "_U_s", "l": "_U_L", "L": "_U_L",
+            "N": "_U_N", "J": "_U_J", "W": "_U_W", "V": "_U_V", "A": "_U_A",
+        }
         return f" * {mapa[letra]}"
 
     t = _UNIDADE_1LETRA_RE.sub(_sub_1letra, t)
@@ -658,7 +762,7 @@ def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
     return t
 
 
-_X_VEZES_RE = re.compile(r"(\d|\)|%|_U_[A-Za-z0-9]+)\s+[xX]\s+(?=[\d(])")
+_X_VEZES_RE = re.compile(r"(\d|\)|%|_U_[A-Za-z0-9]+|(?<![A-Za-zÀ-ÿ])pi)\s+[xX]\s+(?=[\d(]|pi(?![A-Za-zÀ-ÿ]))")
 
 
 def normalizar(
@@ -708,7 +812,7 @@ def normalizar(
     t = re.sub(r"\\sqrt\s*\[([^\]]+)\]\s*\{", r"root_n(\1)(", t)
     t = re.sub(r"\\sqrt\s*\{", "sqrt(", t)
     t = re.sub(r"\\pm|±", "+-", t)
-    t = t.replace("\\pi", "pi")
+    t = t.replace("\\pi", "pi").replace("π", "pi").replace("\\Omega", "Ω")
     t = re.sub(r"\\(ln|log|exp|sin|sen|cos|tan|tg)(?![A-Za-z])", r" \1", t)
     t = t.replace("{", "(").replace("}", ")")
     t = t.replace("\\%", "%")
@@ -722,6 +826,7 @@ def normalizar(
         flags=re.I,
     )
     t = re.sub(r"\d(?:[\d.,]*\d)?", lambda m: _trocar_numero_br(m, milhar_ponto=bool(milhar_ponto)), t)
+    t = re.sub(r"√\s*(\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z(]))", r"sqrt(\1)", t)
     if "%" in t:
         t = _trocar_porcentagem_calculadora(t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
@@ -1016,6 +1121,15 @@ def _iguais(
             return False, False
         if v <= float(TOLERANCIA_CENTAVOS) / 2 + 1e-12:
             return True, True
+        if a.has(sp.pi) and not b.has(sp.pi):
+            for pi_aprox in (
+                sp.Rational(314, 100),
+                sp.Rational(31416, 10000),
+                sp.Rational(314159, 100000),
+            ):
+                ok_pi, _ = _iguais(a.subs(sp.pi, pi_aprox), b, casas_b=casas_b, eh_taxa=eh_taxa)
+                if ok_pi is True:
+                    return True, True
         return False, False
     # Com variáveis: testa alguns valores antes de desistir.
     simbolos = sorted(dif.free_symbols, key=str)
@@ -1376,6 +1490,14 @@ def _usa_o_resultado(valor: sp.Expr, atual: Linha) -> bool:
     return False
 
 
+def _casa_primeira_unidade(valor_ant: sp.Expr, atual: Linha, *, eh_taxa: bool = False) -> bool:
+    """Quando a linha anterior é sem unidade (ex.: 'E = (10 x 20²) ÷ 2') e a atual põe a unidade
+    e já converte na mesma linha ('E = 2.000 J = 2 kJ'), compara com a primeira parte com unidade."""
+    if _tem_unidade(valor_ant) or atual.primeiro_expr is None or not _tem_unidade(atual.primeiro_expr):
+        return False
+    return _iguais(valor_ant, atual.primeiro_expr, eh_taxa=eh_taxa)[0] is True
+
+
 def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
     """Veredito de um passo: ok, erro, aviso ou indeciso, com o tipo."""
     if anterior.tipo == "expressao" and atual.tipo == "expressao":
@@ -1390,6 +1512,10 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         )
         if ok:
             return {"estado": "ok", "nota": "arredondamento" if arred else None}
+        if ok is False and _casa_primeira_unidade(
+            anterior.expr, atual, eh_taxa=anterior.eh_taxa or atual.eh_taxa
+        ):
+            return {"estado": "ok"}
         if ok is False and _arredondamento_intermediario_ok(
             anterior.expr,
             atual.primeiro_expr if atual.primeiro_expr is not None else atual.expr,
@@ -1429,6 +1555,10 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         )
         if ok:
             return {"estado": "ok", "nota": "arredondamento" if arred else None}
+        if ok is False and _casa_primeira_unidade(
+            val_ant, atual, eh_taxa=anterior.eh_taxa or atual.eh_taxa
+        ):
+            return {"estado": "ok"}
         if ok is False and _arredondamento_intermediario_ok(
             val_ant,
             atual.primeiro_expr if atual.primeiro_expr is not None else atual.expr,
@@ -1476,6 +1606,8 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
             and len(a) == len(b) == 1
             and atual.tipo == "solucoes"
         ):
+            if _casa_primeira_unidade(next(iter(a)), atual, eh_taxa=eh_taxa):
+                return {"estado": "ok"}
             alvo_arred = atual.primeiro_expr if atual.primeiro_expr is not None else next(iter(b))
             if _arredondamento_intermediario_ok(
                 next(iter(a)),
@@ -1493,6 +1625,17 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
             if tipo == "conta" and anterior.tipo == "equacao":
                 tipo = "algebra"
         return {"estado": "erro", "tipo": tipo}
+
+    if (
+        anterior.tipo == "expressao"
+        and anterior.conta_fechada
+        and anterior.expr is not None
+        and not _variaveis_livres(anterior.expr)
+        and atual.tipo in ("solucoes", "equacao")
+        and _usa_o_resultado(anterior.expr, atual)
+    ):
+        # "30 min = 0,5 h" -> "v = 45 km ÷ 0,5 h" ou "1,5 kg = 1.500 g" -> "300/18 = 1.500/x"
+        return {"estado": "inicio", "nota": "nova_conta"}
 
     if (
         len(variaveis) == 2
@@ -1535,6 +1678,70 @@ def _so_descartou_raizes_falsas(original: Linha | None, anterior: Linha, atual: 
     return bool(retiradas) and not any(_iguais(x, y)[0] for x in retiradas for y in o)
 
 
+def _eh_numero_negativo(e: sp.Expr) -> bool:
+    if _variaveis_livres(e):
+        return False
+    try:
+        v = complex(sp.N(_sem_unidades(e), 30))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return abs(v.imag) <= 1e-12 and v.real < -1e-12
+
+
+def _eh_numero_positivo(e: sp.Expr) -> bool:
+    if _variaveis_livres(e):
+        return False
+    try:
+        v = complex(sp.N(_sem_unidades(e), 30))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return abs(v.imag) <= 1e-12 and v.real > 1e-12
+
+
+def _so_descartou_negativas_conj(a: sp.Set | None, b: sp.Set | None) -> bool:
+    """Em problemas com grandeza física positiva (ex.: Pitágoras com cm/m), descartar apenas
+    raízes estritamente negativas mantendo todas as positivas é válido."""
+    if not isinstance(a, sp.FiniteSet) or not isinstance(b, sp.FiniteSet) or not b:
+        return False
+    if not all(_eh_numero_positivo(y) for y in b):
+        return False
+    retiradas = [x for x in a if not any(_iguais(x, y)[0] for y in b)]
+    return bool(retiradas) and all(_eh_numero_negativo(x) for x in retiradas)
+
+
+def _so_descartou_negativas(anterior: Linha, atual: Linha) -> bool:
+    v = atual.variavel or anterior.variavel
+    if v is None or anterior.variavel != v or atual.variavel != v:
+        return False
+    return _so_descartou_negativas_conj(_conjunto(anterior, v), _conjunto(atual, v))
+
+
+def _resolucao_eh_grandeza_positiva(
+    linhas: list[str], gabarito: str | None, vars_proibidas: set[str]
+) -> bool:
+    if gabarito:
+        modo_g, _, _ = _analisar_gabarito(gabarito)
+        if modo_g == "solucoes":
+            return False
+        try:
+            if "_U_" in normalizar(gabarito):
+                return True
+        except ErroLeitura:
+            pass
+    for l in linhas:
+        txt = str(l or "").strip()
+        if not txt:
+            continue
+        if txt.startswith("=") and not txt.startswith("=>"):
+            txt = txt[1:]
+        try:
+            if "_U_" in normalizar(txt, vars_proibidas=vars_proibidas):
+                return True
+        except ErroLeitura:
+            continue
+    return False
+
+
 def _mesmas_letras_equivalentes(eq1: sp.Expr, eq2: sp.Expr) -> bool | None:
     """Duas equações com várias letras dizem o mesmo? Isola uma letra nas duas e compara."""
     for s in sorted(eq1.free_symbols & eq2.free_symbols, key=str):
@@ -1559,7 +1766,7 @@ _NUM_OU_FRAC_GAB = re.compile(r"-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,
 _RS_ANTES_GAB = re.compile(r"R\s*\\?\$\s*$")
 _UNIDADE_DEPOIS_GAB = re.compile(
     r"^\s*(?:km/h[²2]?|m/s[²2]?|g/cm[³3]|kg/m[³3]|cm[²³23]?|mm[²³23]?|dm[²³23]?|km[²³23]?|m[²³23]|"
-    r"kg|mg|m[lL]|[lL]|g|m|h|min|s|rad|Hz|Pa|[NJWVA]|°|º|"
+    r"kg|mg|m[lL]|[lL]|g|m|h|min|s|rad|Hz|kPa|MPa|Pa|kWh|Wh|kN|kJ|MJ|kW|MW|kV|mV|mA|k?Ω|ohms?|[NJWVA]|°|º|"
     r"reais|real|anos?|m[eê]s(?:es)?|dias?|horas?|minutos?|segundos?|"
     r"metros?|litros?|quilos?|gramas?|graus?)(?![A-Za-zÀ-ÿ])"
 )
@@ -2177,6 +2384,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
     gab_sistema = _gabarito_sistema(gabarito) if gabarito else None
     linhas_nao_vazias = sum(1 for l in linhas if str(l or "").strip())
     vars_proibidas = _vars_proibidas_resolucao(linhas)
+    grandeza_positiva = _resolucao_eh_grandeza_positiva(linhas, gabarito, vars_proibidas)
     enunc_br = _enunciado_formato_br(enunciado)
     res_tem_virg = any(
         _analisar_formato_numeros(str(l or ""))[0] or bool(_TEM_RS_RE.search(str(l or "")))
@@ -2369,6 +2577,12 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                             pass
             if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, alvo):
                 veredito = {"estado": "ok", "nota": "descartou_raiz_falsa"}
+            elif (
+                veredito.get("tipo") == "perdeu_solucoes"
+                and grandeza_positiva
+                and _so_descartou_negativas(anterior, alvo)
+            ):
+                veredito = {"estado": "ok", "nota": "grandeza_positiva"}
             if (
                 veredito.get("estado") == "erro"
                 and exato_ref is not None
@@ -2629,7 +2843,8 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 if _contido(b, a, casas_a=mapa_casas_u, eh_taxa=eh_taxa_ou) is False:
                     final = "raiz_falsa"
                 elif _contido(a, b, casas_b=mapa_casas_u, eh_taxa=eh_taxa_ou) is False:
-                    final = "faltou_solucao"
+                    if not (grandeza_positiva and _so_descartou_negativas_conj(a, b)):
+                        final = "faltou_solucao"
     if final in ("raiz_falsa", "faltou_solucao"):
         if ultima_ref is not None and gab_sistema is None:
             indice = max(i for i, s in enumerate(significados) if s is ultima_ref)
