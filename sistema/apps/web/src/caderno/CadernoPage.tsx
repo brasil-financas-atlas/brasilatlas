@@ -43,6 +43,7 @@ import type { Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
 import { registrar } from "../aluno/historico";
+import { instrucaoCaneta } from "./textos";
 import "./caderno.css";
 
 /* ==========================================================================
@@ -854,11 +855,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
         <h1>Resolva passo a passo</h1>
         {modo === "caneta" ? (
-          <p className="caderno-instrucao">
-            Escreva com a caneta, uma conta por linha da pauta. Cada linha é conferida quando você passa para a próxima
-            ou para de escrever por um instante. Toque na linha, embaixo da folha, para digitar o que escreveu: por
-            enquanto o caderno ainda não lê a letra.
-          </p>
+          <p className="caderno-instrucao">{instrucaoCaneta(iaLigada)}</p>
         ) : (
           <p className="caderno-instrucao">
             Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
