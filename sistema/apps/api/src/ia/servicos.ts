@@ -4,8 +4,10 @@
  * e o aluno digita o que escreveu com a caneta.
  */
 import type { Config } from "../config.js";
-import { geradorClaude, geradorProprio, type GeradorDica } from "./dica-gerada.js";
-import { leitorDeLetra, modeloClaude, modeloProprio, type LeitorDeLetra } from "./leitura.js";
+import { geradorProprio, type GeradorDica } from "./dica-gerada.js";
+import { geradorClaude } from "./dica-claude.js";
+import { leitorDeLetra, modeloProprio, type LeitorDeLetra } from "./leitura.js";
+import { modeloClaude } from "./leitura-claude.js";
 import { MODELO_PADRAO } from "./claude.js";
 
 export interface ServicosIA {

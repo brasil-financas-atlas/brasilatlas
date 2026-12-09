@@ -1,13 +1,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { geradorClaude, geradorProprio, montarMensagem, montarPedido, motivoRecusa, textoSimples, valoresDe } from "../src/ia/dica-gerada.js";
+import { geradorProprio, montarMensagem, motivoRecusa, textoSimples, valoresDe } from "../src/ia/dica-gerada.js";
+import { geradorClaude, montarPedido } from "../src/ia/dica-claude.js";
+import { pedidoLeituraClaude } from "../src/ia/leitura-claude.js";
 import { pensamentoRapido } from "../src/ia/claude.js";
 import {
   leitorDeLetra,
   leituraSuspeita,
   limparLatex,
   modeloProprio,
-  pedidoLeituraClaude,
   simbolosDaTinta,
   type ModeloDeLeitura,
 } from "../src/ia/leitura.js";

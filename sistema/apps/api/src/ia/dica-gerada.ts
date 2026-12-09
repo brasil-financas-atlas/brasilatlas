@@ -7,11 +7,8 @@
  * - filtro antes de mostrar (`motivoRecusa`); recusada, aparece a dica pronta;
  * - prazo de 6 segundos; qualquer falha (recusa, limite, queda, prazo) cai na dica pronta.
  */
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { DICAS_PRONTAS, type TipoErro } from "../dicas-prontas.js";
-import { clienteClaude, MODELO_PADRAO } from "./claude.js";
 
 export const LIMITE_DICA = 280;
 export const PRAZO_DICA_MS = 6000;
@@ -72,7 +69,7 @@ Exemplos (tipo de erro -> pergunta):
 
 Escreva em português do Brasil, em texto simples: a dica aparece num cartão sem fórmulas e pode ser lida em voz alta. Escreva a matemática como o aluno escreveria (por exemplo 3x, -2, 5%), sem $, sem barra invertida e sem LaTeX.`;
 
-const Saida = z.object({ pergunta: z.string() });
+export const Saida = z.object({ pergunta: z.string() });
 
 /** Texto da mensagem do usuário: só enunciado, linhas e tipo de erro. */
 export function montarMensagem(p: PedidoDica): string {
@@ -81,35 +78,6 @@ export function montarMensagem(p: PedidoDica): string {
     ? `O verificador provou um erro na linha ${p.linha}. Tipo: ${p.tipoErro} (${DICAS_PRONTAS[p.tipoErro].explicacao})`
     : `O verificador não marcou erro. O aluno pediu ajuda na linha ${p.linha}.`;
   return `Enunciado:\n${p.enunciado}\n\nResolução do aluno:\n${linhas}\n\n${erro}\n\nEscreva a pergunta.`;
-}
-
-/** Corpo do pedido ao Claude (exportado para o teste conferir o que sai do servidor). */
-export function montarPedido(p: PedidoDica, modelo: string) {
-  return {
-    model: modelo,
-    max_tokens: 2000,
-    system: INSTRUCOES_DICA,
-    // Pensamento ligado no nível mais baixo: é uma pergunta curta (doc 09, "Como a chamada é feita").
-    thinking: { type: "adaptive" as const },
-    output_config: { effort: "low" as const, format: zodOutputFormat(Saida) },
-    messages: [{ role: "user" as const, content: montarMensagem(p) }],
-  };
-}
-
-export function geradorClaude(modelo: string = MODELO_PADRAO, cliente: () => Anthropic = clienteClaude): GeradorDica {
-  return {
-    async gerar(pedido, sinal) {
-      const r = await cliente().messages.parse(montarPedido(pedido, modelo), { signal: sinal, timeout: PRAZO_DICA_MS });
-      // Recusa do filtro de segurança da Anthropic ou resposta cortada: fica a dica pronta.
-      if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens" || !r.parsed_output) return null;
-      return {
-        pergunta: textoSimples(r.parsed_output.pergunta),
-        modelo: r.model,
-        tokensEntrada: r.usage.input_tokens + (r.usage.cache_read_input_tokens ?? 0) + (r.usage.cache_creation_input_tokens ?? 0),
-        tokensSaida: r.usage.output_tokens,
-      };
-    },
-  };
 }
 
 /** O cartão da dica mostra texto simples: tira $ e \( \) que o modelo deixar escapar. */
