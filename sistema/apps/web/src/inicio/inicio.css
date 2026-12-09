@@ -293,7 +293,7 @@
 .mini-folha-grade div { display: flex; flex-direction: column; padding: .8rem .9rem; border: 1px dashed #B4C1D6; margin: -0.5px; }
 .mini-folha-grade span { font-size: .85rem; color: var(--cinza); }
 .mini-folha-grade b { font-size: 1.3rem; letter-spacing: .08em; color: var(--tinta); }
-.mini-folha-grade small { font-size: .74rem; color: #7A8494; }
+.mini-folha-grade small { font-size: .74rem; color: var(--cinza); }
 .mini-folha figcaption { margin-top: 1rem; text-align: center; color: var(--cinza); font-size: .88rem; }
 
 /* ---------- Segurança ---------- */

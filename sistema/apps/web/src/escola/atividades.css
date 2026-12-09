@@ -46,7 +46,8 @@
   flex: 1; min-width: 0; padding: .35rem .5rem; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: .8rem;
   font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--azul); background: transparent;
 }
-.atividade-tema:hover, .atividade-tema:focus { border-color: var(--linha); outline: none; }
+.atividade-tema:hover { border-color: var(--linha); }
+.atividade-tema:focus-visible { border-color: var(--azul); outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
 .atividade-questao__acoes { display: flex; gap: .15rem; }
 .atividade-icone {
   display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--cinza); cursor: pointer;

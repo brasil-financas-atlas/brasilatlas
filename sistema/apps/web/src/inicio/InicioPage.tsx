@@ -171,7 +171,8 @@ export default function InicioPage() {
     if (!alvo) return;
     const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     alvo.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
-    alvo.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    const titulo = alvo.matches("h2") ? alvo : alvo.querySelector<HTMLElement>("h2");
+    titulo?.focus({ preventScroll: true });
   };
 
   return (
