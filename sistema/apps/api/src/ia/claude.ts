@@ -27,6 +27,21 @@ export function clienteClaude(): Anthropic {
   return cliente;
 }
 
+const porChave = new Map<string, Anthropic>();
+
+/**
+ * Cliente com a chave dada. Nas funções da Cloudflare Pages a chave chega no `env` de cada pedido
+ * (não existe process.env lá), então ela é passada aqui em vez de lida do ambiente.
+ */
+export function clienteComChave(apiKey: string): Anthropic {
+  let c = porChave.get(apiKey);
+  if (!c) {
+    c = new Anthropic({ apiKey, maxRetries: 0 });
+    porChave.set(apiKey, c);
+  }
+  return c;
+}
+
 /**
  * Pensamento para um pedido curto (uma pergunta, uma linha lida). Cada modelo aceita uma forma:
  * Haiku 5.5 desliga com "disabled"; Sonnet 5.5 recusa "disabled" e desliga com "between_tools";

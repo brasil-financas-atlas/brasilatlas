@@ -248,10 +248,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
   const [iaLigada, setIaLigada] = useState(false);
+  // Dica do erro escrita pela IA no caderno livre (só texto), mesmo com a leitura de letra desligada.
+  const [dicaIa, setDicaIa] = useState(false);
   useEffect(() => {
     if (emDemonstracao()) return;
     let vivo = true;
-    void ligarLeituraDoServidor().then((ligou) => vivo && setIaLigada(ligou));
+    void ligarLeituraDoServidor().then((ligou) => {
+      if (!vivo) return;
+      setIaLigada(ligou);
+      setDicaIa(iaDeTeste());
+    });
     return () => {
       vivo = false;
     };
@@ -1170,7 +1176,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           ? "A conferência das linhas roda neste aparelho. A resolução fica guardada na escola: você e seu professor podem ver. A resposta certa não vem para este aparelho; a resposta final é conferida no servidor."
           : iaLigada
             ? "Versão de teste com inteligência artificial: a imagem de cada linha escrita com a caneta e as linhas com erro vão para um modelo de IA de fora, que lê a letra e escreve a dica. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
-            : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
+            : dicaIa
+              ? "Versão de teste com inteligência artificial: quando uma linha tem erro, o enunciado e as linhas da conta (só o texto, sem imagem) vão para um modelo de IA de fora do Brasil (Claude, da Anthropic), que escreve a dica em forma de pergunta. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
+              : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
       </p>
     </main>
   );

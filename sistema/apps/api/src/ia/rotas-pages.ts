@@ -8,17 +8,38 @@
  * Modelo principal sem raciocínio (responde em cerca de 1 s); se ele falhar ou bater no limite da
  * camada gratuita, tenta o de reserva com raciocínio baixo.
  * Sem a chave, a IA fica desligada: o caderno usa a dica pronta e o aluno digita as linhas.
+ *
+ * Claude (produção): com o segredo ANTHROPIC_API_KEY, a dica do caderno livre é escrita pelo
+ * Claude (DICAS_MODELO, padrão claude-haiku-5-5), com as mesmas instruções e o mesmo filtro do
+ * servidor. Só texto sai daqui: enunciado, linhas e tipo de erro. A leitura de letra e a foto
+ * (imagem do aluno saindo do Brasil) ficam desligadas, a menos que LEITURA_CLAUDE=ligado, que só
+ * deve ser posto com a decisão do dono e o termo dos responsáveis. Com a chave da Anthropic, a
+ * OpenRouter não é usada, mesmo que OPENROUTER_KEY exista: modelo gratuito não recebe dado de aluno.
  */
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
-import { geradorProprio, motivoRecusa, type PedidoDica } from "./dica-gerada.js";
+import { clienteComChave, MODELO_PADRAO } from "./claude.js";
+import { geradorClaude } from "./dica-claude.js";
+import { geradorProprio, motivoRecusa, PRAZO_DICA_MS, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio } from "./leitura.js";
+import { modeloClaude } from "./leitura-claude.js";
 
 export interface AmbienteIA {
   OPENROUTER_KEY?: string;
   IA_MODELO?: string;
   IA_MODELO_RESERVA?: string;
   IA_URL?: string;
+  ANTHROPIC_API_KEY?: string;
+  DICAS_MODELO?: string;
+  LEITURA_CLAUDE?: string;
 }
+
+/** Com a chave da Anthropic, o Claude escreve a dica (e só ele: a OpenRouter fica de fora). */
+const comClaude = (env: AmbienteIA): env is AmbienteIA & { ANTHROPIC_API_KEY: string } => !!env.ANTHROPIC_API_KEY;
+
+/** Leitura de letra pelo Claude: só com a chave e a decisão explícita (LEITURA_CLAUDE=ligado). */
+const leituraClaude = (env: AmbienteIA) => comClaude(env) && env.LEITURA_CLAUDE === "ligado";
+
+const modeloDoClaude = (env: AmbienteIA) => env.DICAS_MODELO || MODELO_PADRAO;
 
 /** Principal e reserva. Na OpenRouter, `reasoning` desliga ou baixa o raciocínio (sem ele, a leitura leva 1 s em vez de 10). */
 function modelos(env: AmbienteIA): OpcoesProprio[] {
@@ -56,6 +77,11 @@ const ligada = (env: AmbienteIA) => !!env.OPENROUTER_KEY;
 
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
+  if (comClaude(env)) {
+    const leitura = leituraClaude(env);
+    // A foto da página usa o leitor da OpenRouter; com o Claude, fica desligada.
+    return json({ leitura, dicaGerada: true, teste: true, foto: false });
+  }
   const sim = ligada(env);
   return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim });
 }
@@ -64,14 +90,17 @@ const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 /** POST /v1/caderno/leitura?tracos=N: a imagem PNG de uma linha vira o LaTeX dela. A imagem não é guardada. */
 export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
+  const desligada = comClaude(env) ? !leituraClaude(env) : !ligada(env);
+  if (desligada) return json({ title: "Leitura de letra desligada" }, 503);
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
   const png = new Uint8Array(await request.arrayBuffer());
   if (png.length === 0 || png.length > MAX_IMAGEM_BYTES || !PNG.every((b, i) => png[i] === b)) {
     return json({ title: "Mande a linha como imagem PNG" }, 400);
   }
   try {
-    return json({ latex: await leitorDeLetra(modeloComReserva(env)).lerLinha(png, tracos, request.signal) });
+    const chave = env.ANTHROPIC_API_KEY;
+    const modelo = chave ? modeloClaude(modeloDoClaude(env), () => clienteComChave(chave)) : modeloComReserva(env);
+    return json({ latex: await leitorDeLetra(modelo).lerLinha(png, tracos, request.signal) });
   } catch (erro) {
     console.log("leitura falhou:", erro instanceof Error ? erro.message : String(erro));
     return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
@@ -94,12 +123,18 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   const pedido = lerPedidoDica(await request.json().catch(() => null));
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
-  if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
+  if (!comClaude(env) && !ligada(env)) return json({ texto: pronta, origem: "pronta" });
   try {
-    const gerada = await comReserva(env, (o) => {
-      const g = geradorProprio(o);
-      return g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000));
-    });
+    let gerada: DicaGerada | null;
+    if (comClaude(env)) {
+      const chave = env.ANTHROPIC_API_KEY;
+      gerada = await geradorClaude(modeloDoClaude(env), () => clienteComChave(chave)).gerar(pedido, AbortSignal.timeout(PRAZO_DICA_MS));
+    } else {
+      gerada = await comReserva(env, (o) => {
+        const g = geradorProprio(o);
+        return g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000));
+      });
+    }
     if (!gerada) return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
@@ -111,7 +146,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
 
 /** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
 export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  if (comClaude(env) || !ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
   const foto = new Uint8Array(await request.arrayBuffer());
   const jpeg = foto[0] === 0xff && foto[1] === 0xd8;
   const png = PNG.every((b, i) => foto[i] === b);
