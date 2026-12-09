@@ -353,7 +353,7 @@ def _trocar_dois_pontos_divisao(t: str) -> str:
 
     def _sub(m: re.Match[str]) -> str:
         esq, dir_ = t[: m.start()], t[m.end() :]
-        if "=" in esq and "=" in dir_:
+        if "=" in esq and "=" in dir_ and re.search(r"[A-Za-z]", dir_):
             return m.group(0)
         return "/"
 
