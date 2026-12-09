@@ -848,6 +848,82 @@ def test_pmt_vp_vf_nao_sao_rotulos():
     assert r_err["final"] == "nao_confere", r_err
 
 
+def test_notacoes_tarefa_10_porcentagem_calculadora_bhaskara_linha_e_log():
+    # 1. Porcentagem de calculadora (250 - 10% = 225), como em demonstracao.ts
+    r_calc = verificar(["250 - 10% = 225", "225 - 5% = 213,75"], gabarito="R$ 213,75")
+    assert r_calc["primeiro_erro"] is None, r_calc
+    assert all(e == "ok" for e in estados(r_calc)), r_calc
+    assert r_calc["final"] == "confere", r_calc
+
+    r_soma = verificar(["250 + 10% = 275"], gabarito="R$ 275,00")
+    assert r_soma["primeiro_erro"] is None, r_soma
+    assert r_soma["final"] == "confere", r_soma
+
+    r_enc = verificar(["250 - 10% - 5% = 213,75"], gabarito="R$ 213,75")
+    assert r_enc["primeiro_erro"] is None, r_enc
+    assert r_enc["final"] == "confere", r_enc
+
+    r_var = verificar(["P = 250 - 10%", "P = 225"], gabarito="225")
+    assert r_var["primeiro_erro"] is None, r_var
+    assert r_var["final"] == "confere", r_var
+
+    r_eq_pct = verificar(["x - 10% = 225", "0,9x = 225", "x = 250"], gabarito="250")
+    assert r_eq_pct["primeiro_erro"] is None, r_eq_pct
+    assert r_eq_pct["final"] == "confere", r_eq_pct
+
+    # Conta errada com porcentagem de calculadora continua erro
+    r_calc_err = verificar(["250 - 10% = 225", "225 - 5% = 220"], gabarito="R$ 213,75")
+    assert r_calc_err["primeiro_erro"] == 2, r_calc_err
+
+    # 2. Bhaskara com x' e x'' (inclusive Unicode e LaTeX)
+    for linhas in (
+        ["x² - 5x + 6 = 0", "Delta = (-5)^2 - 4 * 1 * 6 = 1", "x' = (5 + 1) / 2 = 3", "x'' = (5 - 1) / 2 = 2"],
+        ["x^2 - 5x + 6 = 0", "x' = 3 e x'' = 2"],
+        ["x^2 - 5x + 6 = 0", "x' = 3, x'' = 2"],
+        ["x^2 - 5x + 6 = 0", "x′ = 3", "x″ = 2"],
+        [r"x^2 - 5x + 6 = 0", r"x^\prime = 3", r"x^{\prime\prime} = 2"],
+    ):
+        r_bh = verificar(linhas, gabarito="x = 2 ou x = 3")
+        assert r_bh["primeiro_erro"] is None, (linhas, r_bh)
+        assert all(e in ("inicio", "ok") for e in estados(r_bh)), (linhas, r_bh)
+        assert r_bh["final"] == "confere", (linhas, r_bh)
+
+    r_bh_err = verificar(["x^2 - 5x + 6 = 0", "x' = 3", "x'' = 5"], gabarito="x = 2 ou x = 3")
+    assert r_bh_err["primeiro_erro"] == 3, r_bh_err
+    assert r_bh_err["final"] != "confere", r_bh_err
+
+    r_bh_falta = verificar(["x^2 - 5x + 6 = 0", "x' = 3"], gabarito="x = 2 ou x = 3")
+    assert r_bh_falta["final"] == "faltou_solucao", r_bh_falta
+
+    # Derivada f'(x) continua ilegível com motivo de derivadas
+    r_deriv = verificar(["f'(x) = 2x"])
+    assert r_deriv["linhas"][0]["estado"] == "ilegivel", r_deriv
+    assert "derivadas" in (r_deriv["linhas"][0]["motivo"] or ""), r_deriv
+
+    # 3. log e ln sem parênteses
+    r_log = verificar(
+        ["(1 + 10%)^n = 2", "1,1^n = 2", "n = log 2 / log 1,1", "n = 0,301 / 0,0414", "n = 7,27"],
+        gabarito="7,27",
+    )
+    assert r_log["primeiro_erro"] is None, r_log
+    assert all(e in ("inicio", "ok") for e in estados(r_log)), r_log
+    assert r_log["final"] == "confere", r_log
+
+    r_log_pot = verificar(
+        ["1,1^n = 2", "log 1,1^n = log 2", "n * log 1,1 = log 2", "n = log 2 / log 1,1", "n = 7,27"],
+        gabarito="7,27",
+    )
+    assert r_log_pot["primeiro_erro"] is None, r_log_pot
+    assert r_log_pot["final"] == "confere", r_log_pot
+
+    assert verificar(["log 100 = 2"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["log 2 = 0,301"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["ln 2 = 0,693"])["linhas"][0]["estado"] == "ok"
+    assert verificar([r"n = \log 2 / \log 1,1", "n = 7,27"], gabarito="7,27")["final"] == "confere"
+    assert verificar(["log 2 = 0,693"])["primeiro_erro"] == 1
+    assert verificar(["1,1^n = 2", "n = log 2 - log 1,1", "n = 0,26"])["primeiro_erro"] == 2
+
+
 # --- casos típicos de aluno para cada problema de src/problemas.ts ------------------
 
 _ARQ_CASOS = Path(__file__).with_name("casos_problemas.json")

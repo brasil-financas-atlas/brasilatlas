@@ -360,6 +360,37 @@ def _trocar_dois_pontos_divisao(t: str) -> str:
     return re.sub(r"(?<=[\d)%A-Za-z])\s*:\s*(?=[\d(A-Za-z+-])", _sub, t)
 
 
+_PCT_CALC_RE = re.compile(
+    r"(^|[=(,]|=>)\s*"
+    r"((?:\([^()%]*\)|\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z(])))"
+    r"((?:\s*[+-]\s*\d+(?:\.\d+)?\s*%(?!\s*(?:\*|/|\^|\*\*|\(|[A-Za-z])))+)"
+)
+
+
+def _trocar_porcentagem_calculadora(t: str) -> str:
+    """'250 - 10%' -> '(250 * (1 - (10/100)))', como na calculadora; encadeia '250 - 10% - 5%'.
+    Não altera '1 + 10%', '12% - 4%', '250 - 10% * 250' nem '1 + 8% * 3'."""
+
+    def _sub(m: re.Match[str]) -> str:
+        pref, base, cadeia = m.group(1), m.group(2), m.group(3)
+        if base == "1":
+            return m.group(0)
+        expr = base
+        for passo in re.finditer(r"([+-])\s*(\d+(?:\.\d+)?)\s*%", cadeia):
+            expr = f"({expr} * (1 {passo.group(1)} ({passo.group(2)}/100)))"
+        esp = " " if pref in ("=", "=>", ",") else ""
+        return f"{pref}{esp}{expr}"
+
+    return _PCT_CALC_RE.sub(_sub, t)
+
+
+_LOG_SEM_PAR_RE = re.compile(
+    r"\b(log|ln)\s+"
+    r"((?:\d+(?:\.\d+)?(?:[A-Za-z](?![A-Za-z(]))?|pi(?![A-Za-z(])|[A-Za-z](?![A-Za-z(]))"
+    r"(?:\s*\*\*\s*(?:\([^)]+\)|[+-]?\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z(])))?)"
+)
+
+
 def normalizar(texto: str, *, milhar_ponto: bool | None = None) -> str:
     t = str(texto or "").strip()
     if milhar_ponto is None:
@@ -382,6 +413,13 @@ def normalizar(texto: str, *, milhar_ponto: bool | None = None) -> str:
     t = re.sub(r"\\(cdot|times)", "*", t)
     t = t.replace("×", "*").replace("·", "*").replace("÷", "/").replace("\\div", "/")
     t = t.replace("−", "-").replace("–", "-")
+    # Linhas de Bhaskara (x', x'', x′, x″, x^\prime, x^{\prime\prime}): só antes de '=' (não altera f'(x)).
+    t = t.replace("″", "''").replace("′", "'").replace("’", "'")
+    t = re.sub(
+        r"([A-Za-z])\s*\^?\s*\{?\s*\\prime(?:\s*\\prime)?\s*\}?(?=\s*=)",
+        lambda m: m.group(1) + ("''" if m.group(0).count("\\prime") == 2 else "'"),
+        t,
+    )
     t = re.sub(r"R\s*\\?\$\s*([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.,])", lambda m: m.group(1).replace(".", ""), t)
     t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2000 ; R$ 2.000,50 -> 2.000,50
     t = re.sub(r"\\text\s*\{\s*(de|do|da|sobre)\s*\}", r" \1 ", t)  # leitura de letra: 10\% \text{de} 250
@@ -400,11 +438,14 @@ def normalizar(texto: str, *, milhar_ponto: bool | None = None) -> str:
     # "10% de 250" ou "10% de x" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
     t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,A-Za-z])", "% * ", t, flags=re.I)
     t = re.sub(r"\d(?:[\d.,]*\d)?", lambda m: _trocar_numero_br(m, milhar_ponto=bool(milhar_ponto)), t)
+    if "%" in t:
+        t = _trocar_porcentagem_calculadora(t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
     t = re.sub(r"\s+", " ", t).strip()
     if "|" in t:
         t = _trocar_modulos(t)
+    t = _LOG_SEM_PAR_RE.sub(r"\1(\2)", t)
     if "\\int" in t:
         t = _trocar_integrais(t)
     if "\\" in t:
@@ -644,13 +685,15 @@ def _iguais(
     return None, False
 
 
-_VAR_SUBSCRITO = re.compile(r"^\s*([A-Za-z])(?:_\(?([1-9])\)?|([1-9]))\s*$")
+_VAR_SUBSCRITO = re.compile(r"^\s*([A-Za-z])(?:_\(?([1-9])\)?|([1-9])|('{1,3}))\s*$")
 
 
 def _ler_var_subscrito(texto: str) -> tuple[sp.Symbol, int] | None:
     m = _VAR_SUBSCRITO.fullmatch(texto)
     if not m:
         return None
+    if m.group(4):
+        return sp.Symbol(m.group(1)), len(m.group(4))
     return sp.Symbol(m.group(1)), int(m.group(2) or m.group(3))
 
 
