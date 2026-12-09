@@ -1,4 +1,14 @@
 import { defineConfig } from "vitest/config";
 
 // Testes da inteligência artificial que não precisam do Postgres em contêiner (rodam sem Docker).
-export default defineConfig({ test: { include: ["testes/ia.test.ts", "testes/provas.test.ts", "testes/bench.test.ts", "testes/seguranca-ia.test.ts"] } });
+export default defineConfig({
+  test: {
+    include: [
+      "testes/ia.test.ts",
+      "testes/provas.test.ts",
+      "testes/bench.test.ts",
+      "testes/seguranca-ia.test.ts",
+      "testes/estresse-filtros/*.test.ts",
+    ],
+  },
+});

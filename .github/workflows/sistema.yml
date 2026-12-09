@@ -83,5 +83,5 @@ jobs:
         with:
           python-version: "3.14"
       # A mesma versão do SymPy que o Pyodide 314.0.8 carrega no navegador.
-      - run: pip install sympy==1.14.0 pytest==9.*
-      - run: python -m pytest -q apps/web/src/caderno/cas
+      - run: pip install sympy==1.14.0 pytest==9.* hypothesis
+      - run: python -m pytest -q -m "not estresse" apps/web/src/caderno/cas trabalhadores/correcao

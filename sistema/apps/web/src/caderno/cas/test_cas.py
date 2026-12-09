@@ -341,3 +341,71 @@ def test_desconto_somado_nao_confere_com_o_gabarito():
     # 10% + 5% = 15% de uma vez: cada conta está certa, mas a resposta não é a do problema.
     r = verificar(["250 - 15% de 250 = 212,50", "R: 212,50"], "R$ 213,75", DESCONTO)
     assert r["final"] == "nao_confere"
+
+
+def test_numero_gigante_nunca_da_confere():
+    r = verificar(["x = 10^999999"], gabarito="42")
+    assert r["linhas"][0]["estado"] == "indeciso"
+    assert r["final"] == "sem_valor"
+
+
+@pytest.mark.parametrize("prefixo", ["Logo,", "Então,", "Portanto", "Assim,", "Daí"])
+def test_conectivos_no_comeco_da_linha_saem(prefixo):
+    r = verificar(["200 * (1 - 10%) = 180,00", f"{prefixo} R$ 180,00"], gabarito="R$ 180,00")
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+    r_err = verificar(["200 * (1 - 10%) = 180,00", f"{prefixo} R$ 190,00"], gabarito="R$ 180,00")
+    assert r_err["primeiro_erro"] == 2
+    assert r_err["final"] == "nao_confere"
+
+
+def test_ultima_linha_ilegivel_nunca_recua_para_dar_confere():
+    r = verificar(["200 * (1 - 10%) = 180,00", "??? resposta ???"], gabarito="R$ 180,00")
+    assert r["linhas"][1]["estado"] == "ilegivel"
+    assert r["final"] == "sem_valor"
+
+
+def test_juros_simples_troca_de_variavel_j_para_m():
+    r = verificar(
+        ["J = 5000 * 5% * 2", "= 500,00", "M = 5000 + 500,00", "= 5.500,00"],
+        gabarito="R$ 5.500,00",
+    )
+    assert estados(r) == ["inicio", "ok", "inicio", "ok"]
+    assert r["linhas"][2]["nota"] == "nova_conta"
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+
+
+def test_juros_compostos_arredondamento_quatro_casas_e_erro_com_menos():
+    r = verificar(
+        ["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,1576", "= 5.788,12"],
+        gabarito="R$ 5.788,12",
+    )
+    assert r["primeiro_erro"] is None
+    assert r["final"] == "confere"
+    # Com menos casas (1,15 em vez de 1,1576), continua erro de arredondamento.
+    r_err = verificar(["M = 5000 * (1 + 0,05)^3", "= 5000 * 1,15"], gabarito="R$ 5.788,12")
+    assert r_err["primeiro_erro"] == 2
+    assert r_err["tipo_erro"] == "arredondamento"
+
+
+def test_arredondamento_intermediario_rejeita_para_cima_errado_e_aceita_truncado():
+    # 1,05^3 = 1,157625 -> arredondado ou truncado em 4 casas dá 1,1576; 1,1577 é erro.
+    r_err = verificar(["5000 * 1,05^3", "= 5000 * 1,1577"])
+    assert r_err["linhas"][1]["estado"] == "erro"
+    assert r_err["tipo_erro"] == "arredondamento"
+    r_ok = verificar(["5000 * 1,05^3", "= 5000 * 1,1576"])
+    assert r_ok["linhas"][1]["estado"] == "ok"
+    assert r_ok["primeiro_erro"] is None
+
+    # 1,04^4 = 1,16985856 -> arredondado dá 1,1699 (ok), truncado dá 1,1698 (ok), 1,1700 é erro.
+    r_arr = verificar(["5000 * 1,04^4", "= 5000 * 1,1699"])
+    assert r_arr["linhas"][1]["estado"] == "ok"
+    r_trunc = verificar(["5000 * 1,04^4", "= 5000 * 1,1698"])
+    assert r_trunc["linhas"][1]["estado"] == "ok"
+    r_alto = verificar(["5000 * 1,04^4", "= 5000 * 1,1700"])
+    assert r_alto["linhas"][1]["estado"] == "erro"
+    assert r_alto["tipo_erro"] == "arredondamento"
+    r_baixo = verificar(["5000 * 1,04^4", "= 5000 * 1,1697"])
+    assert r_baixo["linhas"][1]["estado"] == "erro"
+    assert r_baixo["tipo_erro"] == "arredondamento"

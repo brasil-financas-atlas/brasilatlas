@@ -22,6 +22,7 @@ exatamente quando têm a mesma derivada. O "dx" pode faltar, como o aluno costum
 
 from __future__ import annotations
 
+import math
 import re
 import string
 from typing import Any
@@ -277,9 +278,15 @@ _FUNCOES_ROTULO = {"sen", "sin", "cos", "tan", "tg", "log", "exp", "sqrt"}
 
 
 _ROTULO_DOIS_PONTOS = re.compile(r"^[^:=]*?[A-Za-zÀ-ÿ]{3,}[^:=]*:\s*(?=\S)")  # "10% do preço: 10% de 250 = 25"
+_CONECTIVO = re.compile(r"^\s*(?:logo|ent[aã]o|portanto|assim|da[ií])\s*[,;:]?\s+(?=\S)", re.I)
 
 
 def _sem_rotulo(t: str) -> str:
+    mc = _CONECTIVO.match(t)
+    if mc:
+        resto_c = t[mc.end():]
+        if re.search(r"[\d=]", resto_c):
+            t = resto_c
     m = _ROTULO.match(t) or _ROTULO_DOIS_PONTOS.match(t)
     if not m:
         return t
@@ -329,12 +336,23 @@ def normalizar(texto: str) -> str:
     return t
 
 
+def _tem_numero_gigante(t: str) -> bool:
+    if re.search(r"\d{31,}", t):
+        return True
+    for m in re.finditer(r"\*\*\s*\(?\s*[-+]?\s*(\d+)", t):
+        if int(m.group(1)) > 1000:
+            return True
+    return False
+
+
 def _ler_expressao(texto: str, ja_normalizado: bool = False) -> sp.Expr:
     # Normalizar duas vezes estraga números: "1,113" vira "1.113" e, na segunda vez,
     # "1.113" seria lido como mil cento e treze. Quem já normalizou avisa.
     t = texto.strip() if ja_normalizado else normalizar(texto)
     if not t:
         raise ErroLeitura("vazia")
+    if _tem_numero_gigante(t):
+        raise OverflowError("número grande demais")
     t = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", t)
     try:
         locais = dict(_LOCAIS, root_n=lambda n, x: sp.root(x, n))
@@ -465,7 +483,9 @@ def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
         try:
             v = abs(complex(sp.N(dif, 30)))
             ref = max(abs(complex(sp.N(a, 30))), abs(complex(sp.N(b, 30))), 1e-30)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
+            return None, False
+        if math.isnan(v) or math.isinf(v) or math.isnan(ref) or math.isinf(ref):
             return None, False
         if v <= float(TOLERANCIA_RELATIVA) * ref:
             return True, False
@@ -692,6 +712,16 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
                 tipo = "algebra"
         return {"estado": "erro", "tipo": tipo}
 
+    if (
+        len(variaveis) == 2
+        and None not in variaveis
+        and atual.tipo == "solucoes"
+        and len(atual.valores) == 1
+        and not atual.valores[0].free_symbols
+    ):
+        # "J = 5000 * 5% * 2" -> "M = 5000 + 500": nova conta com outra variável.
+        return {"estado": "inicio", "nota": "nova_conta"}
+
     if anterior.tipo == "equacao" and atual.tipo == "equacao" and anterior.variavel is None:
         # Equação com várias letras: equivalente se uma for múltiplo constante da outra.
         try:
@@ -796,7 +826,38 @@ _MOTIVO_LETRAS_NOVAS = "Aparecem letras novas ({}): a conferência acontece quan
 _MOTIVO_CONTINUA = "Não deu para saber qual conta esta linha continua."
 
 
-def _passo_continuado(base: sp.Expr, primeiro: sp.Expr) -> dict[str, Any]:
+def _arredondamento_intermediario_ok(base: sp.Expr, primeiro: sp.Expr, texto_norm: str) -> bool:
+    """Aceita arredondamento (diferença <= meia unidade da última casa) ou truncamento (abaixo do valor
+    verdadeiro, a menos de 1 unidade) de fator intermediário com 4+ casas (ex.: 1,1576 para 1,157625)."""
+    if base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro):
+        return False
+    decimais = [(len(m.group(1)), float(m.group(0))) for m in re.finditer(r"\d+\.(\d+)", texto_norm)]
+    if not decimais:
+        return False
+    max_casas = max(c for c, _ in decimais)
+    if max_casas < 4:
+        return False
+    escala = max(max(1.0, v) for c, v in decimais if c == max_casas)
+    if not math.isfinite(escala):
+        return False
+    try:
+        cb = complex(sp.N(base, 30))
+        cp = complex(sp.N(primeiro, 30))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if cb.imag or cp.imag:
+        return False
+    vb, vp = cb.real, cp.real
+    if math.isnan(vb) or math.isinf(vb) or math.isnan(vp) or math.isinf(vp) or vb == 0:
+        return False
+    unidade = (10 ** (-max_casas)) / escala
+    rel = (vb - vp) / vb
+    if abs(rel) <= 0.5 * unidade + 1e-12:
+        return True
+    return 0.0 <= rel < unidade
+
+
+def _passo_continuado(base: sp.Expr, primeiro: sp.Expr, texto_norm: str = "") -> dict[str, Any]:
     novas = _letras_novas(base, primeiro)
     if novas:
         return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
@@ -806,6 +867,8 @@ def _passo_continuado(base: sp.Expr, primeiro: sp.Expr) -> dict[str, Any]:
         return {"estado": "indeciso"}
     if ok:
         return {"estado": "ok", "nota": "arredondamento" if arred else None}
+    if ok is False and texto_norm and _arredondamento_intermediario_ok(base, primeiro, texto_norm):
+        return {"estado": "ok", "nota": "arredondamento"}
     if ok is False:
         numerico = not (base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro))
         return {"estado": "erro", "tipo": _tipo_erro_numerico(base, primeiro) if numerico else "algebra"}
@@ -842,7 +905,7 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
     primeiro = exprs[0]
     veredito: dict[str, Any] | None = None
     if valor_base is not None:
-        veredito = _passo_continuado(valor_base, primeiro)
+        veredito = _passo_continuado(valor_base, primeiro, t)
         if veredito["estado"] == "ok":
             return linha, notas, veredito
     for numero, valor in reversed(cadeia[-8:]):
@@ -850,7 +913,7 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
         candidato = valor.xreplace(troca) if troca else valor
         if valor_base is not None and candidato == valor_base:
             continue
-        tentativa = _passo_continuado(candidato, primeiro)
+        tentativa = _passo_continuado(candidato, primeiro, t)
         if tentativa["estado"] == "ok":
             return linha, notas, {**tentativa, "nota": tentativa.get("nota") or "continua_linha", "continua": numero}
     if veredito is None:
@@ -1014,6 +1077,8 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             original = atual
         if atual.tipo == "expressao":
             cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
+        elif atual.tipo == "solucoes" and len(atual.valores) == 1 and not atual.valores[0].free_symbols:
+            cadeia.append((numero, atual.valores[0]))
         resultado.append(item)
         significados.append(atual)
         if not lateral:
@@ -1029,7 +1094,12 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
 
     # Resposta final contra a equação ORIGINAL (pega raiz falsa e solução esquecida). Com uma linha que não deu
     # para ler, parte da resolução ficou fora da conferência: nada de veredito sobre o fim.
-    ultima = next((s for s in reversed(significados) if s is not None), None)
+    ultima_nao_vazia = next((r for r in reversed(resultado) if r["estado"] != "vazia"), None)
+    ultima = (
+        None
+        if (ultima_nao_vazia is not None and ultima_nao_vazia["estado"] in ("ilegivel", "indeciso"))
+        else next((s for s in reversed(significados) if s is not None), None)
+    )
     final = "sem_valor"
     if (ultima is not None and original is not None and ultima is not original and ultima.tipo == "solucoes"
             and not algum_ilegivel):
@@ -1058,7 +1128,13 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             final = "sem_gabarito"
         else:
             candidatos = _numeros_do_gabarito(gabarito)
-            final = "confere" if any(_iguais(valor, c)[0] for c in candidatos) else "nao_confere"
+            resultados = [_iguais(valor, c)[0] for c in candidatos]
+            if any(r is True for r in resultados):
+                final = "confere"
+            elif any(r is None for r in resultados):
+                final = "sem_valor"
+            else:
+                final = "nao_confere"
 
     primeiro = next((r["linha"] for r in resultado if r["estado"] == "erro"), None)
     return {

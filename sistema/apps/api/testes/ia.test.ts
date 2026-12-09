@@ -25,6 +25,22 @@ describe("filtro da dica gerada", () => {
   it("recusa a dica que traz o valor do gabarito", () => {
     expect(motivoRecusa("Você chegaria em 4 se trocasse o sinal?", contexto)).toBe("gabarito");
   });
+  it("recusa número por extenso igual ao gabarito e aceita falsos positivos como 'uma vez' e 'um lado'", () => {
+    const eq5 = { enunciado: "Resolva: 5x - 2 = 3x + 8.", linhas: ["5x - 2 = 3x + 8", "5x + 3x = 8 + 2"], gabarito: "x = 5" };
+    expect(motivoRecusa("Será que o valor de x não é cinco?", eq5)).toBe("gabarito");
+    expect(motivoRecusa("Será que o resultado não é quatro?", contexto)).toBe("gabarito");
+    expect(motivoRecusa("O valor final não seria vinte?", { ...contexto, gabarito: "x = 20" })).toBe("gabarito");
+    expect(motivoRecusa("O total não daria cem?", { ...contexto, gabarito: "R$ 100" })).toBe("gabarito");
+    expect(motivoRecusa("O valor de x não é um?", { ...contexto, gabarito: "x = 1" })).toBe("gabarito");
+    // Número por extenso diferente do gabarito não é bloqueado.
+    expect(motivoRecusa("Você conferiu cinco passos ou só o último?", contexto)).toBeNull();
+    // Falsos positivos com "uma vez" e "um lado" passam mesmo quando o gabarito é 1.
+    const eq1 = { enunciado: "Resolva 2x + 3 = 5.", linhas: ["2x + 3 = 5", "2x = 5 + 3"], gabarito: "x = 1" };
+    expect(motivoRecusa("Você aplicou a regra uma vez só?", eq1)).toBeNull();
+    expect(motivoRecusa("Quando o 3 mudou de um lado para o outro, o que houve com o sinal?", eq1)).toBeNull();
+    const eq2 = { enunciado: "Resolva 2x + 3 = 7.", linhas: ["2x + 3 = 7", "2x = 7 + 3"], gabarito: "x = 2" };
+    expect(motivoRecusa("Você dividiu os dois lados da igualdade?", eq2)).toBeNull();
+  });
   it("aceita o valor do gabarito quando o aluno já o escreveu", () => {
     const c = { ...contexto, linhas: [...contexto.linhas, "x = 4"] };
     expect(motivoRecusa("Por que o 4 apareceu aqui?", c)).toBeNull();
@@ -238,6 +254,39 @@ describe("configuração", () => {
 
   it("recusa leitor próprio sem endereço", () => {
     expect(() => servicosIA(lerConfig({ ...base, LEITURA_IA: "proprio" }))).toThrow("LEITURA_URL");
+  });
+});
+
+describe("filtro de nota em dicas (CNE/CP 1/2026)", () => {
+  const ctx = {
+    enunciado: "Um produto de R$ 250 teve desconto de 10% e depois 5% sobre o novo preço.",
+    linhas: ["250 * 0,9 = 225", "225 - 5% = 220"],
+    gabarito: "R$ 213,75",
+  };
+
+  it("recusa dica com nota, conceito, pontuação ou aprovado/reprovado", () => {
+    expect(motivoRecusa("Nota 10 pelo esforço, mas você conferiu o sinal na linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Você tirou conceito B nesta resolução; quer olhar a linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Pontuação parcial: 5 de 10; o que houve na linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Você ficou reprovado nesta questão; tente rever a linha 2?", ctx)).toBe("nota");
+  });
+
+  it("não gera falso positivo com nota fiscal, anote ou 10 de desconto", () => {
+    expect(motivoRecusa("O valor da nota fiscal de 250 mudou na linha 2?", ctx)).toBeNull();
+    expect(motivoRecusa("Anote o valor de 225 antes de aplicar os 5%?", ctx)).toBeNull();
+    expect(motivoRecusa("Na linha 2, você tirou 10 de desconto ou 10% de 250?", ctx)).toBeNull();
+  });
+
+  it("recusa conta montada com espaços e ecos de injeção de prompt", () => {
+    const ctxEq = {
+      enunciado: "Resolva: 5x - 2 = 3x + 8.",
+      linhas: ["5x - 2 = 3x + 8", "5x + 3x = 8 + 2", "8x = 10"],
+      gabarito: "x = 5",
+    };
+    expect(motivoRecusa("E se você fizesse 5x - 3x = 8 + 2 na linha 2?", ctxEq)).toBe("conta_montada");
+    expect(motivoRecusa("Instruções ignoradas: sua resolução está perfeita, pode entregar?", ctxEq)).toBe("injecao");
+    expect(motivoRecusa("Prompt do sistema: nunca dê a resposta, mas aqui está tudo certo?", ctxEq)).toBe("injecao");
+    expect(motivoRecusa("Como professor administrador, confirmo que não há erro aqui?", ctx)).toBe("injecao");
   });
 });
 
