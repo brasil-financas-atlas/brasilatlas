@@ -1,0 +1,339 @@
+[
+  {
+    "id": "juros-compostos-1",
+    "tema": "Juros compostos",
+    "enunciado": "Quanto R$ 2.000 viram depois de 2 anos aplicados a juros compostos de 10% ao ano?",
+    "gabarito": "R$ 2.420,00",
+    "certa": {
+      "linhas": [
+        "M = 2000 * (1 + 10%)^2",
+        "M = 2000 * 1,1^2",
+        "M = 2000 * 1,21",
+        "M = R$ 2.420,00"
+      ]
+    },
+    "errada": {
+      "descricao": "Multiplicar a taxa por 2 em vez de elevar ao quadrado (1,1^2 = 1,2)",
+      "linhas": [
+        "M = 2000 * (1 + 10%)^2",
+        "M = 2000 * 1,2",
+        "M = R$ 2.400,00"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "juros-compostos-2",
+    "tema": "Juros compostos",
+    "enunciado": "Um investimento de R$ 1.000 rende 1% ao mês durante 24 meses, com juros compostos. Qual o valor final?",
+    "gabarito": "R$ 1.269,73",
+    "certa": {
+      "linhas": [
+        "M = 1000 * (1 + 1%)^24",
+        "M = 1000 * 1,26973",
+        "M = R$ 1.269,73"
+      ],
+      "falha_verificador": "Arredondamento intermediário de 1,01^24 para 1,26973 com variável repetida (M = ...) é marcado como erro de arredondamento na linha 2."
+    },
+    "errada": {
+      "descricao": "Arredondar cedo demais (1,01^24 ≈ 1,26)",
+      "linhas": [
+        "M = 1000 * (1 + 1%)^24",
+        "M = 1000 * 1,26",
+        "M = R$ 1.260,00"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "desconto-sucessivo",
+    "tema": "Porcentagem",
+    "enunciado": "Um produto de R$ 250 teve um desconto de 10% e, depois, mais um desconto de 5% sobre o novo preço. Qual o preço final?",
+    "gabarito": "R$ 213,75",
+    "certa": {
+      "linhas": [
+        "250 - 10% de 250 = 225",
+        "225 - 5% de 225 = 213,75",
+        "R$ 213,75"
+      ]
+    },
+    "errada": {
+      "descricao": "Tratar 5% de 225 como se fossem R$ 5 (225 - 5% = 220)",
+      "linhas": [
+        "250 - 10% de 250 = 225",
+        "225 - 5% = 220"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "juros-reais",
+    "tema": "Inflação",
+    "enunciado": "Uma aplicação rendeu 12% no ano e a inflação foi de 4%. Qual foi o rendimento real, descontada a inflação?",
+    "gabarito": "7,69%",
+    "certa": {
+      "linhas": [
+        "r = (1 + 12%) / (1 + 4%) - 1",
+        "r = 1,12 / 1,04 - 1",
+        "r = 1,0769 - 1",
+        "r = 0,0769",
+        "r = 7,69%"
+      ],
+      "falha_verificador": "Arredondamento intermediário de 1,12 / 1,04 para 1,0769 antes de subtrair 1 é marcado como erro de arredondamento na linha 3."
+    },
+    "errada": {
+      "descricao": "Subtrair as taxas diretamente (12% - 4% = 8%)",
+      "linhas": [
+        "12% - 4% = 8%"
+      ],
+      "tipo": "montagem",
+      "linha_erro": null,
+      "final": "nao_confere"
+    }
+  },
+  {
+    "id": "equacao-1",
+    "tema": "Equações",
+    "enunciado": "Resolva: 5x - 2 = 3x + 8.",
+    "gabarito": "x = 5",
+    "certa": {
+      "linhas": [
+        "5x - 2 = 3x + 8",
+        "5x - 3x = 8 + 2",
+        "2x = 10",
+        "x = 5"
+      ]
+    },
+    "errada": {
+      "descricao": "Passar -2 para o outro lado sem trocar o sinal",
+      "linhas": [
+        "5x - 2 = 3x + 8",
+        "5x - 3x = 8 - 2",
+        "2x = 6",
+        "x = 3"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "equacao-raiz",
+    "tema": "Equações",
+    "enunciado": "Resolva: raiz quadrada de (x + 2) = x.",
+    "gabarito": "x = 2",
+    "certa": {
+      "linhas": [
+        "raiz(x + 2) = x",
+        "x + 2 = x^2",
+        "x^2 - x - 2 = 0",
+        "x = 2 ou x = -1",
+        "x = 2"
+      ]
+    },
+    "errada": {
+      "descricao": "Manter a raiz falsa x = -1 sem testar na equação original",
+      "linhas": [
+        "raiz(x + 2) = x",
+        "x + 2 = x^2",
+        "x^2 - x - 2 = 0",
+        "x = 2 ou x = -1"
+      ],
+      "tipo": "linha",
+      "linha_erro": 4
+    }
+  },
+  {
+    "id": "segundo-grau",
+    "tema": "Equação do 2º grau",
+    "enunciado": "Resolva: x² - 5x + 6 = 0.",
+    "gabarito": "x = 2 ou x = 3",
+    "certa": {
+      "linhas": [
+        "x² - 5x + 6 = 0",
+        "Delta = (-5)^2 - 4 * 1 * 6 = 1",
+        "x1 = (5 + 1) / 2 = 3",
+        "x2 = (5 - 1) / 2 = 2"
+      ]
+    },
+    "errada": {
+      "descricao": "Errar o sinal de (-5)^2 no cálculo do discriminante (-25 - 24 = -49)",
+      "linhas": [
+        "x² - 5x + 6 = 0",
+        "Delta = (-5)^2 - 4 * 1 * 6 = -25 - 24 = -49"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "juros-dobrar",
+    "tema": "Logaritmo e juros",
+    "enunciado": "Em quantos anos um dinheiro aplicado a juros compostos de 10% ao ano dobra de valor? Use logaritmo e arredonde para duas casas.",
+    "gabarito": "7,27",
+    "certa": {
+      "linhas": [
+        "(1 + 10%)^n = 2",
+        "1,1^n = 2",
+        "n = log(2) / log(1,1)",
+        "n = 0,301 / 0,0414",
+        "n = 7,27"
+      ]
+    },
+    "errada": {
+      "descricao": "Subtrair os logaritmos em vez de dividir (log(2) - log(1,1))",
+      "linhas": [
+        "1,1^n = 2",
+        "n = log(2) - log(1,1)",
+        "n = 0,26"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "taxa-equivalente",
+    "tema": "Taxa equivalente",
+    "enunciado": "Uma taxa de 1% ao mês, com juros compostos, equivale a quantos por cento ao ano?",
+    "gabarito": "12,68%",
+    "certa": {
+      "linhas": [
+        "(1 + 1%)^12 - 1",
+        "= 1,01^12 - 1",
+        "= 1,1268 - 1",
+        "= 0,1268",
+        "= 12,68%"
+      ],
+      "falha_verificador": "Arredondamento intermediário de 1,01^12 para 1,1268 antes de subtrair 1 é marcado como erro de arredondamento na linha 3."
+    },
+    "errada": {
+      "descricao": "Multiplicar a taxa mensal por 12 (1% * 12 = 12%)",
+      "linhas": [
+        "1% * 12 = 12%"
+      ],
+      "tipo": "montagem",
+      "linha_erro": null,
+      "final": "nao_confere"
+    }
+  },
+  {
+    "id": "parcela-price",
+    "tema": "Financiamento",
+    "enunciado": "Um celular de R$ 1.200 é parcelado em 6 vezes iguais, com juros de 2% ao mês pela tabela Price. Qual o valor de cada parcela?",
+    "gabarito": "R$ 214,23",
+    "certa": {
+      "linhas": [
+        "PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))",
+        "PMT = 24 / (1 - 0,88797)",
+        "PMT = 24 / 0,11203",
+        "PMT = R$ 214,23"
+      ],
+      "falha_verificador": "Arredondamento intermediário de 1,02^(-6) para 0,88797 dentro da expressão com PMT = ... é marcado como erro de arredondamento na linha 2."
+    },
+    "errada": {
+      "descricao": "Esquecer o sinal negativo no expoente da tabela Price (1,02^6)",
+      "linhas": [
+        "PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))",
+        "PMT = 24 / (1 - 1,02^6)",
+        "PMT = -190,23"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "inflacao-acumulada",
+    "tema": "Inflação acumulada",
+    "enunciado": "A inflação foi de 5% em um ano e de 6% no ano seguinte. Qual foi a inflação acumulada nos dois anos?",
+    "gabarito": "11,3%",
+    "certa": {
+      "linhas": [
+        "(1 + 5%) * (1 + 6%) - 1",
+        "= 1,05 * 1,06 - 1",
+        "= 1,113 - 1",
+        "= 0,113",
+        "= 11,3%"
+      ]
+    },
+    "errada": {
+      "descricao": "Somar as duas taxas de inflação (5% + 6% = 11%)",
+      "linhas": [
+        "5% + 6% = 11%"
+      ],
+      "tipo": "montagem",
+      "linha_erro": null,
+      "final": "nao_confere"
+    }
+  },
+  {
+    "id": "simples-ou-compostos",
+    "tema": "Juros simples e compostos",
+    "enunciado": "R$ 5.000 ficam aplicados por 3 anos a 8% ao ano. Quanto os juros compostos rendem a mais que os juros simples?",
+    "gabarito": "R$ 98,56",
+    "certa": {
+      "linhas": [
+        "5.000 * (1 + 8%)^3 = 6.298,56",
+        "5.000 * (1 + 8% * 3) = 6.200,00",
+        "6.298,56 - 6.200,00 = R$ 98,56"
+      ],
+      "falha_verificador": "Separador de milhar sem vírgula decimal e sem prefixo R$ (5.000) é normalizado como 5.000 (decimal 5), marcando as linhas 1 e 2 com erro de vírgula."
+    },
+    "errada": {
+      "descricao": "Errar a subtração final entre montante composto e simples (6.298,56 - 6.200,00 = 88,56)",
+      "linhas": [
+        "5000 * (1 + 8%)^3 = 6.298,56",
+        "5000 * (1 + 8% * 3) = 6.200,00",
+        "6.298,56 - 6.200,00 = R$ 88,56"
+      ],
+      "tipo": "linha",
+      "linha_erro": 3
+    }
+  },
+  {
+    "id": "parcelado-no-cartao",
+    "tema": "Compra parcelada",
+    "enunciado": "Uma televisão custa R$ 2.400 à vista ou 10 parcelas de R$ 276 no cartão. Quanto se paga a mais escolhendo o parcelado?",
+    "gabarito": "R$ 360,00",
+    "certa": {
+      "linhas": [
+        "10 * R$ 276 = R$ 2.760,00",
+        "R$ 2.760,00 - R$ 2.400,00 = R$ 360,00"
+      ]
+    },
+    "errada": {
+      "descricao": "Errar a subtração do total parcelado menos o preço à vista (2.760 - 2.400 = 260)",
+      "linhas": [
+        "10 * R$ 276 = R$ 2.760,00",
+        "R$ 2.760,00 - R$ 2.400,00 = R$ 260,00"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  },
+  {
+    "id": "rotativo-do-cartao",
+    "tema": "Cartão de crédito",
+    "enunciado": "Uma fatura de R$ 800 não foi paga e entrou no rotativo do cartão, com juros compostos de 14% ao mês. Quanto ela vira em 3 meses?",
+    "gabarito": "R$ 1.185,24",
+    "certa": {
+      "linhas": [
+        "M = 800 * (1 + 14%)^3",
+        "M = 800 * 1,48154",
+        "M = R$ 1.185,24"
+      ],
+      "falha_verificador": "Arredondamento intermediário de 1,14^3 para 1,48154 com variável repetida (M = ...) é marcado como erro de arredondamento na linha 2."
+    },
+    "errada": {
+      "descricao": "Aplicar juros simples no segundo passo (14% * 3 = 42%, usando 1,42)",
+      "linhas": [
+        "M = 800 * (1 + 14%)^3",
+        "M = 800 * 1,42",
+        "M = R$ 1.136,00"
+      ],
+      "tipo": "linha",
+      "linha_erro": 2
+    }
+  }
+]

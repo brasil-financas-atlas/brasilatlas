@@ -1,5 +1,9 @@
 """Testes do verificador simbólico. Rodar com: python -m pytest src/caderno/cas"""
 
+import json
+from pathlib import Path
+import re
+
 import pytest
 
 from cas import ErroLeitura, normalizar, verificar
@@ -702,3 +706,45 @@ def test_pmt_vp_vf_nao_sao_rotulos():
     r_err = verificar(["PMT = 500", "VF = PMT * 12", "VF = 5000"], gabarito="6000")
     assert r_err["primeiro_erro"] == 3, r_err
     assert r_err["final"] == "nao_confere", r_err
+
+
+# --- casos típicos de aluno para cada problema de src/problemas.ts ------------------
+
+_ARQ_CASOS = Path(__file__).with_name("casos_problemas.json")
+_CASOS_PROBLEMAS = json.loads(_ARQ_CASOS.read_text(encoding="utf-8"))
+
+
+def _params_casos(lado: str):
+    saida = []
+    for caso in _CASOS_PROBLEMAS:
+        falha = caso[lado].get("falha_verificador")
+        marks = [pytest.mark.xfail(reason=falha, strict=True)] if falha else []
+        saida.append(pytest.param(caso, id=caso["id"], marks=marks))
+    return saida
+
+
+def test_casos_problemas_cobre_todos_de_problemas_ts():
+    arq_problemas = Path(__file__).resolve().parents[2] / "problemas.ts"
+    ids_ts = re.findall(r'^\s*id:\s*"([^"]+)"', arq_problemas.read_text(encoding="utf-8"), flags=re.M)
+    ids_json = [c["id"] for c in _CASOS_PROBLEMAS]
+    assert ids_json == ids_ts
+
+
+@pytest.mark.parametrize("caso", _params_casos("certa"))
+def test_casos_problemas_resolucao_certa(caso):
+    r = verificar(caso["certa"]["linhas"], gabarito=caso["gabarito"], enunciado=caso["enunciado"])
+    assert r["primeiro_erro"] is None, r
+    assert all(e in ("inicio", "ok", "aviso") for e in estados(r)), r
+    assert r["final"] == "confere", r
+
+
+@pytest.mark.parametrize("caso", _params_casos("errada"))
+def test_casos_problemas_resolucao_errada(caso):
+    err = caso["errada"]
+    r = verificar(err["linhas"], gabarito=caso["gabarito"], enunciado=caso["enunciado"])
+    if err["tipo"] == "linha":
+        assert r["primeiro_erro"] == err["linha_erro"], r
+        assert r["linhas"][err["linha_erro"] - 1]["estado"] == "erro", r
+    else:
+        assert r["primeiro_erro"] is None, r
+        assert r["final"] == err["final"], r
