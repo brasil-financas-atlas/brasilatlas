@@ -178,6 +178,7 @@ export default function InicioPage() {
 
   return (
     <div className="ap" onClick={irParaSecao} ref={raiz}>
+      <main>
       {/* Abertura */}
       <section className="ap-abertura" aria-labelledby="ap-titulo">
         <div className="ap-faixa">
@@ -641,6 +642,7 @@ export default function InicioPage() {
           </div>
         </div>
       </section>
+      </main>
 
       <footer className="ap-rodape">
         <div className="ap-faixa ap-rodape-grade">

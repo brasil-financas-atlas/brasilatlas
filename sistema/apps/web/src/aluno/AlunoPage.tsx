@@ -170,7 +170,7 @@ function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
     .sort((a, b) => (a.fechaEm ?? "").localeCompare(b.fechaEm ?? ""));
   const proxima = comPrazo[0];
   return (
-    <div className="escola-numeros surgir" aria-label="Seu andamento">
+    <section className="escola-numeros surgir" aria-label="Seu andamento">
       <div className="escola-numero escola-numero--destaque">
         <strong>
           {feitas}
@@ -186,7 +186,7 @@ function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
         <strong style={{ fontSize: "1.05rem", paddingTop: ".35rem" }}>{proxima ? prazo(proxima.fechaEm) : "Nenhuma"}</strong>
         <span>{proxima ? `próxima entrega: ${proxima.titulo}` : "entrega com prazo"}</span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -217,7 +217,7 @@ function ParaFazer({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
                     )}
                   </span>
                   <strong>{a.titulo}</strong>
-                  <span className="aluno-progresso" aria-label={`${a.conferidas} de ${a.questoes} questões conferidas`}>
+                  <span className="aluno-progresso" aria-hidden="true">
                     {Array.from({ length: a.questoes }, (_, k) => (
                       <span key={k} className={k < a.conferidas ? "ok" : k < a.comecadas ? "comecou" : undefined} />
                     ))}

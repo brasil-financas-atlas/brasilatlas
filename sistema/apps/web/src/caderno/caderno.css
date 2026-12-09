@@ -123,22 +123,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
+  width: 100%;
+  min-width: 24px;
   height: 3rem;
 }
 
 .caderno-remover {
-  width: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 24px;
   height: 3rem;
   border: 0;
   background: transparent;
   color: var(--cinza);
   cursor: pointer;
-  opacity: .55;
 }
 
 .caderno-remover:hover,
-.caderno-remover:focus-visible { opacity: 1; }
+.caderno-remover:focus-visible { color: #B91C1C; }
 
 .caderno-link {
   padding: .35rem 0;
@@ -151,6 +155,17 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.caderno-nova-linha,
+.caderno-enunciado .caderno-link,
+.caderno-dica .caderno-link,
+.caderno-acoes .caderno-link,
+.caderno-paginacao .caderno-link,
+.caderno-transcricao > .caderno-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
 }
 
 .caderno-nova-linha { margin: .5rem 0 0 3rem; }
@@ -224,7 +239,7 @@
    ------------------------------------------------------------------------ */
 .caderno-trilha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .5rem; }
 .caderno-trilha a {
-  display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; font-weight: 700; color: var(--cinza); text-decoration: none;
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; font-size: .9rem; font-weight: 700; color: var(--cinza); text-decoration: none;
 }
 .caderno-trilha a:hover { color: var(--azul); }
 .caderno-trilha span {
@@ -264,7 +279,7 @@
 .caderno-seguir .caderno-botao { text-decoration: none; }
 .caderno-paginacao { display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
 
-@media (prefers-reduced-motion: reduce) { .caderno-envio--guardando svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .caderno-envio { transition: none; } .caderno-envio--guardando svg { animation: none; } }
 .caderno-enunciado .ouvir { margin: .5rem .75rem 0 0; }
 .caderno-dica .ouvir { margin-top: .5rem; }
 

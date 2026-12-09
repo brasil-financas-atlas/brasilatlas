@@ -99,7 +99,7 @@ export default function SuaVez() {
               {i + 2}
             </span>
             <span className="cena-escrita">{l}</span>
-            <span className="cena-marca" aria-label="linha certa">
+            <span className="cena-marca" role="img" aria-label="linha certa">
               <Marca certa />
             </span>
           </li>
@@ -110,7 +110,7 @@ export default function SuaVez() {
               {passo + 2}
             </span>
             <span className="cena-escrita">{errada.texto}</span>
-            <span className="cena-marca" aria-label="linha com erro">
+            <span className="cena-marca" role="img" aria-label="linha com erro">
               <Marca certa={false} />
             </span>
           </li>

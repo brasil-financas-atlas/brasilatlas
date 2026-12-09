@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import SuaVez from "./SuaVez";
 
 /*
@@ -144,6 +144,7 @@ export default function CadernoEmAcao() {
   const [pausado, setPausado] = useState(false);
   const [visivel, setVisivel] = useState(true);
   const raiz = useRef<HTMLDivElement>(null);
+  const abas = useRef<(HTMLButtonElement | null)[]>([]);
   const reduzido = useRef(menosMovimento());
 
   // Sem movimento: a cena aparece completa e não troca sozinha.
@@ -206,16 +207,37 @@ export default function CadernoEmAcao() {
     setPasso(reduzido.current && CENAS[i] ? CENAS[i].passos.length : 0);
   };
 
+  const totalAbas = CENAS.length + 1;
+  const tecladoAbas = (e: KeyboardEvent<HTMLDivElement>) => {
+    const mover = { ArrowRight: 1, ArrowLeft: -1 }[e.key as "ArrowRight" | "ArrowLeft"];
+    let novo: number | null = mover ? (cena + mover + totalAbas) % totalAbas : null;
+    if (e.key === "Home") novo = 0;
+    if (e.key === "End") novo = totalAbas - 1;
+    if (novo === null) return;
+    e.preventDefault();
+    trocar(novo);
+    abas.current[novo]?.focus();
+  };
+
+  const abaAtivaId = suaVez ? "cena-aba-sua-vez" : `cena-aba-${cena}`;
+  const painelAtivoId = suaVez ? "cena-painel-sua-vez" : `cena-painel-${cena}`;
+
   return (
     <div className="cena" ref={raiz}>
       <div className="cena-topo">
-        <div className="cena-abas" role="tablist" aria-label="Exemplos">
+        <div className="cena-abas" role="tablist" aria-label="Exemplos" onKeyDown={tecladoAbas}>
           {CENAS.map((c, i) => (
             <button
               key={c.aba}
+              ref={(el) => {
+                abas.current[i] = el;
+              }}
+              id={`cena-aba-${i}`}
               type="button"
               role="tab"
               aria-selected={i === cena}
+              aria-controls={i === cena ? `cena-painel-${i}` : undefined}
+              tabIndex={i === cena ? 0 : -1}
               className={i === cena ? "ativa" : ""}
               onClick={() => trocar(i)}
             >
@@ -223,9 +245,15 @@ export default function CadernoEmAcao() {
             </button>
           ))}
           <button
+            ref={(el) => {
+              abas.current[CENAS.length] = el;
+            }}
+            id="cena-aba-sua-vez"
             type="button"
             role="tab"
             aria-selected={suaVez}
+            aria-controls={suaVez ? "cena-painel-sua-vez" : undefined}
+            tabIndex={suaVez ? 0 : -1}
             className={`cena-aba-sua${suaVez ? " ativa" : ""}`}
             onClick={() => trocar(CENAS.length)}
           >
@@ -256,11 +284,11 @@ export default function CadernoEmAcao() {
       </div>
 
       {suaVez ? (
-        <div className="cena-folha">
+        <div className="cena-folha" role="tabpanel" id={painelAtivoId} aria-labelledby={abaAtivaId}>
           <SuaVez />
         </div>
       ) : (
-        <div className="cena-folha" aria-live="polite">
+        <div className="cena-folha" role="tabpanel" id={painelAtivoId} aria-labelledby={abaAtivaId}>
           <p className="cena-enunciado">{atual.enunciado}</p>
           <ol className="cena-linhas" key={cena}>
             {linhas.map((l, i) => {
@@ -278,6 +306,7 @@ export default function CadernoEmAcao() {
                   <span className="cena-escrita">{mostrada.conteudo}</span>
                   <span
                     className="cena-marca"
+                    role="img"
                     aria-label={
                       estado === "errada" ? "linha com erro" : "linha conferida"
                     }
