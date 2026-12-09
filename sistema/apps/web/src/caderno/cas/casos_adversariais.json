@@ -1,0 +1,950 @@
+[
+  {
+    "id": "frac-01-certa",
+    "tema": "Frações",
+    "descricao": "Soma de frações com denominadores diferentes usando MMC",
+    "linhas": [
+      "1/2 + 1/3",
+      "= 3/6 + 2/6",
+      "= 5/6"
+    ],
+    "gabarito": "5/6",
+    "esperado": "certa"
+  },
+  {
+    "id": "frac-02-certa",
+    "tema": "Frações",
+    "descricao": "Simplificação encadeada de fração com conectivo Logo",
+    "linhas": [
+      "12/18 = 6/9 = 2/3",
+      "Logo, 2/3"
+    ],
+    "gabarito": "2/3",
+    "esperado": "certa"
+  },
+  {
+    "id": "frac-03-certa",
+    "tema": "Frações",
+    "descricao": "Fração de quantidade com 'de', x como vezes e ÷",
+    "linhas": [
+      "3/4 de 80 = 3 x 80 ÷ 4",
+      "= 240 ÷ 4",
+      "= 60"
+    ],
+    "gabarito": "60",
+    "esperado": "certa"
+  },
+  {
+    "id": "frac-04-certa",
+    "tema": "Frações",
+    "descricao": "Soma e subtração de frações com simplificação final",
+    "linhas": [
+      "2/3 + 1/6 - 1/2",
+      "= 4/6 + 1/6 - 3/6",
+      "= 2/6",
+      "Logo, 1/3"
+    ],
+    "gabarito": "1/3",
+    "esperado": "certa"
+  },
+  {
+    "id": "frac-05-errada",
+    "tema": "Frações",
+    "descricao": "Somar numerador com numerador e denominador com denominador",
+    "linhas": [
+      "1/2 + 1/3 = 2/5"
+    ],
+    "gabarito": "5/6",
+    "esperado": 1
+  },
+  {
+    "id": "frac-06-errada",
+    "tema": "Frações",
+    "descricao": "Calcular MMC mas esquecer de multiplicar os numeradores",
+    "linhas": [
+      "2/3 + 1/4",
+      "= (2 + 1)/12",
+      "= 3/12",
+      "= 1/4"
+    ],
+    "gabarito": "11/12",
+    "esperado": 2
+  },
+  {
+    "id": "frac-07-errada",
+    "tema": "Frações",
+    "descricao": "Simplificar numerador e denominador por fatores diferentes",
+    "linhas": [
+      "12/18 = 6/9",
+      "= 2/4"
+    ],
+    "gabarito": "2/3",
+    "esperado": 2
+  },
+  {
+    "id": "frac-08-errada",
+    "tema": "Frações",
+    "descricao": "Inverter a operação em fração de quantidade (dividir por 3 e multiplicar por 4)",
+    "linhas": [
+      "3/4 de 60 = 60 ÷ 3 x 4",
+      "= 20 x 4",
+      "= 80"
+    ],
+    "gabarito": "45",
+    "esperado": 1
+  },
+  {
+    "id": "regra3-01-certa",
+    "tema": "Regra de três",
+    "descricao": "Regra de três simples direta com x como incógnita e x como vezes",
+    "linhas": [
+      "3/15 = 5/x",
+      "3x = 15 x 5",
+      "3x = 75",
+      "x = 75 ÷ 3 = 25",
+      "Logo, R$ 25,00"
+    ],
+    "gabarito": "R$ 25,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "regra3-02-certa",
+    "tema": "Regra de três",
+    "descricao": "Regra de três simples direta com vírgula decimal e unidade no fim",
+    "linhas": [
+      "2/5,50 = 6/p",
+      "2p = 6 x 5,50",
+      "2p = 33",
+      "p = 33 ÷ 2 = 16,5",
+      "Logo, 16,5 kg"
+    ],
+    "gabarito": "16,5 kg",
+    "esperado": "certa"
+  },
+  {
+    "id": "regra3-03-certa",
+    "tema": "Regra de três",
+    "descricao": "Regra de três inversa (produto constante) com unidade no fim",
+    "linhas": [
+      "4 x 12 = 6d",
+      "48 = 6d",
+      "d = 48 ÷ 6",
+      "Logo, d = 8 dias"
+    ],
+    "gabarito": "8 dias",
+    "esperado": "certa"
+  },
+  {
+    "id": "regra3-04-certa",
+    "tema": "Regra de três",
+    "descricao": "Regra de três inversa com razão invertida e unidade de tempo",
+    "linhas": [
+      "60/90 = t/3",
+      "90t = 60 x 3",
+      "90t = 180",
+      "t = 180 ÷ 90 = 2",
+      "Logo, 2 h"
+    ],
+    "gabarito": "2 h",
+    "esperado": "certa"
+  },
+  {
+    "id": "regra3-05-errada",
+    "tema": "Regra de três",
+    "descricao": "Multiplicar reto em vez de cruzado na proporção",
+    "linhas": [
+      "3/15 = 5/x",
+      "5x = 3 x 15",
+      "5x = 45",
+      "x = 9"
+    ],
+    "gabarito": "25",
+    "esperado": 2
+  },
+  {
+    "id": "regra3-06-errada",
+    "tema": "Regra de três",
+    "descricao": "Multiplicar em vez de dividir ao isolar a incógnita",
+    "linhas": [
+      "4 x 12 = 6d",
+      "48 = 6d",
+      "d = 48 x 6 = 288"
+    ],
+    "gabarito": "8",
+    "esperado": 3
+  },
+  {
+    "id": "regra3-07-errada",
+    "tema": "Regra de três",
+    "descricao": "Errar o produto decimal no passo cruzado (6 * 5,5 = 30)",
+    "linhas": [
+      "2/5,5 = 6/p",
+      "2p = 30",
+      "p = 15"
+    ],
+    "gabarito": "16,5",
+    "esperado": 2
+  },
+  {
+    "id": "regra3-08-errada",
+    "tema": "Regra de três",
+    "descricao": "Errar a divisão final na regra de três inversa (240 ÷ 80 = 4)",
+    "linhas": [
+      "60/80 = t/4",
+      "80t = 240",
+      "t = 240 ÷ 80 = 4"
+    ],
+    "gabarito": "3 h",
+    "esperado": 3
+  },
+  {
+    "id": "pot-01-certa",
+    "tema": "Potências e raízes",
+    "descricao": "Produto de potências de mesma base somando expoentes",
+    "linhas": [
+      "2^3 * 2^2 = 2^(3+2) = 2^5 = 32"
+    ],
+    "gabarito": "32",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-02-certa",
+    "tema": "Potências e raízes",
+    "descricao": "Simplificação de raiz quadrada fatorando quadrado perfeito",
+    "linhas": [
+      "sqrt(50) = sqrt(25 x 2)",
+      "= 5 sqrt(2)"
+    ],
+    "gabarito": "5 sqrt(2)",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-03-certa",
+    "tema": "Potências e raízes",
+    "descricao": "Potência de potência e divisão de potências de mesma base",
+    "linhas": [
+      "(3^2)^3 ÷ 3^4",
+      "= 3^6 ÷ 3^4",
+      "= 3^2",
+      "= 9"
+    ],
+    "gabarito": "9",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-04-certa",
+    "tema": "Potências e raízes",
+    "descricao": "Expoente negativo somado com raiz exata",
+    "linhas": [
+      "2^(-3) + sqrt(16)",
+      "= 1/8 + 4",
+      "= 33/8"
+    ],
+    "gabarito": "33/8",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-05-errada",
+    "tema": "Potências e raízes",
+    "descricao": "Multiplicar expoentes no produto de potências de mesma base",
+    "linhas": [
+      "2^3 * 2^2 = 2^6 = 64"
+    ],
+    "gabarito": "32",
+    "esperado": 1
+  },
+  {
+    "id": "pot-06-errada",
+    "tema": "Potências e raízes",
+    "descricao": "Somar expoentes em potência de potência",
+    "linhas": [
+      "(2^3)^2 = 2^5 = 32"
+    ],
+    "gabarito": "64",
+    "esperado": 1
+  },
+  {
+    "id": "pot-07-errada",
+    "tema": "Potências e raízes",
+    "descricao": "Distribuir a raiz quadrada sobre uma soma",
+    "linhas": [
+      "sqrt(9 + 16) = sqrt(9) + sqrt(16)",
+      "= 3 + 4",
+      "= 7"
+    ],
+    "gabarito": "5",
+    "esperado": 1
+  },
+  {
+    "id": "pot-08-errada",
+    "tema": "Potências e raízes",
+    "descricao": "Tratar expoente negativo como número negativo",
+    "linhas": [
+      "2^(-3) = -8"
+    ],
+    "gabarito": "1/8",
+    "esperado": 1
+  },
+  {
+    "id": "notcient-01-certa",
+    "tema": "Notação científica",
+    "descricao": "Multiplicação em notação científica com ajuste de mantissa",
+    "linhas": [
+      "(2,5 x 10^3) x (4 x 10^2)",
+      "= 10 x 10^5",
+      "= 1 x 10^6"
+    ],
+    "gabarito": "1 x 10^6",
+    "esperado": "certa"
+  },
+  {
+    "id": "notcient-02-certa",
+    "tema": "Notação científica",
+    "descricao": "Escrita de número decimal pequeno em notação científica",
+    "linhas": [
+      "0,00045 = 4,5 x 10^(-4)"
+    ],
+    "gabarito": "4,5 x 10^(-4)",
+    "esperado": "certa"
+  },
+  {
+    "id": "notcient-03-certa",
+    "tema": "Notação científica",
+    "descricao": "Divisão em notação científica com ÷",
+    "linhas": [
+      "(6 x 10^5) ÷ (3 x 10^2)",
+      "= 2 x 10^(5 - 2)",
+      "= 2 x 10^3"
+    ],
+    "gabarito": "2 x 10^3",
+    "esperado": "certa"
+  },
+  {
+    "id": "notcient-04-errada",
+    "tema": "Notação científica",
+    "descricao": "Somar expoentes ao somar números em notação científica",
+    "linhas": [
+      "3,2 x 10^4 + 4,5 x 10^4 = 7,7 x 10^8"
+    ],
+    "gabarito": "7,7 x 10^4",
+    "esperado": 1
+  },
+  {
+    "id": "notcient-05-errada",
+    "tema": "Notação científica",
+    "descricao": "Multiplicar expoentes na multiplicação em notação científica",
+    "linhas": [
+      "(2 x 10^3) x (3 x 10^4) = 6 x 10^12"
+    ],
+    "gabarito": "6 x 10^7",
+    "esperado": 1
+  },
+  {
+    "id": "notcient-06-errada",
+    "tema": "Notação científica",
+    "descricao": "Contar casas decimais errado ao passar para notação científica",
+    "linhas": [
+      "0,00045 = 4,5 x 10^(-3)"
+    ],
+    "gabarito": "4,5 x 10^(-4)",
+    "esperado": 1
+  },
+  {
+    "id": "sist-01-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 resolvido por substituição em várias linhas",
+    "linhas": [
+      "x + y = 10",
+      "x - y = 2",
+      "x = 10 - y",
+      "(10 - y) - y = 2",
+      "10 - 2y = 2",
+      "-2y = -8",
+      "y = 4",
+      "x = 10 - 4 = 6"
+    ],
+    "gabarito": "x = 6 e y = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "sist-02-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 resolvido por adição direta",
+    "linhas": [
+      "2x + y = 7",
+      "x - y = 2",
+      "3x = 9",
+      "x = 3",
+      "3 - y = 2",
+      "y = 1"
+    ],
+    "gabarito": "x = 3 e y = 1",
+    "esperado": "certa"
+  },
+  {
+    "id": "sist-03-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 por adição multiplicando a segunda equação por 2",
+    "linhas": [
+      "x + 2y = 8",
+      "3x - y = 3",
+      "6x - 2y = 6",
+      "7x = 14",
+      "x = 2",
+      "2 + 2y = 8",
+      "2y = 6",
+      "y = 3"
+    ],
+    "gabarito": "x = 2 e y = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "sist-04-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Errar o sinal ao isolar x na substituição",
+    "linhas": [
+      "x + y = 10",
+      "x - y = 2",
+      "x = 10 + y",
+      "(10 + y) - y = 2"
+    ],
+    "gabarito": "x = 6 e y = 4",
+    "esperado": 3
+  },
+  {
+    "id": "sist-05-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Subtrair os lados direitos enquanto soma os lados esquerdos na adição",
+    "linhas": [
+      "2x + y = 7",
+      "x - y = 2",
+      "3x = 5",
+      "x = 5/3"
+    ],
+    "gabarito": "x = 3 e y = 1",
+    "esperado": 3
+  },
+  {
+    "id": "sist-06-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Errar o sinal ao achar a segunda incógnita após substituir x = 3",
+    "linhas": [
+      "2x + y = 7",
+      "x - y = 2",
+      "3x = 9",
+      "x = 3",
+      "3 - y = 2",
+      "y = 5"
+    ],
+    "gabarito": "x = 3 e y = 1",
+    "esperado": 6
+  },
+  {
+    "id": "eqfrac-01-certa",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Equação do 1º grau com frações igualando denominadores pelo MMC",
+    "linhas": [
+      "x/2 + x/3 = 5",
+      "(3x + 2x)/6 = 30/6",
+      "5x = 30",
+      "Logo, x = 6"
+    ],
+    "gabarito": "x = 6",
+    "esperado": "certa"
+  },
+  {
+    "id": "eqfrac-02-certa",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Equação com frações de binômios resolvida por multiplicação cruzada",
+    "linhas": [
+      "(x + 1)/2 = (x - 3)/4",
+      "4(x + 1) = 2(x - 3)",
+      "4x + 4 = 2x - 6",
+      "2x = -10",
+      "x = -5"
+    ],
+    "gabarito": "x = -5",
+    "esperado": "certa"
+  },
+  {
+    "id": "eqfrac-03-certa",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Equação fracionária multiplicando todos os termos por 4 e seta =>",
+    "linhas": [
+      "x/4 - 1/2 = 3/4",
+      "x - 2 = 3",
+      "=> x = 5"
+    ],
+    "gabarito": "x = 5",
+    "esperado": "certa"
+  },
+  {
+    "id": "eqfrac-04-errada",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Tirar o MMC do lado esquerdo e esquecer de multiplicar o lado direito",
+    "linhas": [
+      "x/2 + x/3 = 5",
+      "3x + 2x = 5",
+      "5x = 5",
+      "x = 1"
+    ],
+    "gabarito": "x = 6",
+    "esperado": 2
+  },
+  {
+    "id": "eqfrac-05-errada",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Errar a distributiva depois de eliminar denominadores",
+    "linhas": [
+      "(x + 1)/2 = (x - 3)/4",
+      "2(x + 1) = x - 3",
+      "2x + 1 = x - 3",
+      "x = -4"
+    ],
+    "gabarito": "x = -5",
+    "esperado": 3
+  },
+  {
+    "id": "eqfrac-06-errada",
+    "tema": "Equação do 1º grau com frações",
+    "descricao": "Passar termo constante sem trocar o sinal após eliminar denominadores",
+    "linhas": [
+      "x/4 - 1/2 = 3/4",
+      "x - 2 = 3",
+      "x = 3 - 2",
+      "x = 1"
+    ],
+    "gabarito": "x = 5",
+    "esperado": 3
+  },
+  {
+    "id": "ineq-01-certa",
+    "tema": "Inequação simples",
+    "descricao": "Inequação linear simples com conectivo Logo",
+    "linhas": [
+      "2x + 3 > 11",
+      "2x > 8",
+      "Logo, x > 4"
+    ],
+    "gabarito": "x > 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "ineq-02-certa",
+    "tema": "Inequação simples",
+    "descricao": "Inequação com divisão por número negativo invertendo o sinal",
+    "linhas": [
+      "5 - 2x <= 11",
+      "-2x <= 6",
+      "x >= -3"
+    ],
+    "gabarito": "x >= -3",
+    "esperado": "certa"
+  },
+  {
+    "id": "ineq-03-certa",
+    "tema": "Inequação simples",
+    "descricao": "Inequação com símbolo Unicode ≥ e variáveis dos dois lados",
+    "linhas": [
+      "4x - 2 ≥ 2x + 6",
+      "2x ≥ 8",
+      "x ≥ 4"
+    ],
+    "gabarito": "x >= 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "ineq-04-errada",
+    "tema": "Inequação simples",
+    "descricao": "Dividir por negativo sem inverter o sinal da inequação",
+    "linhas": [
+      "-2x > 6",
+      "x > -3"
+    ],
+    "gabarito": "x < -3",
+    "esperado": 2
+  },
+  {
+    "id": "ineq-05-errada",
+    "tema": "Inequação simples",
+    "descricao": "Passar -5 para o outro lado sem trocar o sinal na inequação",
+    "linhas": [
+      "3x - 5 <= 10",
+      "3x <= 5",
+      "x <= 5/3"
+    ],
+    "gabarito": "x <= 5",
+    "esperado": 2
+  },
+  {
+    "id": "ineq-06-errada",
+    "tema": "Inequação simples",
+    "descricao": "Multiplicar por -1 sem inverter a desigualdade",
+    "linhas": [
+      "5 - x < 2",
+      "-x < -3",
+      "x < 3"
+    ],
+    "gabarito": "x > 3",
+    "esperado": 3
+  },
+  {
+    "id": "geo-01-certa",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Área do retângulo com x como vezes e cm² no fim",
+    "linhas": [
+      "A = 8 x 5",
+      "A = 40 cm²"
+    ],
+    "gabarito": "40 cm²",
+    "esperado": "certa"
+  },
+  {
+    "id": "geo-02-certa",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Perímetro do retângulo com Logo e unidade cm no fim",
+    "linhas": [
+      "P = 2 x (8 + 5)",
+      "P = 2 x 13",
+      "Logo, P = 26 cm"
+    ],
+    "gabarito": "26 cm",
+    "esperado": "certa"
+  },
+  {
+    "id": "geo-03-certa",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Área do triângulo com ÷ e unidade m² no fim",
+    "linhas": [
+      "A = (10 x 6) ÷ 2",
+      "= 60 ÷ 2",
+      "= 30 m²"
+    ],
+    "gabarito": "30 m²",
+    "esperado": "certa"
+  },
+  {
+    "id": "geo-04-certa",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Área do círculo com pi = 3,14, potência e cm² no fim",
+    "linhas": [
+      "A = 3,14 x 5^2",
+      "A = 3,14 x 25",
+      "Logo, 78,5 cm²"
+    ],
+    "gabarito": "78,5 cm²",
+    "esperado": "certa"
+  },
+  {
+    "id": "geo-05-errada",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Calcular 5^2 como 10 na área do círculo",
+    "linhas": [
+      "A = 3,14 x 5^2",
+      "A = 3,14 x 10",
+      "A = 31,4 cm²"
+    ],
+    "gabarito": "78,5 cm²",
+    "esperado": 2
+  },
+  {
+    "id": "geo-06-errada",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Esquecer de dividir por 2 na área do triângulo",
+    "linhas": [
+      "A = (10 x 6) ÷ 2",
+      "A = 60 m²"
+    ],
+    "gabarito": "30 m²",
+    "esperado": 2
+  },
+  {
+    "id": "geo-07-errada",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Esquecer a distributiva no perímetro do retângulo",
+    "linhas": [
+      "P = 2 x (8 + 5)",
+      "P = 16 + 5",
+      "P = 21 cm"
+    ],
+    "gabarito": "26 cm",
+    "esperado": 2
+  },
+  {
+    "id": "geo-08-errada",
+    "tema": "Área e perímetro com unidades",
+    "descricao": "Usar unidade linear cm em vez de cm² para área",
+    "linhas": [
+      "8 cm x 5 cm = 40 cm"
+    ],
+    "gabarito": "40 cm²",
+    "esperado": 1
+  },
+  {
+    "id": "media-01-certa",
+    "tema": "Média aritmética",
+    "descricao": "Média aritmética de três inteiros com ÷ e Logo",
+    "linhas": [
+      "M = (7 + 8 + 9) ÷ 3",
+      "M = 24 ÷ 3",
+      "Logo, M = 8"
+    ],
+    "gabarito": "8",
+    "esperado": "certa"
+  },
+  {
+    "id": "media-02-certa",
+    "tema": "Média aritmética",
+    "descricao": "Média aritmética de quatro notas decimais com vírgula",
+    "linhas": [
+      "(6,5 + 7,5 + 8,0 + 9,0) ÷ 4",
+      "= 31 ÷ 4",
+      "= 7,75"
+    ],
+    "gabarito": "7,75",
+    "esperado": "certa"
+  },
+  {
+    "id": "media-03-certa",
+    "tema": "Média aritmética",
+    "descricao": "Média feita em duas contas separadas (soma e divisão)",
+    "linhas": [
+      "12 + 15 + 18 + 23 = 68",
+      "68 ÷ 4 = 17"
+    ],
+    "gabarito": "17",
+    "esperado": "certa"
+  },
+  {
+    "id": "media-04-errada",
+    "tema": "Média aritmética",
+    "descricao": "Esquecer parênteses ao somar e dividir na média",
+    "linhas": [
+      "7 + 8 + 9 ÷ 3 = 8"
+    ],
+    "gabarito": "8",
+    "esperado": 1
+  },
+  {
+    "id": "media-05-errada",
+    "tema": "Média aritmética",
+    "descricao": "Errar a soma das notas decimais antes de dividir",
+    "linhas": [
+      "M = (6,5 + 7,5 + 8,0 + 9,0) ÷ 4",
+      "M = 30 ÷ 4",
+      "M = 7,5"
+    ],
+    "gabarito": "7,75",
+    "esperado": 2
+  },
+  {
+    "id": "media-06-errada",
+    "tema": "Média aritmética",
+    "descricao": "Errar a divisão final pela quantidade de elementos",
+    "linhas": [
+      "12 + 15 + 18 + 23 = 68",
+      "68 ÷ 4 = 16"
+    ],
+    "gabarito": "17",
+    "esperado": 2
+  },
+  {
+    "id": "pct-01-certa",
+    "tema": "Porcentagem",
+    "descricao": "Aumento percentual em dois passos com 'de' e Logo",
+    "linhas": [
+      "15% de 120 = 18",
+      "120 + 18 = 138",
+      "Logo, R$ 138,00"
+    ],
+    "gabarito": "R$ 138,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "pct-02-certa",
+    "tema": "Porcentagem",
+    "descricao": "Redução percentual usando fator multiplicativo com x",
+    "linhas": [
+      "80 x (1 - 25%)",
+      "= 80 x 0,75",
+      "= 60"
+    ],
+    "gabarito": "R$ 60,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "pct-03-certa",
+    "tema": "Porcentagem",
+    "descricao": "Aumento de 20% seguido de desconto de 20% em estilo calculadora",
+    "linhas": [
+      "100 + 20% = 120",
+      "120 - 20% = 96",
+      "Logo, R$ 96,00"
+    ],
+    "gabarito": "R$ 96,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "pct-04-errada",
+    "tema": "Porcentagem",
+    "descricao": "Somar 15 direto em vez de 15% de 120",
+    "linhas": [
+      "120 + 15% = 135"
+    ],
+    "gabarito": "R$ 138,00",
+    "esperado": 1
+  },
+  {
+    "id": "pct-05-errada",
+    "tema": "Porcentagem",
+    "descricao": "Achar que +20% seguido de -20% volta ao valor inicial 100",
+    "linhas": [
+      "100 + 20% = 120",
+      "120 - 20% = 100"
+    ],
+    "gabarito": "R$ 96,00",
+    "esperado": 2
+  },
+  {
+    "id": "pct-06-errada",
+    "tema": "Porcentagem",
+    "descricao": "Tratar 25% de 80 como R$ 25",
+    "linhas": [
+      "25% de 80 = 25",
+      "80 - 25 = 55"
+    ],
+    "gabarito": "R$ 60,00",
+    "esperado": 1
+  },
+  {
+    "id": "js-01-certa",
+    "tema": "Juros simples",
+    "descricao": "Juros simples e montante com ponto de milhar, x e Logo",
+    "linhas": [
+      "J = 1.200 x 3% x 5",
+      "J = 180",
+      "M = 1.200 + 180 = 1.380",
+      "Logo, R$ 1.380,00"
+    ],
+    "gabarito": "R$ 1.380,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "js-02-certa",
+    "tema": "Juros simples",
+    "descricao": "Juros simples com taxa em decimal e continuação com '='",
+    "linhas": [
+      "J = 800 x 0,02 x 6",
+      "= 96",
+      "Logo, R$ 96,00"
+    ],
+    "gabarito": "R$ 96,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "js-03-certa",
+    "tema": "Juros simples",
+    "descricao": "Montante a juros simples pela fórmula direta",
+    "linhas": [
+      "M = 500 x (1 + 4% x 3)",
+      "M = 500 x (1 + 0,12)",
+      "M = 500 x 1,12 = 560"
+    ],
+    "gabarito": "R$ 560,00",
+    "esperado": "certa"
+  },
+  {
+    "id": "js-04-errada",
+    "tema": "Juros simples",
+    "descricao": "Converter 3% em 0,3 em vez de 0,03",
+    "linhas": [
+      "J = 1.200 x 3% x 5",
+      "J = 1.200 x 0,3 x 5",
+      "J = 1.800"
+    ],
+    "gabarito": "R$ 180,00",
+    "esperado": 2
+  },
+  {
+    "id": "js-05-errada",
+    "tema": "Juros simples",
+    "descricao": "Errar a soma do montante M = C + J",
+    "linhas": [
+      "J = 800 x 2% x 6 = 96",
+      "M = 800 + 96 = 886"
+    ],
+    "gabarito": "R$ 896,00",
+    "esperado": 2
+  },
+  {
+    "id": "js-06-errada",
+    "tema": "Juros simples",
+    "descricao": "Esquecer de dividir a taxa percentual por 100",
+    "linhas": [
+      "J = 500 x 4% x 3 = 6000"
+    ],
+    "gabarito": "R$ 60,00",
+    "esperado": 1
+  },
+  {
+    "id": "conv-01-certa",
+    "tema": "Conversão de unidades",
+    "descricao": "Quilômetros para metros com x e ponto de milhar",
+    "linhas": [
+      "2,5 km = 2,5 x 1000 m = 2.500 m"
+    ],
+    "gabarito": "2500 m",
+    "esperado": "certa"
+  },
+  {
+    "id": "conv-02-certa",
+    "tema": "Conversão de unidades",
+    "descricao": "Horas para minutos com vírgula e Logo",
+    "linhas": [
+      "1,5 h = 1,5 x 60 min",
+      "Logo, 90 min"
+    ],
+    "gabarito": "90 min",
+    "esperado": "certa"
+  },
+  {
+    "id": "conv-03-certa",
+    "tema": "Conversão de unidades",
+    "descricao": "Velocidade de km/h para m/s dividindo por 3,6",
+    "linhas": [
+      "72 km/h = 72 ÷ 3,6 m/s = 20 m/s"
+    ],
+    "gabarito": "20 m/s",
+    "esperado": "certa"
+  },
+  {
+    "id": "conv-04-errada",
+    "tema": "Conversão de unidades",
+    "descricao": "Multiplicar km por 100 em vez de 1000",
+    "linhas": [
+      "2,5 km = 250 m"
+    ],
+    "gabarito": "2500 m",
+    "esperado": 1
+  },
+  {
+    "id": "conv-05-errada",
+    "tema": "Conversão de unidades",
+    "descricao": "Converter 1,5 h como 150 min (base decimal em vez de 60)",
+    "linhas": [
+      "1,5 h = 150 min"
+    ],
+    "gabarito": "90 min",
+    "esperado": 1
+  },
+  {
+    "id": "conv-06-errada",
+    "tema": "Conversão de unidades",
+    "descricao": "Multiplicar km/h por 3,6 em vez de dividir para obter m/s",
+    "linhas": [
+      "72 km/h = 72 x 3,6 m/s = 259,2 m/s"
+    ],
+    "gabarito": "20 m/s",
+    "esperado": 1
+  }
+]
