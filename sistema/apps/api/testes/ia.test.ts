@@ -1,0 +1,184 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it, vi } from "vitest";
+import { geradorClaude, montarMensagem, montarPedido, motivoRecusa, valoresDe } from "../src/ia/dica-gerada.js";
+import { pensamentoRapido } from "../src/ia/claude.js";
+import {
+  leitorDeLetra,
+  leituraSuspeita,
+  limparLatex,
+  modeloProprio,
+  pedidoLeituraClaude,
+  simbolosDaTinta,
+  type ModeloDeLeitura,
+} from "../src/ia/leitura.js";
+import { limitePorHora, servicosIA } from "../src/ia/servicos.js";
+import { lerConfig } from "../src/config.js";
+
+const contexto = { enunciado: "Resolva 2x + 3 = 11.", linhas: ["2x + 3 = 11", "2x = 11 + 3", "2x = 14"], gabarito: "x = 4" };
+
+describe("filtro da dica gerada", () => {
+  it("aceita uma pergunta curta com números do aluno", () => {
+    expect(motivoRecusa("Quando o 3 passou para o outro lado, o que aconteceu com o sinal dele?", contexto)).toBeNull();
+  });
+  it("recusa a dica que traz o valor do gabarito", () => {
+    expect(motivoRecusa("Você chegaria em 4 se trocasse o sinal?", contexto)).toBe("gabarito");
+  });
+  it("aceita o valor do gabarito quando o aluno já o escreveu", () => {
+    const c = { ...contexto, linhas: [...contexto.linhas, "x = 4"] };
+    expect(motivoRecusa("Por que o 4 apareceu aqui?", c)).toBeNull();
+  });
+  it("recusa conta montada", () => {
+    expect(motivoRecusa("Será que $2x = 8$?", contexto)).toBe("conta_montada");
+  });
+  it("recusa número que não está no enunciado nem nas linhas", () => {
+    expect(motivoRecusa("E se você subtraísse 7?", contexto)).toBe("numero_de_fora");
+  });
+  it("recusa o que não é pergunta e o que é longo demais", () => {
+    expect(motivoRecusa("Olhe o sinal do 3.", contexto)).toBe("nao_pergunta");
+    expect(motivoRecusa(`${"Olhe o sinal do 3 com calma. ".repeat(12)}Por quê?`, contexto)).toBe("longa");
+  });
+  it("lê números com vírgula decimal, LaTeX e milhar", () => {
+    expect(valoresDe("1{,}5 e 2,25 e 2.420 e 0.5")).toEqual([1.5, 2.25, 2420, 0.5]);
+  });
+});
+
+describe("pedido da dica", () => {
+  const pedido = { enunciado: contexto.enunciado, linhas: contexto.linhas, linha: 2, tipoErro: "sinal" as const };
+
+  it("leva só enunciado, linhas e tipo de erro", () => {
+    const corpo = montarPedido(pedido, "claude-haiku-5-5");
+    const texto = JSON.stringify(corpo);
+    expect(corpo.model).toBe("claude-haiku-5-5");
+    expect(corpo.thinking).toEqual({ type: "adaptive" });
+    expect(corpo.output_config.effort).toBe("low");
+    expect(montarMensagem(pedido)).toContain("2x = 11 + 3");
+    expect(montarMensagem(pedido)).toContain("linha 2. Tipo: sinal");
+    // Nada além do que foi passado: sem campos de pessoa, turma ou escola.
+    expect(texto).not.toMatch(/aluno_id|escola|turma|nome/i);
+    expect(Object.keys(corpo).sort()).toEqual(["max_tokens", "messages", "model", "output_config", "system", "thinking"]);
+  });
+
+  it("devolve null quando o Claude recusa", async () => {
+    const parse = vi.fn().mockResolvedValue({ stop_reason: "refusal", parsed_output: null, model: "claude-haiku-5-5", usage: {} });
+    const cliente = { messages: { parse } } as unknown as Anthropic;
+    const g = geradorClaude("claude-haiku-5-5", () => cliente);
+    expect(await g.gerar(pedido, new AbortController().signal)).toBeNull();
+  });
+
+  it("devolve a pergunta e os tokens", async () => {
+    const parse = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      parsed_output: { pergunta: " O que aconteceu com o sinal do 3? " },
+      model: "claude-haiku-5-5",
+      usage: { input_tokens: 900, output_tokens: 40, cache_read_input_tokens: 600, cache_creation_input_tokens: 0 },
+    });
+    const cliente = { messages: { parse } } as unknown as Anthropic;
+    const r = await geradorClaude("claude-haiku-5-5", () => cliente).gerar(pedido, new AbortController().signal);
+    expect(r).toEqual({ pergunta: "O que aconteceu com o sinal do 3?", modelo: "claude-haiku-5-5", tokensEntrada: 1500, tokensSaida: 40 });
+    expect(parse.mock.calls[0]?.[1]).toMatchObject({ timeout: 6000 });
+  });
+});
+
+describe("pensamento por modelo", () => {
+  it("usa a forma que cada modelo aceita", () => {
+    expect(pensamentoRapido("claude-haiku-5-5").thinking).toEqual({ type: "disabled" });
+    expect(pensamentoRapido("claude-sonnet-5-5").thinking).toEqual({ type: "between_tools" });
+    expect(pensamentoRapido("claude-opus-5-5").thinking).toBeUndefined();
+  });
+});
+
+describe("leitura de letra", () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+  it("limpa cercas, $ e EMPTY", () => {
+    expect(limparLatex("```latex\n2x+3=11\n```")).toBe("2x+3=11");
+    expect(limparLatex("$$x = 1 1$$")).toBe("x = 11");
+    expect(limparLatex("EMPTY")).toBe("");
+  });
+
+  it("acha leitura que tem símbolos demais para a tinta", () => {
+    expect(simbolosDaTinta("\\frac{1}{1024}")).toBe(6);
+    expect(leituraSuspeita("\\frac{1}{1024}", 1)).toBe(true);
+    expect(leituraSuspeita("8", 1)).toBe(false);
+    expect(leituraSuspeita("\\text{logo } x = 4", 4)).toBe(false);
+  });
+
+  it("relê a linha suspeita e fica com a leitura mais curta", async () => {
+    const respostas = ["\\frac{1}{1024}", "8"];
+    const ler = vi.fn(async (_png: Uint8Array, _instrucao: string, _sinal: AbortSignal) => respostas.shift() ?? "");
+    const modelo: ModeloDeLeitura = { nome: "falso", ler };
+    expect(await leitorDeLetra(modelo).lerLinha(png, 1, new AbortController().signal)).toBe("8");
+    expect(ler).toHaveBeenCalledTimes(2);
+    expect(ler.mock.calls[1]?.[1]).toContain("só 1 traço(s)");
+  });
+
+  it("não relê uma leitura normal", async () => {
+    const ler = vi.fn(async () => "2x + 3 = 11");
+    expect(await leitorDeLetra({ nome: "falso", ler }).lerLinha(png, 9, new AbortController().signal)).toBe("2x + 3 = 11");
+    expect(ler).toHaveBeenCalledTimes(1);
+  });
+
+  it("monta a imagem para o Claude em base64 PNG", () => {
+    const corpo = pedidoLeituraClaude(png, "leia", "claude-sonnet-5-5");
+    expect(corpo.thinking).toEqual({ type: "between_tools" });
+    expect(corpo.messages[0]?.content[0]).toEqual({
+      type: "image",
+      source: { type: "base64", media_type: "image/png", data: Buffer.from(png).toString("base64") },
+    });
+  });
+
+  it("chama o leitor próprio na interface de chat, com a imagem como data URL", async () => {
+    const buscar = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "x=4" } }] })));
+    const m = modeloProprio({ url: "http://leitor.local/v1/chat/completions", modelo: "qwen", chave: "k" }, buscar as typeof fetch);
+    expect(await m.ler(png, "leia", new AbortController().signal)).toBe("x=4");
+    const [url, init] = buscar.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("http://leitor.local/v1/chat/completions");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer k");
+    const corpo = JSON.parse(String(init.body));
+    expect(corpo.model).toBe("qwen");
+    expect(corpo.messages[0].content[0].image_url.url).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it("falha quando o leitor próprio responde erro", async () => {
+    const buscar = vi.fn(async () => new Response("x", { status: 503 }));
+    const m = modeloProprio({ url: "http://leitor.local/x" }, buscar as typeof fetch);
+    await expect(m.ler(png, "leia", new AbortController().signal)).rejects.toThrow("503");
+  });
+});
+
+describe("configuração", () => {
+  const base = {
+    DATABASE_URL: "postgres://x",
+    AUTH_SEGREDO: "a".repeat(32),
+    URL_APLICATIVO: "http://localhost:5173",
+    SMTP_URL: "smtp://email:1025",
+    EMAIL_REMETENTE: "atlas@exemplo.com",
+  };
+
+  it("começa tudo desligado", () => {
+    const ia = servicosIA(lerConfig(base));
+    expect(ia.dica).toBeNull();
+    expect(ia.leitor).toBeNull();
+    expect(ia.dicasPorHora).toBe(10);
+  });
+
+  it("liga a dica e o leitor próprio pelas variáveis", () => {
+    const ia = servicosIA(lerConfig({ ...base, DICAS_IA: "ligado", LEITURA_IA: "proprio", LEITURA_URL: "http://leitor.local/v1/chat/completions" }));
+    expect(ia.dica).not.toBeNull();
+    expect(ia.leitor?.nome).toBe("proprio");
+  });
+
+  it("recusa leitor próprio sem endereço", () => {
+    expect(() => servicosIA(lerConfig({ ...base, LEITURA_IA: "proprio" }))).toThrow("LEITURA_URL");
+  });
+});
+
+describe("limite por hora", () => {
+  it("barra depois do máximo e libera depois de uma hora", () => {
+    let t = 0;
+    const permitir = limitePorHora(2, () => t);
+    expect([permitir("a"), permitir("a"), permitir("a"), permitir("b")]).toEqual([true, true, false, true]);
+    t = 3_600_001;
+    expect(permitir("a")).toBe(true);
+  });
+});

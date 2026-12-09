@@ -547,6 +547,9 @@
               "null"
             ]
           },
+          "dicaGerada": {
+            "type": "boolean"
+          },
           "questoes": {
             "type": "array",
             "items": {
@@ -561,6 +564,7 @@
           "situacao",
           "abreEm",
           "fechaEm",
+          "dicaGerada",
           "questoes"
         ]
       },
@@ -650,6 +654,9 @@
             "maxItems": 30
           },
           "publicar": {
+            "type": "boolean"
+          },
+          "dicaGerada": {
             "type": "boolean"
           }
         },
@@ -991,6 +998,9 @@
                           "gerada"
                         ]
                       },
+                      "recusada": {
+                        "type": "boolean"
+                      },
                       "mostradaEm": {
                         "type": "string"
                       }
@@ -1000,6 +1010,7 @@
                       "tipoErro",
                       "texto",
                       "origem",
+                      "recusada",
                       "mostradaEm"
                     ]
                   }
@@ -3605,6 +3616,132 @@
           },
           "409": {
             "description": "Guarde a resolução antes de pedir dica",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/caderno/ia": {
+      "get": {
+        "tags": [
+          "caderno"
+        ],
+        "summary": "O que o caderno tem ligado de inteligência artificial",
+        "responses": {
+          "200": {
+            "description": "Estado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "leitura": {
+                      "type": "boolean"
+                    },
+                    "dicaGerada": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "leitura",
+                    "dicaGerada"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/caderno/leitura": {
+      "post": {
+        "tags": [
+          "caderno"
+        ],
+        "summary": "Lê a letra de uma linha do caderno (imagem PNG no corpo; traços de caneta em ?tracos=)",
+        "parameters": [
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 500,
+              "default": 0
+            },
+            "required": false,
+            "name": "tracos",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LaTeX da linha (vazio se não há nada escrito)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "latex": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "latex"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Imagem ausente, grande demais ou fora do formato PNG",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Entre para usar a leitura de letra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Leituras demais nesta hora",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O leitor não respondeu",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Leitura de letra desligada",
             "content": {
               "application/problem+json": {
                 "schema": {

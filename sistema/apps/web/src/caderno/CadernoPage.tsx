@@ -14,13 +14,14 @@ import {
   tracosPorLinha,
   type Traco,
 } from "./caneta/tinta";
-import { leitorDeLetra } from "./ia/leitura";
+import { leitorDeLetra, ligarLeituraDoServidor } from "./ia/leitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
 import { mensagemFinal } from "./dicas";
 import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
+import { emDemonstracao } from "../escola/demonstracao";
 import { LIMITE_CARACTERES, LIMITE_LINHAS, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
 import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
 import type { Resultado } from "./cas/tipos";
@@ -245,6 +246,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     };
   }, []);
 
+  // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
+  useEffect(() => {
+    if (!emDemonstracao()) void ligarLeituraDoServidor();
+  }, []);
+
   // Tinta guardada neste aparelho para este problema ou questão.
   useEffect(() => {
     const tracos = lerTinta(chaveDaTinta);
@@ -295,7 +301,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       const antes = lidas.current[r];
       if (r === ativa || (antes ? antes.assinatura === sig : !tracos.length)) continue;
       const imagem = await imagemDaLinha(tracos, altura);
-      const texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+      let texto: string;
+      try {
+        texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+      } catch {
+        // Leitor fora do ar ou limite: a linha fica como o aluno digitou e só é relida quando a tinta mudar.
+        lidas.current[r] = { assinatura: sig, texto: linhasRef.current[r] ?? "" };
+        if (!leitorDeLetra()) return;
+        continue;
+      }
       lidas.current[r] = { assinatura: sig, texto };
       setLinhas((atual) => {
         const novo = [...atual];

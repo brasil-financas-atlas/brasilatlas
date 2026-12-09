@@ -9,6 +9,8 @@ import type { EnviarEmail } from "./email.js";
 import { exigirRepasse } from "./repasse.js";
 import { rotasAlunos } from "./rotas/alunos.js";
 import { rotasAtividades } from "./rotas/atividades.js";
+import { rotasCaderno } from "./rotas/caderno.js";
+import { IA_DESLIGADA, type ServicosIA } from "./ia/servicos.js";
 import { rotasConvites } from "./rotas/convites.js";
 import { rotasEu } from "./rotas/eu.js";
 import { rotasMembros } from "./rotas/membros.js";
@@ -29,9 +31,11 @@ export interface Dependencias {
   auth?: Autenticacao;
   /** Segredo do repasse da Cloudflare Pages. Quando existe, pedidos sem ele são recusados. */
   segredoRepasse?: string;
+  /** Inteligência artificial (dica gerada, leitura de letra). Ausente = tudo desligado. */
+  ia?: ServicosIA;
 }
 
-export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, pimentaCodigos, auth, segredoRepasse }: Dependencias) {
+export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicativo, pimentaCodigos, auth, segredoRepasse, ia = IA_DESLIGADA }: Dependencias) {
   const buscarSessao = sessaoDaConta(buscarConta);
   const app = new OpenAPIHono<AmbienteApp>({
     // Erros de validação viram 400 sem repetir o que foi enviado.
@@ -64,7 +68,8 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
   app.route("/", rotasConvites(banco, buscarSessao, enviarEmail, urlAplicativo));
   app.route("/", rotasTurmas(banco, buscarSessao));
   app.route("/", rotasAlunos(banco, buscarSessao, pimentaCodigos));
-  app.route("/", rotasAtividades(banco, buscarSessao));
+  app.route("/", rotasAtividades(banco, buscarSessao, ia));
+  app.route("/", rotasCaderno(banco, buscarSessao, ia));
 
   app.doc31("/openapi.json", {
     openapi: "3.1.0",

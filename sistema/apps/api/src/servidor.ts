@@ -7,6 +7,7 @@ import { criarAutenticacao } from "./autenticacao.js";
 import { criarEnvioSmtp } from "./email.js";
 import { CABECALHO_IP } from "./repasse.js";
 import { contaBetterAuth } from "./sessao.js";
+import { servicosIA } from "./ia/servicos.js";
 
 const config = lerConfig();
 const registro = criarRegistro(config.LOG_LEVEL);
@@ -29,8 +30,14 @@ const app = criarApp({
   urlAplicativo: config.URL_APLICATIVO,
   pimentaCodigos: config.AUTH_SEGREDO,
   auth,
+  ia: servicosIA(config),
   ...(config.SEGREDO_REPASSE ? { segredoRepasse: config.SEGREDO_REPASSE } : {}),
 });
+
+registro.info(
+  { dicaGerada: config.DICAS_IA === "ligado" ? config.DICAS_MODELO : "desligada", leitura: config.LEITURA_IA },
+  "inteligência artificial",
+);
 
 const servidor = serve({ fetch: app.fetch, port: config.PORT }, (info) => {
   registro.info({ porta: info.port }, "servidor no ar");

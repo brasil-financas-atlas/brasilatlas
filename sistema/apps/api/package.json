@@ -8,10 +8,12 @@
     "iniciar": "node dist/servidor.js",
     "tipos": "tsc --noEmit",
     "testar": "vitest run",
+    "testar:ia": "vitest run --config vitest.ia.config.ts",
     "openapi": "tsx src/gerar-openapi.ts",
     "criar-escola": "tsx --env-file=../../.env src/criar-escola.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.3",
     "better-auth": "1.7.29",

@@ -18,6 +18,18 @@ const esquema = z.object({
   SEGREDO_REPASSE: z.string().min(32).optional(),
   // Segredo do Cloudflare Turnstile (verificação contra robôs ao pedir o link). Opcional.
   TURNSTILE_SEGREDO: z.string().min(10).optional(),
+  // Inteligência artificial (src/ia). Tudo desligado até o dono decidir. A chave do Claude vem de
+  // ANTHROPIC_API_KEY, lida pela biblioteca da Anthropic (nunca mostrada nos registros).
+  // Dica escrita pelo Claude nas atividades (docs/backend/09, passo 2).
+  DICAS_IA: z.enum(["desligado", "ligado"]).default("desligado"),
+  DICAS_MODELO: z.string().min(3).default("claude-haiku-5-5"),
+  DICAS_POR_HORA: z.coerce.number().int().min(0).max(1000).default(10),
+  // Leitura de letra do caderno com caneta: "proprio" (modelo da equipe, LEITURA_URL) ou "claude".
+  LEITURA_IA: z.enum(["desligado", "proprio", "claude"]).default("desligado"),
+  LEITURA_URL: z.url().optional(),
+  LEITURA_MODELO: z.string().min(1).optional(),
+  LEITURA_CHAVE: z.string().min(1).optional(),
+  LEITURAS_POR_HORA: z.coerce.number().int().min(0).max(10000).default(600),
 });
 
 export type Config = z.infer<typeof esquema>;

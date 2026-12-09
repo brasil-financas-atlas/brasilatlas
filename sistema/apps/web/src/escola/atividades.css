@@ -19,6 +19,9 @@
 .atividade-form { margin-top: 1.25rem; }
 .atividade-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .atividade-datas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+.escola-form label.atividade-opcao { display: flex; flex-direction: row; gap: .6rem; align-items: flex-start; margin-top: .9rem; font-weight: 600; cursor: pointer; }
+.escola-form label.atividade-opcao input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; flex: none; }
+.atividade-opcao .opcional { display: block; font-weight: 400; margin-top: .2rem; }
 .opcional { font-weight: 500; color: var(--cinza); }
 
 .atividade-prontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .6rem; margin: .9rem 0 1.25rem; }
