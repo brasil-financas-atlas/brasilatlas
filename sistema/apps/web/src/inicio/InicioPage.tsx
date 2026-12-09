@@ -5,6 +5,7 @@ import CadernoEmAcao from "./CadernoEmAcao";
 import Recursos from "./Recursos";
 import { Contador, useRevelar } from "../movimento";
 import { destinoAlunoEntrar, destinoEscola } from "../escola/acesso";
+import { TIPOS_ERRO } from "../../../api/src/dicas-prontas";
 import "./inicio.css";
 
 /*
@@ -125,7 +126,7 @@ const SEGURANCA: { icone: ReactNode; titulo: string; texto: string }[] = [
 const PERGUNTAS: [string, string][] = [
   ["Precisa instalar alguma coisa?", "Não. Funciona no navegador do celular, do computador ou do Chromebook da escola. A conferência roda no próprio aparelho, então continua rápida mesmo com internet fraca."],
   ["O caderno dá a resposta para o aluno?", "Nunca. Ele mostra a primeira linha errada e faz uma pergunta sobre aquele tipo de erro. A resposta certa do professor não vai para o aparelho do aluno."],
-  ["O assistente usa inteligência artificial?", "Hoje o cronograma, o retorno da turma e o comentário sugerido são montados por regras, a partir dos dados do caderno, sem enviar nada para fora. A versão escrita pelo Claude, da Anthropic, entra quando a escola ligar esse recurso."],
+  ["O assistente usa inteligência artificial?", "Hoje o cronograma, o retorno da turma e o comentário sugerido são montados por regras, a partir dos dados do caderno, sem enviar nada para fora. A versão escrita por inteligência artificial entra quando a escola ligar esse recurso."],
   ["E a correção das contas, também é inteligência artificial?", "Não. A conferência é feita com álgebra (a mesma matemática de uma calculadora científica), por isso ela prova o erro em vez de adivinhar."],
   ["Quanto custa?", "O caderno para praticar é grátis e não pede cadastro. Para usar com turmas, a escola é cadastrada pela nossa equipe; a demonstração guiada mostra tudo o que ela recebe."],
   ["Funciona com o Google Sala de Aula e o Moodle?", "A importação pela planilha da secretaria já funciona. Google Sala de Aula e Moodle estão em construção."],
@@ -251,7 +252,7 @@ export default function InicioPage() {
         <dl className="ap-numeros">
           <div>
             <dt>
-              <Contador valor={10} />
+              <Contador valor={TIPOS_ERRO.length} />
             </dt>
             <dd>tipos de erro reconhecidos</dd>
           </div>
@@ -354,7 +355,7 @@ export default function InicioPage() {
           <Recursos />
           <p className="ap-assist-aviso">
             Hoje o assistente funciona por regras, no próprio aparelho, a partir dos dados do caderno: nada é inventado e
-            nada sai da escola. A versão escrita pelo Claude, a inteligência artificial da Anthropic, entra quando a escola
+            nada sai da escola. A versão escrita por inteligência artificial entra quando a escola
             ligar esse recurso.
           </p>
         </div>

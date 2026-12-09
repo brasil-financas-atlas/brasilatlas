@@ -270,12 +270,13 @@
 
 @media print {
   @page { size: A4; margin: 12mm; }
-  /* Só a folha vai para o papel: o resto sai do desenho (não só fica invisível). */
+  /* Barras de navegação e roteiro não entram no papel. */
   .topo, .faixa-demonstracao, .roteiro, .roteiro-espaco, .nao-imprimir { display: none !important; }
-  .escola-pagina > *:not(.folha) { display: none !important; }
-  .escola-pagina { padding: 0; max-width: none; }
-  .folha { margin: 0; padding: 0; border: 0; animation: none; }
-  .folha-grade { grid-template-columns: repeat(2, 1fr); margin-top: 0 !important; }
+  /* Só a folha de códigos isola a página quando o botão Imprimir da folha é acionado. */
+  body.imprimir-folha .escola-pagina > *:not(.folha) { display: none !important; }
+  body.imprimir-folha .escola-pagina { padding: 0; max-width: none; }
+  body.imprimir-folha .folha { margin: 0; padding: 0; border: 0; animation: none; }
+  body.imprimir-folha .folha-grade { grid-template-columns: repeat(2, 1fr); margin-top: 0 !important; }
 }
 
 /* Roteiro guiado da demonstração: cartão fixo no canto (embaixo, em tela estreita). */

@@ -1,10 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leitorDeLetra, leitorDoServidor, leituraSuspeita, ligarLeituraDoServidor, registrarLeitor } from "./leitura";
+import {
+  leitorDeLetra,
+  leitorDoServidor,
+  leituraSuspeita,
+  ligarLeituraDoServidor,
+  limparTentativaServidor,
+  registrarLeitor,
+} from "./leitura";
 
 const resposta = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
 const pedido = { linha: 0, imagem: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }), tracos: 4 };
 
-afterEach(() => registrarLeitor(null));
+afterEach(() => {
+  registrarLeitor(null);
+  limparTentativaServidor();
+  vi.unstubAllGlobals();
+});
 
 describe("leitura de letra pelo servidor", () => {
   it("fica desligada quando o servidor não tem leitor ou não responde", async () => {
@@ -65,6 +76,17 @@ describe("leitura de letra pelo servidor", () => {
     const leitor = leitorDoServidor(vi.fn(async () => resposta(503, {})) as typeof fetch);
     registrarLeitor(leitor);
     await expect(leitor.lerLinha(pedido, new AbortController().signal)).rejects.toThrow("503");
+    expect(leitorDeLetra()).toBeNull();
+  });
+
+  it("sem backend, faz uma única tentativa silenciosa com o fetch global (achado 19)", async () => {
+    const buscar = vi.fn(async () => new Response("not found", { status: 404 }));
+    vi.stubGlobal("fetch", buscar);
+
+    expect(await ligarLeituraDoServidor()).toBe(false);
+    expect(await ligarLeituraDoServidor()).toBe(false);
+    expect(await ligarLeituraDoServidor()).toBe(false);
+    expect(buscar).toHaveBeenCalledTimes(1);
     expect(leitorDeLetra()).toBeNull();
   });
 

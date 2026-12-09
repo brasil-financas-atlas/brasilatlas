@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   criarPreparador,
   executarNoTrabalhador,
@@ -7,6 +7,8 @@ import {
   mensagemErroModelo,
   type CanalTrabalhador,
 } from "./executarTrabalhador";
+import { carregarPdfJs, limparCachePdfJs } from "./paginas";
+import { nomeDaFonte, textoVolumeIA } from "./ProvasPage";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 const pedidoFake: PedidoRevisao = {
@@ -132,5 +134,39 @@ describe("mensagemErroModelo e extrairMensagemErroTrabalhador", () => {
   it("limpa prefixos do Pyodide/JsException ao mostrar o erro ao professor", () => {
     const trace = `Traceback (most recent call last):\n  File "ponte.py", line 231\npyodide.ffi.JsException: Error: ${MENSAGEM_PROVAS_INDISPONIVEL}`;
     expect(extrairMensagemErroTrabalhador(trace)).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
+  });
+});
+
+describe("carregarPdfJs (achado 9)", () => {
+  afterEach(() => limparCachePdfJs());
+
+  it("limpa a promessa em cache quando o import falha e permite nova tentativa", async () => {
+    const modulo = { GlobalWorkerOptions: { workerSrc: "" }, getDocument: vi.fn() };
+    const importar = vi
+      .fn<() => Promise<typeof modulo>>()
+      .mockRejectedValueOnce(new Error("sem rede"))
+      .mockResolvedValueOnce(modulo);
+
+    await expect(carregarPdfJs(importar)).rejects.toThrow("sem rede");
+    await expect(carregarPdfJs(importar)).resolves.toBe(modulo);
+    await expect(carregarPdfJs(importar)).resolves.toBe(modulo);
+    expect(importar).toHaveBeenCalledTimes(2);
+    expect(modulo.GlobalWorkerOptions.workerSrc).toContain("pdf.worker.min.mjs");
+  });
+});
+
+describe("ProvasPage textos simples (achado 21)", () => {
+  it("traduz r.source para português claro", () => {
+    expect(nomeDaFonte("CAS")).toBe("verificador matemático");
+    expect(nomeDaFonte("IA")).toBe("inteligência artificial");
+    expect(nomeDaFonte("IA rápida")).toBe("inteligência artificial (leitura rápida)");
+    expect(nomeDaFonte("estrutura")).toBe("estrutura da prova");
+    expect(nomeDaFonte(null)).toBe("inteligência artificial");
+  });
+
+  it("descreve volume da IA sem o termo técnico tokens", () => {
+    expect(textoVolumeIA(0)).toBe("sem texto gerado pela IA");
+    expect(textoVolumeIA(400)).not.toMatch(/token/i);
+    expect(textoVolumeIA(400)).toContain("300 palavras geradas");
   });
 });

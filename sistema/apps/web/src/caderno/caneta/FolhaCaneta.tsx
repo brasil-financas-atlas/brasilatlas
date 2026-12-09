@@ -82,7 +82,11 @@ function lerCores(el: Element): Cores {
   };
 }
 
-type Atual = { tipo: "traco"; traco: Traco; desenhado: number } | { tipo: "borracha" };
+const REJEICAO_PALMA_MS = 5000;
+
+type Atual =
+  | { tipo: "traco"; traco: Traco; desenhado: number }
+  | { tipo: "borracha"; antes: Traco[]; apagou: boolean };
 
 const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props, ref) {
   const papelRef = useRef<HTMLDivElement>(null);
@@ -98,7 +102,7 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
     historico: [] as Traco[][],
     atual: null as Atual | null,
     ponteiro: null as number | null,
-    canetaVista: false,
+    ultimaCanetaEm: -Infinity,
     previstos: [] as Ponto[],
     quadro: false,
     ultimaLinha: null as number | null,
@@ -219,15 +223,21 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
     return { x: ev.clientX - r.left, y: (ev.clientY - r.top) / e.altura, p: pressao };
   }
 
-  function guardarHistorico() {
-    e.historico.push(e.tracos.slice());
+  function guardarHistorico(snapshot: Traco[] = e.tracos.slice()) {
+    e.historico.push(snapshot);
     if (e.historico.length > 100) e.historico.shift();
   }
 
   function apagar(q: Ponto) {
     const antes = e.tracos.length;
     e.tracos = apagarEm(e.tracos, q.x, q.y * e.altura, e.altura);
-    if (e.tracos.length !== antes) desenharPapel();
+    if (e.tracos.length !== antes) {
+      if (e.atual?.tipo === "borracha" && !e.atual.apagou) {
+        e.atual.apagou = true;
+        guardarHistorico(e.atual.antes);
+      }
+      desenharPapel();
+    }
   }
 
   function desenharTintaNova() {
@@ -272,6 +282,7 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
   }
 
   function terminar(ev: PointerEvent) {
+    if (ev.pointerType === "pen") e.ultimaCanetaEm = Date.now();
     if (ev.pointerId !== e.ponteiro) return;
     e.ponteiro = null;
     const atual = e.atual;
@@ -292,7 +303,9 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
       e.pendenteMarcas = false;
       desenharMarcas();
     }
-    if (atual) propsRef.current.aoMudarTinta(e.tracos, atual.tipo === "traco" ? "traco" : "apagou");
+    if (atual && (atual.tipo === "traco" || atual.apagou)) {
+      propsRef.current.aoMudarTinta(e.tracos, atual.tipo === "traco" ? "traco" : "apagou");
+    }
     const esperando = e.esperando;
     e.esperando = [];
     for (const f of esperando) f();
@@ -326,8 +339,8 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
     const descer = (ev: PointerEvent) => {
       const p = propsRef.current;
       if (p.somenteLeitura) return;
-      if (ev.pointerType === "pen") e.canetaVista = true;
-      if (e.canetaVista && ev.pointerType === "touch") return; // mão apoiada na tela
+      if (ev.pointerType === "pen") e.ultimaCanetaEm = Date.now();
+      if (ev.pointerType === "touch" && Date.now() - e.ultimaCanetaEm < REJEICAO_PALMA_MS) return; // mão apoiada na tela
       if (ev.button !== 0 && !pontaBorracha(ev)) return;
       if (e.ponteiro !== null && e.atual) return; // outro dedo durante um traço
       ev.preventDefault();
@@ -338,12 +351,12 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
         /* o ponteiro já saiu */
       }
       const q = posicao(ev);
-      guardarHistorico();
       if (p.borracha || pontaBorracha(ev)) {
-        e.atual = { tipo: "borracha" };
+        e.atual = { tipo: "borracha", antes: e.tracos.slice(), apagou: false };
         apagar(q);
         return;
       }
+      guardarHistorico();
       const linha = Math.max(0, Math.min(e.total - 1, Math.floor(q.y)));
       const anterior = e.ultimaLinha;
       e.ultimaLinha = linha;
@@ -357,6 +370,7 @@ const FolhaCaneta = forwardRef<ControleFolha, Props>(function FolhaCaneta(props,
     };
 
     const mover = (ev: PointerEvent) => {
+      if (ev.pointerType === "pen") e.ultimaCanetaEm = Date.now();
       if (!e.atual || ev.pointerId !== e.ponteiro) return;
       const amostras = ev.getCoalescedEvents?.() ?? [];
       const lista = amostras.length ? amostras : [ev];

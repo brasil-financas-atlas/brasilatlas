@@ -391,14 +391,14 @@ export const demonstracao = {
     comEstado((e) => ({
       turmas: e.turmas
         .filter((t) => e.papel === "direcao" || t.professores.includes("demo-eu"))
-        .map(({ professores: _p, ...t }) => t),
+        .map(({ professores, ...t }) => ({ ...t, leciona: professores.includes("demo-eu") })),
     })),
-  criarTurma: (t: Omit<Turma, "id">) =>
+  criarTurma: (t: Omit<Turma, "id" | "leciona">) =>
     comEstado((e) => {
       const nova = { ...t, id: `demo-t${++e.contador + 10}`, professores: e.papel === "professor" ? ["demo-eu"] : [] };
       e.turmas.push(nova);
-      const { professores: _p, ...turma } = nova;
-      return turma as Turma;
+      const { professores, ...turma } = nova;
+      return { ...turma, leciona: professores.includes("demo-eu") } as Turma;
     }),
   porProfessor: (turmaId: string, pessoaId: string) =>
     comEstado((e) => {

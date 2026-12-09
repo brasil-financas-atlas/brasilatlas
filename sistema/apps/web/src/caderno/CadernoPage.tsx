@@ -291,6 +291,38 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     };
   }, []);
 
+  const guardarTinta = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tintaPendente = useRef<{ chave: string; tracos: Traco[] } | null>(null);
+  const gravarTintaAgora = useCallback(() => {
+    if (guardarTinta.current) {
+      clearTimeout(guardarTinta.current);
+      guardarTinta.current = null;
+    }
+    const pendente = tintaPendente.current;
+    if (!pendente) return;
+    tintaPendente.current = null;
+    try {
+      if (pendente.tracos.length) localStorage.setItem(pendente.chave, JSON.stringify(paraGuardarTinta(pendente.tracos)));
+      else localStorage.removeItem(pendente.chave);
+    } catch {
+      /* armazenamento cheio: a tinta vale só nesta visita */
+    }
+  }, []);
+
+  // Grava tinta pendente antes de sair da página, trocar de problema ou desmontar.
+  useEffect(() => {
+    const aoOcultar = () => {
+      if (document.visibilityState === "hidden") gravarTintaAgora();
+    };
+    window.addEventListener("pagehide", gravarTintaAgora);
+    document.addEventListener("visibilitychange", aoOcultar);
+    return () => {
+      window.removeEventListener("pagehide", gravarTintaAgora);
+      document.removeEventListener("visibilitychange", aoOcultar);
+      gravarTintaAgora();
+    };
+  }, [chaveDaTinta, gravarTintaAgora]);
+
   // Tinta guardada neste aparelho para este problema ou questão.
   useEffect(() => {
     const tracos = lerTinta(chaveDaTinta);
@@ -299,22 +331,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setLinhasComTinta(marcarLinhasComTinta(tracos));
   }, [chaveDaTinta]);
 
-  const guardarTinta = useRef<ReturnType<typeof setTimeout> | null>(null);
   const salvarTinta = useCallback(
     (tracos: Traco[]) => {
       tinta.current = tracos;
       setLinhasComTinta(marcarLinhasComTinta(tracos));
+      tintaPendente.current = { chave: chaveDaTinta, tracos };
       if (guardarTinta.current) clearTimeout(guardarTinta.current);
-      guardarTinta.current = setTimeout(() => {
-        try {
-          if (tracos.length) localStorage.setItem(chaveDaTinta, JSON.stringify(paraGuardarTinta(tracos)));
-          else localStorage.removeItem(chaveDaTinta);
-        } catch {
-          /* armazenamento cheio: a tinta vale só nesta visita */
-        }
-      }, 500);
+      guardarTinta.current = setTimeout(gravarTintaAgora, 500);
     },
-    [chaveDaTinta],
+    [chaveDaTinta, gravarTintaAgora],
   );
 
   const enunciadoAtual = (problema?.enunciado ?? guardada.questao?.enunciado ?? enunciado) || null;
@@ -533,6 +558,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const trocarModo = (novo: Modo) => {
+    if (novo === "teclado") {
+      gravarTintaAgora();
+    } else {
+      setTintaInicial((t) => (t.chave === chaveDaTinta ? { ...t, tracos: tinta.current.slice() } : t));
+    }
     setModo(novo);
     setEditando(null);
     gravarPreferencia(CHAVE_MODO, novo);
@@ -836,6 +866,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   if (modoAtividade && guardada.erro) {
     return (
       <main className="caderno-pagina">
+        <h1>Atividade</h1>
         <p className="caderno-resumo caderno-resumo--erro" role="alert">
           {guardada.erro}
         </p>
@@ -902,7 +933,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
               <ComConceitos texto={problema.enunciado} />
             </p>
             <Ouvir texto={problema.enunciado} rotulo="Ouvir o enunciado" />
-            <a className="caderno-link" href="#/">
+            <a className="caderno-link" href="#/problemas">
               Escolher outro problema
             </a>
           </>

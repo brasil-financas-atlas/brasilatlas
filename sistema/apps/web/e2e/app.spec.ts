@@ -324,3 +324,132 @@ test("#/provas sem servidor e sem CDN mostra mensagem de indisponibilidade sem t
   expect(pedidosExternos, "#/provas não pode depender de CDN/PyPI para Pyodide, SymPy ou ANTLR").toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+async function contarPixelsTinta(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>(".folha-caneta canvas");
+    if (!canvas) return 0;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return 0;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      // Tinta da caneta (#1B2A4A): escura em contraste com o papel e as pautas claras.
+      if (data[i]! < 60 && data[i + 1]! < 75 && data[i + 2]! < 110 && data[i + 3]! > 200) n++;
+    }
+    return n;
+  });
+}
+
+async function desenharTraco(
+  page: Page,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  pointerType: "pen" | "touch" | "mouse" = "mouse",
+) {
+  await page.evaluate(
+    ({ x1, y1, x2, y2, pointerType }) => {
+      const alvo = document.querySelector<HTMLCanvasElement>(".folha-caneta__escrita");
+      if (!alvo) throw new Error("canvas da caneta ausente");
+      const r = alvo.getBoundingClientRect();
+      const enviar = (tipo: string, x: number, y: number, buttons: number) =>
+        alvo.dispatchEvent(
+          new PointerEvent(tipo, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 1,
+            pointerType,
+            button: tipo === "pointermove" ? -1 : 0,
+            buttons,
+            clientX: r.left + x,
+            clientY: r.top + y,
+            pressure: pointerType === "pen" ? 0.5 : 0.5,
+          }),
+        );
+      enviar("pointerdown", x1, y1, 1);
+      for (let i = 1; i <= 6; i++) {
+        const t = i / 6;
+        enviar("pointermove", x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 1);
+      }
+      enviar("pointerup", x2, y2, 0);
+    },
+    { x1, y1, x2, y2, pointerType },
+  );
+}
+
+test("caderno modo caneta preserva tinta ao alternar Caneta -> Teclado -> Caneta (achado 2)", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "caneta");
+  });
+  const { pageErrors } = coletarErros(page);
+
+  await page.goto("/#/caderno?problema=equacao-1");
+  await expect(page.locator(".folha-caneta__escrita")).toBeVisible();
+
+  await desenharTraco(page, 90, 35, 220, 45);
+  const tintaAntes = await contarPixelsTinta(page);
+  expect(tintaAntes).toBeGreaterThan(50);
+
+  await page.getByRole("button", { name: "Teclado" }).click();
+  await expect(page.locator(".folha-caneta__escrita")).toBeHidden();
+
+  await page.getByRole("button", { name: "Caneta" }).click();
+  await expect(page.locator(".folha-caneta__escrita")).toBeVisible();
+
+  const tintaDepois = await contarPixelsTinta(page);
+  expect(tintaDepois).toBe(tintaAntes);
+
+  // Desenhar um segundo traço não pode sobrescrever o primeiro.
+  await desenharTraco(page, 90, 120, 220, 130);
+  const tintaComSegundo = await contarPixelsTinta(page);
+  expect(tintaComSegundo).toBeGreaterThan(tintaAntes);
+
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("atlas-caderno:tinta:equacao-1") ?? "[]").length))
+    .toBe(2);
+  expect(pageErrors).toEqual([]);
+});
+
+test("caderno modo caneta grava tinta pendente imediatamente ao trocar de problema ou recarregar (achado 4)", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "caneta");
+  });
+  const { pageErrors } = coletarErros(page);
+
+  await page.goto("/#/caderno?problema=equacao-1");
+  await expect(page.locator(".folha-caneta__escrita")).toBeVisible();
+
+  // Desenha e troca imediatamente de problema (antes do debounce de 500 ms).
+  await desenharTraco(page, 90, 35, 220, 45);
+  const tinta1 = await contarPixelsTinta(page);
+  expect(tinta1).toBeGreaterThan(50);
+
+  await page.evaluate(() => {
+    window.location.hash = "#/caderno?problema=juros-compostos-1";
+  });
+  await expect(page.locator(".caderno-enunciado")).toContainText("2.000");
+
+  await page.evaluate(() => {
+    window.location.hash = "#/caderno?problema=equacao-1";
+  });
+  await expect(page.locator(".folha-caneta__escrita")).toBeVisible();
+  expect(await contarPixelsTinta(page)).toBe(tinta1);
+
+  // Desenha um segundo traço e recarrega imediatamente (testa pagehide).
+  await desenharTraco(page, 90, 120, 220, 130);
+  const tinta2 = await contarPixelsTinta(page);
+  expect(tinta2).toBeGreaterThan(tinta1);
+
+  await page.reload();
+  await expect(page.locator(".folha-caneta__escrita")).toBeVisible();
+  expect(await contarPixelsTinta(page)).toBe(tinta2);
+
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("atlas-caderno:tinta:equacao-1") ?? "[]").length))
+    .toBe(2);
+  expect(pageErrors).toEqual([]);
+});

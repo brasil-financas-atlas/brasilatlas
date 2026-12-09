@@ -18,6 +18,8 @@ export interface Turma {
   serie: string;
   etapa: Etapa;
   anoLetivo: number;
+  /** Se quem está autenticado leciona nesta turma (pode criar atividades). */
+  leciona?: boolean;
 }
 export interface Convite {
   id: string;
@@ -285,7 +287,7 @@ const apiServidor = {
   escolher: (escolaId: string) => chamar<void>("/v1/eu/escola", "POST", { escolaId }),
   aceitar: (conviteId: string) => chamar<{ escolaId: string }>(`/v1/eu/convites/${conviteId}/aceitar`, "POST"),
   turmas: () => chamar<{ turmas: Turma[] }>("/v1/escola/turmas"),
-  criarTurma: (t: Omit<Turma, "id">) => chamar<Turma>("/v1/escola/turmas", "POST", t),
+  criarTurma: (t: Omit<Turma, "id" | "leciona">) => chamar<Turma>("/v1/escola/turmas", "POST", t),
   porProfessor: (turmaId: string, pessoaId: string) =>
     chamar<void>(`/v1/escola/turmas/${turmaId}/professores`, "POST", { pessoaId }),
   membros: () => chamar<{ membros: Membro[] }>("/v1/escola/membros?limite=200"),
@@ -354,9 +356,14 @@ export const api: typeof apiServidor = new Proxy(apiServidor, {
 export function limparAparelho() {
   for (const armazenamento of [localStorage, sessionStorage]) {
     for (const chave of Object.keys(armazenamento)) {
-      // Rascunhos do caderno, o histórico de erros e respostas às perguntas iniciais ainda não enviadas:
+      // Rascunhos do caderno, o histórico de erros, o cronograma e respostas às perguntas iniciais ainda não enviadas:
       // o próximo aluno do mesmo aparelho não vê nada disso (nem manda para a conta dele).
-      if (chave.startsWith("atlas-caderno:") || chave.startsWith("atlas.historico") || chave.startsWith("atlas.perguntas")) {
+      if (
+        chave.startsWith("atlas-caderno:") ||
+        chave.startsWith("atlas.historico") ||
+        chave.startsWith("atlas.perguntas") ||
+        chave.startsWith("atlas.cronograma")
+      ) {
         armazenamento.removeItem(chave);
       }
     }

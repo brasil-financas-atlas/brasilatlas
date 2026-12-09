@@ -93,7 +93,25 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
     }
   };
 
-  if (!id) return <main className="escola-pagina">Atividade não informada.</main>;
+  if (!id) {
+    return (
+      <main className="escola-pagina">
+        <a className="escola-voltar" href="#/escola">
+          <Icone nome="voltar" tamanho={16} />
+          Turmas
+        </a>
+        <h1>Painel da atividade</h1>
+        <p className="escola-erro" role="alert">
+          Atividade não informada.
+        </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/escola">
+            Voltar para a área da escola
+          </a>
+        </div>
+      </main>
+    );
+  }
 
   const alunos = painel?.alunos ?? [];
   const total = alunos.length * (painel?.questoes.length ?? 0);
@@ -199,7 +217,7 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
 
           <AvisoCedo painel={painel} hrefAluno={(pessoa) => `#/escola/painel?id=${id}&aluno=${pessoa}`} />
 
-          <RetornoTurma painel={painel} />
+          <RetornoTurma key={painel.atividade.id} painel={painel} />
 
           <PlanoDaAula painel={painel} />
 
@@ -451,8 +469,8 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
                         {d.origem === "pronta"
                           ? "dica pronta"
                           : d.recusada
-                            ? "escrita pelo Claude e recusada pelo filtro (o aluno viu a dica pronta)"
-                            : "escrita pelo Claude"}
+                            ? "escrita por inteligência artificial e recusada pelo filtro (o aluno viu a dica pronta)"
+                            : "escrita por inteligência artificial"}
                       </span>
                       <span>{d.texto}</span>
                     </li>

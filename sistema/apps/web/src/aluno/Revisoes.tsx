@@ -54,8 +54,8 @@ export function Revisoes({ lista }: { lista: Registro[] }) {
 }
 
 /** Recado da semana para o aluno mostrar ou mandar para a família. */
-export function RecadoParaCasa({ nome }: { nome: string }) {
-  const r = useMemo(() => recadoFamilia(dadosDoHistorico(nome, lerHistorico())), [nome]);
+export function RecadoParaCasa({ nome, lista }: { nome: string; lista?: Registro[] }) {
+  const r = useMemo(() => recadoFamilia(dadosDoHistorico(nome, lista ?? lerHistorico())), [nome, lista]);
   const texto = [r.titulo, ...r.paragrafos, `Para conversar em casa: ${r.pergunta}`].join("\n\n");
   return (
     <section className="escola-secao assist assist-papel" aria-labelledby="recado-casa">

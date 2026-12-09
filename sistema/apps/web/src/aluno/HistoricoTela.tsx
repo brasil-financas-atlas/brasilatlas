@@ -1,13 +1,20 @@
 import { useState } from "react";
 import Icone from "../caderno/Icone";
 import { useRevelar } from "../movimento";
-import { apagarHistorico, lerHistorico, nomeDoErro, resumir } from "./historico";
+import { apagarHistorico, lerHistorico, nomeDoErro, resumir, type Registro } from "./historico";
 import { Revisoes } from "./Revisoes";
 import "../banco/banco.css";
 
 /** "Onde você mais erra": tipos de erro mais comuns neste aparelho e problemas para treinar. */
-export function MeuHistorico() {
-  const [lista, setLista] = useState(lerHistorico);
+export function MeuHistorico({
+  lista: listaProp,
+  aoApagar,
+}: {
+  lista?: Registro[];
+  aoApagar?: () => void;
+} = {}) {
+  const [listaLocal, setListaLocal] = useState(lerHistorico);
+  const lista = listaProp ?? listaLocal;
   const r = resumir(lista);
   const raiz = useRevelar<HTMLElement>([lista.length]);
   const maior = Math.max(1, ...r.erros.map((e) => e.vezes));
@@ -85,7 +92,8 @@ export function MeuHistorico() {
               className="escola-botao--texto"
               onClick={() => {
                 apagarHistorico();
-                setLista([]);
+                setListaLocal([]);
+                aoApagar?.();
               }}
             >
               Apagar o histórico
