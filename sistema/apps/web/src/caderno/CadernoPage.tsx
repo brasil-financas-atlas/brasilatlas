@@ -36,7 +36,7 @@ import { Ouvir } from "../voz";
 import { mensagemFinal } from "./dicas";
 import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
-import { emDemonstracao } from "../escola/demonstracao";
+import { emDemonstracao } from "../escola/estadoDemonstracao";
 import { LIMITE_CARACTERES, LIMITE_LINHAS, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
 import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
 import type { Resultado } from "./cas/tipos";

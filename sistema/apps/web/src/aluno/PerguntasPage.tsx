@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { DIAGNOSTICO, PERFIL } from "../../../api/src/perguntas-iniciais";
 import Icone from "../caderno/Icone";
-import { emDemonstracao } from "../escola/demonstracao";
+import { emDemonstracao } from "../escola/estadoDemonstracao";
 import {
   enviarPerguntasPendentes,
   guardarRespostasLocais,

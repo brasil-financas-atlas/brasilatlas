@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { Faixa } from "./Faixa";
 import { api, ErroServidor, NOMES_ETAPA, NOMES_PAPEL, type Convite, type Etapa, type Eu, type Membro, type Turma } from "./api";
-import { emDemonstracao } from "./demonstracao";
+import { emDemonstracao } from "./estadoDemonstracao";
 import "./escola.css";
 
 /* Área da escola: aceitar convites, escolher a escola, turmas e (para a direção) convites. */

@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect } from "react";
 import { useRota } from "./rota";
-import InicioPage from "./inicio/InicioPage";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
-import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/demonstracao";
+import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
+const InicioPage = lazy(() => import("./inicio/InicioPage"));
 const CadernoPage = lazy(() => import("./caderno/CadernoPage"));
 const EntrarPage = lazy(() => import("./escola/EntrarPage"));
 const EscolaPage = lazy(() => import("./escola/EscolaPage"));

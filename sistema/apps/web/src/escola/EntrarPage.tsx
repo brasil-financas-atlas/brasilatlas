@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { Faixa } from "./Faixa";
 import { api, ErroServidor } from "./api";
-import { emDemonstracao } from "./demonstracao";
+import { emDemonstracao } from "./estadoDemonstracao";
 import { carregarTurnstile, CHAVE_TURNSTILE } from "./turnstile";
 import "./escola.css";
 

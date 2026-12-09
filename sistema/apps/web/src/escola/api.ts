@@ -1,5 +1,5 @@
 /* Chamadas ao servidor. O cookie de sessão vai sozinho (mesmo endereço do aplicativo). */
-import { demonstracao, emDemonstracao } from "./demonstracao";
+import { emDemonstracao } from "./estadoDemonstracao";
 import type { TIPOS_ERRO } from "../../../api/src/dicas-prontas";
 
 export type Papel = "direcao" | "professor" | "aluno" | "responsavel";
@@ -343,7 +343,11 @@ const apiServidor = {
 
 /** Na demonstração (#/demonstracao), as mesmas chamadas respondem com dados fictícios, sem servidor. */
 export const api: typeof apiServidor = new Proxy(apiServidor, {
-  get: (alvo, nome: keyof typeof apiServidor) => (emDemonstracao() ? demonstracao : alvo)[nome],
+  get: (alvo, nome: keyof typeof apiServidor) => {
+    if (!emDemonstracao()) return alvo[nome];
+    return (...args: unknown[]) =>
+      import("./demonstracao").then((m) => (m.demonstracao[nome] as (...a: unknown[]) => unknown)(...args));
+  },
 });
 
 /** O que fica no aparelho e precisa sumir quando o aluno sai (aparelho compartilhado). */
