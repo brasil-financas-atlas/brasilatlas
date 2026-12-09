@@ -1123,6 +1123,77 @@ def test_unidades_conversoes_dimensoes_e_variaveis_de_uma_letra():
     assert r_var_h["primeiro_erro"] is None, r_var_h
 
 
+def test_unidades_compostas_nao_viram_variaveis_e_divisao_de_quantidades():
+    for linhas, gab in (
+        (["d = 72 km/h * 2 h = 144 km"], "144 km"),
+        (["v = 100 km / 2 h = 50 km/h"], "50 km/h"),
+        (["v = (100 km) / (2 h) = 50 km/h"], "50 km/h"),
+        (["d = 10 m/s * 5 s = 50 m"], "50 m"),
+        (["v = 10 m/s² * 3 s = 30 m/s"], "30 m/s"),
+        (["a = 20 m/s / 4 s = 5 m/s²"], "5 m/s²"),
+        (["72 km/h * 2 h = 144 km"], "144 km"),
+        (["100 km / 2 h = 50 km/h"], "50 km/h"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] is None, (linhas, r)
+        assert all(e in ("inicio", "ok") for e in estados(r)), (linhas, r)
+        assert r["final"] == "confere", (linhas, r)
+
+    # Erro de conta com unidades compostas continua erro
+    r_err = verificar(["d = 72 km/h * 2 h = 150 km"], gabarito="144 km")
+    assert r_err["primeiro_erro"] == 1, r_err
+    assert r_err["linhas"][0]["estado"] == "erro", r_err
+    assert r_err["final"] != "confere", r_err
+
+    # Variáveis algébricas m, h, s da tarefa 15 continuam funcionando
+    r_alg = verificar(["h = 10", "2 h = 20"])
+    assert r_alg["primeiro_erro"] is None, r_alg
+    r_alg_ms = verificar(["m = 10", "s = 2", "2 m / s = 10"])
+    assert r_alg_ms["primeiro_erro"] is None, r_alg_ms
+
+
+def test_erro_conversao_unidade_fator_100_nao_vira_porcentagem():
+    # Achado 14: 1 m² = 100 cm² tem unidade física e não tem %, então não pode ser tipo='porcentagem'
+    for linhas in (
+        ["1 m² = 100 cm²"],
+        ["100 cm² = 1 m²"],
+        ["1 m²", "= 100 cm²"],
+        ["A = 1 m²", "A = 100 cm²"],
+    ):
+        r = verificar(linhas)
+        assert r["primeiro_erro"] is not None, (linhas, r)
+        assert r["tipo_erro"] != "porcentagem", (linhas, r)
+        assert r["tipo_erro"] == "conta", (linhas, r)
+
+    # Com % explícito, razão 100 continua sendo classificada como porcentagem
+    r_pct_unid = verificar(["10% de 200 m = 2000 m"])
+    assert r_pct_unid["primeiro_erro"] == 1, r_pct_unid
+    assert r_pct_unid["tipo_erro"] == "porcentagem", r_pct_unid
+
+
+def test_tolerancia_um_centavo_valores_em_reais():
+    # Achado 12: para valores em R$ no gabarito, aceita diferença de até 1 centavo por arredondamento
+    for resp, gab in (
+        ("R$ 214,24", "R$ 214,23"),
+        ("R$ 214,22", "R$ 214,23"),
+        ("214,24", "R$ 214,23"),
+        ("R$ 2.420,01", "R$ 2.420,00"),
+    ):
+        r = verificar([resp], gabarito=gab)
+        assert r["final"] == "confere", (resp, gab, r)
+
+    for resp, gab in (
+        ("R$ 214,25", "R$ 214,23"),
+        ("R$ 1.269,70", "R$ 1.269,73"),
+        ("1269,7", "R$ 1.269,73"),
+        ("R$ 0,01", "R$ 0,00"),
+        ("214,24", "214,23"),
+        ("R$ 5,01", "x = 5"),
+    ):
+        r = verificar([resp], gabarito=gab)
+        assert r["final"] == "nao_confere", (resp, gab, r)
+
+
 def test_inequacoes_unicode_nunca_viram_erro_nem_confere():
     r_certa = verificar(["4x - 2 ≥ 2x + 6", "2x ≥ 8", "x ≥ 4"], gabarito="x >= 4")
     assert r_certa["primeiro_erro"] is None, r_certa
