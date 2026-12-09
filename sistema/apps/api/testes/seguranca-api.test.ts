@@ -1063,8 +1063,9 @@ describe("Migrações SQL (RLS) e cabeçalhos estáticos", () => {
     expect(fnEstuda![0]).not.toMatch(/security\s+definer/i);
   });
 
-  it("PROVA VULNERABILIDADE: sistema/apps/web/public/_headers não define Content-Security-Policy", () => {
+  it("CORRIGIDO (20c): sistema/apps/web/public/_headers define Content-Security-Policy sem 'unsafe-eval'", () => {
     const headersWeb = readFileSync(resolve(RAIZ_SISTEMA, "apps", "web", "public", "_headers"), "utf8");
-    expect(headersWeb).not.toMatch(/Content-Security-Policy/i);
+    expect(headersWeb).toMatch(/Content-Security-Policy:.*default-src 'self'/i);
+    expect(headersWeb).not.toMatch(/'unsafe-eval'/);
   });
 });

@@ -175,11 +175,11 @@ describe("sistema/apps/teste-ia-pages/functions/_middleware.ts (proteção por s
 });
 
 describe("Cabeçalhos estáticos (_headers)", () => {
-  it("PROVA VULNERABILIDADE: _headers da raiz não tem Strict-Transport-Security e _headers do app web não tem CSP", () => {
+  it("CORRIGIDO (20c): _headers da raiz tem Strict-Transport-Security e _headers do app web tem CSP", () => {
     const raizHeaders = readFileSync(resolve(RAIZ_REPO, "_headers"), "utf8");
     const webHeaders = readFileSync(resolve(RAIZ_REPO, "sistema", "apps", "web", "public", "_headers"), "utf8");
 
-    expect(raizHeaders).not.toMatch(/Strict-Transport-Security/i);
-    expect(webHeaders).not.toMatch(/Content-Security-Policy/i);
+    expect(raizHeaders).toMatch(/Strict-Transport-Security/i);
+    expect(webHeaders).toMatch(/Content-Security-Policy/i);
   });
 });
