@@ -20,6 +20,7 @@ import {
   lerJsonLimitado,
   somarGastoDiario,
   verificarCotaETeto,
+  verificarOrigem,
   type AmbienteSegurancaPages,
 } from "./seguranca-pages.js";
 
@@ -270,6 +271,8 @@ export function montarCorpoProva(dados: DadosProva): Record<string, unknown> {
 }
 
 export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
+  const erroOrigem = verificarOrigem(request, env);
+  if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY)) return problema(503, "A correção de provas ainda não foi ligada neste site.");

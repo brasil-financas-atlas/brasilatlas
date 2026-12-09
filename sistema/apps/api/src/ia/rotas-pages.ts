@@ -24,6 +24,7 @@ import {
   respostaProblema,
   somarGastoDiario,
   verificarCotaETeto,
+  verificarOrigem,
   type AmbienteSegurancaPages,
 } from "./seguranca-pages.js";
 
@@ -122,6 +123,8 @@ const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 /** POST /v1/caderno/leitura?tracos=N: a imagem PNG de uma linha vira o LaTeX dela. A imagem não é guardada. */
 export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const erroOrigem = verificarOrigem(request, env);
+  if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
@@ -154,6 +157,8 @@ export function lerPedidoDica(d: unknown): PedidoDica | null {
 
 /** POST /v1/caderno/dica-teste: dica do erro no caderno livre, com o filtro das atividades. Falhou: dica pronta. */
 export async function dicaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const erroOrigem = verificarOrigem(request, env);
+  if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "dica");
@@ -178,6 +183,8 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
 
 /** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
 export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const erroOrigem = verificarOrigem(request, env);
+  if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);

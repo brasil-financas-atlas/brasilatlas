@@ -186,3 +186,21 @@ describe("Item 4: cota por usuário (429) e teto global diário em dólar (503)"
     expect(r.status).toBe(503);
   });
 });
+
+describe("Item 5: validação de Origin (403 para outro site, sem CORS aberto)", () => {
+  it("recusa Origin de outro site com 403 e sem cabeçalho Access-Control-Allow-Origin", async () => {
+    const envIA = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
+    const envProvas = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
+    const headers = { origin: "https://site-estranho.exemplo" };
+
+    for (const r of [
+      await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", headers }), envIA),
+      await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", headers }), envIA),
+      await dicaPages(new Request("https://brasilatlas.org/v1/caderno/dica-teste", { method: "POST", headers }), envIA),
+      await modeloProvas(new Request("https://brasilatlas.org/v1/provas/modelo", { method: "POST", headers }), envProvas),
+    ]) {
+      expect(r.status).toBe(403);
+      expect(r.headers.get("access-control-allow-origin")).toBeNull();
+    }
+  });
+});

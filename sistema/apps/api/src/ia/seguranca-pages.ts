@@ -30,6 +30,8 @@ export interface AmbienteSegurancaPages {
   COTA_DICA?: string;
   COTA_PROVAS?: string;
   TETO_DIARIO_USD?: string;
+  /** Lista opcional de origens extras separadas por vírgula; sem ela, vale só a mesma origem do site. */
+  ORIGENS_PERMITIDAS?: string;
   /** Gancho opcional para testes (evita chamadas de rede). */
   verificarSessao?: (request: Request) => Promise<SessaoIA | null>;
 }
@@ -324,4 +326,20 @@ export async function somarGastoDiario(
   const atual = Number((await kv.get(chave)) ?? "0") || 0;
   await kv.put(chave, (atual + custo).toFixed(6), { expirationTtl: TTL_COTA_S });
   return custo;
+}
+
+// ------------------------------------------------------------------ Verificação de Origin (sem CORS aberto)
+
+/** Recusa pedido com cabeçalho Origin de outro site (403). */
+export function verificarOrigem(request: Request, env: AmbienteSegurancaPages): Response | null {
+  const origem = request.headers.get("origin");
+  if (!origem) return null;
+  const propria = new URL(request.url).origin;
+  if (origem === propria) return null;
+  const extras = (env.ORIGENS_PERMITIDAS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (extras.includes(origem)) return null;
+  return respostaProblema(403, "Origem não permitida.");
 }
