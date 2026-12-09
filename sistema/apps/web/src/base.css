@@ -151,11 +151,16 @@ main[tabindex="-1"]:focus { outline: none; }
     order: 3;
     flex-basis: 100%;
     margin-left: 0;
-    gap: .15rem .35rem;
+    /* Uma linha só: com cinco abas, quebrar deixava uma aba sozinha embaixo. Em tela muito estreita, rola de lado. */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: .1rem;
     padding-top: .45rem;
     border-top: 1px solid var(--linha);
   }
-  .topo .topo-links a { padding: .3rem .45rem; font-size: .9rem; }
+  .topo-links::-webkit-scrollbar { display: none; }
+  .topo .topo-links a { flex: none; padding: .3rem .3rem; font-size: .86rem; white-space: nowrap; }
   .topo a.topo-escola { font-size: .9rem; }
 }
 /* Cascata padrão entre irmãos; um --i escrito no elemento manda mais. */
