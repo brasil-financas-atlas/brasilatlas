@@ -265,3 +265,72 @@
 @media (prefers-reduced-motion: reduce) { .caderno-envio--guardando svg { animation: none; } }
 .caderno-enunciado .ouvir { margin: .5rem .75rem 0 0; }
 .caderno-dica .ouvir { margin-top: .5rem; }
+
+/* ------------------------------------------------------------------------
+   Caderno com caneta: folha pautada em canvas e transcrição de cada linha.
+   As cores da folha ficam em variáveis, para o canvas seguir o tema.
+   ------------------------------------------------------------------------ */
+.caderno-pagina {
+  --caderno-papel: #FFFDF8;
+  --caderno-pauta: #D9E3EF;
+  --caderno-margem: #F1B8B8;
+  --caderno-numero: #8A96A6;
+  --caderno-tinta-caneta: #1B2A4A;
+  --caderno-erro-fundo: rgba(194, 55, 47, .08); /* translúcido: a tinta da linha continua visível */
+}
+
+.caderno-modos { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+
+.caderno-segmento { display: inline-flex; padding: 3px; border: 1px solid var(--linha); border-radius: 999px; background: var(--fundo-claro); }
+.caderno-segmento button {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: .35rem .9rem; border: 0; border-radius: 999px;
+  background: transparent; color: var(--cinza); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer;
+}
+.caderno-segmento button[aria-pressed="true"] { background: var(--fundo); color: var(--azul); box-shadow: 0 1px 2px rgba(27, 36, 48, .12); }
+
+.caderno-ferramentas { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.caderno-ferramenta {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 44px; min-height: 44px; padding: .3rem .7rem;
+  border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo); color: var(--tinta); font: inherit; font-size: .85rem;
+  font-weight: 700; cursor: pointer;
+}
+.caderno-ferramenta[aria-pressed="true"] { border-color: var(--azul); background: #E8EEFB; color: var(--azul); }
+.caderno-ferramenta:disabled { opacity: .45; cursor: not-allowed; }
+
+.folha-caneta {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--caderno-papel);
+  min-height: 200px;
+}
+.folha-caneta__camada { position: absolute; inset: 0 auto auto 0; width: 100%; display: block; }
+.folha-caneta__escrita {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+.folha-caneta__rolar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--folha-margem, 56px);
+  touch-action: pan-y;
+  cursor: default;
+}
+.folha-caneta--borracha .folha-caneta__escrita { cursor: cell; }
+.folha-caneta--leitura .folha-caneta__escrita { cursor: default; touch-action: auto; }
+
+.caderno-transcricao { margin-top: 1rem; }
+.caderno-transcricao h2 { margin: 0 0 .35rem; font-size: 1rem; }
+.caderno-transcricao > p { margin: 0 0 .6rem; font-size: .85rem; color: var(--cinza); }
+.caderno-transcricao .caderno-linha { min-height: 3.25rem; }
+.caderno-tocar {
+  display: block; width: 100%; min-height: 2.6rem; padding: .35rem .25rem; border: 0; border-radius: 6px; background: transparent;
+  color: var(--tinta); font: inherit; text-align: left; cursor: text;
+}
+.caderno-tocar:hover { background: var(--fundo-claro); }
+.caderno-tocar__vazia { color: var(--cinza); font-size: .9rem; font-style: italic; }
+.caderno-ao-vivo { font-size: .8rem; color: var(--cinza); }

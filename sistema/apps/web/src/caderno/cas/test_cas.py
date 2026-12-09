@@ -30,7 +30,7 @@ def test_normalizar(entrada, esperado):
 
 def test_comando_latex_desconhecido_vira_ilegivel():
     with pytest.raises(ErroLeitura):
-        normalizar("\\int x dx")
+        normalizar("\\lim_{x \\to 0} x")
 
 
 # --- passos de álgebra ---------------------------------------------------------

@@ -2,6 +2,36 @@
 
 const DESENHOS = {
   conferir: <polyline points="5 12.5 10 17.5 19 7" />,
+  caneta: (
+    <>
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />
+      <path d="M14.5 5.5l3 3" />
+    </>
+  ),
+  borracha: (
+    <>
+      <path d="M7 20h13" />
+      <path d="M5.6 15.6l8.5-8.5a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L12 18.8a2 2 0 0 1-1.4.6H8.4a2 2 0 0 1-1.4-.6l-1.4-1.4a1.2 1.2 0 0 1 0-1.8z" />
+      <path d="M9.5 11.7l4.8 4.8" />
+    </>
+  ),
+  desfazer: (
+    <>
+      <path d="M9 14L4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+    </>
+  ),
+  teclado: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14h10" />
+    </>
+  ),
+  pauta: (
+    <>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </>
+  ),
   lampada: (
     <>
       <path d="M9 18h6" />

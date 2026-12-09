@@ -51,6 +51,7 @@ export default function AtividadePage({
   const [titulo, setTitulo] = useState("");
   const [abreEm, setAbreEm] = useState("");
   const [fechaEm, setFechaEm] = useState("");
+  const [dicaGerada, setDicaGerada] = useState(false);
   const [questoes, setQuestoes] = useState<QuestaoForm[]>(() =>
     (problemas ?? "")
       .split(",")
@@ -78,6 +79,7 @@ export default function AtividadePage({
           setTitulo(a.titulo);
           setAbreEm(paraCampo(a.abreEm));
           setFechaEm(paraCampo(a.fechaEm));
+          setDicaGerada(a.dicaGerada);
           setQuestoes(
             a.questoes.map((q) => ({
               chave: ++contador,
@@ -142,6 +144,8 @@ export default function AtividadePage({
       fechaEm: paraIso(fechaEm),
       questoes: prontas.map((q) => ({ tema: q.tema?.trim() || null, enunciado: q.enunciado.trim(), gabarito: q.gabarito.trim() })),
       publicar,
+      // Anos iniciais (1º ao 5º ano) recebem só a dica pronta, sempre.
+      dicaGerada: turma?.etapa === "anos_iniciais" ? false : dicaGerada,
     };
     setOcupado(true);
     try {
@@ -230,6 +234,19 @@ export default function AtividadePage({
                 <input type="datetime-local" value={fechaEm} onChange={(e) => setFechaEm(e.target.value)} />
               </label>
             </div>
+            {turma && turma.etapa !== "anos_iniciais" && (
+              <label className="atividade-opcao">
+                <input type="checkbox" checked={dicaGerada} onChange={(e) => setDicaGerada(e.target.checked)} />
+                <span>
+                  Dica escrita pela IA
+                  <span className="opcional">
+                    Quando o aluno erra, o Claude escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
+                    certo, e a dica que entregaria a resposta é trocada pela pronta. Você vê no painel cada dica que o aluno viu. Só
+                    funciona quando a escola tiver a IA ligada; sem ela, vale a dica pronta.
+                  </span>
+                </span>
+              </label>
+            )}
           </div>
 
           <section className="escola-secao" aria-labelledby="questoes">

@@ -13,6 +13,7 @@ import { DICAS_PRONTAS } from "../src/dicas-prontas.js";
 import type { Mensagem } from "../src/email.js";
 import { criarRegistro } from "../src/registro.js";
 import { contaBetterAuth } from "../src/sessao.js";
+import type { PedidoDica } from "../src/ia/dica-gerada.js";
 
 const URL_APP = "http://localhost:5173";
 const SEGREDO = "segredo-de-teste-com-mais-de-32-caracteres";
@@ -44,17 +45,66 @@ const app = criarApp({
   auth,
 });
 
+// O mesmo servidor com a IA ligada, com um Claude falso: nada sai para a internet nos testes.
+const pedidosDica: PedidoDica[] = [];
+let respostaClaude: string | null = "Quando o 2 passou para o outro lado, o que aconteceu com o sinal dele?";
+const appIA = criarApp({
+  banco,
+  registro: criarRegistro(process.env.LOG_TESTE === "1" ? "error" : "silent"),
+  buscarConta: contaBetterAuth(auth, banco),
+  enviarEmail: async (m) => {
+    caixa.push(m);
+  },
+  urlAplicativo: URL_APP,
+  pimentaCodigos: SEGREDO,
+  auth,
+  ia: {
+    dica: {
+      async gerar(pedido) {
+        pedidosDica.push(pedido);
+        return respostaClaude === null ? null : { pergunta: respostaClaude, modelo: "claude-haiku-5-5", tokensEntrada: 1000, tokensSaida: 30 };
+      },
+    },
+    leitor: {
+      nome: "falso",
+      async lerLinha(_png, tracos) {
+        return `x = ${tracos}`;
+      },
+    },
+    dicasPorHora: 2,
+    leiturasPorHora: 3,
+  },
+});
+
 /** Tudo o que as rotas do aluno devolveram, para procurar o gabarito. */
 const vistoPeloAluno: string[] = [];
 
 class Navegador {
   cookie = "";
-  constructor(private readonly ehAluno = false) {}
+  constructor(
+    private readonly ehAluno = false,
+    private readonly alvo: typeof app = app,
+  ) {}
+  /** A mesma sessão, falando com outro servidor (por exemplo, o com a IA ligada). */
+  em(outro: typeof app) {
+    const n = new Navegador(this.ehAluno, outro);
+    n.cookie = this.cookie;
+    return n;
+  }
+  /** Corpo binário (a imagem de uma linha do caderno). */
+  async bruto(caminho: string, corpo: Uint8Array) {
+    const headers: Record<string, string> = { origin: URL_APP, "content-type": "image/png" };
+    if (this.cookie) headers.cookie = this.cookie;
+    const r = await this.alvo.request(`${URL_APP}${caminho}`, { method: "POST", headers, body: new Blob([corpo as Uint8Array<ArrayBuffer>]) });
+    const texto = await r.text();
+    if (this.ehAluno) vistoPeloAluno.push(texto);
+    return { status: r.status, corpo: texto ? JSON.parse(texto) : null };
+  }
   async json<T = any>(caminho: string, init: { method?: string; body?: unknown } = {}) {
     const headers: Record<string, string> = { origin: URL_APP };
     if (this.cookie) headers.cookie = this.cookie;
     if (init.body !== undefined) headers["content-type"] = "application/json";
-    const r = await app.request(`${URL_APP}${caminho}`, {
+    const r = await this.alvo.request(`${URL_APP}${caminho}`, {
       method: init.method ?? "GET",
       headers,
       body: init.body === undefined ? null : JSON.stringify(init.body),
@@ -347,6 +397,100 @@ describe("resolução no caderno", () => {
     });
     const q = r.corpo.questoes[0].id;
     expect((await alunoA.json(`/v1/aluno/questoes/${q}/resolucao`, { method: "PUT", body: { versao: 0, linhas: [certa("1")] } })).status).toBe(403);
+  });
+});
+
+describe("dica escrita pela IA", () => {
+  let comIA = "";
+  let semIA = "";
+  let atividadeIA = "";
+  const certa = (texto: string) => ({ texto, estado: "ok", tipo: null });
+  const errada = (texto: string, tipo: string) => ({ texto, estado: "erro", tipo });
+  const linhas = [certa("5x - 2 = 3x + 8"), errada("5x - 3x = 8 - 2", "sinal")];
+
+  beforeAll(async () => {
+    const r = await profA.json(`/v1/escola/turmas/${turmaA}/atividades`, {
+      method: "POST",
+      body: novaAtividade({ titulo: "Com dica da IA", publicar: true, dicaGerada: true }),
+    });
+    expect(r.corpo.dicaGerada).toBe(true);
+    atividadeIA = r.corpo.id;
+    comIA = r.corpo.questoes[0].id;
+    const s = await profA.json(`/v1/escola/turmas/${turmaA}/atividades`, { method: "POST", body: novaAtividade({ titulo: "Sem dica da IA", publicar: true }) });
+    expect(s.corpo.dicaGerada).toBe(false);
+    semIA = s.corpo.questoes[0].id;
+    for (const q of [comIA, semIA]) {
+      expect((await alunoA.json(`/v1/aluno/questoes/${q}/resolucao`, { method: "PUT", body: { versao: 0, linhas } })).status).toBe(200);
+    }
+  });
+
+  it("com a IA desligada no servidor, a dica continua pronta", async () => {
+    const d = await alunoA.json(`/v1/aluno/questoes/${comIA}/dica`, { method: "POST", body: { linha: 2, tipoErro: "sinal" } });
+    expect(d.corpo).toEqual({ texto: DICAS_PRONTAS.sinal.dica, origem: "pronta" });
+    expect(pedidosDica).toHaveLength(0);
+  });
+
+  it("atividade sem a dica da IA ligada não chama o Claude", async () => {
+    const d = await alunoA.em(appIA).json(`/v1/aluno/questoes/${semIA}/dica`, { method: "POST", body: { linha: 2, tipoErro: "sinal" } });
+    expect(d.corpo.origem).toBe("pronta");
+    expect(pedidosDica).toHaveLength(0);
+  });
+
+  it("com tudo ligado, a dica vem do Claude e o pedido leva só enunciado, linhas e tipo de erro", async () => {
+    const d = await alunoA.em(appIA).json(`/v1/aluno/questoes/${comIA}/dica`, { method: "POST", body: { linha: 2, tipoErro: "sinal" } });
+    expect(d).toEqual({ status: 200, corpo: { texto: respostaClaude, origem: "gerada" } });
+    expect(pedidosDica).toEqual([{ enunciado: "Resolva: 5x - 2 = 3x + 8.", linhas: linhas.map((l) => l.texto), linha: 2, tipoErro: "sinal" }]);
+    expect(JSON.stringify(pedidosDica)).not.toMatch(/Lia|Prado|Épsilon|8º/);
+  });
+
+  it("a dica que entrega a resposta é recusada: o aluno vê a pronta, o professor vê as duas", async () => {
+    respostaClaude = "Será que x = 5?";
+    const d = await alunoA.em(appIA).json(`/v1/aluno/questoes/${comIA}/dica`, { method: "POST", body: { linha: 2, tipoErro: "sinal" } });
+    expect(d.corpo).toEqual({ texto: DICAS_PRONTAS.sinal.dica, origem: "pronta" });
+
+    const r = await profA.json(`/v1/escola/atividades/${atividadeIA}/alunos/${pessoaAlunoA}`);
+    const vistas = r.corpo.questoes[0].dicas.map((x: { origem: string; recusada: boolean; texto: string }) => [x.origem, x.recusada, x.texto]);
+    expect(vistas).toEqual([
+      ["pronta", false, DICAS_PRONTAS.sinal.dica],
+      ["gerada", false, "Quando o 2 passou para o outro lado, o que aconteceu com o sinal dele?"],
+      ["gerada", true, "Será que x = 5?"],
+      ["pronta", false, DICAS_PRONTAS.sinal.dica],
+    ]);
+    // O painel conta só o que o aluno viu.
+    const painel = await profA.json(`/v1/escola/atividades/${atividadeIA}/painel`);
+    const lia = painel.corpo.alunos.find((a: { nome: string }) => a.nome === "Lia Prado");
+    expect(lia.questoes[0].dicas).toBe(3);
+  });
+
+  it("passado o limite por hora, volta a dica pronta sem chamar o Claude", async () => {
+    respostaClaude = "O que aconteceu com o sinal do 2?";
+    const antes = pedidosDica.length;
+    const d = await alunoA.em(appIA).json(`/v1/aluno/questoes/${comIA}/dica`, { method: "POST", body: { linha: 2, tipoErro: "sinal" } });
+    expect(d.corpo.origem).toBe("pronta");
+    expect(pedidosDica).toHaveLength(antes);
+  });
+});
+
+describe("leitura de letra do caderno", () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+  it("o caderno sabe o que está ligado", async () => {
+    expect((await new Navegador().json("/v1/caderno/ia")).corpo).toEqual({ leitura: false, dicaGerada: false });
+    expect((await new Navegador().em(appIA).json("/v1/caderno/ia")).corpo).toEqual({ leitura: true, dicaGerada: true });
+  });
+
+  it("só quem entrou lê; só PNG; desligada responde 503", async () => {
+    expect((await new Navegador(false, appIA).bruto("/v1/caderno/leitura?tracos=3", png)).status).toBe(401);
+    expect((await alunoA.em(appIA).bruto("/v1/caderno/leitura", new Uint8Array([1, 2, 3]))).status).toBe(400);
+    expect((await alunoA.bruto("/v1/caderno/leitura", png)).status).toBe(503);
+  });
+
+  it("lê a linha e para no limite por hora", async () => {
+    const aluno = alunoA.em(appIA);
+    expect(await aluno.bruto("/v1/caderno/leitura?tracos=3", png)).toEqual({ status: 200, corpo: { latex: "x = 3" } });
+    await aluno.bruto("/v1/caderno/leitura?tracos=1", png);
+    await aluno.bruto("/v1/caderno/leitura?tracos=1", png);
+    expect((await aluno.bruto("/v1/caderno/leitura?tracos=1", png)).status).toBe(429);
   });
 });
 

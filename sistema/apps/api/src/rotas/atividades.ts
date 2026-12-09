@@ -6,6 +6,9 @@ import { DICAS_PRONTAS, dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-p
 import { exigirEscopo } from "../escopo.js";
 import { problema, respostaProblema } from "../problema.js";
 import type { BuscarSessao } from "../sessao.js";
+import { motivoRecusa, PRAZO_DICA_MS } from "../ia/dica-gerada.js";
+import { custoUsd } from "../ia/claude.js";
+import { IA_DESLIGADA, type ServicosIA } from "../ia/servicos.js";
 import type { AmbienteApp } from "../tipos-app.js";
 
 /*
@@ -42,6 +45,9 @@ const AtividadeEntrada = z
     fechaEm: data.nullable().optional(),
     questoes: z.array(QuestaoEntrada).min(1).max(30),
     publicar: z.boolean().optional(),
+    // Dica escrita pela IA nesta atividade (doc 09, passo 2). Só vale com DICAS_IA ligado no servidor
+    // e nunca nos anos iniciais (1º ao 5º ano), que recebem só a dica pronta.
+    dicaGerada: z.boolean().optional(),
   })
   .refine((a) => !a.abreEm || !a.fechaEm || new Date(a.fechaEm) > new Date(a.abreEm), {
     message: "O prazo precisa ser depois da abertura",
@@ -75,6 +81,7 @@ const AtividadeProfessor = z
     situacao: Situacao,
     abreEm: z.string().nullable(),
     fechaEm: z.string().nullable(),
+    dicaGerada: z.boolean(),
     questoes: z.array(QuestaoProfessor),
   })
   .openapi("AtividadeProfessor");
@@ -111,7 +118,7 @@ const LinhaZ = z.object({
   tipo: TipoErroZ.nullable(),
 });
 
-const DicaVista = z.object({ linha: z.number().int(), tipoErro: z.string().nullable(), texto: z.string(), origem: z.enum(["pronta", "gerada"]), mostradaEm: z.string() });
+const DicaVista = z.object({ linha: z.number().int(), tipoErro: z.string().nullable(), texto: z.string(), origem: z.enum(["pronta", "gerada"]), recusada: z.boolean(), mostradaEm: z.string() });
 
 const ResolucaoProfessor = z
   .object({
@@ -413,7 +420,7 @@ function primeiroErro(linhas: LinhaGuardada[]) {
 async function carregarAtividade(tx: Tx, id: string) {
   const a = await tx
     .selectFrom("app.atividades")
-    .select(["id", "turma_id", "titulo", "situacao", "abre_em", "fecha_em"])
+    .select(["id", "turma_id", "titulo", "situacao", "abre_em", "fecha_em", "dica_gerada"])
     .where("id", "=", id)
     .executeTakeFirst();
   if (!a) return null;
@@ -439,6 +446,7 @@ async function carregarAtividade(tx: Tx, id: string) {
     situacao: a.situacao,
     abreEm: iso(a.abre_em),
     fechaEm: iso(a.fecha_em),
+    dicaGerada: a.dica_gerada,
     questoes: questoes.map((q) => ({ ...q, gabarito: porQuestao.get(q.id) ?? "" })),
   };
 }
@@ -463,7 +471,7 @@ const questaoDoAluno = (tx: Tx, questaoId: string) =>
   tx
     .selectFrom("app.questoes as q")
     .innerJoin("app.atividades as a", "a.id", "q.atividade_id")
-    .select(["q.id", "q.atividade_id", "a.turma_id", "a.situacao", "a.abre_em", "a.fecha_em"])
+    .select(["q.id", "q.atividade_id", "q.enunciado", "a.turma_id", "a.situacao", "a.abre_em", "a.fecha_em", "a.dica_gerada"])
     .where("q.id", "=", questaoId)
     .executeTakeFirst();
 
@@ -477,7 +485,7 @@ const minhaResolucao = (tx: Tx, questaoId: string, alunoId: string) =>
 
 // ---------------------------------------------------------------- rotas
 
-export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
+export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao, ia: ServicosIA = IA_DESLIGADA) {
   const app = new OpenAPIHono<AmbienteApp>();
   const equipe = exigirEscopo(banco, buscarSessao, ["direcao", "professor"]);
   const aluno = exigirEscopo(banco, buscarSessao, ["aluno"]);
@@ -556,6 +564,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
           titulo: dados.titulo,
           abre_em: dados.abreEm ? new Date(dados.abreEm) : null,
           fecha_em: dados.fechaEm ? new Date(dados.fechaEm) : null,
+          dica_gerada: dados.dicaGerada ?? false,
         })
         .returning("id")
         .executeTakeFirstOrThrow();
@@ -594,6 +603,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
           titulo: dados.titulo,
           abre_em: dados.abreEm ? new Date(dados.abreEm) : null,
           fecha_em: dados.fechaEm ? new Date(dados.fechaEm) : null,
+          dica_gerada: dados.dicaGerada ?? false,
           atualizada_em: new Date(),
         })
         .where("id", "=", id)
@@ -690,6 +700,8 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
         .innerJoin("app.resolucoes as r", "r.id", "d.resolucao_id")
         .select(["r.questao_id", "d.aluno_id", "d.tipo_erro", "d.resolucao_id"])
         .where("r.atividade_id", "=", id)
+        // A dica gerada que o filtro recusou não foi vista pelo aluno (ele viu a pronta, registrada à parte).
+        .where("d.recusada", "=", false)
         .execute();
       return { a, questoes, alunos, resolucoes, dicas };
     });
@@ -771,7 +783,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
       const dicas = resolucoes.length
         ? await tx
             .selectFrom("app.dicas_mostradas")
-            .select(["resolucao_id", "linha", "tipo_erro", "texto", "origem", "mostrada_em"])
+            .select(["resolucao_id", "linha", "tipo_erro", "texto", "origem", "recusada", "mostrada_em"])
             .where("resolucao_id", "in", resolucoes.map((x) => x.id))
             .orderBy("mostrada_em")
             .execute()
@@ -800,7 +812,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
             atualizadaEm: res ? res.atualizada_em.toISOString() : null,
             dicas: r.dicas
               .filter((d) => d.resolucao_id === res?.id)
-              .map((d) => ({ linha: d.linha, tipoErro: d.tipo_erro, texto: d.texto, origem: d.origem, mostradaEm: d.mostrada_em.toISOString() })),
+              .map((d) => ({ linha: d.linha, tipoErro: d.tipo_erro, texto: d.texto, origem: d.origem, recusada: d.recusada, mostradaEm: d.mostrada_em.toISOString() })),
           };
         }),
       },
@@ -1005,35 +1017,108 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao) {
     const escopo = c.get("escopo");
     const { id } = c.req.valid("param");
     const { linha, tipoErro } = c.req.valid("json");
+
+    // 1. Confere o pedido e junta o que a dica gerada precisa (numa transação curta).
     const r = await comEscopo(banco, escopo, async (tx) => {
       const q = await questaoDoAluno(tx, id);
       if (!q) return 404;
       if (!aberta(q)) return 403;
       const res = await minhaResolucao(tx, id, escopo.pessoaId);
       if (!res) return 409;
-      // Passo 1: sempre a dica pronta. O passo 2 decide aqui entre a pronta e a gerada,
-      // sem mudar o que o caderno recebe.
-      const texto = dicaPronta(tipoErro);
-      await tx
-        .insertInto("app.dicas_mostradas")
-        .values({
-          escola_id: escopo.escolaId,
-          turma_id: res.turma_id,
-          aluno_id: escopo.pessoaId,
-          resolucao_id: res.id,
-          linha,
-          tipo_erro: tipoErro,
-          texto,
-          origem: "pronta",
-          modelo: null,
-        })
-        .execute();
-      return { texto, origem: "pronta" as const };
+      if (!ia.dica || !q.dica_gerada) return { q, res, gerar: false as const };
+      // Regras por idade (doc 09): anos iniciais só dica pronta, sempre. Anos finais só com a
+      // atividade aberta, o que a rota já exige. Ensino médio quando o professor ligar.
+      const turma = await tx.selectFrom("app.turmas").select("etapa").where("id", "=", res.turma_id).executeTakeFirst();
+      if (!turma || turma.etapa === "anos_iniciais") return { q, res, gerar: false as const };
+      const { n } = await tx
+        .selectFrom("app.dicas_mostradas")
+        .select((eb) => eb.fn.countAll<string>().as("n"))
+        .where("aluno_id", "=", escopo.pessoaId)
+        .where("origem", "=", "gerada")
+        .where("mostrada_em", ">", sql<Date>`now() - interval '1 hour'`)
+        .executeTakeFirstOrThrow();
+      if (Number(n) >= ia.dicasPorHora) return { q, res, gerar: false as const };
+      // O gabarito só serve ao filtro: nunca vai para o Claude nem para o aluno.
+      const g = await tx.selectFrom("privado.gabaritos").select("gabarito").where("questao_id", "=", id).executeTakeFirst();
+      return { q, res, gerar: true as const, gabarito: g?.gabarito ?? null };
     });
     if (r === 404) return problema(c, 404, "Questão não encontrada");
     if (r === 403) return problema(c, 403, "A atividade não está aberta");
     if (r === 409) return problema(c, 409, "Guarde a resolução antes de pedir dica");
-    return c.json(r, 200);
+
+    // 2. A dica gerada, fora da transação (até 6 segundos). Qualquer falha fica com a pronta.
+    let texto = dicaPronta(tipoErro);
+    let origem: "pronta" | "gerada" = "pronta";
+    let modelo: string | null = null;
+    if (r.gerar && ia.dica) {
+      const linhas = r.res.linhas.map((l) => l.texto);
+      try {
+        const gerada = await ia.dica.gerar(
+          { enunciado: r.q.enunciado, linhas, linha, tipoErro },
+          AbortSignal.timeout(PRAZO_DICA_MS),
+        );
+        if (gerada) {
+          modelo = gerada.modelo.slice(0, 80);
+          const motivo = motivoRecusa(gerada.pergunta, { enunciado: r.q.enunciado, linhas, gabarito: r.gabarito });
+          // Registro sem dados do aluno: modelo, tokens, custo e, se houver, o motivo da recusa.
+          c.get("registro").info(
+            {
+              modelo,
+              tokensEntrada: gerada.tokensEntrada,
+              tokensSaida: gerada.tokensSaida,
+              custoUsd: custoUsd(gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida),
+              recusa: motivo,
+            },
+            "dica gerada",
+          );
+          if (motivo) {
+            // O professor vê no painel o que o Claude escreveu, mesmo o que o filtro recusou.
+            await comEscopo(banco, escopo, (tx) =>
+              tx
+                .insertInto("app.dicas_mostradas")
+                .values({
+                  escola_id: escopo.escolaId,
+                  turma_id: r.res.turma_id,
+                  aluno_id: escopo.pessoaId,
+                  resolucao_id: r.res.id,
+                  linha,
+                  tipo_erro: tipoErro,
+                  texto: gerada.pergunta.slice(0, 600) || "(vazia)",
+                  origem: "gerada",
+                  modelo,
+                  recusada: true,
+                })
+                .execute(),
+            );
+          } else {
+            texto = gerada.pergunta;
+            origem = "gerada";
+          }
+        }
+      } catch (erro) {
+        c.get("registro").warn({ err: erro instanceof Error ? erro.name : "erro" }, "dica gerada falhou; vale a pronta");
+      }
+    }
+
+    // 3. Registra o que o aluno viu.
+    await comEscopo(banco, escopo, (tx) =>
+      tx
+        .insertInto("app.dicas_mostradas")
+        .values({
+          escola_id: escopo.escolaId,
+          turma_id: r.res.turma_id,
+          aluno_id: escopo.pessoaId,
+          resolucao_id: r.res.id,
+          linha,
+          tipo_erro: tipoErro,
+          texto,
+          origem,
+          modelo: origem === "gerada" ? modelo : null,
+          recusada: false,
+        })
+        .execute(),
+    );
+    return c.json({ texto, origem }, 200);
   });
 
   return app;

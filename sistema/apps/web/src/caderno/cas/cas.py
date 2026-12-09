@@ -13,7 +13,11 @@ da leitura da letra):
   = 2420  (continua a conta da linha de cima)
   10% de 250  ->  escreva 10% * 250 ou 0,1 * 250
   x = 2 ou x = -3     x = \\pm 3           \\frac{7-3}{2}     \\sqrt{x+2}
+  \\int x^2 dx = \\frac{x^3}{3} + C          \\ln|1+x|           x = 2 \\text{ ou } x = 3
 Números no formato brasileiro: 1.000,50 é mil e cinquenta centavos; 1,1 é um vírgula um.
+
+Integrais são conferidas derivando: duas primitivas são iguais (a menos da constante)
+exatamente quando têm a mesma derivada. O "dx" pode faltar, como o aluno costuma escrever.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ from typing import Any
 import sympy as sp
 from sympy.parsing.sympy_parser import (
     convert_xor,
+    split_symbols_custom,
     implicit_multiplication,
     parse_expr,
     rationalize,
@@ -34,8 +39,14 @@ from sympy.parsing.sympy_parser import (
 TOLERANCIA_CENTAVOS = sp.Rational(1, 100)  # diferença aceita em respostas com dinheiro
 TOLERANCIA_RELATIVA = sp.Rational(1, 10**9)
 
-_TRANSFORMACOES = standard_transformations + (implicit_multiplication, convert_xor, rationalize)
-_TRANSFORMACOES_TELA = standard_transformations + (implicit_multiplication, convert_xor)  # mantém 1,1 como decimal
+def _separar_letras(nome: str) -> bool:
+    """"2ab" é 2 vezes a vezes b: toda letra é uma variável. Nomes conhecidos (VF, sqrt, ln...) ficam inteiros."""
+    return nome not in _LOCAIS and nome != "root_n"
+
+
+_SEPARAR = split_symbols_custom(_separar_letras)
+_TRANSFORMACOES = standard_transformations + (_SEPARAR, implicit_multiplication, convert_xor, rationalize)
+_TRANSFORMACOES_TELA = standard_transformations + (_SEPARAR, implicit_multiplication, convert_xor)  # mantém 1,1 como decimal
 
 # Toda letra vira variável comum. Sem isto, o SymPy leria E como a constante de Euler,
 # S, N, O e Q como funções internas, e I como unidade imaginária.
@@ -51,8 +62,19 @@ _LOCAIS.update(
         "ln": sp.log,
         "exp": sp.exp,
         "pi": sp.pi,
+        "oo": sp.oo,
+        "sin": sp.sin,
+        "sen": sp.sin,
+        "cos": sp.cos,
+        "tan": sp.tan,
+        "tg": sp.tan,
+        "Abs": sp.Abs,
+        "Integral": sp.Integral,
     }
 )
+
+# Constantes de integração: podem aparecer depois de uma integral sem serem "letras novas".
+_CONSTANTES = {"C", "K", "c", "k"}
 
 
 class ErroLeitura(ValueError):
@@ -75,6 +97,10 @@ def _trocar_frac(texto: str) -> str:
         for _ in range(2):
             while j < len(saida) and saida[j] == " ":
                 j += 1
+            if j < len(saida) and saida[j].isalnum():
+                partes.append(saida[j])  # \frac12: cada parte é um caractere só, como no LaTeX
+                j += 1
+                continue
             if j >= len(saida) or saida[j] != "{":
                 raise ErroLeitura("fração incompleta")
             nivel, k = 0, j
@@ -100,25 +126,180 @@ def _trocar_numero_br(m: re.Match[str]) -> str:
     return n.replace(",", ".")  # 1,1 -> 1.1 ; 1.5 continua 1.5
 
 
+_FUNCOES = r"(?:ln|log|sqrt|exp|sin|sen|cos|tan|tg)"
+
+
+def _trocar_modulos(texto: str) -> str:
+    """|x| -> Abs(x). \\ln|1+x| -> ln(Abs(1+x)): o argumento da função é só o que está entre as barras."""
+    saida: list[str] = []
+    fechos: list[str] = []
+    for ch in texto:
+        if ch != "|":
+            saida.append(ch)
+            continue
+        antes = "".join(saida).rstrip()
+        abre = not fechos or not antes or antes[-1] in "(+-*/=,^" or re.search(_FUNCOES + "$", antes)
+        if abre:
+            depois_de_funcao = bool(antes) and re.search(_FUNCOES + "$", antes) is not None
+            saida.append("(Abs(" if depois_de_funcao else "Abs(")
+            fechos.append("))" if depois_de_funcao else ")")
+        else:
+            saida.append(fechos.pop())
+    if fechos:
+        raise ErroLeitura("barra de módulo sem fechar")
+    return "".join(saida)
+
+
+_DIFERENCIAL = re.compile(r"(?<![A-Za-z\\])d\s*([A-Za-z])(?![A-Za-z(])")
+
+
+def _var_da_integral(corpo: str) -> str:
+    letras = set(re.findall(r"(?<![A-Za-z\\])[A-Za-z](?![A-Za-z])", corpo))
+    for v in ("x", "t", "u", "y", "z", "s", "r"):
+        if v in letras:
+            return v
+    resto = sorted(letras - set("ABCDK"))
+    return resto[0] if resto else "x"
+
+
+def _pular_limites(s: str, i: int) -> int:
+    """Posição depois dos limites _a**b (ou _(a)**(b)) que podem vir depois de \\int."""
+    while True:
+        while i < len(s) and s[i] == " ":
+            i += 1
+        if s.startswith("_", i):
+            i += 1
+        elif s.startswith("**", i):
+            i += 2
+        else:
+            return i
+        i = _fim_do_grupo(s, i)
+
+
+def _fim_do_grupo(s: str, i: int) -> int:
+    while i < len(s) and s[i] == " ":
+        i += 1
+    if i < len(s) and s[i] == "(":
+        nivel = 0
+        while i < len(s):
+            nivel += {"(": 1, ")": -1}.get(s[i], 0)
+            i += 1
+            if nivel == 0:
+                return i
+        raise ErroLeitura("parênteses sem fechar")
+    if s.startswith("oo", i):
+        return i + 2
+    return min(i + 1, len(s))  # como no LaTeX: sem chaves, o limite é um caractere só
+
+
+def _por_diferenciais(t: str) -> str:
+    """Põe o "dx" que o aluno deixou de escrever. "\\int A/(1-x) + B/(1+x)" é a integral da soma toda;
+    "1/2 \\int f + 1/2 \\int g" são duas integrais: cada uma vai até o termo da próxima \\int, ou até o
+    fim do seu lado do igual."""
+    if "\\int" not in t or _DIFERENCIAL.search(t):
+        return t
+    lados, nivel, ultimo = [], 0, 0
+    for i, ch in enumerate(t):
+        nivel += {"(": 1, ")": -1}.get(ch, 0)
+        if ch == "=" and nivel == 0:
+            lados.append(t[ultimo:i])
+            ultimo = i + 1
+    lados.append(t[ultimo:])
+    saida = []
+    for lado in lados:
+        inicios = [m.start() for m in re.finditer(r"\\int", lado)]
+        if not inicios:
+            saida.append(lado)
+            continue
+        pedacos, pos = [], 0
+        for k, st in enumerate(inicios):
+            corpo_ini = _pular_limites(lado, st + 4)
+            proximo = inicios[k + 1] if k + 1 < len(inicios) else len(lado)
+            fim = proximo
+            if k + 1 < len(inicios):  # o termo da próxima integral começa no último + ou - antes dela
+                nivel = 0
+                for j in range(corpo_ini, proximo):
+                    nivel += {"(": 1, ")": -1}.get(lado[j], 0)
+                    if nivel == 0 and lado[j] in "+-":
+                        fim = j
+            corpo = lado[corpo_ini:fim].strip()
+            pedacos.append(lado[pos:corpo_ini] + f" ({corpo}) d{_var_da_integral(corpo)} ")
+            pos = fim
+        pedacos.append(lado[pos:])
+        saida.append("".join(pedacos))
+    return "=".join(saida)
+
+
+def _trocar_integrais(t: str) -> str:
+    """\\int_a**b f dx -> Integral((f), (x, a, b)); \\int f dx -> Integral((f), x)."""
+    t = _por_diferenciais(t)
+    while True:
+        i = t.find("\\int")
+        if i < 0:
+            return t
+        j = i + 4
+        limites: list[str] = []
+        while True:
+            while j < len(t) and t[j] == " ":
+                j += 1
+            if t.startswith("_", j) or t.startswith("**", j):
+                j += 1 if t[j] == "_" else 2
+                fim = _fim_do_grupo(t, j)
+                limites.append(t[j:fim].strip())
+                j = fim
+            else:
+                break
+        if len(limites) not in (0, 2):
+            raise ErroLeitura("limites da integral incompletos")
+        nivel, k, achou = 0, j, None
+        while k < len(t):
+            nivel += {"(": 1, ")": -1}.get(t[k], 0)
+            if nivel == 0:
+                m = _DIFERENCIAL.match(t, k)
+                if m and (k == j or not (t[k - 1].isalpha() or t[k - 1] == "\\")):
+                    achou = m
+                    break
+            k += 1
+        if achou is None:
+            raise ErroLeitura("integral sem dx")
+        corpo, v = t[j : achou.start()].strip(), achou.group(1)
+        if not corpo:
+            raise ErroLeitura("integral vazia")
+        alvo = f"({v}, {limites[0]}, {limites[1]})" if limites else v
+        t = t[:i] + f"Integral(({corpo}), {alvo})" + t[achou.end() :]
+
+
 def normalizar(texto: str) -> str:
     t = str(texto or "").strip()
+    t = re.sub(r"\\text\s*\{\s*(ou|or)\s*\}", " ou ", t)
+    t = re.sub(r"\\(vee|lor)(?![A-Za-z])", " ou ", t)
+    t = re.sub(r"^(\\Rightarrow|\\implies|⇒)\s*", "", t)  # "=> x = 2" no começo da linha
+    t = re.sub(r"\\(displaystyle|quad|qquad|!)(?![A-Za-z])", " ", t)
+    t = t.replace("{,}", ",").replace("\\mathrm{d}", "d").replace("\\infty", "oo").replace("∞", "oo")
+    t = t.replace("²", "^2").replace("³", "^3").replace("√(", "sqrt(")
     t = t.replace("\\left", "").replace("\\right", "")
     t = re.sub(r"\\(cdot|times)", "*", t)
     t = t.replace("×", "*").replace("·", "*").replace("÷", "/").replace("\\div", "/")
     t = t.replace("−", "-").replace("–", "-")
     t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2.000
+    t = t.replace("$", " ")  # $...$ em volta da conta, como a leitura de letra pode devolver
     t = t.replace("\\,", " ").replace("\\;", " ").replace("\\ ", " ")
     t = _trocar_frac(t)
     t = re.sub(r"\\sqrt\s*\[([^\]]+)\]\s*\{", r"root_n(\1)(", t)
     t = re.sub(r"\\sqrt\s*\{", "sqrt(", t)
     t = re.sub(r"\\pm|±", "+-", t)
-    t = t.replace("\\pi", "pi").replace("\\ln", "ln").replace("\\log", "log")
+    t = t.replace("\\pi", "pi")
+    t = re.sub(r"\\(ln|log|exp|sin|sen|cos|tan|tg)(?![A-Za-z])", r" \1", t)
     t = t.replace("{", "(").replace("}", ")")
     t = t.replace("\\%", "%")
     t = re.sub(r"\d[\d.,]*", _trocar_numero_br, t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
     t = re.sub(r"\s+", " ", t).strip()
+    if "|" in t:
+        t = _trocar_modulos(t)
+    if "\\int" in t:
+        t = _trocar_integrais(t)
     if "\\" in t:
         raise ErroLeitura("comando LaTeX não reconhecido")
     return t
@@ -158,6 +339,9 @@ class Linha:
         self.valores = valores or []
         self.lados = lados  # (esquerda, direita), para reconhecer erro de sinal ao mudar de lado
         self.texto_normalizado: str | None = None
+        self.identidade: bool | None = False  # linha com integral conferida sozinha (None: não deu)
+        self.lados_integral: list[sp.Expr] = []
+        self.conta_fechada = False  # só números dos dois lados: "2 * 4 = 8"
 
     def como_equacao(self) -> sp.Expr | None:
         if self.tipo == "equacao":
@@ -173,8 +357,83 @@ def _latex(expr: sp.Expr) -> str:
     return re.sub(r"(\d\}?)\s+(\{?\d)", r"\1 \\cdot \2", texto)
 
 
+def _tem_integral(e: Any) -> bool:
+    return isinstance(e, sp.Basic) and e.has(sp.Integral)
+
+
+def _letras(e: sp.Expr) -> set[str]:
+    """Letras da expressão, inclusive a variável de uma integral (que o SymPy não conta como livre)."""
+    nomes = {s.name for s in e.free_symbols}
+    for integral in e.atoms(sp.Integral):
+        nomes |= {v.name for v in integral.variables}
+    return nomes
+
+
+def _letras_novas(antes: sp.Expr, depois: sp.Expr) -> set[str]:
+    """Letras que só aparecem na linha nova, como o A e o B das frações parciais. O passo é um modelo
+    até elas serem calculadas, então ainda não dá para conferir. A constante C pode surgir depois de uma integral."""
+    novas = _letras(depois) - _letras(antes)
+    if _tem_integral(antes):
+        novas -= _CONSTANTES
+    return novas
+
+
+_AMOSTRAS = (sp.Rational(3, 7), sp.Rational(11, 5), sp.Rational(7, 2), sp.Rational(17, 3), sp.Rational(5, 9),
+             sp.Rational(13, 4))
+
+
+def _iguais_por_amostras(a: sp.Expr, b: sp.Expr) -> bool | None:
+    """Iguais como funções? Simplifica e, se não der, compara em vários pontos (|x| e sinais incluídos)."""
+    try:
+        if sp.simplify(a - b) == 0:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    simbolos = sorted(a.free_symbols | b.free_symbols, key=str)
+    concordam = 0
+    for n, base in enumerate(_AMOSTRAS):
+        ponto = {s: base + sp.Rational(k, 3) + n for k, s in enumerate(simbolos)}
+        try:
+            va, vb = complex(sp.N(a.subs(ponto), 30)), complex(sp.N(b.subs(ponto), 30))
+        except (TypeError, ValueError, ZeroDivisionError):
+            continue
+        if any(v != v or abs(v) == float("inf") for v in (va, vb)):
+            continue
+        if abs(va - vb) > 1e-9 * max(1.0, abs(va), abs(vb)):
+            return False
+        concordam += 1
+    return True if concordam >= 3 else None
+
+
+def _iguais_com_integral(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
+    integrais = a.atoms(sp.Integral) | b.atoms(sp.Integral)
+    if all(len(lim) == 1 for integral in integrais for lim in integral.limits):
+        # Indefinidas: iguais a menos de uma constante exatamente quando as derivadas são iguais.
+        variaveis = {v for integral in integrais for v in integral.variables}
+        if len(variaveis) != 1:
+            return None, False
+        reais = {s: sp.Symbol(s.name, real=True) for s in (a.free_symbols | b.free_symbols | variaveis)}
+        v = reais[next(iter(variaveis))]
+        try:
+            da, db = sp.diff(a.xreplace(reais), v), sp.diff(b.xreplace(reais), v)
+        except Exception:  # noqa: BLE001
+            return None, False
+        if _tem_integral(da) or _tem_integral(db):
+            return None, False
+        return _iguais_por_amostras(da, db), False
+    try:  # definidas: calcula
+        da, db = a.doit(), b.doit()
+    except Exception:  # noqa: BLE001
+        return None, False
+    if _tem_integral(da) or _tem_integral(db):
+        return None, False
+    return _iguais(da, db)
+
+
 def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
     """(são iguais?, só por arredondamento?). None quando não dá para decidir."""
+    if _tem_integral(a) or _tem_integral(b):
+        return _iguais_com_integral(a, b)
     dif = sp.simplify(a - b)
     if dif == 0:
         return True, False
@@ -201,16 +460,12 @@ def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
     return None, False
 
 
-def _significado(texto: str, anterior: Linha | None) -> tuple[Linha, list[str]]:
-    """Lê a linha. Devolve o significado e notas (erros de conta dentro da própria linha)."""
-    bruto = str(texto).strip()
-    continuacao = bruto.startswith("=")
-    if continuacao:
-        bruto = bruto[1:]
-
-    t = normalizar(bruto)
+def _significado(texto: str) -> tuple[Linha, list[str]]:
+    """Lê uma linha que não começa com "=". Devolve o significado e notas (erros de conta dentro da
+    própria linha)."""
+    t = normalizar(str(texto).strip())
     t = re.sub(r"\\pm|±", "+-", t)
-    alternativas = re.split(r"\s+(?:ou|or)\s+|;|\\lor", t)
+    alternativas = re.split(r"\s+(?:ou|or)\s+|;", t)
     if len(alternativas) > 1 or "+-" in t:
         return _ler_solucoes(alternativas)
 
@@ -220,16 +475,19 @@ def _significado(texto: str, anterior: Linha | None) -> tuple[Linha, list[str]]:
     exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
     notas: list[str] = []
 
-    variavel_continuada = None
-    if continuacao:
-        if anterior is not None and anterior.tipo == "expressao":
-            exprs = [anterior.expr, *exprs]
-        elif anterior is not None and anterior.tipo == "solucoes" and len(anterior.valores) == 1:
-            # "M = 2000(1,1)^2" e depois "= 2000 * 1,21": continua o valor de M.
-            variavel_continuada = anterior.variavel
-            exprs = [anterior.valores[0], *exprs]
-        else:
-            raise ErroLeitura("linha começa com = sem conta acima")
+    if len(exprs) > 1 and any(_tem_integral(e) for e in exprs):
+        # "\int f dx = F + C" ou "\int f = \int g": a linha é uma identidade, conferida sozinha.
+        provado: bool | None = True
+        for k in range(len(exprs) - 1):
+            ok, _ = _iguais(exprs[k], exprs[k + 1])
+            if ok is False:
+                notas.append(f"conta_interna:{k}:algebra")
+            if ok is None and provado:
+                provado = None
+        linha = Linha("expressao", expr=exprs[-1])
+        linha.identidade = provado
+        linha.lados_integral = exprs
+        return linha, notas
 
     # Corrente a = b = c: cada igualdade do meio precisa valer.
     for k in range(1, len(exprs) - 1):
@@ -242,16 +500,13 @@ def _significado(texto: str, anterior: Linha | None) -> tuple[Linha, list[str]]:
 
     esquerda, direita = exprs[0], exprs[-1]
     livres = (esquerda - direita).free_symbols
-    if continuacao:
-        # "= 2420": o passo da linha de cima para esta é julgado como um passo comum.
-        if variavel_continuada is not None:
-            return Linha("solucoes", variavel=variavel_continuada, valores=[direita]), notas
-        return Linha("expressao", expr=direita), notas
     if not livres:
         # Afirmação numérica "2000 * 1,21 = 2420": precisa ser verdadeira.
         if len(exprs) == 2 and _iguais(esquerda, direita)[0] is False:
             notas.append("conta_interna:0:" + _tipo_erro_numerico(esquerda, direita))
-        return Linha("expressao", expr=direita), notas
+        linha = Linha("expressao", expr=direita)
+        linha.conta_fechada = True
+        return linha, notas
 
     # Equação de verdade. "x = 5" com o número sozinho vira conjunto de soluções.
     if isinstance(esquerda, sp.Symbol) and not direita.free_symbols:
@@ -372,6 +627,9 @@ def _usa_o_resultado(valor: sp.Expr, atual: Linha) -> bool:
 def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
     """Veredito de um passo: ok, erro, aviso ou indeciso, com o tipo."""
     if anterior.tipo == "expressao" and atual.tipo == "expressao":
+        novas = _letras_novas(anterior.expr, atual.expr)
+        if novas:
+            return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
         ok, arred = _iguais(anterior.expr, atual.expr)
         if ok:
             return {"estado": "ok", "nota": "arredondamento" if arred else None}
@@ -391,6 +649,9 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
             return {"estado": "indeciso"}
         b_em_a, a_em_b = _contido(b, a), _contido(a, b)
         if b_em_a and a_em_b:
+            if isinstance(a, sp.FiniteSet) and isinstance(b, sp.FiniteSet) and len(a) == len(b) == 1:
+                if _iguais(next(iter(a)), next(iter(b)))[1]:
+                    return {"estado": "ok", "nota": "arredondamento"}
             return {"estado": "ok"}
         if a_em_b and b_em_a is False:
             return {"estado": "aviso", "tipo": "ganhou_solucoes"}
@@ -489,46 +750,223 @@ def _conta_fechada(texto: str | None) -> bool:
     return bool(t) and not t.startswith("=") and bool(_CONTA_FECHADA.search(t))
 
 
-def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
+def _motivo_ilegivel(texto: str) -> str:
+    """Por que a linha não foi lida, em palavras para o aluno (nunca o texto de erro do leitor)."""
+    t = str(texto or "")
+    for chaves, oque in (((r"\lim",), "limites"), ((r"\sum", r"\prod"), "somatórios"),
+                         ((r"\frac{d", r"\partial", "'(", r"\prime"), "derivadas"),
+                         ((r"\vec", r"\overrightarrow", r"\hat"), "vetores"),
+                         (("<", ">", r"\le", r"\ge", "≤", "≥"), "desigualdades")):
+        if any(k in t for k in chaves):
+            return f"O caderno ainda não confere {oque}. Esta linha fica sem conferência."
+    if r"\int" in t:
+        return "Não consegui ler esta integral. Confira os parênteses e o dx."
+    if ":" in t or r"\text" in t:
+        return "Esta linha mistura texto com a conta. Deixe só a conta na linha."
+    if t.strip().startswith("="):
+        return "A linha começa com = mas não há conta acima para continuar."
+    return "Não entendi esta linha. Confira parênteses e sinais."
+
+
+_MOTIVO_LETRAS_NOVAS = "Aparecem letras novas ({}): a conferência acontece quando você calcular quanto elas valem."
+_MOTIVO_CONTINUA = "Não deu para saber qual conta esta linha continua."
+
+
+def _passo_continuado(base: sp.Expr, primeiro: sp.Expr) -> dict[str, Any]:
+    novas = _letras_novas(base, primeiro)
+    if novas:
+        return {"estado": "indeciso", "motivo": _MOTIVO_LETRAS_NOVAS.format(", ".join(sorted(novas)))}
+    try:
+        ok, arred = _iguais(base, primeiro)
+    except Exception:  # noqa: BLE001 - uma falha do SymPy numa linha nunca derruba a conferência
+        return {"estado": "indeciso"}
+    if ok:
+        return {"estado": "ok", "nota": "arredondamento" if arred else None}
+    if ok is False:
+        numerico = not (base.free_symbols or primeiro.free_symbols or _tem_integral(base) or _tem_integral(primeiro))
+        return {"estado": "erro", "tipo": _tipo_erro_numerico(base, primeiro) if numerico else "algebra"}
+    return {"estado": "indeciso"}
+
+
+def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr]],
+                 conhecidos: dict[sp.Symbol, sp.Expr]) -> tuple[Linha, list[str], dict[str, Any]]:
+    """Linha que começa com "=": continua uma expressão anterior. Quase sempre a da linha de cima, mas nem
+    sempre: nas frações parciais, as contas ao lado (1 = A(1+x) + B(1-x), A = 1/2, B = 1/2) ficam entre
+    "= \\int A/(1-x) + B/(1+x)" e "= 1/2 \\int 1/(1-x) + ...". Tenta as expressões recentes, com os
+    resultados ao lado já substituídos."""
+    t = normalizar(str(texto).strip()[1:])
+    partes = re.split(r"(?<![<>!=])=(?!=)", t)
+    if any(not p.strip() for p in partes):
+        raise ErroLeitura("lado vazio")
+    exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
+    notas = []
+    for k in range(len(exprs) - 1):  # "= a = b": cada igualdade precisa valer
+        ok, _ = _iguais(exprs[k], exprs[k + 1])
+        if ok is False:
+            notas.append(f"conta_interna:{k + 1}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
+
+    valor_base = None
+    if base is not None:
+        valor_base = base.expr if base.tipo == "expressao" else base.valores[0]
+    if valor_base is None and not cadeia:
+        raise ErroLeitura("linha começa com = sem conta acima")
+    if base is not None and base.tipo == "solucoes":
+        linha = Linha("solucoes", variavel=base.variavel, valores=[exprs[-1]])
+    else:
+        linha = Linha("expressao", expr=exprs[-1])
+
+    primeiro = exprs[0]
+    veredito: dict[str, Any] | None = None
+    if valor_base is not None:
+        veredito = _passo_continuado(valor_base, primeiro)
+        if veredito["estado"] == "ok":
+            return linha, notas, veredito
+    for numero, valor in reversed(cadeia[-8:]):
+        troca = {s: v for s, v in conhecidos.items() if s in valor.free_symbols and s not in primeiro.free_symbols}
+        candidato = valor.xreplace(troca) if troca else valor
+        if valor_base is not None and candidato == valor_base:
+            continue
+        tentativa = _passo_continuado(candidato, primeiro)
+        if tentativa["estado"] == "ok":
+            return linha, notas, {**tentativa, "nota": tentativa.get("nota") or "continua_linha", "continua": numero}
+    if veredito is None:
+        veredito = {"estado": "indeciso", "motivo": _MOTIVO_CONTINUA}
+    return linha, notas, veredito
+
+
+_FUNCOES_DO_ENUNCIADO = {"sin", "cos", "tan", "sen", "tg", "log", "ln", "exp", "sqrt"}
+_TOKEN_MATEMATICO = re.compile(r"[0-9A-Za-z+\-*/^().,{}\[\]\\_=·−×²³√]+")
+_PALAVRAS_QUE_LIGAM = {"de", "da", "do", "of"}  # "raiz quadrada de (x + 2) = x": a conta começa em palavras
+
+
+def _parece_conta(token: str) -> bool:
+    if not _TOKEN_MATEMATICO.fullmatch(token):
+        return False
+    if token.isalpha() and len(token) > 1 and token.lower() not in _FUNCOES_DO_ENUNCIADO:
+        return False  # uma palavra ("Resolva", "em"); "\sqrt{x}" e "2x" passam
+    return True
+
+
+def equacao_do_enunciado(texto: str | None) -> str | None:
+    """A equação escrita no enunciado ("Resolva 2x + 3 = 11." -> "2x + 3 = 11"), ou None quando não há
+    nenhuma ou há mais de uma (um sistema, ou dados como "v = 20 m/s e t = 3 s": nada para copiar)."""
+    texto = (texto or "").replace("$", " ")
+    if texto.count("=") != 1:
+        return None
+    tokens = texto.split()
+    i = next(k for k, tok in enumerate(tokens) if "=" in tok)
+    a = i
+    while a > 0 and _parece_conta(tokens[a - 1]):
+        a -= 1
+    if a > 0 and tokens[a - 1].lower() in _PALAVRAS_QUE_LIGAM:
+        return None
+    b = i
+    while b + 1 < len(tokens) and _parece_conta(tokens[b + 1].rstrip(".,;:?!")):
+        b += 1
+        if tokens[b] != tokens[b].rstrip(".,;:?!"):
+            break  # a frase termina aqui
+    eq = " ".join(tokens[a : b + 1]).rstrip(".,;:?!")
+    esquerda, _, direita = eq.partition("=")
+    return eq if esquerda.strip() and direita.strip() and _parece_conta(tokens[i].rstrip(".,;:?!")) else None
+
+
+def _conferir_com_enunciado(enunciado: str | None, linha1: Linha) -> dict[str, Any] | None:
+    """Linha 1 contra a equação do enunciado, quando as duas são equações nas mesmas letras: uma cópia errada
+    ("2x+3=17" para "2x+3=11") vira o primeiro erro, em vez de uma resolução limpa da equação errada."""
+    eq = equacao_do_enunciado(enunciado)
+    if not eq or linha1.tipo != "equacao":
+        return None
+    try:
+        dada, _ = _significado(eq)
+    except ErroLeitura:
+        return None
+    if dada.tipo != "equacao" or dada.eq.free_symbols != linha1.eq.free_symbols:
+        return None
+    try:
+        v = _comparar(dada, linha1)
+    except Exception:  # noqa: BLE001
+        return None
+    if v.get("estado") == "erro":
+        return {"estado": "erro", "tipo": "algebra", "nota": "enunciado",
+                "motivo": f"Não é a mesma equação do enunciado ({eq}). Confira se copiou certo."}
+    if v.get("estado") == "ok":
+        return {"nota": "confere_enunciado"}
+    return None
+
+
+def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | None = None) -> dict[str, Any]:
     """
     Confere a resolução passo a passo.
 
     Devolve:
       linhas: uma entrada por linha, com estado (ok, erro, aviso, indeciso, inicio,
-              ilegivel, vazia), tipo do erro, nota e o LaTeX para mostrar na tela;
+              ilegivel, vazia), tipo do erro, nota, motivo (frase para o aluno quando a
+              linha não pôde ser conferida) e o LaTeX para mostrar na tela;
       primeiro_erro: número da primeira linha com erro provado (contando de 1) ou None;
       final: confere | nao_confere | raiz_falsa | faltou_solucao | sem_valor | sem_gabarito.
+
+    Com o enunciado, a linha 1 é conferida contra a equação escrita nele.
     """
     resultado: list[dict[str, Any]] = []
     significados: list[Linha | None] = []
     anterior: Linha | None = None
     texto_anterior: str | None = None
     original: Linha | None = None
+    cadeia: list[tuple[int, sp.Expr]] = []  # expressões que uma linha "= ..." pode continuar
+    conhecidos: dict[sp.Symbol, sp.Expr] = {}  # resultados ao lado, como A = 1/2
+    algum_ilegivel = False
 
     for numero, texto in enumerate(linhas, start=1):
-        item: dict[str, Any] = {"linha": numero, "estado": "inicio", "tipo": None, "nota": None, "latex": None}
+        item: dict[str, Any] = {"linha": numero, "estado": "inicio", "tipo": None, "nota": None, "motivo": None,
+                                "latex": None}
         if not str(texto or "").strip():
             item["estado"] = "vazia"
             resultado.append(item)
             significados.append(None)
             continue
+        continuacao = str(texto).strip().startswith("=")
+        veredito_continuacao: dict[str, Any] | None = None
         try:
-            atual, notas = _significado(texto, anterior)
-            if not str(texto).strip().startswith("="):
+            if continuacao:
+                base = anterior if anterior is not None and _pode_ser_continuada(anterior, cadeia) else None
+                atual, notas, veredito_continuacao = _continuacao(texto, base, cadeia, conhecidos)
+            else:
+                atual, notas = _significado(texto)
                 atual.texto_normalizado = normalizar(texto)
-        except ErroLeitura as erro:
-            item.update(estado="ilegivel", nota=str(erro))
+        except ErroLeitura:
+            item.update(estado="ilegivel", motivo=_motivo_ilegivel(texto))
             resultado.append(item)
             significados.append(None)
             anterior = None  # a próxima linha não é comparada com algo que não entendemos
+            algum_ilegivel = True
+            continue
+        except Exception:  # noqa: BLE001 - uma falha do SymPy numa linha nunca derruba a conferência
+            item.update(estado="indeciso", motivo="Não deu para conferir esta linha.")
+            resultado.append(item)
+            significados.append(None)
+            anterior = None
             continue
 
         item["latex"] = _latex_da_linha(texto, atual)
         internas = [n for n in notas if n.startswith("conta_interna")]
+        lateral = atual.conta_fechada and anterior is not None and anterior.tipo in ("equacao", "solucoes")
         if internas:
             item.update(estado="erro", tipo=internas[0].split(":")[2], nota="conta_interna")
+        elif atual.lados_integral:
+            if atual.identidade:
+                item.update(estado="ok", nota="integral")
+            else:
+                item.update(estado="indeciso", motivo="Não deu para conferir esta integral.")
+        elif veredito_continuacao is not None:
+            item.update(veredito_continuacao)
+        elif lateral:
+            # "2 * 4 = 8" no meio de uma equação: conta ao lado, conferida sozinha e certa.
+            item.update(estado="ok", nota="conta_ao_lado")
         elif anterior is not None:
-            veredito = _comparar(anterior, atual)
+            try:
+                veredito = _comparar(anterior, atual)
+            except Exception:  # noqa: BLE001
+                veredito = {"estado": "indeciso"}
             if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, atual):
                 veredito = {"estado": "ok", "nota": "descartou_raiz_falsa"}
             if (
@@ -541,17 +979,33 @@ def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
                 # da de cima (ex.: calcular os juros compostos e depois os simples, para comparar).
                 veredito = {"estado": "inicio", "nota": "nova_conta"}
             item.update(veredito)
-        if original is None and atual.tipo in ("equacao", "solucoes") and atual.variavel is not None:
+
+        ao_lado = _resultado_ao_lado(atual, cadeia)
+        if ao_lado:
+            conhecidos[atual.variavel] = atual.valores[0]
+        if original is None and atual.tipo in ("equacao", "solucoes") and atual.variavel is not None and not ao_lado:
             original = atual
+        if atual.tipo == "expressao":
+            cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
         resultado.append(item)
         significados.append(atual)
-        anterior = atual
-        texto_anterior = texto
+        if not lateral:
+            anterior = atual
+            texto_anterior = texto
 
-    # Resposta final contra a equação ORIGINAL (pega raiz falsa e solução esquecida).
+    # Linha 1 contra a equação do enunciado.
+    primeira = next((i for i, s in enumerate(significados) if s is not None), None)
+    if primeira is not None and resultado[primeira]["estado"] != "erro" and not str(linhas[primeira]).strip().startswith("="):
+        conferida = _conferir_com_enunciado(enunciado, significados[primeira])  # type: ignore[arg-type]
+        if conferida:
+            resultado[primeira].update(conferida)
+
+    # Resposta final contra a equação ORIGINAL (pega raiz falsa e solução esquecida). Com uma linha que não deu
+    # para ler, parte da resolução ficou fora da conferência: nada de veredito sobre o fim.
     ultima = next((s for s in reversed(significados) if s is not None), None)
     final = "sem_valor"
-    if ultima is not None and original is not None and ultima is not original and ultima.tipo == "solucoes":
+    if (ultima is not None and original is not None and ultima is not original and ultima.tipo == "solucoes"
+            and not algum_ilegivel):
         a, b = _conjunto(original, ultima.variavel), _conjunto(ultima, ultima.variavel)
         if a is not None and b is not None:
             if _contido(b, a) is False:
@@ -586,6 +1040,19 @@ def verificar(linhas: list[str], gabarito: str | None = None) -> dict[str, Any]:
         "tipo_erro": next((r["tipo"] for r in resultado if r["estado"] == "erro"), None),
         "final": final,
     }
+
+
+def _resultado_ao_lado(linha: Linha, cadeia: list[tuple[int, sp.Expr]]) -> bool:
+    """"A = 1/2" depois de uma conta que tem A: é um resultado ao lado, não o próximo valor da conta."""
+    if linha.tipo != "solucoes" or len(linha.valores) != 1 or linha.valores[0].free_symbols:
+        return False
+    return any(linha.variavel in valor.free_symbols for _, valor in cadeia)
+
+
+def _pode_ser_continuada(linha: Linha, cadeia: list[tuple[int, sp.Expr]]) -> bool:
+    if linha.tipo == "expressao":
+        return True
+    return linha.tipo == "solucoes" and len(linha.valores) == 1 and not _resultado_ao_lado(linha, cadeia)
 
 
 def _latex_da_linha(texto: str, linha: Linha) -> str | None:

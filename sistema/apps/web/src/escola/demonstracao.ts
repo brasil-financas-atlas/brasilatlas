@@ -167,6 +167,7 @@ const dicaVista = (linha: number, tipo: TipoErroGuardado, minutos: number): Dica
   tipoErro: tipo,
   texto: DICAS_PRONTAS[tipo].dica,
   origem: "pronta",
+  recusada: false,
   mostradaEm: minutosAtras(minutos),
 });
 
@@ -177,6 +178,7 @@ function atividadesIniciais(): Pick<Estado, "atividades" | "resolucoes"> {
   const atividade: AtividadeDemo = {
     id: "demo-at1",
     turmaId: "demo-t2",
+    dicaGerada: false,
     titulo: "Porcentagem e juros: revisão",
     situacao: "publicada",
     abreEm: null,
@@ -617,6 +619,7 @@ export const demonstracao = {
       const nova: AtividadeDemo = {
         id,
         turmaId,
+        dicaGerada: entrada.dicaGerada ?? false,
         titulo: entrada.titulo.trim(),
         situacao: entrada.publicar ? "publicada" : "rascunho",
         abreEm: entrada.abreEm ?? null,
@@ -646,6 +649,7 @@ export const demonstracao = {
       a.titulo = entrada.titulo.trim();
       a.abreEm = entrada.abreEm ?? null;
       a.fechaEm = entrada.fechaEm ?? null;
+      a.dicaGerada = entrada.dicaGerada ?? false;
       a.questoes = entrada.questoes.map((q, i) => ({
         id: `${id}-q${i + 1}`,
         ordem: i + 1,
@@ -815,7 +819,7 @@ export const demonstracao = {
       const r = atividadesDe(e).resolucoes.find((x) => x.questaoId === questaoId && x.alunoId === aluno.pessoaId);
       if (!r) throw new ErroServidor(409, "Guarde a resolução antes de pedir dica");
       const texto = dicaPronta(tipoErro);
-      r.dicas.push({ linha, tipoErro, texto, origem: "pronta", mostradaEm: new Date().toISOString() });
+      r.dicas.push({ linha, tipoErro, texto, origem: "pronta", recusada: false, mostradaEm: new Date().toISOString() });
       return { texto, origem: "pronta" as const };
     }),
 };

@@ -105,6 +105,8 @@ export interface AtividadeEntrada {
   fechaEm?: string | null;
   questoes: QuestaoEntrada[];
   publicar?: boolean;
+  /** Dica escrita pela IA nesta atividade (só vale com a IA ligada no servidor; nunca nos anos iniciais). */
+  dicaGerada?: boolean;
 }
 export interface ResumoAtividade {
   id: string;
@@ -125,6 +127,7 @@ export interface AtividadeProfessor {
   situacao: SituacaoAtividade;
   abreEm: string | null;
   fechaEm: string | null;
+  dicaGerada: boolean;
   questoes: { id: string; ordem: number; tema: string | null; enunciado: string; gabarito: string }[];
 }
 export interface PainelAtividade {
@@ -142,6 +145,8 @@ export interface DicaVista {
   tipoErro: string | null;
   texto: string;
   origem: "pronta" | "gerada";
+  /** Escrita pela IA e recusada pelo filtro: o aluno não viu (viu a dica pronta, registrada à parte). */
+  recusada: boolean;
   mostradaEm: string;
 }
 export interface ResolucaoProfessor {

@@ -447,7 +447,12 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
                   {q.dicas.map((d, i) => (
                     <li key={i}>
                       <span className="quando">
-                        {horario(d.mostradaEm)} · linha {d.linha} · {d.origem === "pronta" ? "dica pronta" : "escrita pelo Claude"}
+                        {horario(d.mostradaEm)} · linha {d.linha} ·{" "}
+                        {d.origem === "pronta"
+                          ? "dica pronta"
+                          : d.recusada
+                            ? "escrita pelo Claude e recusada pelo filtro (o aluno viu a dica pronta)"
+                            : "escrita pelo Claude"}
                       </span>
                       <span>{d.texto}</span>
                     </li>
