@@ -77,7 +77,7 @@ describe("pré-correção de provas pelo Claude", () => {
       .mockResolvedValueOnce(new Response(sse([{ type: "message_stop" }]), { status: 200 }))
       .mockResolvedValueOnce(new Response('{"type":"error"}', { status: 529 }))
       .mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 }));
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[{"role":"user","content":"oi"}]}' });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", enunciado: "2x = 4", resolucao: "x = 2" }) });
     const env = { ANTHROPIC_API_KEY: "a", OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf };
 
     const primeiro = await modeloProvas(pedido(), env);
@@ -93,7 +93,7 @@ describe("pré-correção de provas pelo Claude", () => {
 
   it("só com a chave do Claude: liga a rota, e falha vira 502", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("{}", { status: 500 }));
-    const pedido = new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[]}' });
+    const pedido = new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", resolucao: "x = 2" }) });
     expect((await modeloProvas(pedido, { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa", verificarSessao: sessaoProf })).status).toBe(502);
     buscar.mockRestore();
   });
@@ -110,7 +110,7 @@ describe("rota de modelo da pré-correção de provas", () => {
 
   it("sem configuração fica desligada; senha errada é recusada antes de chamar o modelo", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "errada" }, body: '{"messages":[]}' });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "errada" }, body: JSON.stringify({ etapa: "revisar", resolucao: "x = 2" }) });
     expect((await modeloProvas(pedido(), { verificarSessao: sessaoProf })).status).toBe(503);
     expect((await modeloProvas(pedido(), { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf })).status).toBe(401);
     expect(buscar).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("rota de modelo da pré-correção de provas", () => {
 
   it("repassa o streaming e traduz falta de crédito", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 })).mockResolvedValueOnce(new Response("{}", { status: 402 }));
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[{"role":"user","content":"oi"}]}' });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", enunciado: "2x = 4", resolucao: "x = 2" }) });
     const env = { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf };
     const ok = await modeloProvas(pedido(), env);
     expect(ok.headers.get("content-type")).toContain("text/event-stream");

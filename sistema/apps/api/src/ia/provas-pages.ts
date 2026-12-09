@@ -170,6 +170,89 @@ export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Re
   return { ...resto, model: modelo, max_tokens: max, stream: true, provider: { data_collection: "deny" } };
 }
 
+export type EtapaProva = "transcrever" | "gabarito" | "revisar";
+
+export interface DadosProva {
+  etapa: EtapaProva;
+  questao?: string;
+  enunciado?: string;
+  gabarito?: string;
+  resolucao?: string;
+  imagens?: string[];
+}
+
+const CAMPOS_PROVA = new Set(["etapa", "questao", "enunciado", "gabarito", "resolucao", "imagens"]);
+const ETAPAS_PROVA = new Set<EtapaProva>(["transcrever", "gabarito", "revisar"]);
+const DATA_URL_IMAGEM = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+$/;
+
+/** Lista branca estrita para /v1/provas/modelo: recusa messages, system, model, max_tokens ou campos fora da lista. */
+export function validarPedidoProva(bruto: unknown): DadosProva | null {
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
+  const obj = bruto as Record<string, unknown>;
+  for (const chave of Object.keys(obj)) {
+    if (!CAMPOS_PROVA.has(chave)) return null;
+  }
+  if (typeof obj.etapa !== "string" || !ETAPAS_PROVA.has(obj.etapa as EtapaProva)) return null;
+  const dados: DadosProva = { etapa: obj.etapa as EtapaProva };
+
+  if (obj.questao !== undefined) {
+    if (typeof obj.questao !== "string" || obj.questao.length > 200) return null;
+    dados.questao = obj.questao;
+  }
+  if (obj.enunciado !== undefined) {
+    if (typeof obj.enunciado !== "string" || obj.enunciado.length > 4_000) return null;
+    dados.enunciado = obj.enunciado;
+  }
+  if (obj.gabarito !== undefined) {
+    if (typeof obj.gabarito !== "string" || obj.gabarito.length > 8_000) return null;
+    dados.gabarito = obj.gabarito;
+  }
+  if (obj.resolucao !== undefined) {
+    if (typeof obj.resolucao !== "string" || obj.resolucao.length > 12_000) return null;
+    dados.resolucao = obj.resolucao;
+  }
+  if (obj.imagens !== undefined) {
+    if (!Array.isArray(obj.imagens) || obj.imagens.length === 0 || obj.imagens.length > 4) return null;
+    for (const img of obj.imagens) {
+      if (typeof img !== "string" || img.length > 4_000_000 || !DATA_URL_IMAGEM.test(img)) return null;
+    }
+    dados.imagens = obj.imagens;
+  }
+
+  if (!dados.imagens && !dados.resolucao && !dados.gabarito && !dados.enunciado) return null;
+  return dados;
+}
+
+const SISTEMA_PROVA: Record<EtapaProva, string> = {
+  transcrever: "Transcreva com precisão o enunciado e as linhas manuscritas da prova enviada. Não invente passos nem dê nota.",
+  gabarito: "Extraia as questões e os gabaritos oficiais da folha enviada em JSON estruturado.",
+  revisar:
+    "Você auxilia o professor na pré-correção de provas (Resolução CNE/CP 1/2026: apenas sugestões para o professor revisar, nunca atribua nota automática). Aponte erros passo a passo em JSON.",
+};
+
+/** O servidor monta o pedido ao modelo a partir dos dados validados da prova. */
+export function montarCorpoProva(dados: DadosProva): Record<string, unknown> {
+  const partesTexto: string[] = [];
+  if (dados.questao) partesTexto.push(`Questão: ${dados.questao}`);
+  if (dados.enunciado) partesTexto.push(`Enunciado:\n${dados.enunciado}`);
+  if (dados.gabarito) partesTexto.push(`Gabarito:\n${dados.gabarito}`);
+  if (dados.resolucao) partesTexto.push(`Resolução do aluno:\n${dados.resolucao}`);
+
+  const blocos: Bloco[] = [];
+  for (const url of dados.imagens ?? []) blocos.push({ type: "image_url", image_url: { url } });
+  if (partesTexto.length > 0) blocos.push({ type: "text", text: partesTexto.join("\n\n") });
+
+  const pensar = dados.etapa === "revisar";
+  return {
+    messages: [
+      { role: "system", content: SISTEMA_PROVA[dados.etapa] },
+      { role: "user", content: blocos },
+    ],
+    max_tokens: pensar ? 8_000 : 4_000,
+    reasoning: { enabled: pensar },
+  };
+}
+
 export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
   const auth = await exigirSessao(request, env, ["professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
@@ -177,8 +260,9 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
   if (env.SENHA_PROVAS && !iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
   const tamanho = Number(request.headers.get("content-length") ?? "0");
   if (tamanho > MAX_CORPO_BYTES) return problema(413, "Pedido grande demais.");
-  const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!corpo || !Array.isArray(corpo.messages)) return problema(400, "Pedido inválido.");
+  const dados = validarPedidoProva(await request.json().catch(() => null));
+  if (!dados) return problema(400, "Pedido inválido.");
+  const corpo = montarCorpoProva(dados);
 
   if (env.ANTHROPIC_API_KEY) {
     const doClaude = await chamarClaude(corpo, env);
