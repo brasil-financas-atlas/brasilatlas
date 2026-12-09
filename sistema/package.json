@@ -7,7 +7,13 @@
     "tipos": "pnpm -r run tipos",
     "tipos:funcoes": "pnpm --filter @atlas/api exec tsc -p ../../tsconfig.funcoes.json --noEmit",
     "testar": "pnpm -r run testar",
+    "testar:ia": "pnpm --filter @atlas/api testar:ia",
     "testar:funcoes": "pnpm --filter @atlas/api exec vitest run --root ../../testes/funcoes --config vitest.config.mjs",
+    "testar:e2e": "pnpm --filter @atlas/web testar:e2e",
+    "verificar:dist:map": "node scripts/verificar-sem-map.mjs",
+    "verificar:dist:csp": "node scripts/verificar-csp-dist.mjs",
+    "verificar:dist:cdn": "node scripts/verificar-sem-cdn-dist.mjs",
+    "verificar:dist": "pnpm verificar:dist:map && pnpm verificar:dist:csp && pnpm verificar:dist:cdn",
     "dev": "pnpm --filter @atlas/api dev"
   }
 }
