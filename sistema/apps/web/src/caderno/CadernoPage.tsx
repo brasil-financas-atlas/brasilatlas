@@ -14,7 +14,22 @@ import {
   tracosPorLinha,
   type Traco,
 } from "./caneta/tinta";
-import { fotoDisponivel, iaDeTeste, leitorDeLetra, lerFotoDaPagina, ligarLeituraDoServidor } from "./ia/leitura";
+import {
+  fotoDisponivel,
+  iaDeTeste,
+  leitorDeLetra,
+  leituraSuspeita,
+  lerFotoDaPagina,
+  ligarLeituraDoServidor,
+} from "./ia/leitura";
+import {
+  ATRASO_CONFIRMACAO_MS,
+  erroOcultoPorConfirmacao,
+  estadoVisivelDaLinha,
+  linhaComErroPendente,
+  precisaConfirmarLeitura,
+  type LeituraCaneta,
+} from "./confirmacaoLeitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
@@ -196,6 +211,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     vez: 0,
   });
   const [linhasComTinta, setLinhasComTinta] = useState<boolean[]>([]);
+  const [leiturasCaneta, setLeiturasCaneta] = useState<(LeituraCaneta | undefined)[]>([]);
+  const leiturasCanetaRef = useRef(leiturasCaneta);
+  leiturasCanetaRef.current = leiturasCaneta;
+  const [interacaoCaneta, setInteracaoCaneta] = useState(0);
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
 
@@ -223,6 +242,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setLinhas(salvo ? salvo.linhas : [""]);
     setEnunciado(salvo?.enunciado ?? "");
     setResultado(null);
+    setLeiturasCaneta([]);
   }, [problemaId, modoAtividade]);
 
   // Guarda o rascunho a cada mudança (modo livre).
@@ -335,20 +355,28 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       const imagem = await imagemDaLinha(tracos, altura);
       const anteriores = linhasAtuais.slice(0, r).filter((l) => l.trim()).slice(-6);
       let texto: string;
+      let suspeita = false;
       try {
         setLendoLinha(r + 1);
-        texto = imagem
-          ? await leitor.lerLinha(
-              {
-                linha: r,
-                imagem,
-                tracos: tracos.length,
-                ...(enunciadoRef.current ? { enunciado: enunciadoRef.current } : {}),
-                ...(anteriores.length ? { linhasAnteriores: anteriores } : {}),
-              },
-              new AbortController().signal,
-            )
-          : "";
+        if (imagem) {
+          const pedido = {
+            linha: r,
+            imagem,
+            tracos: tracos.length,
+            ...(enunciadoRef.current ? { enunciado: enunciadoRef.current } : {}),
+            ...(anteriores.length ? { linhasAnteriores: anteriores } : {}),
+          };
+          if (leitor.lerLinhaDetalhada) {
+            const det = await leitor.lerLinhaDetalhada(pedido, new AbortController().signal);
+            texto = det.latex;
+            suspeita = det.suspeita || leituraSuspeita(texto, tracos.length);
+          } else {
+            texto = await leitor.lerLinha(pedido, new AbortController().signal);
+            suspeita = leituraSuspeita(texto, tracos.length);
+          }
+        } else {
+          texto = "";
+        }
         setFalhaLeitura(false);
       } catch {
         setFalhaLeitura(true);
@@ -362,7 +390,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       }
       lidas.current[r] = { assinatura: sig, texto };
       while (linhasAtuais.length <= r) linhasAtuais.push("");
-      if (!antes || linhasAtuais[r] === antes.texto || !linhasAtuais[r]) linhasAtuais[r] = texto;
+      const aplicar = !antes || linhasAtuais[r] === antes.texto || !linhasAtuais[r];
+      const mudouTexto = aplicar && linhasAtuais[r] !== texto;
+      if (aplicar) linhasAtuais[r] = texto;
       setLinhas((atual) => {
         const novo = [...atual];
         while (novo.length <= r) novo.push("");
@@ -370,6 +400,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         if (!antes || novo[r] === antes.texto || !novo[r]) novo[r] = texto;
         return novo;
       });
+      if (mudouTexto) setResultado(null);
+      if (aplicar) {
+        setLeiturasCaneta((atual) => {
+          const novo = [...atual];
+          while (novo.length <= r) novo.push(undefined);
+          novo[r] = texto.trim() ? { texto, suspeita, confirmada: false } : undefined;
+          return novo;
+        });
+      }
     }
     setLendoLinha(null);
   };
@@ -436,6 +475,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const aoMudarTinta = useCallback(
     (tracos: Traco[], motivo: MotivoMudanca) => {
       salvarTinta(tracos);
+      setInteracaoCaneta((n) => n + 1);
       // Escrever numa linha além do texto cria as linhas de texto até ela.
       const ultima = tracos.reduce((m, t) => Math.max(m, linhaDoTraco(t)), -1);
       if (ultima >= linhasRef.current.length) {
@@ -469,6 +509,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       if (novoEnunciado) setEnunciado(novoEnunciado);
       const novas = pagina.linhas.slice(0, LIMITE_LINHAS).map((l) => l.slice(0, LIMITE_CARACTERES));
       setLinhas(novas);
+      setLeiturasCaneta([]);
       trocarModo("teclado");
       setAvisoFoto(`Li ${novas.length} ${novas.length === 1 ? "linha" : "linhas"} da foto. Confira se está tudo certo e corrija o que precisar.`);
       setResultado(await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual));
@@ -527,14 +568,36 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       novo[i] = valor;
       return novo;
     });
+    // Linha editada/digitada pelo aluno não pede confirmação de leitura.
+    setLeiturasCaneta((atual) => {
+      if (!atual[i]) return atual;
+      const novo = [...atual];
+      novo[i] = undefined;
+      return novo;
+    });
     invalidar();
     if (modo === "caneta") agendarAoVivo(PAUSA_DIGITACAO_MS);
+  };
+
+  const confirmarLeitura = useCallback((i: number) => {
+    setLeiturasCaneta((atual) => {
+      const item = atual[i];
+      if (!item || item.confirmada) return atual;
+      const novo = [...atual];
+      novo[i] = { ...item, confirmada: true };
+      return novo;
+    });
+  }, []);
+
+  const corrigirLeitura = (i: number) => {
+    setEditando(i);
   };
 
   // No teclado, criar ou apagar uma linha leva a tinta junto, para cada linha continuar com a sua escrita.
   const inserirDepois = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => [...atual.slice(0, i + 1), "", ...atual.slice(i + 1)]);
+    setLeiturasCaneta((atual) => (atual.length > i ? [...atual.slice(0, i + 1), undefined, ...atual.slice(i + 1)] : atual));
     if (tinta.current.length) salvarTinta(inserirLinhaDepois(tinta.current, i));
     invalidar();
     focoPendente.current = i + 1;
@@ -543,6 +606,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const removerLinha = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => (atual.length === 1 ? [""] : atual.filter((_, k) => k !== i)));
+    setLeiturasCaneta((atual) => atual.filter((_, k) => k !== i));
     if (tinta.current.length) salvarTinta(removerLinhaDaTinta(tinta.current, i));
     invalidar();
     focoPendente.current = Math.max(0, i - 1);
@@ -592,9 +656,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       });
       setDicaServidor(null);
       if (modoAtividade) {
-        // Guarda já (com o resultado das linhas) e, se houver erro, pede a dica.
+        // Guarda já (com o resultado das linhas) e, se houver erro confirmado/digitado, pede a dica.
         const chegou = await guardada.salvarAgora(paraGuardar(linhas, novo));
-        if (chegou && novo.primeiro_erro) await buscarDica(novo.primeiro_erro, novo.tipo_erro, false);
+        const pendente = linhaComErroPendente(novo, leiturasCanetaRef.current);
+        if (chegou && novo.primeiro_erro && pendente === null) await buscarDica(novo.primeiro_erro, novo.tipo_erro, false);
       }
       return novo;
     } catch (erro) {
@@ -649,6 +714,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const recomecar = () => {
     setLinhas([""]);
     setResultado(null);
+    setLeiturasCaneta([]);
     lidas.current = [];
     salvarTinta([]);
     setTintaInicial((t) => ({ chave: chaveDaTinta, tracos: [], vez: t.vez + 1 }));
@@ -657,18 +723,29 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const primeiroErro = resultado?.primeiro_erro ?? null;
+  const erroPendenteIdx = useMemo(() => linhaComErroPendente(resultado, leiturasCaneta), [resultado, leiturasCaneta]);
+  const primeiroErroVisivel = erroPendenteIdx !== null ? null : primeiroErro;
+
+  // Se o aluno não clicar em Sim nem Corrigir em alguns segundos, o erro pendente aparece sozinho.
+  useEffect(() => {
+    if (erroPendenteIdx === null || editando !== null) return;
+    const t = setTimeout(() => confirmarLeitura(erroPendenteIdx), ATRASO_CONFIRMACAO_MS);
+    return () => clearTimeout(t);
+  }, [erroPendenteIdx, editando, interacaoCaneta, confirmarLeitura]);
+
   const estadoDaLinha = (i: number): EstadoMarca | null => {
     const r = resultado?.linhas[i];
     if (!r) return null;
-    if (r.estado === "erro" && r.linha !== primeiroErro) return "erro_depois";
-    return r.estado;
+    const bruto: EstadoMarca = r.estado === "erro" && r.linha !== primeiroErro ? "erro_depois" : r.estado;
+    return estadoVisivelDaLinha(bruto, leiturasCaneta[i], r.estado);
   };
   const marcas = useMemo(
     () =>
-      (resultado?.linhas ?? []).map((r): EstadoMarca | null =>
-        r.estado === "erro" && r.linha !== resultado?.primeiro_erro ? "erro_depois" : r.estado,
-      ),
-    [resultado],
+      (resultado?.linhas ?? []).map((r, i): EstadoMarca | null => {
+        if (erroOcultoPorConfirmacao(leiturasCaneta[i], r.estado)) return null;
+        return r.estado === "erro" && r.linha !== resultado?.primeiro_erro ? "erro_depois" : r.estado;
+      }),
+    [resultado, leiturasCaneta],
   );
   // No modo caneta, a lista mostra só as linhas com tinta ou texto.
   const linhasVisiveis = Array.from(
@@ -678,21 +755,21 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   let resumo: string | null = null;
   if (resultado) {
-    if (primeiroErro) {
-      resumo = `Há um erro na linha ${primeiroErro}.`;
-    } else {
+    if (primeiroErroVisivel) {
+      resumo = `Há um erro na linha ${primeiroErroVisivel}.`;
+    } else if (erroPendenteIdx === null) {
       const naoConferidas = resultado.linhas.filter((l) => l.estado === "indeciso" || l.estado === "ilegivel").length;
       resumo = "Nenhum erro encontrado nas linhas que deu para conferir.";
       if (naoConferidas) resumo += ` ${naoConferidas} linha(s) não puderam ser conferidas.`;
     }
   }
-  const aviso = !primeiroErro ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
+  const aviso = !primeiroErroVisivel && erroPendenteIdx === null ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
 
   // Só com o servidor de teste da IA (desenvolvimento): no caderno livre, a dica do erro vem do modelo.
   const tipoDoErro = resultado?.tipo_erro ?? null;
-  const notaDoErro = primeiroErro ? resultado?.linhas[primeiroErro - 1]?.nota : undefined;
+  const notaDoErro = primeiroErroVisivel ? resultado?.linhas[primeiroErroVisivel - 1]?.nota : undefined;
   useEffect(() => {
-    if (modoAtividade || !primeiroErro || notaDoErro === "enunciado" || !iaDeTeste()) return;
+    if (modoAtividade || !primeiroErroVisivel || notaDoErro === "enunciado" || !iaDeTeste()) return;
     const controle = new AbortController();
     fetch("/v1/caderno/dica-teste", {
       method: "POST",
@@ -701,19 +778,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       body: JSON.stringify({
         enunciado: enunciadoRef.current ?? "",
         linhas: linhasRef.current.slice(0, 60).map((l) => l.slice(0, 300)),
-        linha: primeiroErro,
+        linha: primeiroErroVisivel,
         tipoErro: tipoDoErro,
       }),
     })
       .then((r) => (r.ok ? (r.json() as Promise<{ texto: string; origem: string }>) : null))
       .then((d) => {
-        if (d?.origem === "gerada") setDicaServidor({ linha: primeiroErro, texto: d.texto, ajuda: false });
+        if (d?.origem === "gerada") setDicaServidor({ linha: primeiroErroVisivel, texto: d.texto, ajuda: false });
       })
       .catch(() => {
         /* fica a dica pronta */
       });
     return () => controle.abort();
-  }, [modoAtividade, primeiroErro, tipoDoErro, notaDoErro]);
+  }, [modoAtividade, primeiroErroVisivel, tipoDoErro, notaDoErro]);
   const textoFinal = modoAtividade
     ? finalServidor === "confere"
       ? "Resposta final confere. Questão conferida."
@@ -1001,7 +1078,30 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             )}
                           </button>
                         )}
-                        {nota && <span className="caderno-nota">{nota}</span>}
+                        {nota && estado !== null && <span className="caderno-nota">{nota}</span>}
+                        {editando !== i && precisaConfirmarLeitura(leiturasCaneta[i], r?.estado) && (
+                          <div className="caderno-confirmacao" role="status">
+                            <span className="caderno-confirmacao__texto">
+                              Li: <strong>{texto}</strong>. Está certo?
+                            </span>
+                            <div className="caderno-confirmacao__acoes">
+                              <button
+                                type="button"
+                                className="caderno-confirmacao__botao caderno-confirmacao__botao--sim"
+                                onClick={() => confirmarLeitura(i)}
+                              >
+                                Sim
+                              </button>
+                              <button
+                                type="button"
+                                className="caderno-confirmacao__botao caderno-confirmacao__botao--corrigir"
+                                onClick={() => corrigirLeitura(i)}
+                              >
+                                Corrigir
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <MarcaLinha estado={estado} />
                       <span aria-hidden="true" />
@@ -1127,26 +1227,26 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       </div>
 
       <section aria-live="polite" className="caderno-resultado">
-        {resumo && <p className={`caderno-resumo${primeiroErro ? " caderno-resumo--erro" : ""}`}>{resumo}</p>}
-        {primeiroErro && resultado && (
+        {resumo && <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : ""}`}>{resumo}</p>}
+        {primeiroErroVisivel && resultado && (
           <CartaoDica
-            key={`${primeiroErro}-${resultado.tipo_erro}`}
-            linha={primeiroErro}
+            key={`${primeiroErroVisivel}-${resultado.tipo_erro}`}
+            linha={primeiroErroVisivel}
             tipo={resultado.tipo_erro}
             texto={
-              dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErro
+              dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErroVisivel
                 ? dicaServidor.texto
-                : resultado.linhas[primeiroErro - 1]?.nota === "enunciado"
+                : resultado.linhas[primeiroErroVisivel - 1]?.nota === "enunciado"
                   ? DICA_COPIA
                   : undefined
             }
           />
         )}
-        {!primeiroErro && dicaServidor?.ajuda && (
+        {!primeiroErroVisivel && erroPendenteIdx === null && dicaServidor?.ajuda && (
           <CartaoDica linha={dicaServidor.linha} tipo={null} texto={dicaServidor.texto} titulo="Dica" />
         )}
         {aviso && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
-        {textoFinal && !primeiroErro && (modoAtividade || resultado) && (
+        {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
           <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>{textoFinal}</p>
         )}
         {modoAtividade && finalServidor === "confere" && (

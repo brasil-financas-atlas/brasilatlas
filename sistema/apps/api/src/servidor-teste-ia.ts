@@ -87,9 +87,9 @@ app.post("/v1/caderno/leitura", async (c) => {
   if (!pedido) return c.json({ title: "Imagem inválida" }, 400);
   const inicio = performance.now();
   try {
-    const latex = await leitor.lerLinha(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
-    console.log(`leitura  ${Math.round(performance.now() - inicio)} ms  ${tracos} traços  -> ${latex}`);
-    return c.json({ latex });
+    const { latex, suspeita } = await leitor.lerLinhaComUso(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
+    console.log(`leitura  ${Math.round(performance.now() - inicio)} ms  ${tracos} traços${suspeita ? "  [suspeita]" : ""}  -> ${latex}`);
+    return c.json(suspeita ? { latex, suspeita: true } : { latex });
   } catch (erro) {
     console.log(`leitura falhou: ${erro instanceof Error ? erro.message : erro}`);
     return c.json({ title: "O leitor não respondeu" }, 502);

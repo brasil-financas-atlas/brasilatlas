@@ -161,18 +161,22 @@ describe("leitura de letra", () => {
     expect(leituraSuspeita("\\text{logo } x = 4", 4)).toBe(false);
   });
 
-  it("relê a linha suspeita e fica com a leitura mais curta", async () => {
+  it("relê a linha suspeita, marca suspeita=true e fica com a leitura mais curta", async () => {
     const respostas = ["\\frac{1}{1024}", "8"];
     const ler = vi.fn(async (_png: Uint8Array, _instrucao: string, _sinal: AbortSignal) => respostas.shift() ?? "");
     const modelo: ModeloDeLeitura = { nome: "falso", ler };
-    expect(await leitorDeLetra(modelo).lerLinha(png, 1, new AbortController().signal)).toBe("8");
+    const r = await leitorDeLetra(modelo).lerLinhaComUso(png, 1, new AbortController().signal);
+    expect(r.latex).toBe("8");
+    expect(r.suspeita).toBe(true);
     expect(ler).toHaveBeenCalledTimes(2);
     expect(ler.mock.calls[1]?.[1]).toContain("só 1 traço(s)");
   });
 
-  it("não relê uma leitura normal", async () => {
+  it("não relê uma leitura normal e não marca suspeita", async () => {
     const ler = vi.fn(async () => "2x + 3 = 11");
-    expect(await leitorDeLetra({ nome: "falso", ler }).lerLinha(png, 9, new AbortController().signal)).toBe("2x + 3 = 11");
+    const r = await leitorDeLetra({ nome: "falso", ler }).lerLinhaComUso(png, 9, new AbortController().signal);
+    expect(r.latex).toBe("2x + 3 = 11");
+    expect(r.suspeita).toBeUndefined();
     expect(ler).toHaveBeenCalledTimes(1);
   });
 

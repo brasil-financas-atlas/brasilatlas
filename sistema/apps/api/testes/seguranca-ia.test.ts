@@ -827,4 +827,33 @@ describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só 
     );
     expect(r.status).toBe(400);
   });
+
+  it("sinaliza suspeita: true na resposta quando a leitura dispara segunda tentativa (AVISO_POUCOS_TRACOS)", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "\\frac{1}{1024}" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 1700, completion_tokens: 10 },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "8" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 1720, completion_tokens: 2 },
+          }),
+          { status: 200 },
+        ),
+      );
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const r = await lerLinhaPages(
+      new Request("https://brasilatlas.org/v1/caderno/leitura?tracos=1", { method: "POST", body: PNG_MIN }),
+      env,
+    );
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ latex: "8", suspeita: true });
+  });
 });

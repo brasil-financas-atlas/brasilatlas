@@ -167,7 +167,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   }
   const inicio = performance.now();
   try {
-    const { latex, usage } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(
+    const { latex, usage, suspeita } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(
       pedido.png,
       tracos,
       request.signal,
@@ -184,7 +184,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       status: 200,
       ...(usage.estimado ? { estimado: true } : {}),
     });
-    return json({ latex });
+    return json(suspeita ? { latex, suspeita: true } : { latex });
   } catch {
     registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);

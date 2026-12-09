@@ -346,3 +346,35 @@
 .caderno-ia-status--falha::before { animation: none; }
 @keyframes caderno-pulso { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .caderno-ia-status::before { animation: none; } }
+
+/* Confirmação de leitura à caneta antes de acusar erro (cores chapadas, sem degradê) */
+.caderno-confirmacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  margin-top: .35rem;
+  padding: .55rem .75rem;
+  border-left: 3px solid #B45309;
+  border-radius: 6px;
+  background: #FFF7ED;
+  color: #1F2937;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.caderno-confirmacao__texto strong { font-family: var(--font-mono, monospace); color: #111827; }
+.caderno-confirmacao__acoes { display: inline-flex; gap: .45rem; }
+.caderno-confirmacao__botao {
+  min-height: 36px;
+  padding: .25rem .85rem;
+  border: 1.5px solid var(--azul, #13306B);
+  border-radius: 999px;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.caderno-confirmacao__botao--sim { background: var(--azul, #13306B); color: #FFFFFF; }
+.caderno-confirmacao__botao--corrigir { background: #FFFFFF; color: var(--azul, #13306B); }
+.caderno-confirmacao__botao:focus-visible { outline: 2px solid var(--azul, #13306B); outline-offset: 2px; }

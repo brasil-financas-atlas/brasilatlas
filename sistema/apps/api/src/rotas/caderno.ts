@@ -34,7 +34,10 @@ const rotaLeitura = createRoute({
   summary: "Lê a letra de uma linha do caderno (imagem PNG no corpo; traços de caneta em ?tracos=)",
   request: { query: z.object({ tracos: z.coerce.number().int().min(0).max(500).default(0) }) },
   responses: {
-    200: { description: "LaTeX da linha (vazio se não há nada escrito)", content: { "application/json": { schema: z.object({ latex: z.string() }) } } },
+    200: {
+      description: "LaTeX da linha (vazio se não há nada escrito)",
+      content: { "application/json": { schema: z.object({ latex: z.string(), suspeita: z.boolean().optional() }) } },
+    },
     400: respostaProblema("Imagem ausente, grande demais ou fora do formato PNG"),
     401: respostaProblema("Entre para usar a leitura de letra"),
     429: respostaProblema("Leituras demais nesta hora"),
@@ -67,6 +70,10 @@ export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: Servi
     if (!permitir(escopo.pessoaId)) return problema(c, 429, "Leituras demais nesta hora. Digite a linha ou tente mais tarde.");
     try {
       // Se o aluno sair da página, o pedido é cancelado e o leitor para.
+      if (ia.leitor.lerLinhaComUso) {
+        const { latex, suspeita } = await ia.leitor.lerLinhaComUso(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
+        return c.json(suspeita ? { latex, suspeita: true } : { latex }, 200);
+      }
       const latex = await ia.leitor.lerLinha(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
       return c.json({ latex }, 200);
     } catch (erro) {

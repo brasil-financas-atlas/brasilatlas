@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leitorDeLetra, leitorDoServidor, ligarLeituraDoServidor, registrarLeitor } from "./leitura";
+import { leitorDeLetra, leitorDoServidor, leituraSuspeita, ligarLeituraDoServidor, registrarLeitor } from "./leitura";
 
 const resposta = (status: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status });
 const pedido = { linha: 0, imagem: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }), tracos: 4 };
@@ -66,5 +66,18 @@ describe("leitura de letra pelo servidor", () => {
     registrarLeitor(leitor);
     await expect(leitor.lerLinha(pedido, new AbortController().signal)).rejects.toThrow("503");
     expect(leitorDeLetra()).toBeNull();
+  });
+
+  it("propaga suspeita do servidor e detecta leituraSuspeita por poucos traços", async () => {
+    expect(leituraSuspeita("\\frac{1}{1024}", 1)).toBe(true);
+    expect(leituraSuspeita("8", 1)).toBe(false);
+
+    const doServidor = leitorDoServidor(vi.fn(async () => resposta(200, { latex: "8", suspeita: true })) as typeof fetch);
+    const r1 = await doServidor.lerLinhaDetalhada!({ ...pedido, tracos: 1 }, new AbortController().signal);
+    expect(r1).toEqual({ latex: "8", suspeita: true });
+
+    const local = leitorDoServidor(vi.fn(async () => resposta(200, { latex: "225 - 5% = 212,50" })) as typeof fetch);
+    const r2 = await local.lerLinhaDetalhada!({ ...pedido, tracos: 1 }, new AbortController().signal);
+    expect(r2.suspeita).toBe(true);
   });
 });

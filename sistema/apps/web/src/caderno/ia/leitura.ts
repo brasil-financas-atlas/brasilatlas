@@ -20,9 +20,29 @@ export interface PedidoLeitura {
   linhasAnteriores?: string[];
 }
 
+export interface ResultadoLeituraLinha {
+  latex: string;
+  suspeita: boolean;
+}
+
 export interface LeitorDeLetra {
   /** LaTeX da linha. Deve respeitar o sinal para cancelar leituras que ficaram velhas. */
   lerLinha(pedido: PedidoLeitura, sinal: AbortSignal): Promise<string>;
+  /** Versão que devolve também o sinal de dúvida (releitura por poucos traços). */
+  lerLinhaDetalhada?(pedido: PedidoLeitura, sinal: AbortSignal): Promise<ResultadoLeituraLinha>;
+}
+
+/** Quantos símbolos escritos a leitura afirma (espelha ia.py e apps/api/src/ia/leitura.ts). */
+export function simbolosDaTinta(latex: string): number {
+  let s = latex.replace(/\\text\{[^}]*\}/g, "");
+  s = s.replace(/\\d?frac/g, "/");
+  s = s.replace(/\\[A-Za-z]+/g, "#");
+  return (s.match(/[0-9A-Za-z#+\-*/=<>^().,]/g) ?? []).length;
+}
+
+/** Uma linha com poucos traços não pode virar uma conta longa: entra como sinal de dúvida. */
+export function leituraSuspeita(latex: string, tracos: number): boolean {
+  return tracos > 0 && simbolosDaTinta(latex) > 2 * tracos + 2;
 }
 
 let leitor: LeitorDeLetra | null = null;
@@ -70,37 +90,44 @@ async function blobParaBase64(blob: Blob): Promise<string> {
 
 /** Leitor que manda a imagem da linha ao nosso servidor. Precisa de sessão (aluno ou adulto da escola). */
 export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
+  const lerLinhaDetalhada = async (
+    { imagem, tracos, enunciado, linhasAnteriores }: PedidoLeitura,
+    sinal: AbortSignal,
+  ): Promise<ResultadoLeituraLinha> => {
+    const anteriores = (linhasAnteriores ?? []).filter((l) => l.trim()).slice(-6);
+    const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
+    const r = await buscar(
+      `/v1/caderno/leitura?tracos=${tracos}`,
+      temContexto
+        ? {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              imagem: await blobParaBase64(imagem),
+              ...(enunciado?.trim() ? { enunciado: enunciado.trim().slice(0, 1000) } : {}),
+              ...(anteriores.length > 0 ? { linhasAnteriores: anteriores.map((l) => l.slice(0, 300)) } : {}),
+            }),
+            signal: sinal,
+          }
+        : {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "image/png" },
+            body: imagem,
+            signal: sinal,
+          },
+    );
+    // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
+    if (r.status === 401 || r.status === 503) registrarLeitor(null);
+    if (!r.ok) throw new Error(`leitura: ${r.status}`);
+    const { latex, suspeita } = (await r.json()) as { latex: string; suspeita?: boolean };
+    return { latex, suspeita: suspeita === true || leituraSuspeita(latex, tracos) };
+  };
   return {
-    async lerLinha({ imagem, tracos, enunciado, linhasAnteriores }, sinal) {
-      const anteriores = (linhasAnteriores ?? []).filter((l) => l.trim()).slice(-6);
-      const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
-      const r = await buscar(
-        `/v1/caderno/leitura?tracos=${tracos}`,
-        temContexto
-          ? {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                imagem: await blobParaBase64(imagem),
-                ...(enunciado?.trim() ? { enunciado: enunciado.trim().slice(0, 1000) } : {}),
-                ...(anteriores.length > 0 ? { linhasAnteriores: anteriores.map((l) => l.slice(0, 300)) } : {}),
-              }),
-              signal: sinal,
-            }
-          : {
-              method: "POST",
-              credentials: "same-origin",
-              headers: { "content-type": "image/png" },
-              body: imagem,
-              signal: sinal,
-            },
-      );
-      // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
-      if (r.status === 401 || r.status === 503) registrarLeitor(null);
-      if (!r.ok) throw new Error(`leitura: ${r.status}`);
-      const { latex } = (await r.json()) as { latex: string };
-      return latex;
+    lerLinhaDetalhada,
+    async lerLinha(pedido, sinal) {
+      return (await lerLinhaDetalhada(pedido, sinal)).latex;
     },
   };
 }

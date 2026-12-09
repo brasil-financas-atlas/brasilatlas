@@ -137,6 +137,8 @@ export interface RespostaLeitura {
 export interface LinhaLida {
   latex: string;
   usage: UsoLeitura;
+  /** True quando a primeira leitura disparou releitura por poucos traços (sinal de dúvida). */
+  suspeita?: boolean;
 }
 
 export const TOKENS_IMAGEM_ESTIMADOS = 1600;
@@ -218,6 +220,7 @@ export function leitorDeLetra(
     const latex = segunda && simbolosDaTinta(segunda) < simbolosDaTinta(primeira) ? segunda : primeira;
     return {
       latex,
+      suspeita: true,
       usage: {
         modelo: r2.uso.modelo || r1.uso.modelo,
         tokensEntrada: r1.uso.tokensEntrada + r2.uso.tokensEntrada,
