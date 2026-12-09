@@ -204,3 +204,30 @@ describe("Item 5: validação de Origin (403 para outro site, sem CORS aberto)",
     }
   });
 });
+
+describe("Item 6: registros contêm só metadados (nunca texto do aluno, cabeçalhos ou chaves)", () => {
+  it("loga apenas rota, motor, ms, tokensEntrada, tokensSaida, custoUsd e status", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response('{"error":"SEGREDO_TEXTO_ALUNO_999"}', { status: 500 }),
+    );
+    await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        headers: { authorization: "Bearer TOKEN_SECRETO_XYZ" },
+        body: JSON.stringify({ etapa: "revisar", resolucao: "TEXTO_DO_ALUNO_CONFIDENCIAL" }),
+      }),
+      { ANTHROPIC_API_KEY: "CHAVE_ANTHROPIC_SECRETA", verificarSessao: sessaoProfessor },
+    );
+    expect(logs.length).toBeGreaterThanOrEqual(1);
+    for (const l of logs) {
+      expect(l).not.toContain("TEXTO_DO_ALUNO_CONFIDENCIAL");
+      expect(l).not.toContain("SEGREDO_TEXTO_ALUNO_999");
+      expect(l).not.toContain("TOKEN_SECRETO_XYZ");
+      expect(l).not.toContain("CHAVE_ANTHROPIC_SECRETA");
+      const obj = JSON.parse(l) as Record<string, unknown>;
+      expect(Object.keys(obj).sort()).toEqual(["custoUsd", "motor", "ms", "rota", "status", "tokensEntrada", "tokensSaida"]);
+    }
+  });
+});

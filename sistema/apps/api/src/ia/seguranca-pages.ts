@@ -343,3 +343,30 @@ export function verificarOrigem(request: Request, env: AmbienteSegurancaPages): 
   if (extras.includes(origem)) return null;
   return respostaProblema(403, "Origem não permitida.");
 }
+
+// ------------------------------------------------------------------ Registros limpos (só metadados)
+
+export interface RegistroIA {
+  rota: RotaIA;
+  motor: string;
+  ms: number;
+  tokensEntrada: number;
+  tokensSaida: number;
+  custoUsd: number;
+  status: number;
+}
+
+/** Registra apenas metadados da chamada: nunca texto/imagem do aluno, cabeçalhos ou chaves. */
+export function registrarChamadaIA(reg: RegistroIA): void {
+  console.log(
+    JSON.stringify({
+      rota: reg.rota,
+      motor: reg.motor,
+      ms: Math.max(0, Math.round(reg.ms)),
+      tokensEntrada: reg.tokensEntrada,
+      tokensSaida: reg.tokensSaida,
+      custoUsd: Number(reg.custoUsd.toFixed(6)),
+      status: reg.status,
+    }),
+  );
+}

@@ -18,6 +18,7 @@
 import {
   exigirSessao,
   lerJsonLimitado,
+  registrarChamadaIA,
   somarGastoDiario,
   verificarCotaETeto,
   verificarOrigem,
@@ -137,24 +138,27 @@ export function traduzirStreamingClaude(
 }
 
 async function chamarClaude(corpo: Record<string, unknown>, env: AmbienteProvas): Promise<Response | null> {
+  const modelo = env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE;
+  const inicio = performance.now();
   const resposta = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify(pedidoProvasClaude(corpo, env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE)),
-  }).catch((erro: unknown) => {
-    console.log("provas: Claude não respondeu", erro instanceof Error ? erro.message : String(erro));
-    return null;
-  });
-  if (!resposta) return null;
-  if (!resposta.ok || !resposta.body) {
-    const detalhe = await resposta.text().catch(() => "");
-    console.log("provas: Claude respondeu", resposta.status, detalhe.slice(0, 200));
+    body: JSON.stringify(pedidoProvasClaude(corpo, modelo)),
+  }).catch(() => null);
+  if (!resposta) {
+    registrarChamadaIA({ rota: "provas", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return null;
   }
-  const modelo = env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE;
+  if (!resposta.ok || !resposta.body) {
+    await resposta.body?.cancel().catch(() => {});
+    registrarChamadaIA({ rota: "provas", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: resposta.status });
+    return null;
+  }
   return new Response(
     traduzirStreamingClaude(resposta.body, ({ entrada, saida }) => {
-      void somarGastoDiario(env, modelo, entrada, saida);
+      void somarGastoDiario(env, modelo, entrada, saida).then((custo) => {
+        registrarChamadaIA({ rota: "provas", motor: modelo, ms: performance.now() - inicio, tokensEntrada: entrada, tokensSaida: saida, custoUsd: custo, status: 200 });
+      });
     }),
     {
       status: 200,
@@ -291,17 +295,20 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
     if (!env.OPENROUTER_KEY) return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
 
+  const modeloOR = env.PROVAS_MODELO || "qwen/qwen3.6-35b-a3b";
+  const inicioOR = performance.now();
   const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENROUTER_KEY}` },
-    body: JSON.stringify(pedidoProvas(corpo, env.PROVAS_MODELO || "qwen/qwen3.6-35b-a3b")),
+    body: JSON.stringify(pedidoProvas(corpo, modeloOR)),
   });
   if (!resposta.ok || !resposta.body) {
-    const detalhe = await resposta.text().catch(() => "");
-    console.log("provas: modelo respondeu", resposta.status, detalhe.slice(0, 200));
+    await resposta.body?.cancel().catch(() => {});
+    registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: resposta.status });
     if (resposta.status === 402) return problema(402, "A conta do modelo está sem crédito. Avise quem cuida do site.");
     return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
+  registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
   return new Response(resposta.body, {
     status: 200,
     headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },

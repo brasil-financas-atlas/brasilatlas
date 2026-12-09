@@ -21,6 +21,7 @@ import {
   exigirSessao,
   lerCorpoLimitado,
   lerJsonLimitado,
+  registrarChamadaIA,
   respostaProblema,
   somarGastoDiario,
   verificarCotaETeto,
@@ -97,7 +98,6 @@ async function comReserva<T>(env: AmbienteIA, fazer: (m: Motor) => Promise<T>): 
       return await fazer(m);
     } catch (erro) {
       ultimo = erro;
-      console.log(`${m.nome} falhou:`, erro instanceof Error ? erro.message : String(erro));
     }
   }
   throw ultimo;
@@ -136,10 +136,13 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   if (png.length === 0 || !PNG.every((b, i) => png[i] === b)) {
     return json({ title: "Mande a linha como imagem PNG" }, 400);
   }
+  const inicio = performance.now();
   try {
-    return json({ latex: await leitorDeLetra(modeloComReserva(env)).lerLinha(png, tracos, request.signal) });
-  } catch (erro) {
-    console.log("leitura falhou:", erro instanceof Error ? erro.message : String(erro));
+    const latex = await leitorDeLetra(modeloComReserva(env)).lerLinha(png, tracos, request.signal);
+    registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+    return json({ latex });
+  } catch {
+    registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
   }
 }
@@ -169,14 +172,19 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
   if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
+  const inicio = performance.now();
   try {
     const gerada = await comReserva(env, (m) => m.dica(pedido));
-    if (!gerada) return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
-    await somarGastoDiario(env, gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida);
+    if (!gerada) {
+      registrarChamadaIA({ rota: "dica", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+      return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
+    }
+    const custo = await somarGastoDiario(env, gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida);
+    registrarChamadaIA({ rota: "dica", motor: gerada.modelo, ms: performance.now() - inicio, tokensEntrada: gerada.tokensEntrada, tokensSaida: gerada.tokensSaida, custoUsd: custo, status: 200 });
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
-  } catch (erro) {
-    console.log("dica falhou:", erro instanceof Error ? erro.message : String(erro));
+  } catch {
+    registrarChamadaIA({ rota: "dica", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return json({ texto: pronta, origem: "pronta", recusa: "falhou" });
   }
 }
@@ -195,11 +203,13 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   const jpeg = foto[0] === 0xff && foto[1] === 0xd8;
   const png = PNG.every((b, i) => foto[i] === b);
   if (foto.length === 0 || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
+  const inicio = performance.now();
   try {
     const pagina = await comReserva(env, (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    registrarChamadaIA({ rota: "pagina", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
     return json(pagina);
-  } catch (erro) {
-    console.log("foto falhou:", erro instanceof Error ? erro.message : String(erro));
+  } catch {
+    registrarChamadaIA({ rota: "pagina", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);
   }
 }
