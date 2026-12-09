@@ -896,9 +896,9 @@ describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta rese
       env,
     );
     expect(r.status).toBe(200);
-    expect(r.headers.get("x-atlas-motor")).toBe("openai/gpt-4o-mini");
-    expect(r.headers.get("x-atlas-reserva")).toBe("1");
-    expect(Number(r.headers.get("x-atlas-ms"))).toBeGreaterThanOrEqual(0);
+    expect(r.headers.get("x-atlas-motor")).toBeNull();
+    expect(r.headers.get("x-atlas-reserva")).toBeNull();
+    expect(r.headers.get("x-atlas-ms")).toBeNull();
 
     expect(logs).toHaveLength(1);
     expect(logs[0]).not.toContain("SEGREDO_ALUNO_CADEIA_123");
@@ -929,7 +929,9 @@ describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta rese
     expect(r1.status).toBe(200);
     const corpo1 = (await r1.json()) as { origem: string };
     expect(corpo1.origem).toBe("pronta");
-    expect(r1.headers.get("x-atlas-motor")).toBe("pronta");
+    expect(r1.headers.get("x-atlas-motor")).toBeNull();
+    expect(r1.headers.get("x-atlas-ms")).toBeNull();
+    expect(r1.headers.get("x-atlas-reserva")).toBeNull();
     // Só chamou o principal (1 chamada); não chamou a reserva não aprovada.
     expect(buscar).toHaveBeenCalledTimes(1);
 

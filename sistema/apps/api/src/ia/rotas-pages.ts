@@ -172,19 +172,12 @@ const modeloComReserva = (env: AmbienteIA, meta: MetaMotor): ModeloDeLeitura => 
   },
 });
 
-export const json = (dados: unknown, status = 200, meta?: { motor: string; ms: number; reserva?: boolean }) =>
+export const json = (dados: unknown, status = 200) =>
   new Response(JSON.stringify(dados), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
-      ...(meta
-        ? {
-            "x-atlas-motor": meta.motor,
-            "x-atlas-ms": String(Math.max(0, Math.round(meta.ms))),
-            "x-atlas-reserva": meta.reserva ? "1" : "0",
-          }
-        : {}),
     },
   });
 
@@ -238,7 +231,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       ...(usage.estimado ? { estimado: true } : {}),
       ...(meta.reserva ? { reserva: true, tentativas: meta.tentativas } : {}),
     });
-    return json(suspeita ? { latex, suspeita: true } : { latex }, 200, { motor: motorResp, ms, reserva: meta.reserva });
+    return json(suspeita ? { latex, suspeita: true } : { latex });
   } catch {
     const ms = performance.now() - inicio;
     const lista = motores(env, "leitura");
@@ -253,11 +246,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       status: 502,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502, {
-      motor: motorFalha,
-      ms,
-      reserva: lista.length > 1,
-    });
+    return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
   }
 }
 
@@ -286,7 +275,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   const pedido = lerPedidoDica(lido.dados);
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
-  if (!ligada(env)) return json({ texto: pronta, origem: "pronta" }, 200, { motor: "pronta", ms: 0, reserva: false });
+  if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
   const inicio = performance.now();
   try {
     const resp = await comReserva(env, "dica", (m) => m.dica(pedido));
@@ -304,11 +293,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
         recusa: "sem_resposta",
         ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
       });
-      return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" }, 200, {
-        motor: "pronta",
-        ms,
-        reserva: resp.reserva,
-      });
+      return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     }
     const motorResp = gerada.modelo || resp.motor;
     const custo = await somarGastoDiario(env, motorResp, gerada.tokensEntrada, gerada.tokensSaida);
@@ -325,11 +310,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
       ...(recusa ? { recusa } : {}),
     });
-    return json(
-      recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" },
-      200,
-      { motor: recusa ? "pronta" : motorResp, ms, reserva: resp.reserva },
-    );
+    return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
   } catch {
     const ms = performance.now() - inicio;
     const lista = motores(env, "dica");
@@ -345,11 +326,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       recusa: "falhou",
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ texto: pronta, origem: "pronta", recusa: "falhou" }, 200, {
-      motor: "pronta",
-      ms,
-      reserva: lista.length > 1,
-    });
+    return json({ texto: pronta, origem: "pronta", recusa: "falhou" });
   }
 }
 
@@ -387,11 +364,7 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       ...(uso.estimado ? { estimado: true } : {}),
       ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
     });
-    return json({ enunciado: pagina.enunciado, linhas: pagina.linhas }, 200, {
-      motor: motorResp,
-      ms,
-      reserva: resp.reserva,
-    });
+    return json({ enunciado: pagina.enunciado, linhas: pagina.linhas });
   } catch {
     const ms = performance.now() - inicio;
     const lista = motores(env, "pagina");
@@ -406,10 +379,6 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       status: 502,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502, {
-      motor: motorFalha,
-      ms,
-      reserva: lista.length > 1,
-    });
+    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);
   }
 }
