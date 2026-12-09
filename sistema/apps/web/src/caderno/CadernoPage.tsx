@@ -137,6 +137,10 @@ function marcarLinhasComTinta(tracos: Traco[]): boolean[] {
   return com;
 }
 
+function linhasIguais(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((l, i) => l === b[i]);
+}
+
 function notaDaLinha(r: Resultado["linhas"][number] | undefined): string | null {
   if (!r) return null;
   if (r.motivo) return r.motivo;
@@ -222,12 +226,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [interacaoCaneta, setInteracaoCaneta] = useState(0);
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
+  const geracaoConferenciaRef = useRef(0);
+  const linhasDoResultadoRef = useRef<string[] | null>(null);
 
   const guardada = useQuestaoGuardada(atividadeId, questaoId, (salvas, situacao) => {
-    setLinhas(salvas.length ? salvas.map((l) => l.texto) : [""]);
-    setResultado(resultadoGuardado(salvas));
+    const textos = salvas.length ? salvas.map((l) => l.texto) : [""];
+    const guardado = resultadoGuardado(salvas);
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = guardado ? textos.slice() : null;
+    setLinhas(textos);
+    setResultado(guardado);
     setFinalServidor(situacao === "conferida" ? "confere" : situacao === "nao_confere" ? "nao_confere" : null);
     setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   });
   const somenteLeitura = modoAtividade && (guardada.envio === "fechada" || !!guardada.conflito || guardada.carregando);
 
@@ -244,10 +255,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (modoAtividade) return;
     const salvo = lerRascunho(problemaId);
     conferirAoAbrir.current = !!salvo;
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setLinhas(salvo ? salvo.linhas : [""]);
     setEnunciado(salvo?.enunciado ?? "");
     setResultado(null);
     setLeiturasCaneta([]);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   }, [problemaId, modoAtividade]);
 
   // Guarda o rascunho a cada mudança (modo livre).
@@ -439,7 +453,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         if (!antes || novo[r] === antes.texto || !novo[r]) novo[r] = texto;
         return novo;
       });
-      if (mudouTexto) setResultado(null);
+      if (mudouTexto) {
+        geracaoConferenciaRef.current += 1;
+        linhasDoResultadoRef.current = null;
+        setResultado(null);
+      }
       if (aplicar) {
         setLeiturasCaneta((atual) => {
           const novo = [...atual];
@@ -472,10 +490,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       await new Promise((ok) => setTimeout(ok, 0)); // deixa o texto lido chegar ao estado
       const pedido = linhasRef.current.slice();
       if (!pedido.some((l) => l.trim())) return;
+      const geracao = geracaoConferenciaRef.current;
       const novo = await verificarLinhas(pedido, gabarito, enunciadoRef.current);
       await folha.current?.esperarCanetaSubir();
       // Se o texto mudou enquanto conferia, esta conferência já é velha: a mudança agendou outra.
-      if (pedido.length === linhasRef.current.length && pedido.every((l, i) => l === linhasRef.current[i])) {
+      if (geracaoConferenciaRef.current === geracao && linhasIguais(pedido, linhasRef.current)) {
+        linhasDoResultadoRef.current = pedido;
         setResultado(novo);
       }
     } catch {
@@ -547,11 +567,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       const novoEnunciado = !problema && !modoAtividade && pagina.enunciado && !enunciado.trim() ? pagina.enunciado : null;
       if (novoEnunciado) setEnunciado(novoEnunciado);
       const novas = pagina.linhas.slice(0, LIMITE_LINHAS).map((l) => l.slice(0, LIMITE_CARACTERES));
+      const geracao = ++geracaoConferenciaRef.current;
+      linhasDoResultadoRef.current = null;
       setLinhas(novas);
       setLeiturasCaneta([]);
       trocarModo("teclado");
       setAvisoFoto(`Li ${novas.length} ${novas.length === 1 ? "linha" : "linhas"} da foto. Confira se está tudo certo e corrija o que precisar.`);
-      setResultado(await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual));
+      const novo = await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual);
+      if (geracaoConferenciaRef.current === geracao && linhasIguais(novas, linhasRef.current)) {
+        linhasDoResultadoRef.current = novas;
+        setResultado(novo);
+      }
     } catch (falha) {
       setAvisoFoto(falha instanceof Error ? falha.message : "Não deu para ler a foto agora.");
     } finally {
@@ -604,9 +630,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   /** O resultado antigo não vale mais para o texto novo. */
   const invalidar = () => {
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setResultado(null);
     setFinalServidor(null);
     setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   };
 
   const mudarLinha = (i: number, valor: string) => {
@@ -679,22 +708,35 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const temTexto = linhas.some((l) => l.trim());
 
   /** Pede a dica ao servidor (que registra o que o aluno viu); sem resposta, fica a dica pronta deste aparelho. */
-  const buscarDica = async (linha: number, tipo: Resultado["tipo_erro"], ajuda: boolean) => {
+  const buscarDica = async (
+    linha: number,
+    tipo: Resultado["tipo_erro"],
+    ajuda: boolean,
+    geracao = geracaoConferenciaRef.current,
+  ) => {
     if (!questaoId) return;
     try {
       const { texto } = await api.pedirDica(questaoId, linha, tipo);
+      if (geracaoConferenciaRef.current !== geracao) return;
       setDicaServidor({ linha, texto, ajuda });
     } catch {
+      if (geracaoConferenciaRef.current !== geracao) return;
       if (ajuda) setDicaServidor({ linha, texto: DICA_SEM_ERRO, ajuda });
     }
   };
 
   const conferir = async (): Promise<Resultado | null> => {
-    if (!temTexto) return null;
+    const pedido = linhasRef.current.slice();
+    if (!pedido.some((l) => l.trim())) return null;
+    const geracao = ++geracaoConferenciaRef.current;
+    const aindaAtual = () =>
+      geracaoConferenciaRef.current === geracao && linhasIguais(pedido, linhasRef.current);
     setSituacao("conferindo");
     setMensagemErro("");
     try {
-      const novo = await verificarLinhas(linhas, gabarito, enunciadoAtual);
+      const novo = await verificarLinhas(pedido, gabarito, enunciadoRef.current);
+      if (!aindaAtual()) return null;
+      linhasDoResultadoRef.current = pedido;
       setResultado(novo);
       registrar({
         problemaId: problema?.id ?? null,
@@ -705,20 +747,27 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       setDicaServidor(null);
       if (modoAtividade) {
         // Guarda já (com o resultado das linhas) e, se houver erro confirmado/digitado, pede a dica.
-        const chegou = await guardada.salvarAgora(paraGuardar(linhas, novo));
+        const chegou = await guardada.salvarAgora(paraGuardar(pedido, novo));
+        if (!aindaAtual()) return null;
         const pendente = linhaComErroPendente(novo, leiturasCanetaRef.current);
-        if (chegou && novo.primeiro_erro && pendente === null) await buscarDica(novo.primeiro_erro, novo.tipo_erro, false);
+        if (chegou && novo.primeiro_erro && pendente === null) {
+          await buscarDica(novo.primeiro_erro, novo.tipo_erro, false, geracao);
+        }
       }
-      return novo;
+      return aindaAtual() ? novo : null;
     } catch (erro) {
-      setMensagemErro(
-        erro instanceof Error && erro.message === "demorou"
-          ? "A conferência demorou demais. Tente dividir a conta em passos menores."
-          : "Não foi possível conferir agora. Verifique a conexão e tente de novo.",
-      );
+      if (aindaAtual()) {
+        setMensagemErro(
+          erro instanceof Error && erro.message === "demorou"
+            ? "A conferência demorou demais. Tente dividir a conta em passos menores."
+            : "Não foi possível conferir agora. Verifique a conexão e tente de novo.",
+        );
+      }
       return null;
     } finally {
-      setSituacao("pronto");
+      if (geracaoConferenciaRef.current === geracao) {
+        setSituacao("pronto");
+      }
     }
   };
 
@@ -726,8 +775,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     const guardadas = paraGuardar(linhas, resultado);
     if (!guardadas.length) return;
     setMensagemErro("");
+    const geracao = geracaoConferenciaRef.current;
     const chegou = await guardada.salvarAgora(guardadas);
-    if (chegou) await buscarDica(guardadas.length, null, true);
+    if (geracaoConferenciaRef.current !== geracao) return;
+    if (chegou) await buscarDica(guardadas.length, null, true, geracao);
     else setDicaServidor({ linha: guardadas.length, texto: DICA_SEM_ERRO, ajuda: true });
   };
 
@@ -737,24 +788,32 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setTerminando(true);
     setMensagemErro("");
     try {
-      const r = resultado ?? (await conferir());
-      if (!r) return;
+      const pedido = linhasRef.current.slice();
+      const resultadoAtual =
+        resultado && linhasDoResultadoRef.current && linhasIguais(linhasDoResultadoRef.current, pedido)
+          ? resultado
+          : null;
+      const r = resultadoAtual ?? (await conferir());
+      if (!r || !linhasIguais(pedido, linhasRef.current)) return;
       if (r.primeiro_erro) {
         setMensagemErro(`Antes de terminar, confira a linha ${r.primeiro_erro}.`);
         return;
       }
-      const ultima = [...linhas].reverse().find((l) => l.trim());
+      const ultima = [...pedido].reverse().find((l) => l.trim());
       if (!ultima) return;
-      const chegou = await guardada.salvarAgora(paraGuardar(linhas, r));
+      const geracao = geracaoConferenciaRef.current;
+      const chegou = await guardada.salvarAgora(paraGuardar(pedido, r));
+      if (geracaoConferenciaRef.current !== geracao || !linhasIguais(pedido, linhasRef.current)) return;
       if (!chegou) {
         setMensagemErro("A resolução ainda não chegou ao servidor. A resposta final é conferida quando a conexão voltar.");
         return;
       }
       const { final } = await api.terminar(questaoId, ultima.trim());
+      if (geracaoConferenciaRef.current !== geracao || !linhasIguais(pedido, linhasRef.current)) return;
       setFinalServidor(final);
       if (final === "nao_confere") {
-        const ultimaLinha = Math.max(1, linhas.findLastIndex((l) => l.trim()) + 1);
-        await buscarDica(ultimaLinha, "interpretacao", false);
+        const ultimaLinha = Math.max(1, pedido.findLastIndex((l) => l.trim()) + 1);
+        await buscarDica(ultimaLinha, "interpretacao", false, geracao);
       }
     } catch (falha) {
       setMensagemErro(falha instanceof ErroServidor ? falha.message : "Não foi possível conferir a resposta final.");
@@ -764,8 +823,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const recomecar = () => {
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setLinhas([""]);
     setResultado(null);
+    setFinalServidor(null);
+    setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
     setLeiturasCaneta([]);
     lidas.current = [];
     salvarTinta([]);
