@@ -659,3 +659,31 @@ def test_conta_nova_com_resultado_negativo_da_linha_anterior():
     # Não usar o resultado negativo (sinal trocado) continua sendo erro
     r_err = verificar(["3 - 8", "= -5", "5 * 2", "= 10"])
     assert r_err["primeiro_erro"] == 3, r_err
+
+
+def test_dois_pontos_como_divisao_e_seta_como_entao():
+    # Divisão escolar com dois-pontos
+    r_div = verificar(["100 : 4 = 25"], gabarito="25")
+    assert r_div["primeiro_erro"] is None, r_div
+    assert r_div["linhas"][0]["estado"] == "ok", r_div
+    assert r_div["final"] == "confere", r_div
+
+    r_div_err = verificar(["100 : 4 = 20"])
+    assert r_div_err["primeiro_erro"] == 1, r_div_err
+    assert r_div_err["linhas"][0]["estado"] == "erro", r_div_err
+
+    # Seta => no começo da linha e encadeando passos na mesma linha
+    r_seta = verificar(["2x + 3 = 11 => 2x = 8", "=> x = 4"], gabarito="x = 4")
+    assert r_seta["primeiro_erro"] is None, r_seta
+    assert all(e in ("inicio", "ok") for e in estados(r_seta)), r_seta
+    assert r_seta["final"] == "confere", r_seta
+
+    r_seta_err = verificar(["2x + 3 = 11 => 2x = 14"])
+    assert r_seta_err["primeiro_erro"] == 1, r_seta_err
+    assert r_seta_err["linhas"][0]["estado"] == "erro", r_seta_err
+    assert r_seta_err["linhas"][0]["tipo"] == "sinal", r_seta_err
+
+    # Linha malformada com => não pode ser chamada de desigualdade
+    r_incompleta = verificar(["2x + 3 = 11 =>"])
+    assert r_incompleta["linhas"][0]["estado"] == "ilegivel", r_incompleta
+    assert "desigualdades" not in (r_incompleta["linhas"][0]["motivo"] or ""), r_incompleta

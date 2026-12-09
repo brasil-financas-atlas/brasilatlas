@@ -298,12 +298,27 @@ def _sem_rotulo(t: str) -> str:
     return resto if re.search(r"\d", resto) else t
 
 
+def _trocar_dois_pontos_divisao(t: str) -> str:
+    """Converte ':' escolar em divisão ('100 : 4 = 25' -> '100/4 = 25'), sem mexer em 'x=1: 1=2A'."""
+    if ":" not in t:
+        return t
+
+    def _sub(m: re.Match[str]) -> str:
+        esq, dir_ = t[: m.start()], t[m.end() :]
+        if "=" in esq and "=" in dir_:
+            return m.group(0)
+        return "/"
+
+    return re.sub(r"(?<=[\d)%A-Za-z])\s*:\s*(?=[\d(A-Za-z+-])", _sub, t)
+
+
 def normalizar(texto: str) -> str:
     t = str(texto or "").strip()
     t = re.sub(r"\\text\s*\{\s*(ou|or)\s*\}", " ou ", t)
     t = re.sub(r"\\text\s*\{\s*(e|and)\s*\}", " e ", t)
     t = re.sub(r"\\(vee|lor)(?![A-Za-z])", " ou ", t)
-    t = re.sub(r"^(\\Rightarrow|\\implies|⇒)\s*", "", t)  # "=> x = 2" no começo da linha
+    t = re.sub(r"^(\\Rightarrow|\\implies|⇒|=>)\s*", "", t)  # "=> x = 2" no começo da linha
+    t = re.sub(r"\\Rightarrow|\\implies|⇒", " => ", t)
     t = re.sub(r"\\(displaystyle|quad|qquad|!)(?![A-Za-z])", " ", t)
     t = t.replace("{,}", ",").replace("\\mathrm{d}", "d").replace("\\infty", "oo").replace("∞", "oo")
     t = t.replace("²", "^2").replace("³", "^3").replace("√(", "sqrt(")
@@ -315,6 +330,7 @@ def normalizar(texto: str) -> str:
     t = re.sub(r"R\s*\\?\$", "", t)  # R$ 2.000 -> 2000 ; R$ 2.000,50 -> 2.000,50
     t = re.sub(r"\\text\s*\{\s*(de|do|da|sobre)\s*\}", r" \1 ", t)  # leitura de letra: 10\% \text{de} 250
     t = _sem_rotulo(t)
+    t = _trocar_dois_pontos_divisao(t)
     t = t.replace("$", " ")  # $...$ em volta da conta, como a leitura de letra pode devolver
     t = t.replace("\\,", " ").replace("\\;", " ").replace("\\ ", " ")
     t = _trocar_frac(t)
@@ -392,6 +408,8 @@ class Linha:
         self.casas_valores: list[int | None] = []
         self.eh_taxa = False
         self.indice_raiz: int | None = None  # x1, x_2 -> 1, 2 (uma das raízes da equação)
+        self.primeira_implicacao: Linha | None = None  # "2x + 3 = 11 => 2x = 8": passo de entrada
+        self.implicacao_ok = False
 
     def como_equacao(self) -> sp.Expr | None:
         if self.tipo == "equacao":
@@ -599,6 +617,33 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
     """Lê uma linha que não começa com "=". Devolve o significado e notas (erros de conta dentro da
     própria linha)."""
     t = normalizar(str(texto).strip())
+    if "=>" in t:
+        passos_txt = [p.strip() for p in t.split("=>")]
+        if any(not p for p in passos_txt):
+            raise ErroLeitura("seta incompleta")
+        notas_all: list[str] = []
+        passos: list[Linha] = []
+        for p in passos_txt:
+            sub_l, sub_n = _significado_norm(p)
+            sub_l.texto_normalizado = p
+            passos.append(sub_l)
+            notas_all.extend(sub_n)
+        tudo_ok = not notas_all
+        for k in range(len(passos) - 1):
+            v = _comparar(passos[k], passos[k + 1])
+            if v.get("estado") == "erro":
+                notas_all.append(f"conta_interna:{k}:{v.get('tipo') or 'algebra'}")
+                tudo_ok = False
+            elif v.get("estado") != "ok":
+                tudo_ok = False
+        linha = passos[-1]
+        linha.primeira_implicacao = passos[0]
+        linha.implicacao_ok = tudo_ok
+        return linha, notas_all
+    return _significado_norm(t)
+
+
+def _significado_norm(t: str) -> tuple[Linha, list[str]]:
     t = re.sub(r"\\pm|±", "+-", t)
     alternativas = _dividir_solucoes(t)
     if alternativas is not None:
@@ -1059,11 +1104,12 @@ def _conta_fechada(texto: str | None) -> bool:
 def _motivo_ilegivel(texto: str) -> str:
     """Por que a linha não foi lida, em palavras para o aluno (nunca o texto de erro do leitor)."""
     t = str(texto or "")
+    t_sem_seta = t.replace("=>", " ")
     for chaves, oque in (((r"\lim",), "limites"), ((r"\sum", r"\prod"), "somatórios"),
                          ((r"\frac{d", r"\partial", "'(", r"\prime"), "derivadas"),
                          ((r"\vec", r"\overrightarrow", r"\hat"), "vetores"),
                          (("<", ">", r"\le", r"\ge", "≤", "≥"), "desigualdades")):
-        if any(k in t for k in chaves):
+        if any(k in t_sem_seta for k in chaves):
             return f"O caderno ainda não confere {oque}. Esta linha fica sem conferência."
     if r"\int" in t:
         return "Não consegui ler esta integral. Confira os parênteses e o dx."
@@ -1288,7 +1334,8 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             resultado.append(item)
             significados.append(None)
             continue
-        continuacao = str(texto).strip().startswith("=")
+        texto_limpo = str(texto).strip()
+        continuacao = texto_limpo.startswith("=") and not texto_limpo.startswith("=>")
         veredito_continuacao: dict[str, Any] | None = None
         try:
             if continuacao:
@@ -1355,11 +1402,12 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 except Exception:  # noqa: BLE001
                     item.update(estado="indeciso")
         elif anterior is not None:
+            alvo = atual.primeira_implicacao or atual
             try:
-                veredito = _comparar(anterior, atual)
+                veredito = _comparar(anterior, alvo)
             except Exception:  # noqa: BLE001
                 veredito = {"estado": "indeciso"}
-            if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, atual):
+            if veredito.get("tipo") == "perdeu_solucoes" and _so_descartou_raizes_falsas(original, anterior, alvo):
                 veredito = {"estado": "ok", "nota": "descartou_raiz_falsa"}
             if (
                 veredito.get("estado") == "erro"
@@ -1374,12 +1422,15 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         if item["estado"] == "inicio" and atual.conta_fechada:
             # "250 * 0,9 = 225" abrindo uma conta: certa por dentro (uma conta errada já virou conta_interna).
             item.update(estado="ok", nota=item.get("nota") or "conta_certa")
+        elif item["estado"] == "inicio" and atual.implicacao_ok:
+            item.update(estado="ok")
 
         ao_lado = _resultado_ao_lado(atual, cadeia)
         if ao_lado:
             conhecidos[atual.variavel] = atual.valores[0]
-        if original is None and atual.tipo in ("equacao", "solucoes") and atual.variavel is not None and not ao_lado:
-            original = atual
+        base_orig = atual.primeira_implicacao or atual
+        if original is None and base_orig.tipo in ("equacao", "solucoes") and base_orig.variavel is not None and not ao_lado:
+            original = base_orig
         if atual.tipo == "expressao":
             cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
         elif atual.tipo == "solucoes" and len(atual.valores) == 1 and not atual.valores[0].free_symbols:
@@ -1407,8 +1458,16 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
 
     # Linha 1 contra a equação do enunciado.
     primeira = next((i for i, s in enumerate(significados) if s is not None), None)
-    if primeira is not None and resultado[primeira]["estado"] != "erro" and not str(linhas[primeira]).strip().startswith("="):
-        conferida = _conferir_com_enunciado(enunciado, significados[primeira])  # type: ignore[arg-type]
+    if (
+        primeira is not None
+        and resultado[primeira]["estado"] != "erro"
+        and not (
+            str(linhas[primeira]).strip().startswith("=")
+            and not str(linhas[primeira]).strip().startswith("=>")
+        )
+    ):
+        alvo_enunc = significados[primeira].primeira_implicacao or significados[primeira]  # type: ignore[union-attr]
+        conferida = _conferir_com_enunciado(enunciado, alvo_enunc)  # type: ignore[arg-type]
         if conferida:
             resultado[primeira].update(conferida)
 
@@ -1513,10 +1572,22 @@ def _pode_ser_continuada(linha: Linha, cadeia: list[tuple[int, sp.Expr]]) -> boo
 def _latex_da_linha(texto: str, linha: Linha) -> str | None:
     try:
         bruto = str(texto).strip()
-        prefixo = "= " if bruto.startswith("=") else ""
+        prefixo = "= " if bruto.startswith("=") and not bruto.startswith("=>") else ""
         if prefixo:
             bruto = bruto[1:]
         t = re.sub(r"\\pm|±", "+-", normalizar(bruto))
+        if "=>" in t:
+            locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
+            passos_latex = []
+            for passo in t.split("=>"):
+                partes_p = re.split(r"(?<![<>!=])=(?!=)", passo)
+                lados_p = []
+                for p in partes_p:
+                    p = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", p)
+                    e = parse_expr(p, local_dict=locais, transformations=_TRANSFORMACOES_TELA, evaluate=False)
+                    lados_p.append(_latex(e))
+                passos_latex.append(" = ".join(lados_p))
+            return prefixo + r" \Rightarrow ".join(passos_latex)
         if linha.tipo == "solucoes" and len(linha.valores) > 1:
             v = sp.latex(linha.variavel)
             return " \\text{ ou } ".join(f"{v} = {_latex(x)}" for x in linha.valores)
