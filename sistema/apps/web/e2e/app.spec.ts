@@ -453,3 +453,171 @@ test("caderno modo caneta grava tinta pendente imediatamente ao trocar de proble
     .toBe(2);
   expect(pageErrors).toEqual([]);
 });
+
+test("corrida em conferir() descarta resultado velho e Terminei reconfere após edição (achado 5)", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+  const { pageErrors } = coletarErros(page);
+
+  // Ativa demonstração e entra como aluno (Igor, K4P9-7RXH) na questão demo-q3 que começa com erro na linha 2.
+  await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Entrar como direção/i }).click();
+  await expect(page).toHaveURL(/#\/escola/);
+
+  await page.goto("/#/aluno/entrar", { waitUntil: "networkidle" });
+  await page.fill("#codigo-aluno", "K4P97RXH");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.locator(".aluno-atividades")).toBeVisible({ timeout: 15_000 });
+
+  await page.goto("/#/caderno?atividade=demo-at1&questao=demo-q3");
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
+    timeout: 120_000,
+  });
+
+  const linha2 = page.getByRole("textbox", { name: "Linha 2", exact: true });
+  const linha3 = page.getByRole("textbox", { name: "Linha 3", exact: true });
+  await expect(linha2).toHaveValue("5x - 3x = 8 - 2");
+
+  // Dispara Conferir resolução com o erro antigo e edita imediatamente enquanto a conferência está em voo.
+  await page.getByRole("button", { name: "Conferir resolução" }).click();
+  await linha2.fill("5x - 3x = 8 + 2");
+  await linha3.fill("2x = 10");
+  await linha3.press("Enter");
+  const linha4 = page.getByRole("textbox", { name: "Linha 4", exact: true });
+  await linha4.fill("x = 5");
+
+  // Espera o retorno tardio da conferência antiga (Pyodide + atraso da demo) e garante que não sobrescreveu.
+  await page.waitForTimeout(500);
+  await expect(page.locator(".caderno-linha--erro")).toHaveCount(0);
+  await expect(page.locator(".caderno-dica")).toHaveCount(0);
+
+  // Terminei precisa reconferir as linhas novas e aprovar a resposta final.
+  await page.getByRole("button", { name: "Terminei" }).click();
+  await expect(page.locator(".caderno-final--ok")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".caderno-final--ok")).toContainText("Resposta final confere");
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Antes de terminar");
+  await expect(page.locator(".caderno-linha--erro")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
+test("modo avião abre Problemas e Conceitos pré-cacheados e mostra ErrorBoundary em tela não cacheada (achado 6)", async ({
+  page,
+  context,
+}) => {
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/i, (route) => route.abort());
+  await context.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+
+  // 1ª visita no caderno: ativa SW e espera pré-cache de BancoPage e ConceitosPage.
+  await page.goto("/#/caderno?problema=desconto-sucessivo");
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
+    timeout: 120_000,
+  });
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const nomes = await caches.keys();
+          const urls: string[] = [];
+          for (const n of nomes) {
+            const c = await caches.open(n);
+            const reqs = await c.keys();
+            for (const r of reqs) urls.push(new URL(r.url).pathname);
+          }
+          return {
+            temBanco: urls.some((u) => /\/assets\/BancoPage-.*\.js$/i.test(u)),
+            temConceitos: urls.some((u) => /\/assets\/ConceitosPage-.*\.js$/i.test(u)),
+          };
+        }),
+      { timeout: 15_000 },
+    )
+    .toEqual({ temBanco: true, temConceitos: true });
+
+  await context.setOffline(true);
+  try {
+    // Problemas (#/problemas) e Conceitos (#/conceitos) abrem offline sem tela branca.
+    await page.getByRole("link", { name: "Escolher outro problema" }).click();
+    await expect(page).toHaveURL(/#\/problemas/);
+    await expect(page.getByRole("heading", { level: 1, name: /Problemas prontos/i })).toBeVisible();
+
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Conceitos" }).click();
+    await expect(page).toHaveURL(/#\/conceitos/);
+    await expect(page.getByRole("heading", { level: 1, name: /As ideias por trás das contas/i })).toBeVisible();
+    await expect(page.locator("#conceito-juros-compostos .katex")).toBeVisible();
+
+    // Rota lazy não cacheada (#/provas) mostra ErrorBoundary amigável mantendo o cabeçalho.
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Provas" }).click();
+    await expect(page).toHaveURL(/#\/provas/);
+    await expect(page.locator("header.topo")).toBeVisible();
+    const aviso = page.locator(".erro-rota[role='alert']");
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toContainText(/sem conexão/i);
+    await expect(aviso.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    await expect(aviso.getByRole("button", { name: "Voltar ao caderno" })).toBeVisible();
+
+    // "Voltar ao caderno" retorna ao caderno offline.
+    await aviso.getByRole("button", { name: "Voltar ao caderno" }).click();
+    await expect(page).toHaveURL(/#\/caderno/);
+    await expect(page.getByRole("heading", { level: 1, name: /Resolva passo a passo/i })).toBeVisible();
+
+    // Voltando a ter conexão, "Tentar de novo" recupera a rota sem precisar recarregar.
+    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Provas" }).click();
+    await expect(aviso).toBeVisible();
+    await context.setOffline(false);
+    await aviso.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /Pré-correção de provas/i })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("#/comecar, roteiro (Passo 3 e Voltar) e banco como direção (achados 9, 11 e 12)", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  // Achado 9: #/comecar dá retorno qualitativo sem número de acertos.
+  await page.goto("/#/comecar", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await page.getByRole("button", { name: /Ir para as continhas/i }).click();
+  await page.fill("#perg-d1", "12");
+  await page.getByRole("button", { name: /Ver resultado/i }).click();
+  await expect(page.locator(".perg-resumo")).toBeVisible();
+  const titulo = page.getByRole("heading", { level: 1 });
+  await expect(titulo).toHaveText("Veja por onde começar");
+  await expect(titulo).not.toContainText(/\d/);
+  await expect(titulo).not.toContainText(/acertou/i);
+
+  const { consoleErrors } = coletarErros(page);
+
+  // Achado 11: Roteiro — Passo 3 abre 9º B (com alunos e botão Gerar códigos) mesmo sem importar no Passo 2; Voltar ao Passo 1 volta a #/escola.
+  await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Seguir o roteiro guiado/i }).click();
+  const roteiro = page.getByRole("complementary", { name: "Roteiro da demonstração" });
+  await expect(roteiro).toContainText("Passo 1 de 7");
+
+  await roteiro.getByRole("button", { name: "Começar" }).click();
+  await expect(page).toHaveURL(/#\/escola\/importar\?passo=1/);
+  await roteiro.getByRole("button", { name: "Voltar" }).click();
+  await expect(roteiro).toContainText("Passo 1 de 7");
+  await expect(page).toHaveURL(/#\/escola\?passo=0/);
+
+  await roteiro.getByRole("button", { name: "Começar" }).click();
+  await roteiro.getByRole("button", { name: "Próximo" }).click();
+  await expect(roteiro).toContainText("Passo 3 de 7");
+  await expect(page).toHaveURL(/#\/escola\/turma\?id=demo-t2/);
+  await expect(page.getByRole("button", { name: /Gerar códigos/i })).toBeVisible();
+
+  // Achado 12: No papel de direção, marcar problema no banco explica que só o professor da turma cria atividades.
+  await page.goto("/#/problemas", { waitUntil: "networkidle" });
+  await page.locator(".banco-escolher input[type='checkbox']").first().check();
+  const barra = page.getByRole("region", { name: "Montar atividade" });
+  await expect(barra).toContainText("Só o professor da turma cria atividades");
+  await expect(barra).not.toContainText("Crie uma turma");
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

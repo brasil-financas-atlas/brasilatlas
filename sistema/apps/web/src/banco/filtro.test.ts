@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { motivoSemTurmaParaAtividade } from "./BancoPage";
 import { FILTRO_VAZIO, filtrar, temas } from "./filtro";
 import { PROBLEMAS } from "../problemas";
 
@@ -22,5 +23,10 @@ describe("filtro do banco de problemas", () => {
   });
   it("tema filtra e a contagem bate", () => {
     for (const { tema, quantos } of temas()) expect(filtrar({ ...FILTRO_VAZIO, tema })).toHaveLength(quantos);
+  });
+  it("distingue direção sem turmas que leciona de escola sem turmas cadastradas", () => {
+    expect(motivoSemTurmaParaAtividade([])).toBe("sem_turmas");
+    expect(motivoSemTurmaParaAtividade([{ leciona: false }, { leciona: false }])).toBe("so_professor");
+    expect(motivoSemTurmaParaAtividade([{ leciona: false }, { leciona: true }])).toBeNull();
   });
 });
