@@ -14,7 +14,7 @@ Resumo de 4 de dezembro de 2026. Junta as conclusões dos relatórios desta past
 ## Já decidido pelo dono
 
 1. **Sistema próprio, de alto padrão, sem serviço pronto de terceiros no centro.** Código nosso, peças abertas e portáveis (contêineres, Postgres comum, armazenamento compatível com S3), para poder trocar de nuvem sem reescrever.
-2. **A marca não fica vinculada à BRHSIC.** O site só menciona que fizemos a plataforma deles.
+2. **A marca não fica vinculada à BRHSIC.** O site só menciona que fizemos a plataforma deles. Exceção pedida pelo dono em 09/12/2026: a aba Estudos do app tem uma trilha de preparação BRHSIC (`#/estudos`), com a base de matemática financeira e link para o portal da competição.
 3. **Prioridades do sistema:** contas e escolas, correção com inteligência artificial e painel do professor. Conteúdo e simulados vêm depois.
 4. **Máquina do fundador:** placa de jogos de até 32 gigabytes. No piloto, as dicas vêm do Nemotron Nano ajustado pela equipe (o Super de 120 bilhões de parâmetros não roda nessa máquina).
 5. **Público do piloto:** ensino médio e do 6º ao 9º ano. Para o 6º ao 9º, dicas só em atividades abertas pelo professor, como exige a Resolução do Conselho Nacional de Educação de 11 de novembro de 2026. Turmas do 1º ao 5º ano não usam a inteligência artificial.
