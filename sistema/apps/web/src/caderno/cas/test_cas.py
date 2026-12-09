@@ -613,3 +613,33 @@ def test_porcentagem_de_antes_de_variavel():
     assert r_ok["primeiro_erro"] is None, r_ok
     assert estados(r_ok) == ["inicio", "ok", "ok"], r_ok
     assert r_ok["final"] == "confere", r_ok
+
+
+@pytest.mark.parametrize(
+    "linhas",
+    [
+        ["x^2 - 5x + 6 = 0", "x = 2 e x = 3"],
+        ["x^2 - 5x + 6 = 0", "x = 2, x = 3"],
+        ["x^2 - 5x + 6 = 0", r"x = 2 \text{ e } x = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = 2 e x2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_1 = 2, x_2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_{1} = 2, x_{2} = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = 2", "x2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_1 = 2", "x_2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = (5 + 1)/2 = 3", "x2 = (5 - 1)/2 = 2"],
+    ],
+)
+def test_lista_de_solucoes_com_e_virgula_e_subscritos(linhas):
+    r = verificar(linhas, gabarito="x = 2 ou x = 3")
+    assert r["primeiro_erro"] is None, r
+    assert all(e in ("inicio", "ok") for e in estados(r)), r
+    assert r["final"] == "confere", r
+
+
+def test_subscritos_detectam_raiz_errada_e_raiz_esquecida():
+    r_err = verificar(["x^2 - 5x + 6 = 0", "x1 = 2", "x2 = 5"], gabarito="x = 2 ou x = 3")
+    assert r_err["primeiro_erro"] == 3, r_err
+    assert r_err["final"] != "confere", r_err
+
+    r_falta = verificar(["x^2 - 5x + 6 = 0", "x1 = 2"], gabarito="x = 2 ou x = 3")
+    assert r_falta["final"] == "faltou_solucao", r_falta

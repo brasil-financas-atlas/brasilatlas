@@ -301,6 +301,7 @@ def _sem_rotulo(t: str) -> str:
 def normalizar(texto: str) -> str:
     t = str(texto or "").strip()
     t = re.sub(r"\\text\s*\{\s*(ou|or)\s*\}", " ou ", t)
+    t = re.sub(r"\\text\s*\{\s*(e|and)\s*\}", " e ", t)
     t = re.sub(r"\\(vee|lor)(?![A-Za-z])", " ou ", t)
     t = re.sub(r"^(\\Rightarrow|\\implies|⇒)\s*", "", t)  # "=> x = 2" no começo da linha
     t = re.sub(r"\\(displaystyle|quad|qquad|!)(?![A-Za-z])", " ", t)
@@ -326,7 +327,7 @@ def normalizar(texto: str) -> str:
     t = t.replace("\\%", "%")
     # "10% de 250" ou "10% de x" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
     t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,A-Za-z])", "% * ", t, flags=re.I)
-    t = re.sub(r"\d[\d.,]*", _trocar_numero_br, t)
+    t = re.sub(r"\d(?:[\d.,]*\d)?", _trocar_numero_br, t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
     t = re.sub(r"\s+", " ", t).strip()
@@ -390,6 +391,7 @@ class Linha:
         self.casas: int | None = None
         self.casas_valores: list[int | None] = []
         self.eh_taxa = False
+        self.indice_raiz: int | None = None  # x1, x_2 -> 1, 2 (uma das raízes da equação)
 
     def como_equacao(self) -> sp.Expr | None:
         if self.tipo == "equacao":
@@ -560,19 +562,56 @@ def _iguais(
     return None, False
 
 
+_VAR_SUBSCRITO = re.compile(r"^\s*([A-Za-z])(?:_\(?([1-9])\)?|([1-9]))\s*$")
+
+
+def _ler_var_subscrito(texto: str) -> tuple[sp.Symbol, int] | None:
+    m = _VAR_SUBSCRITO.fullmatch(texto)
+    if not m:
+        return None
+    return sp.Symbol(m.group(1)), int(m.group(2) or m.group(3))
+
+
+def _ler_var_de_solucao(texto: str) -> sp.Symbol | None:
+    sub = _ler_var_subscrito(texto)
+    if sub is not None:
+        return sub[0]
+    try:
+        s = _ler_expressao(texto, ja_normalizado=True)
+    except ErroLeitura:
+        return None
+    return s if isinstance(s, sp.Symbol) else None
+
+
+def _dividir_solucoes(t: str) -> list[str] | None:
+    alternativas = re.split(r"\s+(?:ou|or)\s+|;", t)
+    if len(alternativas) > 1 or "+-" in t:
+        return alternativas
+    candidatas = re.split(r"\s+e\s+|,", t)
+    if len(candidatas) > 1 and all("=" in p for p in candidatas):
+        vars_ = [_ler_var_de_solucao(p.split("=", 1)[0]) for p in candidatas]
+        if all(v is not None for v in vars_) and len(set(vars_)) == 1:
+            return candidatas
+    return None
+
+
 def _significado(texto: str) -> tuple[Linha, list[str]]:
     """Lê uma linha que não começa com "=". Devolve o significado e notas (erros de conta dentro da
     própria linha)."""
     t = normalizar(str(texto).strip())
     t = re.sub(r"\\pm|±", "+-", t)
-    alternativas = re.split(r"\s+(?:ou|or)\s+|;", t)
-    if len(alternativas) > 1 or "+-" in t:
+    alternativas = _dividir_solucoes(t)
+    if alternativas is not None:
         return _ler_solucoes(alternativas)
 
     partes = [p for p in re.split(r"(?<![<>!=])=(?!=)", t)]
     if any(not p.strip() for p in partes):
         raise ErroLeitura("lado vazio")
-    exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
+    sub0 = _ler_var_subscrito(partes[0]) if len(partes) >= 2 else None
+    if sub0 is not None:
+        exprs = [sub0[0], *[_ler_expressao(p, ja_normalizado=True) for p in partes[1:]]]
+    else:
+        exprs = [_ler_expressao(p, ja_normalizado=True) for p in partes]
     notas: list[str] = []
 
     if len(exprs) > 1 and any(_tem_integral(e) for e in exprs):
@@ -621,6 +660,8 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
         linha = Linha("solucoes", variavel=esquerda, valores=[direita])
         linha.casas, linha.eh_taxa = infos[-1]
         linha.casas_valores = [linha.casas]
+        if sub0 is not None:
+            linha.indice_raiz = sub0[1]
         return linha, notas
     if isinstance(direita, sp.Symbol) and not esquerda.free_symbols:
         linha = Linha("solucoes", variavel=direita, valores=[esquerda])
@@ -642,8 +683,8 @@ def _ler_solucoes(alternativas: list[str]) -> tuple[Linha, list[str]]:
         if "=" not in alt:
             raise ErroLeitura("solução sem =")
         esq, dir_ = alt.split("=", 1)
-        simbolo = _ler_expressao(esq, ja_normalizado=True)
-        if not isinstance(simbolo, sp.Symbol) or (variavel is not None and simbolo != variavel):
+        simbolo = _ler_var_de_solucao(esq)
+        if simbolo is None or (variavel is not None and simbolo != variavel):
             raise ErroLeitura("soluções de variáveis diferentes")
         variavel = simbolo
         if "+-" in dir_:
@@ -1230,6 +1271,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
     original: Linha | None = None
     cadeia: list[tuple[int, sp.Expr]] = []  # expressões que uma linha "= ..." pode continuar
     conhecidos: dict[sp.Symbol, sp.Expr] = {}  # resultados ao lado, como A = 1/2
+    raizes_acumuladas: dict[sp.Symbol, dict[int, tuple[sp.Expr, int | None, bool]]] = {}
     algum_ilegivel = False
 
     for numero, texto in enumerate(linhas, start=1):
@@ -1266,6 +1308,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         item["latex"] = _latex_da_linha(texto, atual)
         internas = [n for n in notas if n.startswith("conta_interna")]
         lateral = atual.conta_fechada and anterior is not None and anterior.tipo in ("equacao", "solucoes")
+        raiz_parcial = atual.indice_raiz is not None and atual.tipo == "solucoes" and len(atual.valores) == 1
         if internas:
             item.update(estado="erro", tipo=internas[0].split(":")[2], nota="conta_interna")
         elif atual.lados_integral:
@@ -1278,6 +1321,33 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         elif lateral:
             # "2 * 4 = 8" no meio de uma equação: conta ao lado, conferida sozinha e certa.
             item.update(estado="ok", nota="conta_ao_lado")
+        elif raiz_parcial and anterior is not None:
+            if (
+                anterior.tipo in ("equacao", "solucoes")
+                and anterior.variavel == atual.variavel
+                and anterior.indice_raiz is None
+            ):
+                a_conj = _conjunto(anterior, atual.variavel)
+                b_conj = _conjunto(atual, atual.variavel)
+                if a_conj is None or b_conj is None:
+                    item.update(estado="indeciso")
+                else:
+                    mapa_c = {atual.valores[0]: atual.casas}
+                    eh_tx = anterior.eh_taxa or atual.eh_taxa
+                    pertence = _contido(b_conj, a_conj, casas_a=mapa_c, eh_taxa=eh_tx)
+                    if pertence is True:
+                        item.update(estado="ok")
+                    elif pertence is False:
+                        item.update(estado="erro", tipo="algebra")
+                    else:
+                        item.update(estado="indeciso")
+            elif anterior.indice_raiz is not None and anterior.variavel == atual.variavel:
+                item.update(estado="ok")
+            else:
+                try:
+                    item.update(_comparar(anterior, atual))
+                except Exception:  # noqa: BLE001
+                    item.update(estado="indeciso")
         elif anterior is not None:
             try:
                 veredito = _comparar(anterior, atual)
@@ -1308,9 +1378,24 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             cadeia.extend((numero, e) for e in (atual.lados_integral or [atual.expr]))
         elif atual.tipo == "solucoes" and len(atual.valores) == 1 and not atual.valores[0].free_symbols:
             cadeia.append((numero, atual.valores[0]))
+        if raiz_parcial and atual.variavel is not None and atual.indice_raiz is not None:
+            raizes_acumuladas.setdefault(atual.variavel, {})[atual.indice_raiz] = (
+                atual.valores[0],
+                atual.casas,
+                atual.eh_taxa,
+            )
         resultado.append(item)
         significados.append(atual)
-        if not lateral:
+        manter_anterior = (
+            lateral
+            or (
+                raiz_parcial
+                and anterior is not None
+                and anterior.indice_raiz is None
+                and anterior.variavel == atual.variavel
+            )
+        )
+        if not manter_anterior:
             anterior = atual
             texto_anterior = texto
 
@@ -1329,8 +1414,22 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         if (ultima_nao_vazia is not None and ultima_nao_vazia["estado"] in ("ilegivel", "indeciso"))
         else next((s for s in reversed(significados) if s is not None), None)
     )
+    ultima_ref = ultima
+    if (
+        ultima is not None
+        and ultima.indice_raiz is not None
+        and ultima.variavel is not None
+        and ultima.variavel in raizes_acumuladas
+    ):
+        acum = raizes_acumuladas[ultima.variavel]
+        itens_acum = [acum[k] for k in sorted(acum)]
+        combinada = Linha("solucoes", variavel=ultima.variavel, valores=[v for v, _, _ in itens_acum])
+        combinada.casas_valores = [c for _, c, _ in itens_acum]
+        combinada.casas = combinada.casas_valores[0] if len(combinada.casas_valores) == 1 else None
+        combinada.eh_taxa = any(tx for _, _, tx in itens_acum)
+        ultima = combinada
     final = "sem_valor"
-    if (ultima is not None and original is not None and ultima is not original and ultima.tipo == "solucoes"
+    if (ultima is not None and original is not None and ultima_ref is not original and ultima.tipo == "solucoes"
             and not algum_ilegivel):
         a, b = _conjunto(original, ultima.variavel), _conjunto(ultima, ultima.variavel)
         if a is not None and b is not None:
@@ -1341,7 +1440,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             elif _contido(a, b, casas_b=mapa_casas_u, eh_taxa=eh_taxa_ou) is False:
                 final = "faltou_solucao"
     if final in ("raiz_falsa", "faltou_solucao"):
-        indice = max(i for i, s in enumerate(significados) if s is ultima)
+        indice = max(i for i, s in enumerate(significados) if s is ultima_ref)
         if not any(r["estado"] == "erro" for r in resultado):
             resultado[indice].update(estado="erro" if final == "raiz_falsa" else "aviso", tipo=final)
     elif ultima is not None:
@@ -1412,9 +1511,11 @@ def _latex_da_linha(texto: str, linha: Linha) -> str | None:
         if prefixo:
             bruto = bruto[1:]
         t = re.sub(r"\\pm|±", "+-", normalizar(bruto))
-        if linha.tipo == "solucoes" and (re.search(r"\s(?:ou|or)\s|;", t) or "+-" in t):
+        if linha.tipo == "solucoes" and len(linha.valores) > 1:
             v = sp.latex(linha.variavel)
             return " \\text{ ou } ".join(f"{v} = {_latex(x)}" for x in linha.valores)
+        if linha.indice_raiz is not None and linha.tipo == "solucoes" and len(linha.valores) == 1:
+            return f"{sp.latex(linha.variavel)}_{{{linha.indice_raiz}}} = {_latex(linha.valores[0])}"
         partes = re.split(r"(?<![<>!=])=(?!=)", t)
         locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
         latex = []
