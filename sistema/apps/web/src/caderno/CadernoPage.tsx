@@ -106,6 +106,8 @@ const NOTAS: Record<string, string> = {
   substituicao: "Substituição de valores: confira se os dados batem com o enunciado.",
   integral: "Integral conferida derivando o resultado.",
   conta_ao_lado: "Conta ao lado: certa.",
+  conta_certa: "Conta certa.",
+  nova_conta: "Conta nova: certa.",
   confere_enunciado: "Confere com a equação do enunciado.",
 };
 

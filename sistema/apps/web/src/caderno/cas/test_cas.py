@@ -273,7 +273,8 @@ def test_duas_solucoes_comparadas_com_o_gabarito():
 def test_duas_contas_completas_seguidas_sao_contas_novas():
     r = verificar(["5000 * 1,08^3 = 6298,56", "5000 * (1 + 0,08 * 3) = 6200", "6298,56 - 6200 = 98,56"])
     assert r["primeiro_erro"] is None, r
-    assert estados(r)[1] == "inicio"
+    # conta nova e certa por dentro: aparece como certa, com a nota de conta nova
+    assert estados(r)[1] == "ok" and r["linhas"][1]["nota"] == "nova_conta"
 
 
 def test_reescrever_errado_continua_sendo_erro():
@@ -298,3 +299,45 @@ def test_latex_mostra_o_vezes_entre_dois_numeros():
     latex = verificar(["5000 * 1,08^3 = 6298,56"])["linhas"][0]["latex"]
     assert "5000 \\cdot" in latex, latex
     assert verificar(["2x + 3 = 7"])["linhas"][0]["latex"].startswith("2 x"), "não muda letra junto de número"
+
+
+# ---------------------------------------------------------------- problemas com palavras (porcentagem, dinheiro)
+
+DESCONTO = "Um produto de R$ 250 teve um desconto de 10% e, depois, mais um desconto de 5% sobre o novo preço. Qual o preço final?"
+
+
+@pytest.mark.parametrize("linhas", [
+    ["250 - 10% de 250 = 225", "225 - 5% de 225 = 213,75", "R$ 213,75"],
+    ["250 * 0,9 = 225", "225 * 0,95 = 213,75", "R$ 213,75"],
+    ["10% de 250 = 25", "250 - 25 = 225", "5% de 225 = 11,25", "225 - 11,25 = 213,75", "preço final = R$ 213,75"],
+    ["10% do preço: 10% de 250 = 25", "250 - 25 = 225", "5% sobre 225 = 11,25", "225 - 11,25 = 213,75", "Resposta: 213,75"],
+])
+def test_desconto_sucessivo_resolvido_de_varios_jeitos(linhas):
+    r = verificar(linhas, "R$ 213,75", DESCONTO)
+    assert r["final"] == "confere", r
+    assert r["primeiro_erro"] is None, r
+    assert all(e == "ok" for e in estados(r)), r
+
+
+def test_porcentagem_de_um_valor_e_multiplicacao():
+    assert normalizar("10% de 250") == normalizar("10% * 250")
+    assert normalizar("5% sobre 225") == normalizar("5% * 225")
+
+
+def test_rotulo_em_palavras_sai_mas_variavel_fica():
+    assert normalizar("preço final = R$ 213,75") == normalizar("213,75")
+    assert normalizar("R: 213,75") == normalizar("213,75")
+    assert normalizar("x = 5") != normalizar("5")
+    assert normalizar("sen x = 1") != normalizar("1")
+
+
+def test_conta_errada_no_desconto_e_apontada():
+    r = verificar(["250 - 10% de 250 = 225", "225 - 5% de 225 = 212,50", "Resposta: R$ 212,50"], "R$ 213,75", DESCONTO)
+    assert r["primeiro_erro"] == 2, r
+    assert r["final"] == "nao_confere"
+
+
+def test_desconto_somado_nao_confere_com_o_gabarito():
+    # 10% + 5% = 15% de uma vez: cada conta está certa, mas a resposta não é a do problema.
+    r = verificar(["250 - 15% de 250 = 212,50", "R: 212,50"], "R$ 213,75", DESCONTO)
+    assert r["final"] == "nao_confere"
