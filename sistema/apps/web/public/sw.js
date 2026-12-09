@@ -4,11 +4,14 @@
  * Nunca guarda /v1/, /api/ nem respostas de IA.
  */
 const PYODIDE_VERSAO = "__PYODIDE_VERSAO__";
+const PDFJS_VERSAO = "__PDFJS_VERSAO__";
 const BUILD_ID = "__BUILD_ID__";
 const PREFIXO_PYODIDE = `/pyodide/${PYODIDE_VERSAO}/`;
+const PREFIXO_PDFJS = `/pdfjs/${PDFJS_VERSAO}/`;
 const CACHE_PYODIDE = `atlas-pyodide-${PYODIDE_VERSAO}`;
+const CACHE_PDFJS = `atlas-pdfjs-${PDFJS_VERSAO}`;
 const CACHE_VERIFICADOR = `atlas-verificador-${BUILD_ID}`;
-const CACHES_ATUAIS = new Set([CACHE_PYODIDE, CACHE_VERIFICADOR]);
+const CACHES_ATUAIS = new Set([CACHE_PYODIDE, CACHE_PDFJS, CACHE_VERIFICADOR]);
 
 function ehRotaProibida(pathname) {
   return (
@@ -122,6 +125,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith(PREFIXO_PYODIDE)) {
     event.respondWith(cachePrimeiro(req, CACHE_PYODIDE));
+    return;
+  }
+
+  if (url.pathname.startsWith(PREFIXO_PDFJS)) {
+    event.respondWith(cachePrimeiro(req, CACHE_PDFJS));
     return;
   }
 

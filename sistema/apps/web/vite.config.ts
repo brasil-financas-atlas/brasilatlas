@@ -7,7 +7,11 @@ import react from "@vitejs/plugin-react";
 
 const RAIZ_WEB = path.dirname(fileURLToPath(import.meta.url));
 const PASTA_PYODIDE_NPM = path.join(RAIZ_WEB, "node_modules", "pyodide");
+const PASTA_PDFJS_NPM = path.join(RAIZ_WEB, "node_modules", "pdfjs-dist");
 const LIMITE_ARQUIVO_CLOUDFLARE = 25 * 1024 * 1024; // 25 MiB
+
+/** Arquivos do pdf.js realmente necessários em #/provas (sem .map, sem sandbox). */
+const ARQUIVOS_PDFJS = ["pdf.min.mjs", "pdf.worker.min.mjs"] as const;
 
 /** Arquivos do núcleo do Pyodide realmente necessários no navegador (sem .map, sem console.html, sem .d.ts). */
 const ARQUIVOS_NUCLEO_PYODIDE = [
@@ -46,8 +50,8 @@ interface LockPyodide {
   tool?: Record<string, unknown>;
 }
 
-function lerVersaoPyodide(): string {
-  const pkgPath = path.join(PASTA_PYODIDE_NPM, "package.json");
+function lerVersaoPacote(pasta: string): string {
+  const pkgPath = path.join(pasta, "package.json");
   const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version: string };
   return pkg.version;
 }
@@ -216,6 +220,62 @@ function empacotarPyodide(versao: string): Plugin {
   };
 }
 
+/**
+ * Empacota o pdf.js (do pacote npm `pdfjs-dist`) em `/pdfjs/<versao>/` para carregamento
+ * sob demanda em `#/provas`, sem CDN externa, e serve a mesma pasta no `vite dev`.
+ */
+function empacotarPdfJs(versao: string): Plugin {
+  let outDir = "dist";
+  const prefixoUrl = `/pdfjs/${versao}/`;
+  const pastaBuild = path.join(PASTA_PDFJS_NPM, "build");
+  const permitidos = new Set<string>(ARQUIVOS_PDFJS);
+
+  return {
+    name: "empacotar-pdfjs",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const urlSemQuery = (req.url ?? "").split("?")[0] ?? "";
+        if (!urlSemQuery.startsWith(prefixoUrl)) return next();
+        const arquivo = urlSemQuery.slice(prefixoUrl.length);
+        if (!permitidos.has(arquivo)) return next();
+        const origem = path.join(pastaBuild, arquivo);
+        if (!fs.existsSync(origem)) return next();
+
+        res.setHeader("Content-Type", MIME_POR_EXT[".mjs"]!);
+        res.setHeader("Content-Length", String(fs.statSync(origem).size));
+        fs.createReadStream(origem).pipe(res);
+      });
+    },
+    closeBundle() {
+      const raizDist = path.resolve(RAIZ_WEB, outDir);
+      if (!fs.existsSync(raizDist)) return;
+
+      const destino = path.join(raizDist, "pdfjs", versao);
+      fs.rmSync(destino, { recursive: true, force: true });
+      fs.mkdirSync(destino, { recursive: true });
+
+      for (const arquivo of ARQUIVOS_PDFJS) {
+        const origem = path.join(pastaBuild, arquivo);
+        if (!fs.existsSync(origem)) throw new Error(`Arquivo ausente em node_modules/pdfjs-dist/build: ${arquivo}`);
+        const tamanho = fs.statSync(origem).size;
+        if (tamanho > LIMITE_ARQUIVO_CLOUDFLARE) {
+          throw new Error(`Arquivo acima de 25 MiB (limite da Cloudflare Pages): ${arquivo} (${tamanho} bytes)`);
+        }
+        fs.copyFileSync(origem, path.join(destino, arquivo));
+      }
+
+      const swPath = path.join(raizDist, "sw.js");
+      if (fs.existsSync(swPath)) {
+        const swConteudo = fs.readFileSync(swPath, "utf8").replaceAll("__PDFJS_VERSAO__", versao);
+        fs.writeFileSync(swPath, swConteudo, "utf8");
+      }
+    },
+  };
+}
+
 /** Mantém os sourcemaps ocultos fora de dist/, para não publicá-los em produção. */
 function moverSourcemaps(): Plugin {
   let outDir = "dist";
@@ -247,13 +307,15 @@ function moverSourcemaps(): Plugin {
   };
 }
 
-const PYODIDE_VERSAO = lerVersaoPyodide();
+const PYODIDE_VERSAO = lerVersaoPacote(PASTA_PYODIDE_NPM);
+const PDFJS_VERSAO = lerVersaoPacote(PASTA_PDFJS_NPM);
 
 export default defineConfig({
   define: {
     __PYODIDE_VERSAO__: JSON.stringify(PYODIDE_VERSAO),
+    __PDFJS_VERSAO__: JSON.stringify(PDFJS_VERSAO),
   },
-  plugins: [react(), empacotarPyodide(PYODIDE_VERSAO), moverSourcemaps()],
+  plugins: [react(), empacotarPyodide(PYODIDE_VERSAO), empacotarPdfJs(PDFJS_VERSAO), moverSourcemaps()],
   worker: { format: "es" },
   build: { outDir: "dist", sourcemap: "hidden" },
   server: {

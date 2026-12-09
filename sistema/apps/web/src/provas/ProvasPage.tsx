@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { carregarKatex } from "../katex";
 import { MAX_PAGINAS, prepararPaginas } from "./paginas";
 import { executarNoTrabalhador } from "./executarTrabalhador";
 import type { ItemRevisado, Modo, Pagina, ResultadoRevisao } from "./tipos";
@@ -52,7 +51,18 @@ const CHAVE_SENHA = "atlas-provas:senha";
 
 function Tex({ fonte }: { fonte: string }) {
   const limpo = String(fonte).trim().replace(/^\$+|\$+$/g, "");
-  const html = katex.renderToString(limpo, { throwOnError: false, trust: false, strict: "ignore" });
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let ativo = true;
+    void carregarKatex().then((katex) => {
+      if (!ativo) return;
+      setHtml(katex.renderToString(limpo, { throwOnError: false, trust: false, strict: "ignore" }));
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [limpo]);
+  if (html === null) return <span className="provas-tex">{limpo}</span>;
   return <span className="provas-tex" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
