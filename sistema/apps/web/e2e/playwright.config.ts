@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 
 const raizWeb = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const porta = Number(process.env.PLAYWRIGHT_PORT || 4173);
+const urlBase = `http://127.0.0.1:${porta}`;
 
 /**
  * Testes de ponta a ponta contra o build de produção servido por `vite preview`.
@@ -21,7 +23,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    baseURL: urlBase,
     trace: "retain-on-failure",
   },
   projects: [
@@ -31,9 +33,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    command: `vite preview --host 127.0.0.1 --port ${porta} --strictPort`,
     cwd: raizWeb,
-    url: "http://127.0.0.1:4173",
+    url: urlBase,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
   },

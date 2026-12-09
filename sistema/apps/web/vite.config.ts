@@ -60,6 +60,10 @@ function sha256Arquivo(caminho: string): string {
   return crypto.createHash("sha256").update(fs.readFileSync(caminho)).digest("hex");
 }
 
+function sha256Base64(conteudo: string): string {
+  return crypto.createHash("sha256").update(conteudo, "utf8").digest("base64");
+}
+
 function montarLockEnxuto(): { lock: LockPyodide; wheels: { nome: string; sha256: string }[] } {
   const lockOriginal = JSON.parse(
     fs.readFileSync(path.join(PASTA_PYODIDE_NPM, "pyodide-lock.json"), "utf8"),
@@ -401,6 +405,77 @@ function otimizarHtmlInicial(): Plugin {
   };
 }
 
+/**
+ * Calcula os hashes SHA-256 dos blocos <style> e <script> embutidos em dist/index.html
+ * (gerados por otimizarHtmlInicial) e injeta nas diretivas da CSP em dist/_headers.
+ */
+function injetarHashesCsp(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "injetar-hashes-csp",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const raizDist = path.resolve(RAIZ_WEB, outDir);
+      const htmlPath = path.join(raizDist, "index.html");
+      const headersPath = path.join(raizDist, "_headers");
+      if (!fs.existsSync(htmlPath) || !fs.existsSync(headersPath)) return;
+
+      const html = fs.readFileSync(htmlPath, "utf8");
+      const hashesScript: string[] = [];
+      for (const m of html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+        const corpo = m[1]!.replace(/\r\n?/g, "\n");
+        if (corpo.length > 0) hashesScript.push(`'sha256-${sha256Base64(corpo)}'`);
+      }
+
+      const hashesEstilo: string[] = [];
+      for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+        const corpo = m[1]!.replace(/\r\n?/g, "\n");
+        if (corpo.length > 0) hashesEstilo.push(`'sha256-${sha256Base64(corpo)}'`);
+      }
+
+      const acrescentar = (valor: string, extras: string[]) => {
+        const partes = valor.trim().split(/\s+/).filter(Boolean);
+        for (const extra of extras) {
+          if (!partes.includes(extra)) partes.push(extra);
+        }
+        return partes.join(" ");
+      };
+
+      const linhas = fs.readFileSync(headersPath, "utf8").split(/\r?\n/);
+      let encontrouCsp = false;
+      const atualizadas = linhas.map((linha) => {
+        const m = linha.match(/^(\s*Content-Security-Policy:\s*)(.+)$/i);
+        if (!m) return linha;
+        encontrouCsp = true;
+        const diretivas = m[2]!
+          .split(";")
+          .map((d) => d.trim())
+          .filter(Boolean)
+          .map((d) => {
+            const espaco = d.search(/\s/);
+            const nome = (espaco === -1 ? d : d.slice(0, espaco)).toLowerCase();
+            const valor = espaco === -1 ? "" : d.slice(espaco + 1);
+            if (nome === "script-src" && hashesScript.length > 0) {
+              return `script-src ${acrescentar(valor, hashesScript)}`;
+            }
+            if ((nome === "style-src" || nome === "style-src-elem") && hashesEstilo.length > 0) {
+              return `${nome} ${acrescentar(valor, hashesEstilo)}`;
+            }
+            return d;
+          });
+        return `${m[1]}${diretivas.join("; ")}`;
+      });
+
+      if (!encontrouCsp) {
+        throw new Error("dist/_headers precisa declarar Content-Security-Policy");
+      }
+      fs.writeFileSync(headersPath, atualizadas.join("\n"), "utf8");
+    },
+  };
+}
+
 /** Mantém os sourcemaps ocultos fora de dist/, para não publicá-los em produção. */
 function moverSourcemaps(): Plugin {
   let outDir = "dist";
@@ -446,6 +521,7 @@ export default defineConfig({
     otimizarHtmlInicial(),
     empacotarPyodide(PYODIDE_VERSAO),
     empacotarPdfJs(PDFJS_VERSAO),
+    injetarHashesCsp(),
     moverSourcemaps(),
   ],
   worker: { format: "es" },
