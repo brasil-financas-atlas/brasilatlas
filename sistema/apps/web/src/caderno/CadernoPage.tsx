@@ -38,8 +38,9 @@ import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
 import { emDemonstracao } from "../escola/estadoDemonstracao";
 import { LIMITE_CARACTERES, LIMITE_LINHAS, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
-import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
-import type { Resultado } from "./cas/tipos";
+import { observarProgressoVerificador, prepararVerificador, verificarLinhas } from "./cas/casCliente";
+import { textoProgressoVerificador } from "./cas/progresso";
+import type { ProgressoVerificador, Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
 import { registrar } from "../aluno/historico";
@@ -184,6 +185,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [linhas, setLinhas] = useState<string[]>(LINHAS_INICIAIS);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [situacao, setSituacao] = useState<Situacao>("carregando");
+  const [progressoVerificador, setProgressoVerificador] = useState<ProgressoVerificador | null>(null);
   const [mensagemErro, setMensagemErro] = useState("");
   const campos = useRef<(HTMLInputElement | null)[]>([]);
   const focoPendente = useRef<number | null>(null);
@@ -258,16 +260,25 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     }
   }, [linhas, enunciado, problemaId, modoAtividade]);
 
-  // Liga o verificador assim que a página abre (a primeira vez baixa alguns megabytes).
+  // Liga o verificador em segundo plano assim que o caderno abre, com progresso em texto.
+  const iniciarVerificador = useCallback(() => {
+    setSituacao("carregando");
+    setProgressoVerificador(null);
+    return prepararVerificador();
+  }, []);
   useEffect(() => {
     let vivo = true;
-    prepararVerificador()
+    const parar = observarProgressoVerificador((p) => {
+      if (vivo) setProgressoVerificador(p);
+    });
+    iniciarVerificador()
       .then(() => vivo && setSituacao("pronto"))
       .catch(() => vivo && setSituacao("falhou"));
     return () => {
       vivo = false;
+      parar();
     };
-  }, []);
+  }, [iniciarVerificador]);
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
   const [iaLigada, setIaLigada] = useState(false);
@@ -1221,9 +1232,25 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             Começar de novo
           </button>
         )}
-        <span className="caderno-situacao" role="status">
-          {situacao === "carregando" && "Preparando o verificador (demora só na primeira vez)..."}
-          {situacao === "falhou" && "Não foi possível carregar o verificador. Confira a internet e recarregue a página."}
+        <span className="caderno-situacao" role="status" aria-live="polite">
+          {situacao === "carregando" && textoProgressoVerificador(progressoVerificador)}
+          {situacao === "falhou" && (
+            <>
+              Não foi possível carregar o verificador. Confira a internet e{" "}
+              <button
+                type="button"
+                className="caderno-link"
+                onClick={() => {
+                  iniciarVerificador()
+                    .then(() => setSituacao("pronto"))
+                    .catch(() => setSituacao("falhou"));
+                }}
+              >
+                tente de novo
+              </button>
+              .
+            </>
+          )}
           {mensagemErro}
         </span>
         {modoAtividade && !guardada.carregando && guardada.envio !== "fechada" && (
