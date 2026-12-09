@@ -504,6 +504,8 @@ export interface RegistroIA {
   tentativas?: number;
   /** Motivo de recusa do filtro da dica (somente código curto, nunca texto do aluno). */
   recusa?: string;
+  /** Por que cada motor falhou ("modelo=motivo", ver falha.ts); nunca a mensagem crua. */
+  falhas?: string[];
 }
 
 /** Registra apenas metadados da chamada: nunca texto/imagem do aluno, cabeçalhos ou chaves. */
@@ -521,6 +523,7 @@ export function registrarChamadaIA(reg: RegistroIA): void {
       ...(reg.reserva ? { reserva: true } : {}),
       ...(reg.tentativas && reg.tentativas > 1 ? { tentativas: reg.tentativas } : {}),
       ...(reg.recusa ? { recusa: reg.recusa } : {}),
+      ...(reg.falhas?.length ? { falhas: reg.falhas } : {}),
     }),
   );
 }

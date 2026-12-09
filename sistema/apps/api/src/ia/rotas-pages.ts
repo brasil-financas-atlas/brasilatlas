@@ -14,6 +14,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
+import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import {
@@ -145,7 +146,7 @@ async function comReserva<T>(
   fazer: (m: Motor) => Promise<T>,
   aoUsar?: ColetorUso,
 ): Promise<ResultadoReserva<T>> {
-  let ultimo: unknown = new Error("nenhum motor de IA ligado");
+  const falhas: { motor: string; falha: Falha }[] = [];
   const lista = motores(env, finalidade, aoUsar);
   for (let i = 0; i < lista.length; i++) {
     const m = lista[i]!;
@@ -153,10 +154,10 @@ async function comReserva<T>(
       const valor = await fazer(m);
       return { valor, motor: m.nome, reserva: i > 0, tentativas: i + 1 };
     } catch (erro) {
-      ultimo = erro;
+      falhas.push({ motor: m.nome, falha: classificarFalha(erro) });
     }
   }
-  throw ultimo;
+  throw new FalhaDosMotores(falhas);
 }
 
 async function somarTodosGastos(env: AmbienteIA, usos: UsoFaturado[]): Promise<number> {
@@ -200,6 +201,21 @@ export const json = (dados: unknown, status = 200) =>
       "x-content-type-options": "nosniff",
     },
   });
+
+/** Códigos curtos da falha de cada motor ("modelo=motivo"), para o log; nunca a mensagem crua. */
+function falhasDe(erro: unknown): { falhas: string[]; principal: string } {
+  if (erro instanceof FalhaDosMotores) {
+    return { falhas: erro.falhas.map((f) => `${f.motor}=${f.falha}`), principal: erro.principal };
+  }
+  const f = classificarFalha(erro);
+  return { falhas: [f], principal: f };
+}
+
+/** Resposta de falha com o motivo no cabeçalho x-ia-falha: dá para ver a causa sem abrir o painel. */
+function comFalha(resposta: Response, principal: string): Response {
+  resposta.headers.set("x-ia-falha", principal);
+  return resposta;
+}
 
 const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY?.trim() || env.OPENROUTER_KEY?.trim());
 
@@ -259,8 +275,9 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       ...(meta.reserva ? { reserva: true, tentativas: meta.tentativas } : {}),
     });
     return json(suspeita ? { latex, suspeita: true } : { latex });
-  } catch {
+  } catch (erro) {
     const ms = performance.now() - inicio;
+    const { falhas, principal } = falhasDe(erro);
     const lista = motores(env, "leitura");
     const motorFalha = lista[0]?.nome ?? "nenhum";
     const custo = await somarTodosGastos(env, usosFaturados);
@@ -274,9 +291,10 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       tokensSaida: saidaTotal,
       custoUsd: custo,
       status: 502,
+      falhas,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502);
+    return comFalha(json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502), principal);
   }
 }
 
@@ -351,8 +369,9 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       ...(recusa ? { recusa } : {}),
     });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
-  } catch {
+  } catch (erro) {
     const ms = performance.now() - inicio;
+    const { falhas, principal } = falhasDe(erro);
     const lista = motores(env, "dica");
     const motorFalha = lista[0]?.nome ?? "nenhum";
     const custo = await somarTodosGastos(env, usosFaturados);
@@ -367,9 +386,10 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       custoUsd: custo,
       status: 502,
       recusa: "falhou",
+      falhas,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ texto: pronta, origem: "pronta", recusa: "falhou" });
+    return comFalha(json({ texto: pronta, origem: "pronta", recusa: "falhou" }), principal);
   }
 }
 
@@ -420,8 +440,9 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
     });
     return json({ enunciado: pagina.enunciado, linhas: pagina.linhas });
-  } catch {
+  } catch (erro) {
     const ms = performance.now() - inicio;
+    const { falhas, principal } = falhasDe(erro);
     const lista = motores(env, "pagina");
     const motorFalha = lista[0]?.nome ?? "nenhum";
     const custo = await somarTodosGastos(env, usosFaturados);
@@ -435,8 +456,9 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       tokensSaida: saidaTotal,
       custoUsd: custo,
       status: 502,
+      falhas,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);
+    return comFalha(json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502), principal);
   }
 }
