@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: [
+      "testes/conferencia.test.ts",
       "testes/ia.test.ts",
       "testes/provas.test.ts",
       "testes/bench.test.ts",
