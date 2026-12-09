@@ -22,12 +22,27 @@ interface PdfJs {
 
 let pdfjs: Promise<PdfJs> | null = null;
 
-function carregarPdfJs(): Promise<PdfJs> {
-  pdfjs ??= import(/* @vite-ignore */ `${PDFJS}pdf.min.mjs`).then((m: PdfJs) => {
-    m.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
-    return m;
-  });
+/** Carrega o pdf.js uma vez; se o carregamento falhar, limpa o cache para permitir nova tentativa. */
+export function carregarPdfJs(
+  importar: () => Promise<PdfJs> = () => import(/* @vite-ignore */ `${PDFJS}pdf.min.mjs`),
+): Promise<PdfJs> {
+  if (!pdfjs) {
+    pdfjs = importar()
+      .then((m) => {
+        m.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.mjs`;
+        return m;
+      })
+      .catch((erro: unknown) => {
+        pdfjs = null;
+        throw erro;
+      });
+  }
   return pdfjs;
+}
+
+/** Limpa o cache do pdf.js (usado em testes). */
+export function limparCachePdfJs() {
+  pdfjs = null;
 }
 
 function tela(largura: number, altura: number) {

@@ -16,7 +16,7 @@ export const Selo = () => (
 );
 
 export const COMO_FUNCIONA =
-  "Montado no seu aparelho a partir dos dados do caderno; nada é enviado. A versão escrita pelo Claude, a inteligência artificial da Anthropic, entra quando a escola ligar esse recurso.";
+  "Montado no seu aparelho a partir dos dados do caderno; nada é enviado. A versão escrita por inteligência artificial entra quando a escola ligar esse recurso.";
 
 /* ---------- Aluno: cronograma da semana ---------- */
 

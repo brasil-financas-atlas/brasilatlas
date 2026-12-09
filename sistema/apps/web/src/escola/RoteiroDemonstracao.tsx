@@ -61,7 +61,7 @@ const PASSOS_GUIADOS: Passo[] = [
     papel: null,
     titulo: "O que vem a seguir",
     texto:
-      "A dica escrita pelo Claude, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
+      "A dica escrita por inteligência artificial, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
   },
 ];
 
@@ -126,7 +126,16 @@ export default function RoteiroDemonstracao() {
       </div>
       <div className="roteiro-acoes">
         {passo > 0 && (
-          <button type="button" className="escola-link" onClick={() => irParaPasso(passo - 1)}>
+          <button
+            type="button"
+            className="escola-link"
+            onClick={() => {
+              const anterior = passo - 1;
+              irParaPasso(anterior);
+              const acao = PASSOS[anterior]?.acao;
+              if (acao) agir(acao.ir);
+            }}
+          >
             Voltar
           </button>
         )}

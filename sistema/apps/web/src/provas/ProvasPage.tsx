@@ -28,6 +28,26 @@ const CAS: Record<string, string> = {
   missing: "ausente",
   unknown: "não decidido",
 };
+const FONTES: Record<string, string> = {
+  cas: "verificador matemático",
+  ia: "inteligência artificial",
+  "ia rápida": "inteligência artificial (leitura rápida)",
+  "ia confirmada (raciocínio longo + imagem)": "inteligência artificial (revisão aprofundada)",
+  estrutura: "estrutura da prova",
+};
+
+export function nomeDaFonte(source?: string | null): string {
+  const limpo = (source ?? "").trim();
+  if (!limpo) return "inteligência artificial";
+  return FONTES[limpo.toLowerCase()] ?? limpo;
+}
+
+export function textoVolumeIA(tokens: number): string {
+  if (!tokens || tokens <= 0) return "sem texto gerado pela IA";
+  const palavras = Math.max(1, Math.round(tokens * 0.75));
+  return `cerca de ${palavras.toLocaleString("pt-BR")} ${palavras === 1 ? "palavra gerada" : "palavras geradas"}`;
+}
+
 const CHAVE_SENHA = "atlas-provas:senha";
 
 function Tex({ fonte }: { fonte: string }) {
@@ -48,7 +68,7 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
       <div className="provas-item__cabeca">
         <strong>({r.item})</strong>
         <span className={`provas-chip provas-chip--${classe}`}>{rotulo}</span>
-        <span className="provas-fonte">decidido por: {r.source || "IA"}</span>
+        <span className="provas-fonte">decidido por: {nomeDaFonte(r.source)}</span>
       </div>
       {r.status !== "nao_feito" && (
         <>
@@ -133,7 +153,7 @@ function Resultado({ out, folhas }: { out: ResultadoRevisao; folhas: Pagina[] })
           )}
         </div>
         <p className="provas-custo">
-          {chamadas} chamadas ao modelo · {out.stats.completion_tokens} tokens gerados · {Math.round(out.stats.wall)} s no total
+          {chamadas} {chamadas === 1 ? "consulta" : "consultas"} à inteligência artificial · {textoVolumeIA(out.stats.completion_tokens)} · {Math.round(out.stats.wall)} s no total
         </p>
         <p className="provas-legal">
           "Sem erros encontrados" quer dizer que a resposta final e os passos principais foram conferidos, não que a resolução está garantida:
@@ -258,7 +278,7 @@ export default function ProvasPage() {
         <div className="provas-arquivos">
           <label className="provas-arquivo">
             <span>Gabarito</span>
-            <small>PDF com enunciado e solução, ou fotos</small>
+            <small>Arquivo PDF com enunciado e solução, ou fotos</small>
             <input
               type="file"
               accept="application/pdf,image/*"
@@ -270,7 +290,7 @@ export default function ProvasPage() {
           </label>
           <label className="provas-arquivo">
             <span>Resolução do aluno</span>
-            <small>PDF escaneado, ou fotos das páginas em ordem</small>
+            <small>Arquivo PDF escaneado, ou fotos das páginas em ordem</small>
             <input
               type="file"
               accept="application/pdf,image/*"

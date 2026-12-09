@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
 import { ComConceitos } from "../conceitos/Conceito";
 import { api, type Turma } from "../escola/api";
+import { COM_ESCOLAS, destinoEscola } from "../escola/acesso";
 import { Faixa } from "../escola/Faixa";
 import { MeuHistorico } from "../aluno/HistoricoTela";
 import { PROBLEMAS } from "../problemas";
@@ -116,8 +117,9 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
       .turmas()
       .then(({ turmas: t }) => {
         if (!vivo) return;
-        setTurmas(t);
-        setTurma(t[0]?.id ?? "");
+        const disponiveis = t.filter((x) => x.leciona !== false);
+        setTurmas(disponiveis);
+        setTurma(disponiveis[0]?.id ?? "");
       })
       .catch(() => vivo && setSemAcesso(true));
     return () => {
@@ -132,14 +134,30 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
       <strong>{escolhidos.length === 1 ? "1 problema escolhido" : `${escolhidos.length} problemas escolhidos`}</strong>
       {semAcesso ? (
         <span className="banco-montar__aviso">
-          Para passar à turma, <a href="#/escola">entre na área da escola</a> ou abra a{" "}
-          <a href="#/demonstracao">demonstração</a>.
+          {COM_ESCOLAS ? (
+            <>
+              Para passar à turma, <a href={destinoEscola()}>entre na área da escola</a> ou abra a{" "}
+              <a href="#/demonstracao">demonstração</a>.
+            </>
+          ) : (
+            <>
+              Para passar à turma, <a href={destinoEscola()}>abra a demonstração da escola</a>.
+            </>
+          )}
         </span>
       ) : turmas === null ? (
         <span className="banco-montar__aviso">Procurando suas turmas...</span>
       ) : turmas.length === 0 ? (
         <span className="banco-montar__aviso">
-          Crie uma turma na <a href="#/escola">área da escola</a> primeiro.
+          {COM_ESCOLAS ? (
+            <>
+              Crie uma turma na <a href={destinoEscola()}>área da escola</a> primeiro.
+            </>
+          ) : (
+            <>
+              Crie uma turma na <a href={destinoEscola()}>demonstração da escola</a> primeiro.
+            </>
+          )}
         </span>
       ) : (
         <>

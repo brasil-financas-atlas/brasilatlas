@@ -5,6 +5,7 @@ import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAl
 import { prazo } from "../escola/atividades";
 import { Faixa } from "../escola/Faixa";
 import { MeuHistorico } from "./HistoricoTela";
+import { lerHistorico } from "./historico";
 import { RecadoParaCasa } from "./Revisoes";
 import { enviarPendentes } from "../caderno/guardar";
 import { enviarPerguntasPendentes } from "./perguntas";
@@ -20,6 +21,7 @@ export default function AlunoPage() {
   const [eu, setEu] = useState<AlunoEu | null>(null);
   const [erro, setErro] = useState("");
   const [atividades, setAtividades] = useState<ResumoAtividadeAluno[] | null>(null);
+  const [historico, setHistorico] = useState(lerHistorico);
 
   useEffect(() => {
     void enviarPerguntasPendentes();
@@ -122,8 +124,8 @@ export default function AlunoPage() {
         <Andamento atividades={atividades} />
         <ParaFazer atividades={atividades} />
         <Cronograma atividades={atividades} />
-        <MeuHistorico />
-        <RecadoParaCasa nome={eu.nome} />
+        <MeuHistorico lista={historico} aoApagar={() => setHistorico([])} />
+        <RecadoParaCasa nome={eu.nome} lista={historico} />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>
