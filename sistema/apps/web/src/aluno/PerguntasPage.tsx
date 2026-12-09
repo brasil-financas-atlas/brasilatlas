@@ -75,31 +75,91 @@ export default function PerguntasPage() {
 
   if (etapa === "inicio") {
     return (
-      <main className="perg-pagina">
-        <p className="escola-sobretitulo">Brasil Atlas</p>
-        <h1>Você é aluno?</h1>
-        <p className="perg-lead">
-          Se você veio estudar, responde 4 perguntas rápidas e 5 continhas para saber por onde começar. Leva menos de 3 minutos.
-        </p>
-        <div className="perg-escolhas">
-          <button
-            type="button"
-            className="perg-escolha perg-escolha--destaque"
-            onClick={() => setEtapa("perfil")}
-          >
-            <strong>Sou aluno</strong>
-            <span>Responder às perguntas e ver por onde começar</span>
-          </button>
-          <button type="button" className="perg-escolha" onClick={irParaInicioDoSite}>
-            <strong>Sou professor ou escola</strong>
-            <span>Ir direto para a página inicial do Brasil Atlas</span>
-          </button>
-        </div>
-        <p className="perg-pular">
-          <button type="button" className="escola-link" onClick={irParaInicioDoSite}>
-            Pular e ver o site
-          </button>
-        </p>
+      <main className="perg-entrada">
+        <section className="perg-entrada__faixa">
+          <div className="perg-entrada__grade">
+            <div className="perg-entrada__texto">
+              <p className="perg-entrada__sobretitulo">Brasil Atlas</p>
+              <h1>Você é aluno?</h1>
+              <p className="perg-entrada__lead">
+                Se você veio estudar, responde 4 perguntas rápidas e 5 continhas para saber por onde começar. Leva menos de 3 minutos.
+              </p>
+              <div className="perg-escolhas">
+                <button
+                  type="button"
+                  className="perg-escolha perg-escolha--destaque"
+                  onClick={() => setEtapa("perfil")}
+                >
+                  <span className="perg-escolha__icone" aria-hidden="true">
+                    <Icone nome="caneta" tamanho={22} />
+                  </span>
+                  <span className="perg-escolha__texto">
+                    <strong>Sou aluno</strong>
+                    <span>Responder às perguntas e ver por onde começar</span>
+                  </span>
+                  <span className="perg-escolha__seta" aria-hidden="true">
+                    <Icone nome="seta" />
+                  </span>
+                </button>
+                <button type="button" className="perg-escolha" onClick={irParaInicioDoSite}>
+                  <span className="perg-escolha__icone" aria-hidden="true">
+                    <Icone nome="escola" tamanho={22} />
+                  </span>
+                  <span className="perg-escolha__texto">
+                    <strong>Sou professor ou escola</strong>
+                    <span>Ir direto para a página inicial do Brasil Atlas</span>
+                  </span>
+                  <span className="perg-escolha__seta" aria-hidden="true">
+                    <Icone nome="seta" />
+                  </span>
+                </button>
+              </div>
+              <p className="perg-pular">
+                <button type="button" className="perg-entrada__pular" onClick={irParaInicioDoSite}>
+                  Pular e ver o site
+                </button>
+              </p>
+            </div>
+            <figure className="perg-folha" aria-hidden="true">
+              <div className="perg-folha__topo">
+                <span>Caderno</span>
+                <span>Juros compostos</span>
+              </div>
+              <ol>
+                <li>
+                  <span className="perg-folha__conta">M = 1000 · 1,02³</span>
+                  <span className="perg-folha__selo perg-folha__selo--ok">confere</span>
+                </li>
+                <li>
+                  <span className="perg-folha__conta">M = 1000 · 1,0612</span>
+                  <span className="perg-folha__selo perg-folha__selo--ok">confere</span>
+                </li>
+                <li>
+                  <span className="perg-folha__conta">M = 1016,12</span>
+                  <span className="perg-folha__selo perg-folha__selo--erro">revise</span>
+                </li>
+              </ol>
+              <p className="perg-folha__dica">Dica: confira a multiplicação da linha 3.</p>
+            </figure>
+          </div>
+        </section>
+        <section className="perg-entrada__passos" aria-label="Como funciona">
+          <div>
+            <span className="perg-entrada__num">1</span>
+            <strong>Quatro perguntas</strong>
+            <span>Sobre como você estuda. Sem nome e sem idade.</span>
+          </div>
+          <div>
+            <span className="perg-entrada__num">2</span>
+            <strong>Cinco continhas</strong>
+            <span>Sem nota. Pode deixar em branco o que não souber.</span>
+          </div>
+          <div>
+            <span className="perg-entrada__num">3</span>
+            <strong>Por onde começar</strong>
+            <span>Problemas escolhidos para você resolver no caderno.</span>
+          </div>
+        </section>
       </main>
     );
   }

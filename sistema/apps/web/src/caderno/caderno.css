@@ -395,3 +395,33 @@
 .caderno-confirmacao__botao--sim { background: var(--azul, #13306B); color: #FFFFFF; }
 .caderno-confirmacao__botao--corrigir { background: #FFFFFF; color: var(--azul, #13306B); }
 .caderno-confirmacao__botao:focus-visible { outline: 2px solid var(--azul, #13306B); outline-offset: 2px; }
+
+/* Botão da foto: sempre à vista; desligado, explica por quê ao tocar. */
+.caderno-foto { border-color: var(--azul); color: var(--azul); }
+.caderno-foto:hover { background: #E8EEFB; }
+.caderno-foto--desligada { border-style: dashed; }
+
+/* Folha do modo teclado com o mesmo papel da caneta. */
+.caderno-folha { background: var(--caderno-papel); }
+.caderno-folha .caderno-linha { border-bottom-color: var(--caderno-pauta); }
+.caderno-folha .caderno-numero { border-right-color: var(--caderno-margem); }
+
+/* Cabeçalho do caderno na faixa azul das outras telas. A largura total vem da sombra, que não cria rolagem lateral. */
+.caderno-pagina > .caderno-cabecalho:first-child {
+  position: relative;
+  margin: -2rem 0 1.75rem;
+  padding: 2rem 0 1.6rem;
+  background: var(--azul-escuro);
+  box-shadow: 0 0 0 100vmax var(--azul-escuro);
+  clip-path: inset(0 -100vmax);
+  color: #fff;
+}
+.caderno-pagina > .caderno-cabecalho:first-child::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ambar);
+  box-shadow: 0 0 0 100vmax var(--ambar); clip-path: inset(0 -100vmax);
+}
+.caderno-cabecalho h1 { color: #fff; }
+.caderno-cabecalho .caderno-sobretitulo { color: var(--ambar); }
+.caderno-cabecalho .caderno-instrucao { color: #D5DEF5; margin-bottom: 0; }
+.caderno-cabecalho .caderno-instrucao code { background: rgba(255, 255, 255, .14); color: #fff; }
+.caderno-cabecalho .caderno-trilha a, .caderno-cabecalho .caderno-trilha span { color: #fff; }

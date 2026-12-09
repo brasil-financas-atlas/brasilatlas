@@ -1057,23 +1057,37 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             Teclado
           </button>
         </div>
-        {iaLigada && fotoDisponivel() && !somenteLeitura && (
-          <label className={`caderno-ferramenta caderno-foto${lendoFoto ? " caderno-foto--lendo" : ""}`} title="Tirar ou enviar uma foto da resolução no papel">
-            <Icone nome="camera" />
-            {lendoFoto ? "Lendo a foto..." : "Foto"}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="visualmente-oculto"
-              disabled={lendoFoto}
-              onChange={(e) => {
-                void aoEscolherFoto(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
+        {!somenteLeitura &&
+          (iaLigada && fotoDisponivel() ? (
+            <label className={`caderno-ferramenta caderno-foto${lendoFoto ? " caderno-foto--lendo" : ""}`} title="Tirar ou enviar uma foto da resolução no papel">
+              <Icone nome="camera" />
+              {lendoFoto ? "Lendo a foto..." : "Foto do caderno"}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="visualmente-oculto"
+                disabled={lendoFoto}
+                onChange={(e) => {
+                  void aoEscolherFoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ) : (
+            <button
+              type="button"
+              className="caderno-ferramenta caderno-foto caderno-foto--desligada"
+              onClick={() =>
+                setAvisoFoto(
+                  "A leitura de foto ainda não está ligada neste endereço. Por enquanto, escreva com a caneta ou com o teclado.",
+                )
+              }
+            >
+              <Icone nome="camera" />
+              Foto do caderno
+            </button>
+          ))}
         {modo === "caneta" && (
           <div className="caderno-ferramentas" role="toolbar" aria-label="Ferramentas da caneta">
             <button
