@@ -549,3 +549,28 @@ def test_gabarito_em_fracao_e_lido_como_um_valor_so():
     assert verificar(["x = 1"], gabarito="1/2")["final"] == "nao_confere"
     assert verificar(["x = 3"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"
     assert verificar(["x = 4"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"
+
+
+def test_gabarito_varias_solucoes_e_texto_com_varios_numeros():
+    # Gabarito com várias soluções exige todas
+    r_parcial = verificar(["x = 2"], gabarito="x = 2 ou x = 3")
+    assert r_parcial["final"] != "confere", r_parcial
+    assert r_parcial["final"] == "faltou_solucao", r_parcial
+    assert verificar(["x = 9"], gabarito="x = 2 ou x = 3")["final"] == "nao_confere"
+    assert verificar(["x = 2 ou x = 3"], gabarito="x = 2 ou x = 3")["final"] == "confere"
+
+    # Gabarito com texto e R$: usa o valor com R$
+    assert verificar(["1 + 1 = 2"], gabarito="R$ 220,00 em 2 parcelas")["final"] == "nao_confere"
+    assert verificar(["440 / 2 = 220"], gabarito="R$ 220,00 em 2 parcelas")["final"] == "confere"
+    assert verificar(["440 / 2 = 220"], gabarito="2 parcelas de R$ 220,00")["final"] == "confere"
+    assert verificar(["1 + 1 = 2"], gabarito="2 parcelas de R$ 220,00")["final"] == "nao_confere"
+
+    # Gabarito sem R$ mas com unidade: usa o primeiro com unidade
+    assert verificar(["10 * 2 = 20"], gabarito="20 km em 2 trechos")["final"] == "confere"
+    assert verificar(["1 + 1 = 2"], gabarito="20 km em 2 trechos")["final"] == "nao_confere"
+    assert verificar(["(1,12 / 1,04) - 1", "= 0,0769"], gabarito="7,69% em 12 meses")["final"] == "confere"
+    assert verificar(["6 + 6 = 12"], gabarito="7,69% em 12 meses")["final"] == "nao_confere"
+
+    # Gabarito ambíguo (vários números sem valor principal claro): indeciso, nunca confere
+    assert verificar(["1 + 1 = 2"], gabarito="entre 2 e 5")["final"] == "indeciso"
+    assert verificar(["50 + 50 = 100"], gabarito="R$ 100,00 de juros e R$ 1.100,00 de montante")["final"] == "indeciso"

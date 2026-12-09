@@ -875,25 +875,88 @@ def _mesmas_letras_equivalentes(eq1: sp.Expr, eq2: sp.Expr) -> bool | None:
 _FRAC_LATEX_GAB = re.compile(r"\\frac\s*\{\s*(-?\s*\d[\d.,]*)\s*\}\s*\{\s*(-?\s*\d[\d.,]*)\s*\}")
 _FRAC_CURTA_GAB = re.compile(r"\\frac\s*(\d)\s*(\d)")
 _NUM_OU_FRAC_GAB = re.compile(r"-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,]*\s*%?")
+_RS_ANTES_GAB = re.compile(r"R\s*\\?\$\s*$")
+_UNIDADE_DEPOIS_GAB = re.compile(
+    r"^\s*(?:km/h|m/s|cm[²³23]?|mm[²³23]?|dm[²³23]?|km[²³23]?|m[²³23]|"
+    r"kg|mg|m[lL]|[lL]|g|m|h|min|s|rad|Hz|Pa|[NJWVA]|°|º|"
+    r"reais|real|anos?|m[eê]s(?:es)?|dias?|horas?|minutos?|segundos?|"
+    r"metros?|litros?|quilos?|gramas?|graus?)(?![A-Za-zÀ-ÿ])"
+)
+_LISTA_OU_GAB = re.compile(
+    r"^\s*(?:-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,]*\s*%?)"
+    r"(?:\s+(?:ou|or)\s+(?:-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,]*\s*%?))+\s*$",
+    re.I,
+)
 
 
-def _candidatos_do_gabarito(texto: str) -> list[tuple[sp.Expr, int | None, bool]]:
+def _extrair_candidatos_gabarito(texto: str) -> tuple[str, list[tuple[int, int, sp.Expr, int | None, bool]]]:
     t = str(texto or "")
     t = _FRAC_LATEX_GAB.sub(r"\1/\2", t)
     t = _FRAC_CURTA_GAB.sub(r"\1/\2", t)
-    valores: list[tuple[sp.Expr, int | None, bool]] = []
-    for pedaco in _NUM_OU_FRAC_GAB.findall(t):
-        bruto = pedaco.replace(" ", "").rstrip(".,")
+    valores: list[tuple[int, int, sp.Expr, int | None, bool]] = []
+    for m in _NUM_OU_FRAC_GAB.finditer(t):
+        bruto = m.group(0).replace(" ", "").rstrip(".,")
         try:
             norm = normalizar(bruto)
             expr = _ler_expressao(norm, ja_normalizado=True)
             if expr.has(sp.zoo, sp.oo, sp.nan):
                 continue
             casas, eh_taxa = _info_literal_norm(norm)
-            valores.append((expr, casas, eh_taxa))
+            valores.append((m.start(), m.end(), expr, casas, eh_taxa))
         except ErroLeitura:
             continue
-    return valores
+    return t, valores
+
+
+def _candidatos_do_gabarito(texto: str) -> list[tuple[sp.Expr, int | None, bool]]:
+    _, itens = _extrair_candidatos_gabarito(texto)
+    return [(e, c, tx) for _, _, e, c, tx in itens]
+
+
+def _analisar_gabarito(texto: str) -> tuple[str, list[tuple[sp.Expr, int | None, bool]]]:
+    """Classifica o gabarito em ('solucoes' | 'unico' | 'indeciso', candidatos).
+    - Várias soluções ('x = 2 ou x = 3', 'x = ±3'): exige todas.
+    - Texto com vários números ('R$ 220,00 em 2 parcelas'): usa o valor com R$ (se único)
+      ou o primeiro valor com unidade; se não der para saber, 'indeciso'."""
+    bruto = str(texto or "").strip()
+    if bruto and (re.search(r"\b(?:ou|or)\b|;|\\pm|±", bruto, re.I) or bruto.count("=") >= 2):
+        try:
+            l_gab, _ = _significado(bruto)
+            if (
+                l_gab.tipo == "solucoes"
+                and len(l_gab.valores) > 1
+                and not any(v.free_symbols for v in l_gab.valores)
+            ):
+                casas_g = (
+                    l_gab.casas_valores
+                    if len(l_gab.casas_valores) == len(l_gab.valores)
+                    else [None] * len(l_gab.valores)
+                )
+                return "solucoes", [(v, c, l_gab.eh_taxa) for v, c in zip(l_gab.valores, casas_g)]
+        except ErroLeitura:
+            pass
+
+    t, itens = _extrair_candidatos_gabarito(bruto)
+    if not itens:
+        return "indeciso", []
+    if len(itens) == 1:
+        _, _, e, c, tx = itens[0]
+        return "unico", [(e, c, tx)]
+    if _LISTA_OU_GAB.fullmatch(t):
+        return "solucoes", [(e, c, tx) for _, _, e, c, tx in itens]
+
+    com_rs = [item for item in itens if _RS_ANTES_GAB.search(t[: item[0]])]
+    if len(com_rs) == 1:
+        _, _, e, c, tx = com_rs[0]
+        return "unico", [(e, c, tx)]
+    if len(com_rs) > 1:
+        return "indeciso", []
+
+    for _, fim, e, c, tx in itens:
+        if tx or _UNIDADE_DEPOIS_GAB.match(t[fim:]):
+            return "unico", [(e, c, tx)]
+
+    return "indeciso", []
 
 
 def _numeros_do_gabarito(texto: str) -> list[sp.Expr]:
@@ -1151,7 +1214,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
               ilegivel, vazia), tipo do erro, nota, motivo (frase para o aluno quando a
               linha não pôde ser conferida) e o LaTeX para mostrar na tela;
       primeiro_erro: número da primeira linha com erro provado (contando de 1) ou None;
-      final: confere | nao_confere | raiz_falsa | faltou_solucao | sem_valor | sem_gabarito.
+      final: confere | nao_confere | raiz_falsa | faltou_solucao | sem_valor | sem_gabarito | indeciso.
 
     Com o enunciado, a linha 1 é conferida contra a equação escrita nele.
     """
@@ -1281,30 +1344,39 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
         varios = _valores_finais(ultima)
         if valor is None and varios and gabarito:
             # Mais de uma solução ("x = 2 ou x = 3"): o conjunto precisa ser o do gabarito.
-            candidatos = _candidatos_do_gabarito(gabarito)
-            casas_v = ultima.casas_valores if len(ultima.casas_valores) == len(varios) else [None] * len(varios)
-            casa = all(
-                any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for c in candidatos)
-                for v, cv in zip(varios, casas_v)
-            )
-            cobre = all(
-                any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for v, cv in zip(varios, casas_v))
-                for c in candidatos
-            )
-            final = "confere" if casa and cobre else "nao_confere"
+            modo_gab, candidatos = _analisar_gabarito(gabarito)
+            if modo_gab == "indeciso" or not candidatos:
+                final = "indeciso"
+            else:
+                casas_v = ultima.casas_valores if len(ultima.casas_valores) == len(varios) else [None] * len(varios)
+                casa = all(
+                    any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for c in candidatos)
+                    for v, cv in zip(varios, casas_v)
+                )
+                cobre = all(
+                    any(_confere_com_candidato(v, cv, ultima.eh_taxa, c) is True for v, cv in zip(varios, casas_v))
+                    for c in candidatos
+                )
+                final = "confere" if casa and cobre else "nao_confere"
         elif valor is None:
             final = "sem_valor"
         elif not gabarito:
             final = "sem_gabarito"
         else:
-            candidatos = _candidatos_do_gabarito(gabarito)
-            resultados = [_confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, c) for c in candidatos]
-            if any(r is True for r in resultados):
-                final = "confere"
-            elif any(r is None for r in resultados):
-                final = "sem_valor"
+            modo_gab, candidatos = _analisar_gabarito(gabarito)
+            if modo_gab == "indeciso" or not candidatos:
+                final = "indeciso"
+            elif modo_gab == "solucoes":
+                resultados = [_confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, c) for c in candidatos]
+                final = "faltou_solucao" if any(r is True for r in resultados) else "nao_confere"
             else:
-                final = "nao_confere"
+                res_unico = _confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, candidatos[0])
+                if res_unico is True:
+                    final = "confere"
+                elif res_unico is None:
+                    final = "sem_valor"
+                else:
+                    final = "nao_confere"
 
     primeiro = next((r["linha"] for r in resultado if r["estado"] == "erro"), None)
     return {
