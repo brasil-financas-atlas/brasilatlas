@@ -5,7 +5,6 @@ import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 const pedidoFake: PedidoRevisao = {
   gabarito: [],
   aluno: [],
-  pontuacao: false,
   modo: "hibrido",
   senha: "teste",
 };

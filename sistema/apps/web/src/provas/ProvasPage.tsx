@@ -36,7 +36,7 @@ function Tex({ fonte }: { fonte: string }) {
   return <span className="provas-tex" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
+function CartaoItem({ r }: { r: ItemRevisado }) {
   const [rotulo0, classe] = STATUS[r.status] ?? [r.status, "neutro"];
   const rotulo =
     r.status === "verificar" && r.revisar
@@ -49,11 +49,6 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
         <strong>({r.item})</strong>
         <span className={`provas-chip provas-chip--${classe}`}>{rotulo}</span>
         <span className="provas-fonte">decidido por: {r.source || "IA"}</span>
-        {pontuacao && r.points_suggested != null && (
-          <span className="provas-pontos">
-            sugestão: {r.points_suggested} / {r.points_max}
-          </span>
-        )}
       </div>
       {r.status !== "nao_feito" && (
         <>
@@ -119,7 +114,7 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
   );
 }
 
-function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuacao: boolean; folhas: Pagina[] }) {
+function Resultado({ out, folhas }: { out: ResultadoRevisao; folhas: Pagina[] }) {
   const todos = Object.values(out.results).flat();
   if (!todos.length) return <div className="provas-painel">Nenhuma questão foi revista. Confira se os dois arquivos são da mesma prova.</div>;
   const conta = (s: string) => todos.filter((r) => r.status === s).length;
@@ -144,12 +139,6 @@ function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuaca
           "Sem erros encontrados" quer dizer que a resposta final e os passos principais foram conferidos, não que a resolução está garantida:
           um deslize num passo intermediário que não muda a resposta pode passar. "Com erros" é uma suspeita para o professor conferir na folha.
         </p>
-        {pontuacao && (
-          <p className="provas-legal">
-            Pontuações sugeridas são pré-correção sem efeito avaliativo: o professor lê a resolução inteira e decide cada item (Resolução CNE/CP
-            nº 1/2026, art. 40 §4).
-          </p>
-        )}
       </section>
       {Object.entries(out.results).map(([q, itens]) => (
         <section key={q} className="provas-painel">
@@ -158,7 +147,7 @@ function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuaca
             {out.specs[q] && <small> · páginas do aluno {out.specs[q][1].join(", ")}</small>}
           </h2>
           {itens.map((r, i) => (
-            <CartaoItem key={i} r={r} pontuacao={pontuacao} />
+            <CartaoItem key={i} r={r} />
           ))}
           {(out.specs[q]?.[1] ?? []).map((n) =>
             folhas[n - 1] ? (
@@ -179,7 +168,6 @@ export default function ProvasPage() {
   const [gabarito, setGabarito] = useState<File[]>([]);
   const [aluno, setAluno] = useState<File[]>([]);
   const [modo, setModo] = useState<Modo>("hibrido");
-  const [pontuacao, setPontuacao] = useState(false);
   const [rodando, setRodando] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [previas, setPrevias] = useState<Record<string, { estagio: string; itens: ItemRevisado[] }>>({});
@@ -219,7 +207,7 @@ export default function ProvasPage() {
       const w = trabalhador.current;
       await executarNoTrabalhador(
         w,
-        { gabarito: paginasGabarito, aluno: paginasAluno, pontuacao, modo, senha: senha.trim() },
+        { gabarito: paginasGabarito, aluno: paginasAluno, modo, senha: senha.trim() },
         {
           aoLog: (texto) => setLog((l) => [...l, texto]),
           aoPrevia: (q, estagio, itens) => setPrevias((p) => ({ ...p, [q]: { estagio, itens } })),
@@ -301,10 +289,6 @@ export default function ProvasPage() {
               <option value="cascata">Matemática escolar (verificador primeiro)</option>
             </select>
           </label>
-          <label className="provas-marcar">
-            <input type="checkbox" checked={pontuacao} onChange={(e) => setPontuacao(e.target.checked)} disabled={rodando} />
-            Sugerir pontuação ao professor (pré-correção, sem efeito avaliativo)
-          </label>
         </div>
         <p className="provas-ajuda">Até {MAX_PAGINAS} páginas por arquivo. Uma prova leva cerca de um minuto por questão.</p>
         <div className="provas-acoes">
@@ -345,12 +329,12 @@ export default function ProvasPage() {
               Questão {q} <small>· prévia ({p.estagio})</small>
             </h2>
             {p.itens.map((r, i) => (
-              <CartaoItem key={i} r={r} pontuacao={pontuacao} />
+              <CartaoItem key={i} r={r} />
             ))}
           </section>
         ))}
 
-      {resultado && <Resultado out={resultado} pontuacao={pontuacao} folhas={folhas} />}
+      {resultado && <Resultado out={resultado} folhas={folhas} />}
     </main>
   );
 }

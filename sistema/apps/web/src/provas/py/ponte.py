@@ -10,7 +10,7 @@ O que muda em relação ao protótipo, só aqui:
   /v1/provas/modelo do site), que devolve o texto do streaming; a leitura dos pedaços é a mesma do protótipo.
 - Configuração: a mesma do protótipo afinado (avaliacao/config_atual.json), com uma questão de cada vez.
 
-A pré-correção só SUGERE (Resolução CNE/CP 1/2026): o professor lê e decide cada item. Pontuação só se pedida.
+A pré-correção só aponta erros e dá dicas (Resolução CNE/CP 1/2026): o professor lê e decide cada item. Nunca sugere nota nem pontuação.
 """
 from __future__ import annotations
 
@@ -260,7 +260,7 @@ llm._stream = _stream
 
 
 def revisar(entrada_json: str, log, previa) -> str:
-    """entrada: {gabarito: [páginas], aluno: [páginas], pontuacao: bool, modo: hibrido|cascata}; página: {imagem, texto, largura, altura}.
+    """entrada: {gabarito: [páginas], aluno: [páginas], modo: hibrido|cascata}; página: {imagem, texto, largura, altura}.
     Devolve o JSON do protótipo: {results: {questão: [itens]}, specs, stats}."""
     e = json.loads(entrada_json)
     _DOCS.clear()
@@ -271,7 +271,7 @@ def revisar(entrada_json: str, log, previa) -> str:
         for f in saida.iterdir():
             f.unlink()
     modo = e.get("modo") if e.get("modo") in ("hibrido", "cascata") else "hibrido"
-    out = rx.run_review("gabarito", "aluno", saida, mode=modo, scores=bool(e.get("pontuacao")),
+    out = rx.run_review("gabarito", "aluno", saida, mode=modo, scores=False,
                         log=lambda m: log(str(m)),
                         preview=lambda q, estagio, itens: previa(json.dumps({"q": q, "estagio": estagio, "itens": itens},
                                                                             ensure_ascii=False, default=str)))

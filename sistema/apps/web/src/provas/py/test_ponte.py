@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import grade_exam as ge  # noqa: E402
 import ponte  # noqa: E402
+import grade_exam as ge  # noqa: E402
 import review_exam as rx  # noqa: E402
 
 RAIZ_SISTEMA = Path(__file__).resolve().parents[5]
@@ -327,3 +327,18 @@ def test_todas_as_chamadas_do_prototipo_passam_na_validacao_do_servidor():
         assert resultados[c["nome"]]["ok"] is True, f"servidor recusou pedido legítimo do protótipo: {c['nome']}"
     for n in negativos:
         assert resultados[n["nome"]]["ok"] is False, f"servidor aceitou pedido inválido: {n['nome']}"
+
+
+def test_revisar_sempre_desliga_pontuacao_sugerida(monkeypatch):
+    """Regra do projeto (item 16): a ponte nunca pede sugestão numérica de pontuação."""
+    chamada: dict = {}
+
+    def falso_run_review(k, s, saida, *, mode, scores, log, preview):
+        chamada["mode"] = mode
+        chamada["scores"] = scores
+        return {"results": {}, "specs": {}, "stats": {}}
+
+    monkeypatch.setattr(rx, "run_review", falso_run_review)
+    entrada = json.dumps({"gabarito": [], "aluno": [], "pontuacao": True, "modo": "hibrido"})
+    ponte.revisar(entrada, lambda _m: None, lambda _p: None)
+    assert chamada["scores"] is False
