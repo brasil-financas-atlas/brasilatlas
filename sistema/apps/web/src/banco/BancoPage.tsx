@@ -87,10 +87,18 @@ export default function BancoPage() {
                     <a className="escola-botao" href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
                       <Icone nome="caderno" />
                       Resolver
+                      <span className="visualmente-oculto">
+                        : {p.tema} — {p.enunciado}
+                      </span>
                     </a>
                     <label className="banco-escolher">
                       <input type="checkbox" checked={marcado} onChange={() => alternar(p.id)} />
-                      Escolher para atividade
+                      <span>
+                        Escolher para atividade
+                        <span className="visualmente-oculto">
+                          : {p.tema} — {p.enunciado}
+                        </span>
+                      </span>
                     </label>
                   </div>
                 </li>
@@ -131,7 +139,9 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
 
   return (
     <div className="banco-montar" role="region" aria-label="Montar atividade">
-      <strong>{escolhidos.length === 1 ? "1 problema escolhido" : `${escolhidos.length} problemas escolhidos`}</strong>
+      <strong role="status" aria-live="polite">
+        {escolhidos.length === 1 ? "1 problema escolhido" : `${escolhidos.length} problemas escolhidos`}
+      </strong>
       {semAcesso ? (
         <span className="banco-montar__aviso">
           {COM_ESCOLAS ? (

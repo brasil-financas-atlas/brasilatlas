@@ -1,6 +1,6 @@
 /* Banco de problemas e guia de conceitos. Cores chapadas, sem degradê. */
 .banco .escola-secao > h2 { margin-bottom: 1rem; }
-.escola-botao--texto { background: none; border: 0; color: var(--azul); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: .5rem .25rem; }
+.escola-botao--texto { display: inline-flex; align-items: center; min-height: 36px; background: none; border: 0; color: var(--azul); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: .35rem .25rem; }
 
 .banco-filtro { display: grid; gap: .75rem; margin-bottom: 1.25rem; }
 .banco-filtro__linha { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
@@ -8,7 +8,7 @@
   flex: 1 1 18rem; display: flex; align-items: center; gap: .5rem; padding: 0 .9rem; min-height: 46px; border-radius: 12px;
   border: 1.5px solid #C9D3E3; background: #fff; color: var(--cinza);
 }
-.banco-busca:focus-within { border-color: var(--azul); outline: 3px solid rgba(214, 174, 12, .55); outline-offset: 1px; }
+.banco-busca:focus-within { border-color: var(--azul); outline: 3px solid var(--azul-escuro); outline-offset: 2px; }
 .banco-busca input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 1rem; color: var(--tinta); background: transparent; padding: .6rem 0; }
 .banco-nivel { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: 12px; background: var(--fundo-claro); border: 1px solid var(--linha); }
 .banco-nivel button, .banco-temas button {
@@ -22,10 +22,10 @@
 .banco-temas button[aria-pressed="true"] { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #fff; }
 .banco-temas__n { display: inline-block; min-width: 1.3rem; margin-left: .2rem; padding: 0 .35rem; border-radius: 999px; background: var(--fundo-claro); color: var(--cinza); font-size: .78rem; }
 .banco-temas button[aria-pressed="true"] .banco-temas__n { background: #fff; color: var(--azul-escuro); }
-.banco-nivel button:focus-visible, .banco-temas button:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.banco-nivel button:focus-visible, .banco-temas button:focus-visible { outline: 3px solid var(--azul-escuro); outline-offset: 2px; }
 .banco-total { margin: 0; font-size: .88rem; font-weight: 700; color: var(--cinza); }
 
-.banco-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+.banco-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1rem; }
 .banco-cartao {
   display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.15rem; border: 1px solid #C9D3E3; border-top: 4px solid #9DB0D3;
   border-radius: var(--raio); background: #fff; transition: border-color .18s, box-shadow .18s, translate .18s;
@@ -54,6 +54,8 @@
 .banco-montar .escola-botao { background: var(--ambar); border-color: var(--ambar); color: var(--tinta); }
 .banco-montar .escola-botao:hover { background: #F0C61A; border-color: #F0C61A; }
 .banco-montar .escola-botao--texto { color: #fff; margin-left: auto; }
+.banco-montar a:focus-visible, .banco-montar button:focus-visible, .banco-montar select:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+@media (max-height: 450px) { .banco-montar { position: static; } }
 
 /* Histórico do aluno: onde mais erra. */
 .historico-grade { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem 2rem; margin-top: 1rem; }
@@ -79,11 +81,16 @@
   .historico-barras li { grid-template-columns: minmax(0, 1fr) auto; }
   .historico-barra { grid-column: 1 / -1; grid-row: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .historico-barra span { transform: none; transition: none; } .banco-cartao { transition: none; } .banco-cartao:hover { translate: none; } .banco-montar { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .historico-barra span { transform: none; transition: none; }
+  .banco-cartao, .banco-nivel button, .banco-temas button { transition: none; }
+  .banco-cartao:hover { translate: none; }
+  .banco-montar { animation: none; }
+}
 
 /* Guia de conceitos. */
 .guia-indice { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
-.guia-indice a { display: inline-flex; padding: .35rem .75rem; border-radius: 999px; border: 1px solid #C9D3E3; color: var(--azul); font-weight: 700; font-size: .88rem; text-decoration: none; background: #fff; }
+.guia-indice a { display: inline-flex; align-items: center; min-height: 36px; padding: .35rem .75rem; border-radius: 999px; border: 1px solid #C9D3E3; color: var(--azul); font-weight: 700; font-size: .88rem; text-decoration: none; background: #fff; }
 .guia-indice a:hover { background: var(--azul); color: #fff; border-color: var(--azul); }
 .guia-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: 1rem; }
 .guia-cartao { min-width: 0; display: grid; gap: .6rem; align-content: start; padding: 1.2rem 1.25rem; border: 1px solid #C9D3E3; border-top: 4px solid var(--azul); border-radius: var(--raio); background: #fff; scroll-margin-top: 1rem; }
