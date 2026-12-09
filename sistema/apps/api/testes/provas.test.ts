@@ -1,8 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-import { modeloProvas, pedidoProvas, pedidoProvasClaude, traduzirStreamingClaude } from "../src/ia/provas-pages.js";
+import { modeloProvas, pedidoProvas, pedidoProvasClaude, traduzirStreamingClaude, validarPedidoProva } from "../src/ia/provas-pages.js";
 import type { SessaoIA } from "../src/ia/seguranca-pages.js";
 
 const sessaoProf = async (): Promise<SessaoIA> => ({ usuarioId: "prof-teste", papel: "professor" });
+
+const PROMPT_RUBRICA =
+  "Você prepara a rubrica de revisão de uma questão de olimpíada de física/astronomia a partir do enunciado " +
+  "e da solução oficial. Seja fiel ao gabarito. Responda só com JSON.";
+
+const PROMPT_SEPARAR =
+  "Você organiza a transcrição da resolução manuscrita de um aluno por item da questão. Copie as linhas " +
+  "exatamente como estão, sem corrigir nada. Responda só com JSON.";
+
+const corpoValidoRubrica = (texto = "Questão 1: 2x = 4\nx = 2") => ({
+  messages: [
+    { role: "system", content: PROMPT_RUBRICA },
+    { role: "user", content: texto },
+  ],
+});
 
 const sse = (eventos: unknown[]) =>
   new ReadableStream<Uint8Array>({
@@ -77,29 +92,87 @@ describe("pré-correção de provas pelo Claude", () => {
       .mockResolvedValueOnce(new Response(sse([{ type: "message_stop" }]), { status: 200 }))
       .mockResolvedValueOnce(new Response('{"type":"error"}', { status: 529 }))
       .mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 }));
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", enunciado: "2x = 4", resolucao: "x = 2" }) });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify(corpoValidoRubrica()) });
     const env = { ANTHROPIC_API_KEY: "a", OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf };
 
     const primeiro = await modeloProvas(pedido(), env);
     expect(await primeiro.text()).toBe("data: [DONE]\n\n");
     expect(String(buscar.mock.calls[0]?.[0])).toBe("https://api.anthropic.com/v1/messages");
-    expect(JSON.parse(String(buscar.mock.calls[0]?.[1]?.body)).model).toBe("claude-haiku-5-5");
+    const corpoClaude = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body));
+    expect(corpoClaude.model).toBe("claude-haiku-5-5");
+    expect(corpoClaude.system).toBe(PROMPT_RUBRICA);
+    expect(corpoClaude.max_tokens).toBe(28_000); // 12_000 da etapa + 16_000 de folga de pensamento
 
     const reserva = await modeloProvas(pedido(), env);
     expect(await reserva.text()).toBe("data: {}\n\n");
     expect(String(buscar.mock.calls[2]?.[0])).toContain("openrouter.ai");
+    const corpoOR = JSON.parse(String(buscar.mock.calls[2]?.[1]?.body));
+    expect(corpoOR.max_tokens).toBe(12_000);
+    expect(corpoOR.messages[0]).toEqual({ role: "system", content: PROMPT_RUBRICA });
     buscar.mockRestore();
   });
 
   it("só com a chave do Claude: liga a rota, e falha vira 502", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("{}", { status: 500 }));
-    const pedido = new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", resolucao: "x = 2" }) });
+    const pedido = new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify(corpoValidoRubrica()) });
     expect((await modeloProvas(pedido, { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa", verificarSessao: sessaoProf })).status).toBe(502);
     buscar.mockRestore();
   });
 });
 
 describe("rota de modelo da pré-correção de provas", () => {
+  it("valida messages pela lista branca SHA-256 do protótipo e escolhe max_tokens e pensar por etapa", async () => {
+    const okRubrica = await validarPedidoProva(corpoValidoRubrica());
+    expect(okRubrica).not.toBeNull();
+    expect(okRubrica?.etapa).toEqual({
+      origem: "review_exam.py:RUBRIC_SYSTEM",
+      maxTokens: 12_000,
+      pensar: true,
+    });
+
+    const okSeparar = await validarPedidoProva({
+      messages: [
+        { role: "system", content: PROMPT_SEPARAR },
+        {
+          role: "user",
+          content: [
+            { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } },
+            { type: "text", text: "Transcrição do aluno" },
+          ],
+        },
+      ],
+    });
+    expect(okSeparar?.etapa).toEqual({
+      origem: "review_exam.py:SPLIT_SYSTEM",
+      maxTokens: 8_000,
+      pensar: false,
+    });
+
+    // Um caractere diferente no prompt de sistema é recusado.
+    expect(await validarPedidoProva({
+      messages: [
+        { role: "system", content: PROMPT_RUBRICA.slice(0, -1) + "!" },
+        { role: "user", content: "Questão 1" },
+      ],
+    })).toBeNull();
+
+    // Mensagem system no meio é recusada.
+    expect(await validarPedidoProva({
+      messages: [
+        { role: "system", content: PROMPT_RUBRICA },
+        { role: "user", content: "oi" },
+        { role: "system", content: PROMPT_RUBRICA },
+      ],
+    })).toBeNull();
+
+    // tools e outros campos do cliente são recusados.
+    expect(await validarPedidoProva({ ...corpoValidoRubrica(), tools: [] })).toBeNull();
+    expect(await validarPedidoProva({ ...corpoValidoRubrica(), model: "claude-opus-5-5" })).toBeNull();
+    expect(await validarPedidoProva({ ...corpoValidoRubrica(), max_tokens: 99_999 })).toBeNull();
+    expect(await validarPedidoProva({ ...corpoValidoRubrica(), reasoning: { enabled: true } })).toBeNull();
+    expect(await validarPedidoProva({ ...corpoValidoRubrica(), provider: { data_collection: "allow" } })).toBeNull();
+  });
+
   it("força o modelo pago, o provedor que não guarda dados e o streaming; limita os tokens", () => {
     const p = pedidoProvas(
       { model: "qualquer:free", provider: { order: ["x"] }, chat_template_kwargs: { enable_thinking: true }, max_tokens: 99_999, messages: [], reasoning: { enabled: true } },
@@ -110,7 +183,7 @@ describe("rota de modelo da pré-correção de provas", () => {
 
   it("sem configuração fica desligada; senha errada é recusada antes de chamar o modelo", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "errada" }, body: JSON.stringify({ etapa: "revisar", resolucao: "x = 2" }) });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "errada" }, body: JSON.stringify(corpoValidoRubrica()) });
     expect((await modeloProvas(pedido(), { verificarSessao: sessaoProf })).status).toBe(503);
     expect((await modeloProvas(pedido(), { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf })).status).toBe(401);
     expect(buscar).not.toHaveBeenCalled();
@@ -119,7 +192,7 @@ describe("rota de modelo da pré-correção de provas", () => {
 
   it("repassa o streaming e traduz falta de crédito", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 })).mockResolvedValueOnce(new Response("{}", { status: 402 }));
-    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify({ etapa: "revisar", enunciado: "2x = 4", resolucao: "x = 2" }) });
+    const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify(corpoValidoRubrica()) });
     const env = { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf };
     const ok = await modeloProvas(pedido(), env);
     expect(ok.headers.get("content-type")).toContain("text/event-stream");

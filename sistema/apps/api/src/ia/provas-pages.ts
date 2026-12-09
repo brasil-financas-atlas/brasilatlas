@@ -15,6 +15,7 @@
  * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
  */
 
+import { PROMPTS_PROVAS, type PromptProvaPermitido } from "./prompts-provas.gerado.js";
 import {
   exigirSessao,
   lerJsonLimitado,
@@ -191,86 +192,111 @@ export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Re
   return { ...resto, model: modelo, max_tokens: max, stream: true, provider: { data_collection: "deny" } };
 }
 
-export type EtapaProva = "transcrever" | "gabarito" | "revisar";
+export type BlocoProva =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
 
-export interface DadosProva {
-  etapa: EtapaProva;
-  questao?: string;
-  enunciado?: string;
-  gabarito?: string;
-  resolucao?: string;
-  imagens?: string[];
+export type MensagemProva =
+  | { role: "system"; content: string }
+  | { role: "user" | "assistant"; content: string | BlocoProva[] };
+
+export interface PedidoProvaValidado {
+  messages: MensagemProva[];
+  etapa: PromptProvaPermitido;
+  totalTextoEntrada: number;
+  totalImagens: number;
 }
 
-const CAMPOS_PROVA = new Set(["etapa", "questao", "enunciado", "gabarito", "resolucao", "imagens"]);
-const ETAPAS_PROVA = new Set<EtapaProva>(["transcrever", "gabarito", "revisar"]);
+const MAX_MENSAGENS_PROVAS = 20;
+const MAX_TEXTO_PROVAS = 64_000;
+const MAX_IMAGENS_PROVAS = 4;
+const MAX_IMAGEM_CHARS = 4_000_000;
 const DATA_URL_IMAGEM = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/=\s]+$/;
 
-/** Lista branca estrita para /v1/provas/modelo: recusa messages, system, model, max_tokens ou campos fora da lista. */
-export function validarPedidoProva(bruto: unknown): DadosProva | null {
-  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
-  const obj = bruto as Record<string, unknown>;
-  for (const chave of Object.keys(obj)) {
-    if (!CAMPOS_PROVA.has(chave)) return null;
-  }
-  if (typeof obj.etapa !== "string" || !ETAPAS_PROVA.has(obj.etapa as EtapaProva)) return null;
-  const dados: DadosProva = { etapa: obj.etapa as EtapaProva };
-
-  if (obj.questao !== undefined) {
-    if (typeof obj.questao !== "string" || obj.questao.length > 200) return null;
-    dados.questao = obj.questao;
-  }
-  if (obj.enunciado !== undefined) {
-    if (typeof obj.enunciado !== "string" || obj.enunciado.length > 4_000) return null;
-    dados.enunciado = obj.enunciado;
-  }
-  if (obj.gabarito !== undefined) {
-    if (typeof obj.gabarito !== "string" || obj.gabarito.length > 8_000) return null;
-    dados.gabarito = obj.gabarito;
-  }
-  if (obj.resolucao !== undefined) {
-    if (typeof obj.resolucao !== "string" || obj.resolucao.length > 12_000) return null;
-    dados.resolucao = obj.resolucao;
-  }
-  if (obj.imagens !== undefined) {
-    if (!Array.isArray(obj.imagens) || obj.imagens.length === 0 || obj.imagens.length > 4) return null;
-    for (const img of obj.imagens) {
-      if (typeof img !== "string" || img.length > 4_000_000 || !DATA_URL_IMAGEM.test(img)) return null;
-    }
-    dados.imagens = obj.imagens;
-  }
-
-  if (!dados.imagens && !dados.resolucao && !dados.gabarito && !dados.enunciado) return null;
-  return dados;
+function objetoPlano(valor: unknown): valor is Record<string, unknown> {
+  return Boolean(valor) && typeof valor === "object" && !Array.isArray(valor);
 }
 
-const SISTEMA_PROVA: Record<EtapaProva, string> = {
-  transcrever: "Transcreva com precisão o enunciado e as linhas manuscritas da prova enviada. Não invente passos nem dê nota.",
-  gabarito: "Extraia as questões e os gabaritos oficiais da folha enviada em JSON estruturado.",
-  revisar:
-    "Você auxilia o professor na pré-correção de provas (Resolução CNE/CP 1/2026: apenas sugestões para o professor revisar, nunca atribua nota automática). Aponte erros passo a passo em JSON.",
-};
+function somenteChaves(obj: Record<string, unknown>, permitidas: readonly string[]): boolean {
+  for (const chave of Object.keys(obj)) {
+    if (!permitidas.includes(chave)) return false;
+  }
+  return true;
+}
 
-/** O servidor monta o pedido ao modelo a partir dos dados validados da prova. */
-export function montarCorpoProva(dados: DadosProva): Record<string, unknown> {
-  const partesTexto: string[] = [];
-  if (dados.questao) partesTexto.push(`Questão: ${dados.questao}`);
-  if (dados.enunciado) partesTexto.push(`Enunciado:\n${dados.enunciado}`);
-  if (dados.gabarito) partesTexto.push(`Gabarito:\n${dados.gabarito}`);
-  if (dados.resolucao) partesTexto.push(`Resolução do aluno:\n${dados.resolucao}`);
+async function sha256Hex(texto: string): Promise<string> {
+  const digesto = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(digesto), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
-  const blocos: Bloco[] = [];
-  for (const url of dados.imagens ?? []) blocos.push({ type: "image_url", image_url: { url } });
-  if (partesTexto.length > 0) blocos.push({ type: "text", text: partesTexto.join("\n\n") });
+/**
+ * Validação pura de /v1/provas/modelo:
+ * - aceita apenas `{ messages }` (proíbe model, max_tokens, reasoning, tools, provider ou extras);
+ * - exige exatamente uma mensagem `system` no início cujo SHA-256 esteja na lista branca do protótipo;
+ * - as demais mensagens só podem ser `user`/`assistant`, com blocos `text` ou `image_url` PNG/JPEG;
+ * - aplica limites de tamanho total de texto e quantidade/tamanho de imagens.
+ */
+export async function validarPedidoProva(bruto: unknown): Promise<PedidoProvaValidado | null> {
+  if (!objetoPlano(bruto) || !somenteChaves(bruto, ["messages"])) return null;
+  if (!Array.isArray(bruto.messages)) return null;
+  const lista = bruto.messages;
+  if (lista.length < 2 || lista.length > MAX_MENSAGENS_PROVAS) return null;
 
-  const pensar = dados.etapa === "revisar";
+  const primeira = lista[0];
+  if (!objetoPlano(primeira) || !somenteChaves(primeira, ["role", "content"])) return null;
+  if (primeira.role !== "system" || typeof primeira.content !== "string") return null;
+
+  const resumo = await sha256Hex(primeira.content);
+  const etapa = PROMPTS_PROVAS[resumo];
+  if (!etapa) return null;
+
+  const messages: MensagemProva[] = [{ role: "system", content: primeira.content }];
+  let totalTexto = 0;
+  let totalImagens = 0;
+
+  for (let i = 1; i < lista.length; i++) {
+    const m = lista[i];
+    if (!objetoPlano(m) || !somenteChaves(m, ["role", "content"])) return null;
+    if (m.role !== "user" && m.role !== "assistant") return null;
+
+    if (typeof m.content === "string") {
+      totalTexto += m.content.length;
+      if (totalTexto > MAX_TEXTO_PROVAS) return null;
+      messages.push({ role: m.role, content: m.content });
+      continue;
+    }
+
+    if (!Array.isArray(m.content) || m.content.length === 0) return null;
+    const blocos: BlocoProva[] = [];
+    for (const b of m.content) {
+      if (!objetoPlano(b)) return null;
+      if (b.type === "text") {
+        if (!somenteChaves(b, ["type", "text"]) || typeof b.text !== "string") return null;
+        totalTexto += b.text.length;
+        if (totalTexto > MAX_TEXTO_PROVAS) return null;
+        blocos.push({ type: "text", text: b.text });
+      } else if (b.type === "image_url") {
+        if (!somenteChaves(b, ["type", "image_url"]) || !objetoPlano(b.image_url) || !somenteChaves(b.image_url, ["url"])) {
+          return null;
+        }
+        const url = b.image_url.url;
+        if (typeof url !== "string" || url.length > MAX_IMAGEM_CHARS || !DATA_URL_IMAGEM.test(url)) return null;
+        totalImagens += 1;
+        if (totalImagens > MAX_IMAGENS_PROVAS) return null;
+        blocos.push({ type: "image_url", image_url: { url } });
+      } else {
+        return null;
+      }
+    }
+    messages.push({ role: m.role, content: blocos });
+  }
+
+  if (totalTexto === 0 && totalImagens === 0) return null;
   return {
-    messages: [
-      { role: "system", content: SISTEMA_PROVA[dados.etapa] },
-      { role: "user", content: blocos },
-    ],
-    max_tokens: pensar ? 8_000 : 4_000,
-    reasoning: { enabled: pensar },
+    messages,
+    etapa,
+    totalTextoEntrada: totalTexto + primeira.content.length,
+    totalImagens,
   };
 }
 
@@ -285,9 +311,13 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
   if (bloqueio) return bloqueio;
   const lido = await lerJsonLimitado(request, MAX_CORPO_BYTES);
   if (!lido.ok) return problema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido.");
-  const dados = validarPedidoProva(lido.dados);
-  if (!dados) return problema(400, "Pedido inválido.");
-  const corpo = montarCorpoProva(dados);
+  const validado = await validarPedidoProva(lido.dados);
+  if (!validado) return problema(400, "Pedido inválido.");
+  const corpo = {
+    messages: validado.messages,
+    max_tokens: validado.etapa.maxTokens,
+    reasoning: { enabled: validado.etapa.pensar },
+  };
 
   if (env.ANTHROPIC_API_KEY) {
     const doClaude = await chamarClaude(corpo, env);
@@ -295,7 +325,8 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
     if (!env.OPENROUTER_KEY) return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
 
-  const modeloOR = env.PROVAS_MODELO || "qwen/qwen3.6-35b-a3b";
+  const modeloBruto = env.PROVAS_MODELO?.trim();
+  const modeloOR = modeloBruto && !/(?::free$|nemotron|deepinfra)/i.test(modeloBruto) ? modeloBruto : "qwen/qwen3.6-35b-a3b";
   const inicioOR = performance.now();
   const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
