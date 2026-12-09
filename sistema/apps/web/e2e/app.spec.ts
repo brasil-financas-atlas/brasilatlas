@@ -102,6 +102,58 @@ test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado: certa con
   expect(pageErrors).toEqual([]);
 });
 
+test("caderno (#/caderno?problema=parcela-price): arredondamento intermediário mostra aviso na última linha sem parecer erro", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/#/caderno?problema=parcela-price");
+
+  const botaoTeclado = page.getByRole("button", { name: "Teclado" });
+  if ((await botaoTeclado.getAttribute("aria-pressed")) !== "true") {
+    await botaoTeclado.click();
+  }
+
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
+    timeout: 120_000,
+  });
+
+  const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
+  await linha1.fill("PMT = 1200 * 2% / (1 - (1 + 2%)^(-6))");
+  await linha1.press("Enter");
+
+  const linha2 = page.getByRole("textbox", { name: "Linha 2", exact: true });
+  await linha2.fill("PMT = 24 / (1 - 0,8880)");
+  await linha2.press("Enter");
+
+  const linha3 = page.getByRole("textbox", { name: "Linha 3", exact: true });
+  await linha3.fill("PMT = 24 / 0,112");
+  await linha3.press("Enter");
+
+  const linha4 = page.getByRole("textbox", { name: "Linha 4", exact: true });
+  await linha4.fill("PMT = R$ 214,29");
+
+  await page.getByRole("button", { name: "Conferir resolução" }).click();
+
+  await expect(page.locator(".caderno-final--ok")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".caderno-final--ok")).toContainText("confere");
+  await expect(page.locator(".caderno-linha--erro")).toHaveCount(0);
+  await expect(page.locator(".caderno-resumo--erro")).toHaveCount(0);
+  await expect(page.locator(".caderno-dica")).toHaveCount(0);
+
+  const ultimaLinha = page.locator(".caderno-linha").nth(3);
+  await expect(ultimaLinha).toHaveClass(/caderno-linha--aviso/);
+  await expect(ultimaLinha.getByRole("img", { name: "Atenção" })).toBeVisible();
+  await expect(ultimaLinha.locator(".caderno-nota--aviso")).toHaveText(
+    "Certo pelo caminho que você fez. Com mais casas no meio da conta, o valor exato é R$ 214,23.",
+  );
+  expect(pageErrors).toEqual([]);
+});
+
 test("#/conceitos abre uma fórmula com KaTeX carregado sob demanda", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("atlas.boasVindas", "1");

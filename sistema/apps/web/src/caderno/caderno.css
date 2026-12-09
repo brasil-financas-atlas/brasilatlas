@@ -85,6 +85,7 @@
 }
 
 .caderno-linha--erro { background: #FDECEC; }
+.caderno-linha--aviso { background: #FFFBEB; }
 
 .caderno-numero {
   align-self: stretch;
@@ -116,6 +117,7 @@
 .caderno-previa--texto { font-family: var(--font-mono, monospace); color: var(--cinza); }
 
 .caderno-nota { font-size: .8rem; color: var(--cinza); padding: 0 .25rem; }
+.caderno-nota--aviso { color: #92400E; font-weight: 500; }
 
 .caderno-marca {
   display: inline-flex;

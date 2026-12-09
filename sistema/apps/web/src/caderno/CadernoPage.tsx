@@ -1049,7 +1049,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                   const estado = estadoDaLinha(i);
                   const nota = notaDaLinha(r);
                   return (
-                    <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
+                    <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : estado === "aviso" ? " caderno-linha--aviso" : ""}`}>
                       <span className="caderno-numero" aria-hidden="true">
                         {i + 1}
                       </span>
@@ -1086,7 +1086,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             )}
                           </button>
                         )}
-                        {nota && estado !== null && <span className="caderno-nota">{nota}</span>}
+                        {nota && estado !== null && <span className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>{nota}</span>}
                         {editando !== i && precisaConfirmarLeitura(leiturasCaneta[i], r?.estado) && (
                           <div className="caderno-confirmacao" role="status">
                             <span className="caderno-confirmacao__texto">
@@ -1136,7 +1136,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             const estado = estadoDaLinha(i);
             const nota = notaDaLinha(r);
             return (
-              <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
+              <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : estado === "aviso" ? " caderno-linha--aviso" : ""}`}>
                 <span className="caderno-numero" aria-hidden="true">
                   {i + 1}
                 </span>
@@ -1158,7 +1158,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                     spellCheck={false}
                   />
                   {r?.latex && <Formula latex={r.latex} texto={texto} />}
-                  {nota && <span className="caderno-nota">{nota}</span>}
+                  {nota && <span className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>{nota}</span>}
                 </div>
                 <MarcaLinha estado={estado} />
                 <button
@@ -1253,7 +1253,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         {!primeiroErroVisivel && erroPendenteIdx === null && dicaServidor?.ajuda && (
           <CartaoDica linha={dicaServidor.linha} tipo={null} texto={dicaServidor.texto} titulo="Dica" />
         )}
-        {aviso && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
+        {aviso && aviso.tipo && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
         {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
           <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>{textoFinal}</p>
         )}
