@@ -129,3 +129,32 @@ describe("Item 2: /v1/provas/modelo recusa messages, system, model ou max_tokens
     expect(buscar).not.toHaveBeenCalled();
   });
 });
+
+describe("Item 3: limite real de corpo em blocos (sem content-length)", () => {
+  const streamGrande = (bytes: number) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        const pedaco = new Uint8Array(64_000).fill(0x41);
+        let faltam = bytes;
+        while (faltam > 0) {
+          const n = Math.min(pedaco.byteLength, faltam);
+          c.enqueue(pedaco.subarray(0, n));
+          faltam -= n;
+        }
+        c.close();
+      },
+    });
+
+  it("recusa corpo maior que o limite com 413 mesmo sem cabeçalho content-length", async () => {
+    const req = (url: string, bytes: number) =>
+      new Request(url, { method: "POST", body: streamGrande(bytes), duplex: "half" } as RequestInit);
+
+    const envIA = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
+    const envProvas = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
+
+    expect((await dicaPages(req("https://brasilatlas.org/v1/caderno/dica-teste", 40_000), envIA)).status).toBe(413);
+    expect((await lerLinhaPages(req("https://brasilatlas.org/v1/caderno/leitura", 600_000), envIA)).status).toBe(413);
+    expect((await lerPaginaPages(req("https://brasilatlas.org/v1/caderno/pagina", 3_200_000), envIA)).status).toBe(413);
+    expect((await modeloProvas(req("https://brasilatlas.org/v1/provas/modelo", 12_200_000), envProvas)).status).toBe(413);
+  });
+});

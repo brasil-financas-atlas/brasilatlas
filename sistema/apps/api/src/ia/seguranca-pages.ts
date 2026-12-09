@@ -179,3 +179,48 @@ export async function exigirSessao(
   }
   return { sessao };
 }
+
+// ------------------------------------------------------------------ Leitura limitada do corpo (sem confiar em content-length)
+
+/** Lê o corpo em pedaços e para imediatamente ao passar de maxBytes. Retorna null se estourar o limite. */
+export async function lerCorpoLimitado(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0);
+  const leitor = request.body.getReader();
+  const pedacos: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await leitor.cancel().catch(() => {});
+        return null;
+      }
+      pedacos.push(value);
+    }
+  } finally {
+    leitor.releaseLock();
+  }
+  const saida = new Uint8Array(total);
+  let pos = 0;
+  for (const p of pedacos) {
+    saida.set(p, pos);
+    pos += p.byteLength;
+  }
+  return saida;
+}
+
+export async function lerJsonLimitado(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; dados: unknown } | { ok: false; status: 400 | 413 }> {
+  const bytes = await lerCorpoLimitado(request, maxBytes);
+  if (bytes === null) return { ok: false, status: 413 };
+  try {
+    return { ok: true, dados: JSON.parse(new TextDecoder().decode(bytes)) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
