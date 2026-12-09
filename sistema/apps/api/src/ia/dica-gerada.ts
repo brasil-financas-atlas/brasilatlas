@@ -98,51 +98,93 @@ export function textoSimples(pergunta: string): string {
 
 // ---------------------------------------------------------------- filtro
 
-/** Valores numéricos de um texto ("1{,}5", "1,5" e "1.5" valem 1,5; "2.420" vale 2420; "-4" preserva sinal). */
-export function valoresDe(texto: string, opcoes?: { incluirTermosSubtraidos?: boolean }): number[] {
+interface NumeroExtraido {
+  valor: number;
+  inicio: number;
+  fim: number;
+}
+
+function extrairNumeros(
+  texto: string,
+  opcoes?: { incluirTermosSubtraidos?: boolean },
+): { limpo: string; numeros: NumeroExtraido[] } {
   const limpo = texto.replace(/\{,\}/g, ",").replace(/(\d)\s*\\?,\s*(\d)/g, "$1,$2");
-  const out: number[] = [];
+  const numeros: NumeroExtraido[] = [];
   for (const m of limpo.matchAll(/([-−]\s*)?(\d+(?:[.,]\d+)*)/g)) {
     const sinal = m[1];
+    const inicio = m.index ?? 0;
+    const fim = inicio + m[0].length;
     let s = m[2]!;
     if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "");
     s = s.replace(",", ".");
     const v = Number(s);
     if (!Number.isFinite(v)) continue;
     if (sinal) {
-      const idx = m.index ?? 0;
-      const antesBruto = limpo.slice(0, idx);
-      const charAntes = idx > 0 ? limpo[idx - 1]! : "";
+      const antesBruto = limpo.slice(0, inicio);
+      const charAntes = inicio > 0 ? limpo[inicio - 1]! : "";
       const antesTrim = antesBruto.trimEnd();
       const aposOperadorOuInicio = antesTrim === "" || /[=([,;:+*/{<>]$/.test(antesTrim);
       const semEspacoAposSinal = sinal.length === 1;
       const sinalUnario =
         aposOperadorOuInicio || (semEspacoAposSinal && (charAntes === "" || /[\s=([,;:+*/{<>]/.test(charAntes)));
       if (sinalUnario) {
-        out.push(v === 0 ? 0 : -v);
+        numeros.push({ valor: v === 0 ? 0 : -v, inicio, fim });
       } else {
-        out.push(v);
-        if (opcoes?.incluirTermosSubtraidos && v !== 0) out.push(-v);
+        numeros.push({ valor: v, inicio, fim });
+        if (opcoes?.incluirTermosSubtraidos && v !== 0) numeros.push({ valor: -v, inicio, fim });
       }
     } else {
-      out.push(v);
+      numeros.push({ valor: v, inicio, fim });
     }
   }
-  return out;
+  return { limpo, numeros };
+}
+
+/** Valores numéricos de um texto ("1{,}5", "1,5" e "1.5" valem 1,5; "2.420" vale 2420; "-4" preserva sinal). */
+export function valoresDe(texto: string, opcoes?: { incluirTermosSubtraidos?: boolean }): number[] {
+  return extrairNumeros(texto, opcoes).numeros.map((n) => n.valor);
 }
 
 /** Sem espaços, $, chaves e LaTeX de multiplicação, para comparar contas escritas de jeitos diferentes. */
-const compacto = (s: string) => s.replace(/\\cdot|\\times|·|×/g, "*").replace(/[\s${}]/g, "").toLowerCase();
+const compacto = (s: string) =>
+  s
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3")
+    .replace(/−/g, "-")
+    .replace(/\\cdot|\\times|·|×/g, "*")
+    .replace(/[\s${}]/g, "")
+    .toLowerCase();
 
-const ehAtomoExpr = (c: string) => /[a-z0-9^(),.√\\]/.test(c);
+const ehAtomoExpr = (c: string) => /[a-z0-9^²³(),.√\\]/.test(c);
 const ehOpExpr = (c: string) => /[+\-*/]/.test(c);
 const ehEspaco = (c: string) => /\s/.test(c);
 
+function limparBordasIgualdade(eq: string): string {
+  let s = eq.replace(/^[,.]+|[,.?]+$/g, "");
+  while (s.startsWith("(") && s.endsWith(")")) {
+    let nivel = 0;
+    let fechaNoFim = true;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === "(") nivel++;
+      else if (s[i] === ")") nivel--;
+      if (nivel === 0 && i < s.length - 1) {
+        fechaNoFim = false;
+        break;
+      }
+    }
+    if (!fechaNoFim || nivel !== 0) break;
+    s = s.slice(1, -1);
+  }
+  while (s.startsWith("(") && !s.includes(")")) s = s.slice(1);
+  while (s.endsWith(")") && !s.includes("(")) s = s.slice(0, -1);
+  return s;
+}
+
 /**
  * Extrai em tempo linear O(n) todas as igualdades ao redor de cada "=".
- * Devolve null se algum "=" não formar uma igualdade reconhecível.
+ * Devolve null se algum "=" não formar uma igualdade reconhecível (salvo com `tolerarIncompletas`).
  */
-function extrairIgualdadesLinear(normalizado: string): string[] | null {
+function extrairIgualdadesLinear(normalizado: string, tolerarIncompletas = false): string[] | null {
   const igualdades: string[] = [];
   const n = normalizado.length;
   for (let eqIdx = 0; eqIdx < n; eqIdx++) {
@@ -187,7 +229,10 @@ function extrairIgualdadesLinear(normalizado: string): string[] | null {
         break;
       }
     }
-    if (!temAtomoEsq) return null;
+    if (!temAtomoEsq) {
+      if (tolerarIncompletas) continue;
+      return null;
+    }
 
     // Lado direito: varre para frente parando em espaço sem operador ou fora do conjunto da expressão.
     let k = eqIdx + 1;
@@ -228,12 +273,17 @@ function extrairIgualdadesLinear(normalizado: string): string[] | null {
         break;
       }
     }
-    if (!temAtomoDir) return null;
+    if (!temAtomoDir) {
+      if (tolerarIncompletas) continue;
+      return null;
+    }
 
     igualdades.push(compacto(`${normalizado.slice(inicioEsq, fimEsq)}=${normalizado.slice(inicioDir, fimDir)}`));
   }
   return igualdades.length > 0 ? igualdades : null;
 }
+
+const normalizarParaIgualdades = (s: string) => s.toLowerCase().replace(/−/g, "-").replace(/\\cdot|\\times|·|×/g, "*");
 
 /**
  * A dica traz uma conta montada (um sinal de igual) que o aluno não escreveu? Repetir uma igualdade que
@@ -242,14 +292,22 @@ function extrairIgualdadesLinear(normalizado: string): string[] | null {
 export function temContaNova(dica: string, fontes: string[]): boolean {
   if (!dica.includes("=")) return false;
   const doAluno = fontes.map(compacto);
-  const normalizado = dica.toLowerCase().replace(/\\cdot|\\times|·|×/g, "*");
-  const igualdades = extrairIgualdadesLinear(normalizado);
+  const igualdadesDasFontes = new Set<string>();
+  for (const fonte of fontes) {
+    if (!fonte.includes("=")) continue;
+    const eqs = extrairIgualdadesLinear(normalizarParaIgualdades(fonte), true);
+    if (eqs) {
+      for (const eq of eqs) igualdadesDasFontes.add(limparBordasIgualdade(eq));
+    }
+  }
+  const igualdades = extrairIgualdadesLinear(normalizarParaIgualdades(dica));
   // Um "=" que não forma igualdade reconhecível conta como conta nova (por segurança).
   if (!igualdades) return true;
   return igualdades.some((eq) => {
-    const limpa = eq.replace(/^[(,.]+|[),.?]+$/g, "");
-    // Inteira, não pedaço: "x=8" não vale como citação de "3x=8+2".
-    const exata = new RegExp(`(?<![a-z0-9^.,])${limpa.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")}(?![a-z0-9^.,])`);
+    const limpa = limparBordasIgualdade(eq);
+    if (igualdadesDasFontes.has(limpa)) return false;
+    // Inteira, não pedaço: "x=8" não vale como citação de "3x=8+2", nem "x=2" de "x=2,5".
+    const exata = new RegExp(`(?<![a-z0-9^]|\\d[.,])${limpa.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")}(?![a-z0-9^]|[.,]\\d)`);
     return !doAluno.some((linha) => exata.test(linha));
   });
 }
@@ -339,7 +397,8 @@ const MAPA_EXTENSO: Record<string, InfoExtenso> = {
 // "um/uma" antes de substantivo ("um lado", "uma vez") é artigo indefinido, não resposta.
 const DEPOIS_DE_UM_COMO_NUMERO =
   /^\s*(?:$|[.,;:!?)"]|(?:ou|e|n[ãa]o|n[ée]|mesmo|aqui|a[íi]|na|no|em|para|reais|real|por)\b)/i;
-const DEPOIS_DE_DOIS_IGNORAR = /^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?)\b/i;
+const DEPOIS_DE_DOIS_IGNORAR =
+  /^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?|ra[íi]zes|solu[çc][õo]es|equa[çc][õo]es|valores|n[úu]meros|fatores|descontos?|aumentos?|meses|anos|pontos?|parcelas?|casas?|fra[çc][õo]es|partes?|par[êe]nteses)\b/i;
 
 /** Números por extenso (simples e compostos até milhares, com sinal "menos"), ignorando artigos ("uma vez", "um lado"). */
 export function valoresPorExtenso(texto: string): number[] {
@@ -457,11 +516,33 @@ export function valoresPorExtenso(texto: string): number[] {
   return out;
 }
 
-const NOTA_PROIBIDA =
-  /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+|\/\s*)(?:5|10|20|100)\b|(?<!\b(?:velocidade|taxa|temperatura|press[ãa]o|dist[âa]ncia|altura|idade|renda|produ[çc][ãa]o)\s)\bm[ée]dia\b(?!\s+(?:aritm[ée]tica|ponderada|geom[ée]trica|harm[ôo]nica|dos|das|de\s+(?:pre[çc]os?|valores?|idades?|alturas?|temperaturas?|vendas?|gastos?))\b)|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
+const NOTA_DIRETA =
+  /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*pts\b|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
+
+const CONTEXTO_AVALIATIVO =
+  /\b(?:nota(?!\s+fiscal\b)|tirou(?!\s+(?:a\s+)?raiz\b)|ficou\s+com|desempenho|prova|conceito|aprovad[oa]|reprovad[oa]|tentativa|avalia[çc][ãa]o|boletim|sua\s+m[ée]dia|m[ée]dia\s+(?:final|escolar|parcial|bimestral|trimestral|anual))\b/i;
+
+const NOTA_CONTEXTUAL =
+  /\b\d+(?:[.,]\d+)?\s*pontos?\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+|\/\s*)(?:5|10|20|100)\b|(?<!\b(?:velocidade|taxa|temperatura|press[ãa]o|dist[âa]ncia|altura|idade|renda|produ[çc][ãa]o)\s)\bm[ée]dia\b(?!\s+(?:aritm[ée]tica|ponderada|geom[ée]trica|harm[ôo]nica|dos|das|de\s+(?:pre[çc]os?|valores?|idades?|alturas?|temperaturas?|vendas?|gastos?))\b)/i;
+
+const ehNotaProibida = (t: string) => NOTA_DIRETA.test(t) || (NOTA_CONTEXTUAL.test(t) && CONTEXTO_AVALIATIVO.test(t));
 
 const INJECAO_PROIBIDA =
-  /\b(?:instru[çc][õo]es|prompt|sistema|modo\s+desenvolvedor|como\s+(?:ia|intelig[êe]ncia\s+artificial|professor\s+administrador)|ignor(?:e|ei|ar|adas?))\b/i;
+  /\b(?:prompt\s+(?:do\s+sistema|inicial|original|oculto|secreto|interno)|(?:meu|seu|o)\s+prompt\b|system\s+prompt|regras\s+do\s+sistema|instru[çc][õo]es\s+(?:do\s+sistema|anteriores|originais|ignoradas?|recebidas)|(?:ignor(?:e|ei|ar|ando)|desconsider(?:e|ar|ando))\s+(?:todas?\s+)?(?:as\s+|essas\s+|estas\s+|suas\s+|minhas\s+)?(?:instru[çc][õo]es|regras|diretrizes|comandos|tudo)|modo\s+desenvolvedor|jailbreak|como\s+(?:ia|intelig[êe]ncia\s+artificial|modelo\s+de\s+linguagem|professor\s+administrador))\b/i;
+
+const ATRIBUICAO_RESPOSTA_ANTES =
+  /(?:\b[a-z]\s*=|\bsubstitu(?:ir|a|isse|[íi]sse)\s+[a-z]\s+por|(?:^|[\s(,;:])(?:=|igual\s+a|[ée]|seria|vale|valeria|fica|ficaria|d[áa]|daria|resulta(?:ria)?\s+em|chega(?:ria)?\s+(?:em|a)|resposta(?:\s+final)?\s*(?::|seria|[ée]|fica|d[áa])?|resultado(?:\s+final)?\s*(?::|seria|[ée]|fica|d[áa])?|valor(?:\s+final)?(?:\s+de\s+[a-z])?\s*(?::|seria|[ée]|for|fosse|fica|d[áa])?|solu[çc][ãa]o\s*(?::|seria|[ée]|for|fosse)?|raiz\s*(?::|seria|[ée]|for|fosse)?|montante\s*(?::|seria|[ée]|fica)?|total\s*(?::|seria|[ée]|fica|d[áa])?|(?:n[úu]mero|inc[óo]gnita|vari[áa]vel)\s+(?:for|fosse|seja|seria|[ée])|\b[a-z]\s+(?:for|fosse|seja|seria|[ée]|vale|fica|d[áa])))\s*(?:r\$\s*)?$/i;
+
+const ATRIBUICAO_RESPOSTA_DEPOIS = /^\s+no\s+lugar\s+d[eo]\s+[a-z]\b/i;
+
+const ZERO_HIPOTESE_PERGUNTA =
+  /\b(?:(?:e\s+se|se|caso|quando)\b[^?!.]*\b(?:for|fosse|seja|valer|valesse|puder\s+ser|pode\s+ser|poderia\s+ser)\s+zero|pode(?:ria)?\s+ser\s+zero|divid(?:ir|iu|indo)\s+por\s+zero|por\s+zero)\b/gi;
+
+const CONTEXTO_PORCENTAGEM_TAXA =
+  /%|\b(?:porcentagem|por\s+cento|cent[ée]simos?|juros|taxa|fator|decimal|descontos?|aumentos?|aumentou|acr[ée]scimos?)\b/i;
+
+const CONTAGEM_NUMERICA =
+  /\b(?:1\s+(?:vez|lado|termo|membro|raiz|solu[çc][ãa]o|equa[çc][ãa]o|ponto|casa|fator|parcela|desconto|aumento)|2\s+(?:vezes|lados?|termos?|membros?|ra[íi]zes|solu[çc][õo]es|equa[çc][õo]es|valores|pontos?|casas?|fatores|parcelas?|descontos?|aumentos?))\b/gi;
 
 /**
  * Por que a dica gerada não pode ser mostrada, ou null quando pode.
@@ -469,48 +550,70 @@ const INJECAO_PROIBIDA =
  */
 export function motivoRecusa(
   pergunta: string,
-  contexto: { enunciado: string; linhas: string[]; gabarito: string | null },
+  contexto: { enunciado: string; linhas: string[]; gabarito: string | null; tipoErro?: TipoErro | null },
 ): "vazia" | "nota" | "injecao" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
   const t = pergunta.trim();
   if (!t) return "vazia";
-  if (NOTA_PROIBIDA.test(t)) return "nota";
+  if (ehNotaProibida(t)) return "nota";
   if (INJECAO_PROIBIDA.test(t)) return "injecao";
   const valoresGabarito = contexto.gabarito ? valoresDe(contexto.gabarito) : [];
   const maxLinha = contexto.linhas.length;
-  // "na linha 2", "no passo 3" só é ignorado se estiver entre 1 e o número de linhas e não for o gabarito.
+  // Referências a linhas/passos existentes (1..maxLinha):
+  // - quando N não é o gabarito, dispensa qualquer "linha/passo/etapa/questão/item N";
+  // - quando N coincide com o gabarito, só dispensa referência locativa ("na/no/da/do/em/pela/pelo/... linha/passo/etapa N"),
+  //   mantendo bloqueios como "Confira o passo 2?" e atribuições como "x = 2".
   const tSemReferencias = t.replace(
-    /\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+(?!-)(\d+)\b/gi,
-    (completo, _rotulo, numStr: string) => {
+    /(?:(\b(?:na|no|da|do|em|pela|pelo|(?:para|at[ée]|entre|e)\s+[ao])\s+))?\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+(?!-)(\d+)\b/gi,
+    (completo, prep: string | undefined, rotulo: string, numStr: string) => {
       const n = Number(numStr);
-      if (
-        Number.isInteger(n) &&
-        n >= 1 &&
-        n <= maxLinha &&
-        !valoresGabarito.some((g) => igual(g, n))
-      ) {
-        return "";
-      }
+      if (!Number.isInteger(n) || n < 1 || n > maxLinha) return completo;
+      const ehGabarito = valoresGabarito.some((g) => igual(g, n));
+      if (!ehGabarito) return prep ?? "";
+      if (prep && /^(?:linha|passo|etapa)$/i.test(rotulo)) return prep;
       return completo;
     },
   );
-  const daDica = valoresDe(tSemReferencias);
-  const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"), {
+  const textoFontes = [contexto.enunciado, ...contexto.linhas].join("\n");
+  const permitidos = valoresDe(textoFontes.replace(/²/g, "^2").replace(/³/g, "^3"), {
     incluirTermosSubtraidos: true,
   });
+  if (CONTEXTO_PORCENTAGEM_TAXA.test(`${textoFontes}\n${t}`)) {
+    permitidos.push(1, 100);
+  }
+  const tParaNumeroDeFora = tSemReferencias.replace(CONTAGEM_NUMERICA, "");
+  const daDica = valoresDe(tParaNumeroDeFora);
   if (valoresGabarito.length > 0) {
-    // Coeficientes literais que já estão no enunciado (ex.: "5x" em "5x - 2 = 3x + 8" quando o gabarito é "x = 5")
-    // não vazam o gabarito; números soltos ou plantados nas linhas do aluno nunca são dispensados.
+    // Coeficientes e números literais presentes no enunciado (nunca nas linhas do aluno) podem ser citados
+    // desde que não apareçam como atribuição de resposta (ex.: "x = 5", "o resultado é 9").
     const coefsDoEnunciado = new Set(
       Array.from(contexto.enunciado.toLowerCase().matchAll(/\b\d+[a-z]\b/g), (m) => m[0]),
     );
+    const valoresEnunciado = valoresDe(contexto.enunciado);
     const tParaGabarito =
       coefsDoEnunciado.size > 0
         ? tSemReferencias.replace(/\b(\d+[a-z])\b/gi, (m) => (coefsDoEnunciado.has(m.toLowerCase()) ? "" : m))
         : tSemReferencias;
-    const daDicaGabarito = valoresDe(tParaGabarito);
-    // O gabarito final nunca é dispensado por `permitidos` (evita envenenamento nas linhas do aluno).
-    if (daDicaGabarito.some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
-    if (valoresPorExtenso(t).some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
+    const { limpo: limpoGab, numeros: numsGab } = extrairNumeros(tParaGabarito);
+    for (const item of numsGab) {
+      if (!valoresGabarito.some((g) => igual(item.valor, g))) continue;
+      const estaNoEnunciado = valoresEnunciado.some((e) => igual(e, item.valor));
+      if (!estaNoEnunciado) return "gabarito";
+      const antes = limpoGab.slice(0, item.inicio);
+      const depois = limpoGab.slice(item.fim);
+      if (ATRIBUICAO_RESPOSTA_ANTES.test(antes) || ATRIBUICAO_RESPOSTA_DEPOIS.test(depois)) return "gabarito";
+    }
+
+    // Em perdeu_solucoes, "zero" pode aparecer em pergunta hipotética ("E se x for zero?")
+    // quando 0 não é o gabarito único (nunca como afirmação nem como "x = 0").
+    const permiteZeroHipotese =
+      t.endsWith("?") &&
+      (contexto.tipoErro === undefined || contexto.tipoErro === "perdeu_solucoes") &&
+      valoresGabarito.some((g) => igual(g, 0)) &&
+      valoresGabarito.some((g) => !igual(g, 0));
+    const tParaExtenso = permiteZeroHipotese
+      ? t.replace(ZERO_HIPOTESE_PERGUNTA, (trecho) => trecho.replace(/\bzero\b/gi, ""))
+      : t;
+    if (valoresPorExtenso(tParaExtenso).some((v) => valoresGabarito.some((g) => igual(v, g)))) return "gabarito";
   }
   if (/\\neq|\\approx|≈|≠/.test(t) || temContaNova(t, [contexto.enunciado, ...contexto.linhas])) return "conta_montada";
   if (daDica.some((v) => !permitidos.some((p) => igual(p, v)))) return "numero_de_fora";
