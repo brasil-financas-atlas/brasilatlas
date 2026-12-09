@@ -54,4 +54,36 @@ describe("conferirFinal", () => {
     expect(conferirFinal("0,75", "\\frac{3}{4}")).toBe("confere");
     expect(conferirFinal("\\frac{3}{5}", "0,75")).toBe("nao_confere");
   });
+
+  it("achado 3: separa atribuições por 'e' e vírgula, compara por variável em sistemas e preserva vírgula decimal", () => {
+    expect(conferirFinal("x = 999 e y = 4", "x = 6 e y = 4")).toBe("nao_confere");
+    expect(conferirFinal("x = 4 e y = 6", "x = 6 e y = 4")).toBe("nao_confere");
+    expect(conferirFinal("y = 4 e x = 6", "x = 6 e y = 4")).toBe("confere");
+    expect(conferirFinal("x = 6, y = 4", "x = 6 e y = 4")).toBe("confere");
+    expect(conferirFinal("Logo, x = 6 e y = 4", "x = 6 e y = 4")).toBe("confere");
+    expect(conferirFinal("x = 2,5 e y = 3,5", "x = 2,5 e y = 3,5")).toBe("confere");
+    expect(conferirFinal("x = 2,5, y = 3,5", "x = 2,5 e y = 3,5")).toBe("confere");
+    expect(conferirFinal("x = 2,5", "x = 2 ou x = 5")).toBe("nao_confere");
+    expect(conferirFinal("x = 2,5", "x = 2,5")).toBe("confere");
+    expect(conferirFinal("x = 2 e x = 3", "x = 2 ou x = 3")).toBe("confere");
+    expect(conferirFinal("x = 2, x = 3", "x = 2 ou x = 3")).toBe("confere");
+    expect(conferirFinal("x = 3, x = 2", "x = 2 ou x = 3")).toBe("confere");
+    expect(conferirFinal("x1 = 2 e x2 = 3", "x = 2 ou x = 3")).toBe("confere");
+    expect(conferirFinal("x = 2 e y = 3", "x = 2 ou x = 3")).toBe("nao_confere");
+    expect(conferirFinal("x = 6", "x = 6 e y = 4")).toBe("nao_confere");
+  });
+
+  it("achado 12: para valores em R$, aceita diferença de até 1 centavo por arredondamento", () => {
+    expect(conferirFinal("R$ 214,24", "R$ 214,23")).toBe("confere");
+    expect(conferirFinal("R$ 214,22", "R$ 214,23")).toBe("confere");
+    expect(conferirFinal("214,24", "R$ 214,23")).toBe("confere");
+    expect(conferirFinal("R$ 2.420,01", "R$ 2.420,00")).toBe("confere");
+    expect(conferirFinal("R$ 214,25", "R$ 214,23")).toBe("nao_confere");
+    expect(conferirFinal("R$ 1.269,70", "R$ 1.269,73")).toBe("nao_confere");
+    expect(conferirFinal("1269,7", "R$ 1.269,73")).toBe("nao_confere");
+    expect(conferirFinal("R$ 0,01", "R$ 0,00")).toBe("nao_confere");
+    // Sem R$ no gabarito, não aplica tolerância de 1 centavo
+    expect(conferirFinal("214,24", "214,23")).toBe("nao_confere");
+    expect(conferirFinal("R$ 5,01", "x = 5")).toBe("nao_confere");
+  });
 });

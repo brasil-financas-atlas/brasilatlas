@@ -536,8 +536,33 @@ _UNIDADE_PALAVRA_MAP: dict[str, str | None] = {
     "grau": "_U_deg",
 }
 
+_UNID_COMP_MAP: dict[str, str] = {
+    "km": "_U_km", "hm": "_U_hm", "dam": "_U_dam", "m": "_U_m", "dm": "_U_dm", "cm": "_U_cm", "mm": "_U_mm",
+    "kg": "_U_kg", "g": "_U_g", "mg": "_U_mg",
+    "L": "_U_L", "l": "_U_L", "mL": "_U_mL", "ml": "_U_mL",
+    "s": "_U_s", "min": "_U_min", "seg": "_U_s", "h": "_U_h", "hs": "_U_h", "dia": "_U_dia",
+}
+_UNIDADE_COMPOSTA_RAW_RE = re.compile(
+    r"(?<=[\d)])\s*"
+    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|m|g|[lL])"
+    r"(\s*(?:[²³]|\^\s*[23]|\*\*\s*[23]))?"
+    r"\s*/\s*"
+    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL])"
+    r"(\s*(?:[²³]|\^\s*[23]|\*\*\s*[23]))?"
+    r"(?![A-Za-zÀ-ÿ\d(])"
+)
 _UNIDADE_COMPOSTA_RE = re.compile(
-    r"(?<=[\d)])\s*(km\s*/\s*h|m\s*/\s*s)(?![A-Za-zÀ-ÿ(])"
+    r"(?<=[\d)])\s*"
+    r"(km|hm|dam|dm|cm|mm|kg|mg|m[lL]|m|g|[lL])"
+    r"(\s*\*\*\s*[23])?"
+    r"\s*/\s*"
+    r"(km|hm|dam|dm|cm|mm|min|seg|hs|dia|m[lL]|m|h|s|[lL])"
+    r"(\s*\*\*\s*[23])?"
+    r"(?![A-Za-zÀ-ÿ\d(])"
+)
+_UNID_TERMO_RE = r"(?:\(?_U_[A-Za-z0-9]+(?:\s*\*\*\s*[23])?(?:\s*/\s*_U_[A-Za-z0-9]+(?:\s*\*\*\s*[23])?)?\)?)"
+_DIV_QUANTIDADE_RE = re.compile(
+    rf"({_UNID_TERMO_RE}\)?)\s*/\s*(\d+(?:\.\d+)?\s*\*\s*{_UNID_TERMO_RE})"
 )
 _UNIDADE_GRAU_RE = re.compile(r"(?<=[\d)])\s*[°º](?![A-Za-zÀ-ÿ(])")
 _UNIDADE_MULTI_EXP_RE = re.compile(
@@ -556,8 +581,9 @@ _UNIDADE_1LETRA_RE = re.compile(
 
 
 def _vars_proibidas_linha(texto: str) -> set[str]:
-    """Detecta letras de 1 caractere usadas como variáveis algébricas na linha (ex.: '2m', 'h = 10')."""
-    t = str(texto or "")
+    """Detecta letras de 1 caractere usadas como variáveis algébricas na linha (ex.: '2m', 'h = 10').
+    Ignora letras que aparecem dentro de unidades compostas (km/h, m/s, m/s², g/cm³)."""
+    t = _UNIDADE_COMPOSTA_RAW_RE.sub(" ", str(texto or ""))
     proib: set[str] = set()
     for m in re.finditer(r"(?:^|[=+\-*/(,;])\s*([mghslL])(?![A-Za-zÀ-ÿ])", t):
         proib.add(m.group(1))
@@ -576,9 +602,18 @@ def _vars_proibidas_resolucao(linhas: list[str]) -> set[str]:
 def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
     proib = set(vars_proibidas or ()) | _vars_proibidas_linha(t)
 
+    def _eh_proib(letra: str) -> bool:
+        return letra in proib or (letra == "l" and "L" in proib) or (letra == "L" and "l" in proib)
+
     def _sub_comp(m: re.Match[str]) -> str:
-        raw = m.group(1).replace(" ", "")
-        return " * (_U_km/_U_h)" if raw == "km/h" else " * (_U_m/_U_s)"
+        num, exp_num, den, exp_den = m.group(1), (m.group(2) or "").replace(" ", ""), m.group(3), (m.group(4) or "").replace(" ", "")
+        if len(num) == 1 and _eh_proib(num):
+            return m.group(0)
+        if len(num) == 1 and len(den) == 1 and _eh_proib(den):
+            return m.group(0)
+        sym_num = _UNID_COMP_MAP[num]
+        sym_den = _UNID_COMP_MAP[den]
+        return f" * ({sym_num}{exp_num}/{sym_den}{exp_den})"
 
     t = _UNIDADE_COMPOSTA_RE.sub(_sub_comp, t)
     t = _UNIDADE_GRAU_RE.sub(" * _U_deg", t)
@@ -607,7 +642,7 @@ def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
     def _sub_1letra(m: re.Match[str]) -> str:
         raw = m.group(1).replace(" ", "")
         letra = raw[0]
-        if letra in proib or (letra == "l" and "L" in proib) or (letra == "L" and "l" in proib):
+        if _eh_proib(letra):
             return m.group(0)
         if raw.startswith("m**"):
             return f" * (_U_m{raw[1:]})"
@@ -615,6 +650,11 @@ def _trocar_unidades(t: str, vars_proibidas: set[str] | None = None) -> str:
         return f" * {mapa[letra]}"
 
     t = _UNIDADE_1LETRA_RE.sub(_sub_1letra, t)
+    while True:
+        novo = _DIV_QUANTIDADE_RE.sub(r"\1 / (\2)", t)
+        if novo == t:
+            break
+        t = novo
     return t
 
 
@@ -849,7 +889,7 @@ def _iguais_com_integral(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
 _LITERAL_PCT_NORM = re.compile(r"^[+-]?\s*\(\s*(\d+(?:\.\d+)?)\s*/\s*100\s*\)$")
 _LITERAL_NUM_NORM = re.compile(r"^[+-]?\s*(\d+(?:\.\d+)?)$")
 _LITERAL_NUM_UNID_NORM = re.compile(
-    r"^[+-]?\s*(\d+(?:\.\d+)?)\s*\*\s*(?:\(?_U_[A-Za-z0-9]+(?:\s*(?:\*\*\s*[23]|/\s*_U_[A-Za-z0-9]+))?\)?)$"
+    rf"^[+-]?\s*(\d+(?:\.\d+)?)\s*\*\s*{_UNID_TERMO_RE}$"
 )
 _SO_PCT_SOMA_NORM = re.compile(
     r"^[+-]?\s*\(\s*\d+(?:\.\d+)?\s*/\s*100\s*\)(?:\s*[+-]\s*\(\s*\d+(?:\.\d+)?\s*/\s*100\s*\))+$"
@@ -1121,7 +1161,12 @@ def _significado_norm(t: str) -> tuple[Linha, list[str]]:
         if ok and (arred_interm or (arred and infos[k + 1][0] is None)) and exato_interno is None:
             exato_interno = exprs[k]
         if ok is False:
-            notas.append(f"conta_interna:{k}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
+            notas.append(
+                f"conta_interna:{k}:"
+                + _tipo_erro_numerico(
+                    exprs[k], exprs[k + 1], tem_pct=_tem_pct_norm(partes[k]) or _tem_pct_norm(partes[k + 1])
+                )
+            )
 
     if len(exprs) == 1:
         linha = Linha("expressao", expr=exprs[0])
@@ -1247,8 +1292,16 @@ def _contido(
     return r
 
 
-def _tipo_erro_numerico(certo: sp.Expr, obtido: sp.Expr) -> str:
-    if _tem_unidade(certo) or _tem_unidade(obtido):
+_PCT_NORM_RE = re.compile(r"\(\s*\d+(?:\.\d+)?\s*/\s*100\s*\)")
+
+
+def _tem_pct_norm(texto: str | None) -> bool:
+    return bool(texto and _PCT_NORM_RE.search(texto))
+
+
+def _tipo_erro_numerico(certo: sp.Expr, obtido: sp.Expr, *, tem_pct: bool = False) -> str:
+    tem_unidade = _tem_unidade(certo) or _tem_unidade(obtido)
+    if tem_unidade:
         if _tem_unidade(certo) and _tem_unidade(obtido):
             sc, so = _para_si(certo), _para_si(obtido)
             if so != 0 and _simbolos_unidade(sp.simplify(sc / so)):
@@ -1268,8 +1321,15 @@ def _tipo_erro_numerico(certo: sp.Expr, obtido: sp.Expr) -> str:
         return "sinal"
     if c != 0 and o != 0:
         razao = o / c
-        for fator, tipo in ((100, "porcentagem"), (0.01, "porcentagem"), (10, "virgula"),
-                            (0.1, "virgula"), (1000, "virgula"), (0.001, "virgula")):
+        fatores: tuple[tuple[float, str], ...] = (
+            (10, "virgula"),
+            (0.1, "virgula"),
+            (1000, "virgula"),
+            (0.001, "virgula"),
+        )
+        if not tem_unidade or tem_pct:
+            fatores = ((100, "porcentagem"), (0.01, "porcentagem")) + fatores
+        for fator, tipo in fatores:
             if abs(razao - fator) <= 1e-9 * fator:
                 return tipo
         if abs(o - c) / abs(c) < 0.01:
@@ -1341,7 +1401,13 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
             # "= 225" e depois "225 * 0,95": conta nova que parte do resultado de cima.
             return {"estado": "inicio", "nota": "nova_conta"}
         if ok is False:
-            return {"estado": "erro", "tipo": _tipo_erro_numerico(anterior.expr, atual.expr)
+            tem_pct = (
+                anterior.eh_taxa
+                or atual.eh_taxa
+                or _tem_pct_norm(anterior.texto_normalizado)
+                or _tem_pct_norm(atual.texto_normalizado)
+            )
+            return {"estado": "erro", "tipo": _tipo_erro_numerico(anterior.expr, atual.expr, tem_pct=tem_pct)
                     if not (_variaveis_livres(anterior.expr) or _variaveis_livres(atual.expr)) else "algebra"}
         return {"estado": "indeciso"}
 
@@ -1373,7 +1439,13 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         if ok is False and _usa_o_resultado(val_ant, atual):
             return {"estado": "inicio", "nota": "nova_conta"}
         if ok is False:
-            return {"estado": "erro", "tipo": _tipo_erro_numerico(val_ant, atual.expr)}
+            tem_pct = (
+                anterior.eh_taxa
+                or atual.eh_taxa
+                or _tem_pct_norm(anterior.texto_normalizado)
+                or _tem_pct_norm(atual.texto_normalizado)
+            )
+            return {"estado": "erro", "tipo": _tipo_erro_numerico(val_ant, atual.expr, tem_pct=tem_pct)}
         return {"estado": "indeciso"}
 
     variaveis = {l.variavel for l in (anterior, atual) if l.tipo in ("equacao", "solucoes")}
@@ -1416,7 +1488,8 @@ def _comparar(anterior: Linha, atual: Linha) -> dict[str, Any]:
         if _mudou_de_lado_sem_trocar_sinal(anterior, atual):
             tipo = "sinal"
         elif isinstance(a, sp.FiniteSet) and isinstance(b, sp.FiniteSet) and len(a) == len(b) == 1:
-            tipo = _tipo_erro_numerico(next(iter(a)), next(iter(b)))
+            tem_pct = eh_taxa or _tem_pct_norm(anterior.texto_normalizado) or _tem_pct_norm(atual.texto_normalizado)
+            tipo = _tipo_erro_numerico(next(iter(a)), next(iter(b)), tem_pct=tem_pct)
             if tipo == "conta" and anterior.tipo == "equacao":
                 tipo = "algebra"
         return {"estado": "erro", "tipo": tipo}
@@ -1485,7 +1558,7 @@ _FRAC_CURTA_GAB = re.compile(r"\\frac\s*(\d)\s*(\d)")
 _NUM_OU_FRAC_GAB = re.compile(r"-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,]*\s*%?")
 _RS_ANTES_GAB = re.compile(r"R\s*\\?\$\s*$")
 _UNIDADE_DEPOIS_GAB = re.compile(
-    r"^\s*(?:km/h|m/s|cm[²³23]?|mm[²³23]?|dm[²³23]?|km[²³23]?|m[²³23]|"
+    r"^\s*(?:km/h[²2]?|m/s[²2]?|g/cm[³3]|kg/m[³3]|cm[²³23]?|mm[²³23]?|dm[²³23]?|km[²³23]?|m[²³23]|"
     r"kg|mg|m[lL]|[lL]|g|m|h|min|s|rad|Hz|Pa|[NJWVA]|°|º|"
     r"reais|real|anos?|m[eê]s(?:es)?|dias?|horas?|minutos?|segundos?|"
     r"metros?|litros?|quilos?|gramas?|graus?)(?![A-Za-zÀ-ÿ])"
@@ -1642,12 +1715,35 @@ def _confere_com_candidato(
     casas_aluno: int | None,
     taxa_aluno: bool,
     cand: tuple[sp.Expr, int | None, bool],
+    *,
+    eh_moeda: bool = False,
 ) -> bool | None:
     c, casas_gab, taxa_gab = cand
     eh_taxa = taxa_aluno or taxa_gab
     ok, _ = _iguais(valor, c, casas_b=casas_gab, eh_taxa=eh_taxa)
     if ok is True:
         return True
+    if (
+        ok is False
+        and eh_moeda
+        and not eh_taxa
+        and not _tem_unidade(valor)
+        and not _tem_unidade(c)
+        and not _variaveis_livres(valor)
+        and not _variaveis_livres(c)
+    ):
+        try:
+            va, vc = complex(sp.N(valor, 30)), complex(sp.N(c, 30))
+            if (
+                not va.imag
+                and not vc.imag
+                and vc.real != 0.0
+                and va.real * vc.real > 0.0
+                and abs(va.real - vc.real) <= float(TOLERANCIA_CENTAVOS) + 1e-12
+            ):
+                return True
+        except (TypeError, ValueError, OverflowError):
+            pass
     if ok is False and casas_gab is None and casas_aluno is not None and casas_aluno >= 1:
         ok2, _ = _iguais(c, valor, casas_b=casas_aluno, eh_taxa=eh_taxa)
         if ok2 is True:
@@ -1862,7 +1958,8 @@ def _passo_continuado(
         numerico = not (
             _variaveis_livres(base) or _variaveis_livres(primeiro) or _tem_integral(base) or _tem_integral(primeiro)
         )
-        return {"estado": "erro", "tipo": _tipo_erro_numerico(base, primeiro) if numerico else "algebra"}
+        tem_pct = eh_taxa or _tem_pct_norm(base_texto_norm) or _tem_pct_norm(texto_norm)
+        return {"estado": "erro", "tipo": _tipo_erro_numerico(base, primeiro, tem_pct=tem_pct) if numerico else "algebra"}
     return {"estado": "indeciso"}
 
 
@@ -1905,7 +2002,12 @@ def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr
         if ok and (arred_interm or (arred and infos[k + 1][0] is None)) and exato_interno is None:
             exato_interno = exprs[k]
         if ok is False:
-            notas.append(f"conta_interna:{k + 1}:" + _tipo_erro_numerico(exprs[k], exprs[k + 1]))
+            notas.append(
+                f"conta_interna:{k + 1}:"
+                + _tipo_erro_numerico(
+                    exprs[k], exprs[k + 1], tem_pct=_tem_pct_norm(partes[k]) or _tem_pct_norm(partes[k + 1])
+                )
+            )
 
     valor_base = None
     base_texto_norm = ""
@@ -2564,7 +2666,10 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                 resultados = [_confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, c) for c in candidatos]
                 final = "faltou_solucao" if any(r is True for r in resultados) else "nao_confere"
             else:
-                res_unico = _confere_com_candidato(valor, ultima.casas, ultima.eh_taxa, candidatos[0])
+                eh_moeda_gab = bool(_TEM_RS_RE.search(texto_gab or str(gabarito or "")))
+                res_unico = _confere_com_candidato(
+                    valor, ultima.casas, ultima.eh_taxa, candidatos[0], eh_moeda=eh_moeda_gab
+                )
                 mudou_por_arred_interm = False
                 if (
                     res_unico is False
@@ -2572,7 +2677,9 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
                     and not any(r["estado"] == "erro" for r in resultado)
                     and not algum_ilegivel
                 ):
-                    res_exato = _confere_com_candidato(exato_ref, None, ultima.eh_taxa, candidatos[0])
+                    res_exato = _confere_com_candidato(
+                        exato_ref, None, ultima.eh_taxa, candidatos[0], eh_moeda=eh_moeda_gab
+                    )
                     if res_exato is True:
                         res_unico = True
                         mudou_por_arred_interm = True

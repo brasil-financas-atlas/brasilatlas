@@ -343,8 +343,9 @@ export default function AtividadePage({
               </button>
             )}
             <p className="escola-ajuda" style={{ marginTop: ".75rem" }}>
-              A resposta final do aluno é conferida no servidor, com tolerância de centavos e aceitando as soluções de uma
-              equação em qualquer ordem. O aluno recebe só "confere" ou "não confere".
+              A resposta final do aluno é conferida no servidor: para valores em R$, aceita diferença de até 1 centavo por
+              arredondamento, e aceita as soluções de uma equação em qualquer ordem. O aluno recebe só "confere" ou "não
+              confere".
             </p>
           </section>
         </fieldset>
