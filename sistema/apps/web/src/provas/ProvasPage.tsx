@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { MAX_PAGINAS, prepararPaginas } from "./paginas";
-import type { ItemRevisado, MensagemTrabalhador, Modo, ResultadoRevisao } from "./tipos";
+import type { ItemRevisado, MensagemTrabalhador, Modo, Pagina, ResultadoRevisao } from "./tipos";
 import "../escola/escola.css";
 import "./provas.css";
 
@@ -118,7 +118,7 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
   );
 }
 
-function Resultado({ out, pontuacao }: { out: ResultadoRevisao; pontuacao: boolean }) {
+function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuacao: boolean; folhas: Pagina[] }) {
   const todos = Object.values(out.results).flat();
   if (!todos.length) return <div className="provas-painel">Nenhuma questão foi revista. Confira se os dois arquivos são da mesma prova.</div>;
   const conta = (s: string) => todos.filter((r) => r.status === s).length;
@@ -159,6 +159,14 @@ function Resultado({ out, pontuacao }: { out: ResultadoRevisao; pontuacao: boole
           {itens.map((r, i) => (
             <CartaoItem key={i} r={r} pontuacao={pontuacao} />
           ))}
+          {(out.specs[q]?.[1] ?? []).map((n) =>
+            folhas[n - 1] ? (
+              <details key={n} className="provas-folha">
+                <summary>Ver a folha do aluno (página {n})</summary>
+                <img src={folhas[n - 1]!.imagem} alt={`Página ${n} da resolução do aluno`} loading="lazy" />
+              </details>
+            ) : null,
+          )}
         </section>
       ))}
     </>
@@ -175,6 +183,8 @@ export default function ProvasPage() {
   const [log, setLog] = useState<string[]>([]);
   const [previas, setPrevias] = useState<Record<string, { estagio: string; itens: ItemRevisado[] }>>({});
   const [resultado, setResultado] = useState<ResultadoRevisao | null>(null);
+  // As páginas do aluno ficam só neste aparelho, para o professor conferir a folha ao lado do resultado.
+  const [folhas, setFolhas] = useState<Pagina[]>([]);
   const [erro, setErro] = useState("");
   const [inicio, setInicio] = useState<number | null>(null);
   const [agora, setAgora] = useState(Date.now());
@@ -202,6 +212,7 @@ export default function ProvasPage() {
     try {
       setLog(["Preparando as páginas neste aparelho..."]);
       const [paginasGabarito, paginasAluno] = [await prepararPaginas(gabarito), await prepararPaginas(aluno)];
+      setFolhas(paginasAluno);
       setLog((l) => [...l, `Gabarito: ${paginasGabarito.length} página(s). Aluno: ${paginasAluno.length} página(s).`]);
       trabalhador.current ??= new Worker(new URL("./provasWorker.ts", import.meta.url), { type: "module" });
       const w = trabalhador.current;
@@ -232,6 +243,7 @@ export default function ProvasPage() {
     setLog([]);
     setGabarito([]);
     setAluno([]);
+    setFolhas([]);
     setErro("");
   };
 
@@ -338,7 +350,7 @@ export default function ProvasPage() {
           </section>
         ))}
 
-      {resultado && <Resultado out={resultado} pontuacao={pontuacao} />}
+      {resultado && <Resultado out={resultado} pontuacao={pontuacao} folhas={folhas} />}
     </main>
   );
 }

@@ -48,3 +48,6 @@
 /* O nome dos arquivos já aparece embaixo: o campo nativo fica só com o botão. */
 .provas-arquivo input[type="file"] { font-size: .85rem; color: transparent; max-width: 11rem; }
 .provas-arquivo input[type="file"]::file-selector-button { color: var(--tinta); font: inherit; padding: .35rem .7rem; border: 1px solid var(--linha); border-radius: 8px; background: #fff; cursor: pointer; }
+.provas-folha { margin-top: .75rem; font-size: .88rem; }
+.provas-folha summary { cursor: pointer; color: var(--azul); font-weight: 600; }
+.provas-folha img { display: block; width: 100%; max-width: 640px; margin-top: .5rem; border: 1px solid var(--linha); border-radius: 8px; }

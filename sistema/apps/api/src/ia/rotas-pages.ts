@@ -1,63 +1,105 @@
 /*
  * Rotas de IA do caderno para as funções da Cloudflare Pages (site principal e projeto de teste),
- * enquanto o servidor com banco não está no ar. Chamam um modelo com a interface de chat
- * (na OpenRouter: o Qwen do protótipo e, de reserva, gratuitos) com as mesmas regras do servidor:
- * leitura com releitura suspeita, instruções e filtro da dica. Sem Node: só fetch e Web Crypto.
+ * enquanto o servidor com banco não está no ar, com as mesmas regras do servidor: leitura com releitura
+ * suspeita, instruções e filtro da dica.
  *
- * Segredo: OPENROUTER_KEY. Variáveis opcionais: IA_MODELO, IA_MODELO_RESERVA, IA_URL.
- * Sem a chave, a IA fica desligada: o caderno usa a dica pronta e o aluno digita as linhas.
+ * Motores, em ordem (o primeiro que responder vale):
+ * 1. Claude Haiku 5.5, quando existe o segredo ANTHROPIC_API_KEY (IA_CLAUDE_MODELO troca o modelo);
+ * 2. o Qwen3.6-35B-A3B do protótipo, pela OpenRouter (segredo OPENROUTER_KEY, IA_MODELO troca);
+ * 3. gratuitos da OpenRouter, com teto diário de pedidos sem crédito (IA_MODELO_RESERVA troca o último).
+ * Ligar o Haiku é só gravar a chave: nada no código muda. Sem nenhuma chave, a IA fica desligada:
+ * o caderno usa a dica pronta e o aluno digita as linhas.
  */
+import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
-import { geradorProprio, motivoRecusa, type PedidoDica } from "./dica-gerada.js";
-import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio } from "./leitura.js";
+import { MODELO_PADRAO } from "./claude.js";
+import { geradorClaude } from "./dica-claude.js";
+import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
+import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio, type PaginaLida } from "./leitura.js";
+import { lerPaginaClaude, modeloClaude } from "./leitura-claude.js";
 
 export interface AmbienteIA {
+  ANTHROPIC_API_KEY?: string;
+  IA_CLAUDE_MODELO?: string;
   OPENROUTER_KEY?: string;
   IA_MODELO?: string;
   IA_MODELO_RESERVA?: string;
   IA_URL?: string;
 }
 
-/**
- * Em ordem: o mesmo modelo do protótipo Atlas Ink (Qwen3.6-35B-A3B, pago e barato: cerca de
- * US$ 0,00004 por linha lida) e, se a conta recusar ou ele falhar, os gratuitos (com teto diário de
- * pedidos sem crédito). Na OpenRouter, `reasoning` desliga ou baixa o raciocínio: sem ele, a leitura
- * leva 1 s em vez de 10.
- */
-function modelos(env: AmbienteIA): OpcoesProprio[] {
-  const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
-  const chave = env.OPENROUTER_KEY ?? "";
-  const sem = { reasoning: { enabled: false } };
-  return [
-    { url, chave, modelo: env.IA_MODELO || "qwen/qwen3.6-35b-a3b", maxTokens: 600, corpoExtra: sem },
-    { url, chave, modelo: "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: sem },
-    { url, chave, modelo: env.IA_MODELO_RESERVA || "meta/muse-ember-1.1:free", maxTokens: 4000, corpoExtra: { reasoning: { effort: "low" } } },
-  ];
+/** O que cada motor sabe fazer: ler uma linha, ler uma página e escrever uma dica. */
+export interface Motor {
+  nome: string;
+  ler: ModeloDeLeitura["ler"];
+  pagina(foto: Uint8Array, tipo: "image/png" | "image/jpeg", sinal: AbortSignal): Promise<PaginaLida>;
+  dica(pedido: PedidoDica): Promise<DicaGerada | null>;
 }
 
-/** Tenta cada modelo em ordem; o primeiro que responder vale. */
-async function comReserva<T>(env: AmbienteIA, fazer: (o: OpcoesProprio) => Promise<T>): Promise<T> {
-  let ultimo: unknown;
-  for (const o of modelos(env)) {
+function motorClaude(chave: string, modelo: string): Motor {
+  // Nas funções da Cloudflare não há process.env: a chave vem do ambiente da função.
+  const cliente = new Anthropic({ apiKey: chave, maxRetries: 0 });
+  const daqui = () => cliente;
+  const leitor = modeloClaude(modelo, daqui);
+  const g = geradorClaude(modelo, daqui);
+  return {
+    nome: modelo,
+    ler: leitor.ler,
+    pagina: (foto, tipo, sinal) => lerPaginaClaude(modelo, foto, tipo, sinal, daqui),
+    dica: (pedido) => g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 6000)),
+  };
+}
+
+function motorProprio(o: OpcoesProprio): Motor {
+  const g = geradorProprio(o);
+  return {
+    nome: o.modelo ?? "proprio",
+    ler: modeloProprio(o).ler,
+    pagina: (foto, tipo, sinal) => lerPagina(o, foto, tipo, sinal),
+    dica: (pedido) => g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000)),
+  };
+}
+
+/** Os motores ligados, em ordem. Exportado para o teste. */
+export function motores(env: AmbienteIA): Motor[] {
+  const lista: Motor[] = [];
+  if (env.ANTHROPIC_API_KEY) lista.push(motorClaude(env.ANTHROPIC_API_KEY, env.IA_CLAUDE_MODELO || MODELO_PADRAO));
+  if (env.OPENROUTER_KEY) {
+    const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
+    const chave = env.OPENROUTER_KEY;
+    const sem = { reasoning: { enabled: false } };
+    // Na OpenRouter, `reasoning` desliga ou baixa o raciocínio: sem ele, a leitura leva 1 s em vez de 10.
+    lista.push(
+      motorProprio({ url, chave, modelo: env.IA_MODELO || "qwen/qwen3.6-35b-a3b", maxTokens: 600, corpoExtra: sem }),
+      motorProprio({ url, chave, modelo: "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: sem }),
+      motorProprio({ url, chave, modelo: env.IA_MODELO_RESERVA || "meta/muse-ember-1.1:free", maxTokens: 4000, corpoExtra: { reasoning: { effort: "low" } } }),
+    );
+  }
+  return lista;
+}
+
+/** Tenta cada motor em ordem; o primeiro que responder vale. */
+async function comReserva<T>(env: AmbienteIA, fazer: (m: Motor) => Promise<T>): Promise<T> {
+  let ultimo: unknown = new Error("nenhum motor de IA ligado");
+  for (const m of motores(env)) {
     try {
-      return await fazer(o);
+      return await fazer(m);
     } catch (erro) {
       ultimo = erro;
-      console.log(`${o.modelo} falhou:`, erro instanceof Error ? erro.message : String(erro));
+      console.log(`${m.nome} falhou:`, erro instanceof Error ? erro.message : String(erro));
     }
   }
   throw ultimo;
 }
 
 const modeloComReserva = (env: AmbienteIA): ModeloDeLeitura => ({
-  nome: "openrouter",
-  ler: (png, instrucao, sinal) => comReserva(env, (o) => modeloProprio(o).ler(png, instrucao, sinal)),
+  nome: "reserva",
+  ler: (png, instrucao, sinal) => comReserva(env, (m) => m.ler(png, instrucao, sinal)),
 });
 
 export const json = (dados: unknown, status = 200) =>
   new Response(JSON.stringify(dados), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
-const ligada = (env: AmbienteIA) => !!env.OPENROUTER_KEY;
+const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY || env.OPENROUTER_KEY);
 
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
@@ -101,10 +143,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   const pronta = dicaPronta(pedido.tipoErro);
   if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
   try {
-    const gerada = await comReserva(env, (o) => {
-      const g = geradorProprio(o);
-      return g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000));
-    });
+    const gerada = await comReserva(env, (m) => m.dica(pedido));
     if (!gerada) return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
@@ -122,7 +161,7 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   const png = PNG.every((b, i) => foto[i] === b);
   if (foto.length === 0 || foto.length > MAX_FOTO_BYTES || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
   try {
-    const pagina = await comReserva(env, (o) => lerPagina(o, foto, jpeg ? "image/jpeg" : "image/png", request.signal));
+    const pagina = await comReserva(env, (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
     return json(pagina);
   } catch (erro) {
     console.log("foto falhou:", erro instanceof Error ? erro.message : String(erro));

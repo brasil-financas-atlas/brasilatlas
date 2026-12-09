@@ -42,6 +42,16 @@ describe("filtro da dica gerada", () => {
   it("não conta o número da linha citada como número de fora", () => {
     expect(motivoRecusa("Na linha 2, o que aconteceu com o sinal do 3?", contexto)).toBeNull();
   });
+  it("repetir uma igualdade que o aluno escreveu não é conta montada; pedaço dela ou conta nova é", () => {
+    const c = { enunciado: "Resolva: x^2 = 36.", linhas: ["x^2 = 36", "x = 6", "3x = 8 + 2"], gabarito: null };
+    expect(motivoRecusa("Quando você tirou a raiz de x^2 = 36, lembrou do valor negativo?", c)).toBeNull();
+    expect(motivoRecusa("E se você conferir x = 6 na equação do começo?", c)).toBeNull();
+    expect(motivoRecusa("Será que x = 8?", c)).toBe("conta_montada");
+    expect(motivoRecusa("Será que 2x = 12?", c)).toBe("conta_montada");
+  });
+  it("número de passo ou de questão não conta como número de fora", () => {
+    expect(motivoRecusa("No passo 3, o que aconteceu com o sinal do 3?", contexto)).toBeNull();
+  });
   it("tira cifrões e delimitadores de LaTeX da dica", () => {
     expect(textoSimples("Quando o $3x$ mudou de lado, e o \\(x\\)?")).toBe("Quando o 3x mudou de lado, e o x?");
   });
