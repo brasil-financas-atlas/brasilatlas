@@ -601,3 +601,15 @@ def test_ponto_decimal_vs_milhar_nos_dois_sentidos():
     assert r_br["primeiro_erro"] is None, r_br
     assert r_br["linhas"][0]["estado"] == "ok", r_br
     assert r_br["final"] == "confere", r_br
+
+
+def test_porcentagem_de_antes_de_variavel():
+    assert normalizar("10% de x") == normalizar("10% * x")
+    r_err = verificar(["10% de x = 50", "0,1x = 999", "x = 9990"])
+    assert r_err["primeiro_erro"] == 2, r_err
+    assert r_err["linhas"][1]["estado"] == "erro", r_err
+
+    r_ok = verificar(["10% de x = 50", "0,1x = 50", "x = 500"], gabarito="500")
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert estados(r_ok) == ["inicio", "ok", "ok"], r_ok
+    assert r_ok["final"] == "confere", r_ok

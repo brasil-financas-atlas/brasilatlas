@@ -324,8 +324,8 @@ def normalizar(texto: str) -> str:
     t = re.sub(r"\\(ln|log|exp|sin|sen|cos|tan|tg)(?![A-Za-z])", r" \1", t)
     t = t.replace("{", "(").replace("}", ")")
     t = t.replace("\\%", "%")
-    # "10% de 250" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
-    t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,])", "% * ", t, flags=re.I)
+    # "10% de 250" ou "10% de x" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
+    t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,A-Za-z])", "% * ", t, flags=re.I)
     t = re.sub(r"\d[\d.,]*", _trocar_numero_br, t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
