@@ -15,7 +15,7 @@ export type TipoErro =
   | "faltou_solucao"
   | "interpretacao";
 
-export type Final = "confere" | "nao_confere" | "raiz_falsa" | "faltou_solucao" | "sem_valor" | "sem_gabarito";
+export type Final = "confere" | "nao_confere" | "raiz_falsa" | "faltou_solucao" | "sem_valor" | "sem_gabarito" | "indeciso";
 
 export interface ResultadoLinha {
   linha: number;

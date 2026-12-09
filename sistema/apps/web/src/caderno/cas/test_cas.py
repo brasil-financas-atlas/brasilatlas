@@ -409,3 +409,296 @@ def test_arredondamento_intermediario_rejeita_para_cima_errado_e_aceita_truncado
     r_baixo = verificar(["5000 * 1,04^4", "= 5000 * 1,1697"])
     assert r_baixo["linhas"][1]["estado"] == "erro"
     assert r_baixo["tipo_erro"] == "arredondamento"
+
+
+# --- correções da auditoria 06 --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "linha, tipo_esperado",
+    [
+        ("2 + 3 * 4 = 5 * 4 = 20", "conta"),
+        ("2000 * 1,1^2 = 2000 * 1,2 = 2400", "arredondamento"),
+        ("10% de 250 = 10 * 250 = 2500", "porcentagem"),
+        ("Delta = (-5)^2 - 4*1*6 = 25 + 24 = 49", "conta"),
+    ],
+)
+def test_corrente_numerica_sem_variavel_confere_primeira_igualdade(linha, tipo_esperado):
+    r = verificar([linha])
+    assert r["primeiro_erro"] == 1, r
+    assert r["linhas"][0]["estado"] == "erro", r
+    assert r["linhas"][0]["tipo"] == tipo_esperado, r
+    # Corrente certa sem variável continua ok
+    r_ok = verificar(["2 + 3 * 4 = 2 + 12 = 14"])
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert r_ok["linhas"][0]["estado"] == "ok", r_ok
+
+
+def test_equacao_sem_solucao_nao_e_conta_certa_e_identidade_nao_e_erro():
+    # Contradição sozinha não pode virar "conta certa" (ok)
+    for eq in ("x = x + 1", "2x + 1 = 2x + 5"):
+        r = verificar([eq])
+        assert r["linhas"][0]["estado"] != "ok", r
+        assert r["linhas"][0]["nota"] != "conta_certa", r
+
+    # Contradição vinda de uma equação com solução é erro
+    r_err = verificar(["2x + 1 = 5", "x = x + 1"])
+    assert r_err["primeiro_erro"] == 2, r_err
+    assert r_err["linhas"][1]["estado"] == "erro", r_err
+
+    r_err2 = verificar(["2x + 1 = 5", "2x + 1 = 2x + 5"])
+    assert r_err2["primeiro_erro"] == 2, r_err2
+    assert r_err2["linhas"][1]["estado"] == "erro", r_err2
+
+    # Identidade (toda solução) não pode ser erro
+    r_id = verificar(["2x + 1 = 2x + 1"])
+    assert r_id["primeiro_erro"] is None, r_id
+    assert r_id["linhas"][0]["estado"] != "erro", r_id
+
+    r_id2 = verificar(["2(x + 1) = 2x + 2", "2x + 2 = 2x + 2"])
+    assert r_id2["primeiro_erro"] is None, r_id2
+    assert estados(r_id2) == ["inicio", "ok"], r_id2
+
+    # Expressões com mesma parte literal e constante diferente são erro (não indeciso)
+    r_expr = verificar(["2x + 1", "2x + 5"])
+    assert r_expr["primeiro_erro"] == 2, r_expr
+
+
+def test_tolerancia_centavos_nao_vale_para_taxas_nem_menores_que_um():
+    # Erros conceituais clássicos dos problemas de exemplo não podem dar confere
+    r_juros_reais = verificar(["12% - 4% = 8%"], gabarito="7,69%")
+    assert r_juros_reais["primeiro_erro"] is None, r_juros_reais
+    assert r_juros_reais["final"] == "nao_confere", r_juros_reais
+
+    r_inflacao = verificar(["5% + 6% = 11%"], gabarito="11,3%")
+    assert r_inflacao["primeiro_erro"] is None, r_inflacao
+    assert r_inflacao["final"] == "nao_confere", r_inflacao
+
+    # Igualdades falsas em taxas ou números < 1 são erro
+    r_pct = verificar(["2% = 2,5%"])
+    assert r_pct["primeiro_erro"] == 1, r_pct
+    assert r_pct["linhas"][0]["estado"] == "erro", r_pct
+
+    r_pct_inv = verificar(["2,5% = 2%"])
+    assert r_pct_inv["primeiro_erro"] == 1, r_pct_inv
+
+    r_pct_grande = verificar(["120% = 120,4%"])
+    assert r_pct_grande["primeiro_erro"] == 1, r_pct_grande
+
+    r_frac = verificar(["1/200 = 0"])
+    assert r_frac["primeiro_erro"] == 1, r_frac
+
+    r_eq = verificar(["250x = 0", "x = 0,004"], gabarito="0")
+    assert r_eq["primeiro_erro"] == 2, r_eq
+    assert r_eq["final"] != "confere", r_eq
+
+    # Arredondamento / truncamento legítimo nas casas escritas continua aceito
+    r_arr = verificar(["(1,12 / 1,04) - 1", "= 7,69%"], gabarito="7,69%")
+    assert r_arr["primeiro_erro"] is None, r_arr
+    assert r_arr["final"] == "confere", r_arr
+
+    r_trunc = verificar(["1,01^12 - 1", "= 12,68%"], gabarito="12,68%")
+    assert r_trunc["primeiro_erro"] is None, r_trunc
+    assert r_trunc["final"] == "confere", r_trunc
+
+    # Arredondamento errado na última casa é rejeitado
+    r_err_casa = verificar(["(1,12 / 1,04) - 1", "= 7,70%"], gabarito="7,69%")
+    assert r_err_casa["primeiro_erro"] == 2, r_err_casa
+    assert r_err_casa["final"] == "nao_confere", r_err_casa
+
+
+def test_log_base_10_e_ln_natural_e_juros_dobrar():
+    assert verificar(["log(100) = 2"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["log(2) = 0,301"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["log(1,1) = 0,0414"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["ln(2) = 0,693"])["linhas"][0]["estado"] == "ok"
+    # log(2) não é ln(2)
+    assert verificar(["log(2) = 0,693"])["primeiro_erro"] == 1
+
+    # Problema juros-dobrar completo com contas ao lado em base 10
+    r = verificar(
+        [
+            "1,1^n = 2",
+            "n = log(2) / log(1,1)",
+            "log(2) = 0,301",
+            "log(1,1) = 0,0414",
+            "n = 0,301 / 0,0414",
+            "n = 7,27",
+        ],
+        gabarito="7,27",
+    )
+    assert r["primeiro_erro"] is None, r
+    assert r["final"] == "confere", r
+
+
+def test_gabarito_em_fracao_e_lido_como_um_valor_so():
+    # Resposta em fração e em decimal equivalente conferem
+    r_frac = verificar(["4x = 3", "x = 3/4"], gabarito="3/4")
+    assert r_frac["primeiro_erro"] is None, r_frac
+    assert r_frac["final"] == "confere", r_frac
+
+    r_latex = verificar(["4x = 3", "x = 0,75"], gabarito=r"\frac{3}{4}")
+    assert r_latex["primeiro_erro"] is None, r_latex
+    assert r_latex["final"] == "confere", r_latex
+
+    r_neg = verificar(["4x = -3", "x = -3/4"], gabarito=r"-\frac{3}{4}")
+    assert r_neg["primeiro_erro"] is None, r_neg
+    assert r_neg["final"] == "confere", r_neg
+
+    # Numerador ou denominador sozinho NÃO pode dar confere
+    assert verificar(["x = 2"], gabarito="1/2")["final"] == "nao_confere"
+    assert verificar(["x = 1"], gabarito="1/2")["final"] == "nao_confere"
+    assert verificar(["x = 3"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"
+    assert verificar(["x = 4"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"
+
+
+def test_gabarito_varias_solucoes_e_texto_com_varios_numeros():
+    # Gabarito com várias soluções exige todas
+    r_parcial = verificar(["x = 2"], gabarito="x = 2 ou x = 3")
+    assert r_parcial["final"] != "confere", r_parcial
+    assert r_parcial["final"] == "faltou_solucao", r_parcial
+    assert verificar(["x = 9"], gabarito="x = 2 ou x = 3")["final"] == "nao_confere"
+    assert verificar(["x = 2 ou x = 3"], gabarito="x = 2 ou x = 3")["final"] == "confere"
+
+    # Gabarito com texto e R$: usa o valor com R$
+    assert verificar(["1 + 1 = 2"], gabarito="R$ 220,00 em 2 parcelas")["final"] == "nao_confere"
+    assert verificar(["440 / 2 = 220"], gabarito="R$ 220,00 em 2 parcelas")["final"] == "confere"
+    assert verificar(["440 / 2 = 220"], gabarito="2 parcelas de R$ 220,00")["final"] == "confere"
+    assert verificar(["1 + 1 = 2"], gabarito="2 parcelas de R$ 220,00")["final"] == "nao_confere"
+
+    # Gabarito sem R$ mas com unidade: usa o primeiro com unidade
+    assert verificar(["10 * 2 = 20"], gabarito="20 km em 2 trechos")["final"] == "confere"
+    assert verificar(["1 + 1 = 2"], gabarito="20 km em 2 trechos")["final"] == "nao_confere"
+    assert verificar(["(1,12 / 1,04) - 1", "= 0,0769"], gabarito="7,69% em 12 meses")["final"] == "confere"
+    assert verificar(["6 + 6 = 12"], gabarito="7,69% em 12 meses")["final"] == "nao_confere"
+
+    # Gabarito ambíguo (vários números sem valor principal claro): indeciso, nunca confere
+    assert verificar(["1 + 1 = 2"], gabarito="entre 2 e 5")["final"] == "indeciso"
+    assert verificar(["50 + 50 = 100"], gabarito="R$ 100,00 de juros e R$ 1.100,00 de montante")["final"] == "indeciso"
+
+
+def test_ponto_decimal_vs_milhar_nos_dois_sentidos():
+    # Ponto decimal com 3 casas não pode virar milhar
+    r_zero = verificar(["0.125 + 0.125 = 0.25"], gabarito="0,25")
+    assert r_zero["primeiro_erro"] is None, r_zero
+    assert r_zero["linhas"][0]["estado"] == "ok", r_zero
+    assert r_zero["final"] == "confere", r_zero
+
+    r_falso = verificar(["1.025 = 1025"])
+    assert r_falso["primeiro_erro"] == 1, r_falso
+    assert r_falso["linhas"][0]["estado"] == "erro", r_falso
+
+    r_comp = verificar(["1000 * (1.025)^2 = 1050.625"], gabarito="1050,625")
+    assert r_comp["primeiro_erro"] is None, r_comp
+    assert r_comp["linhas"][0]["estado"] == "ok", r_comp
+    assert r_comp["final"] == "confere", r_comp
+
+    # Milhar com padrão 1.000.000 ou 1.250,50 continua sendo milhar
+    r_milhao = verificar(["1.000.000 = 1000000"])
+    assert r_milhao["primeiro_erro"] is None, r_milhao
+    assert r_milhao["linhas"][0]["estado"] == "ok", r_milhao
+
+    r_br = verificar(["1.250,50 + 0,50 = 1.251,00"], gabarito="R$ 1.251,00")
+    assert r_br["primeiro_erro"] is None, r_br
+    assert r_br["linhas"][0]["estado"] == "ok", r_br
+    assert r_br["final"] == "confere", r_br
+
+
+def test_porcentagem_de_antes_de_variavel():
+    assert normalizar("10% de x") == normalizar("10% * x")
+    r_err = verificar(["10% de x = 50", "0,1x = 999", "x = 9990"])
+    assert r_err["primeiro_erro"] == 2, r_err
+    assert r_err["linhas"][1]["estado"] == "erro", r_err
+
+    r_ok = verificar(["10% de x = 50", "0,1x = 50", "x = 500"], gabarito="500")
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert estados(r_ok) == ["inicio", "ok", "ok"], r_ok
+    assert r_ok["final"] == "confere", r_ok
+
+
+@pytest.mark.parametrize(
+    "linhas",
+    [
+        ["x^2 - 5x + 6 = 0", "x = 2 e x = 3"],
+        ["x^2 - 5x + 6 = 0", "x = 2, x = 3"],
+        ["x^2 - 5x + 6 = 0", r"x = 2 \text{ e } x = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = 2 e x2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_1 = 2, x_2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_{1} = 2, x_{2} = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = 2", "x2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x_1 = 2", "x_2 = 3"],
+        ["x^2 - 5x + 6 = 0", "x1 = (5 + 1)/2 = 3", "x2 = (5 - 1)/2 = 2"],
+    ],
+)
+def test_lista_de_solucoes_com_e_virgula_e_subscritos(linhas):
+    r = verificar(linhas, gabarito="x = 2 ou x = 3")
+    assert r["primeiro_erro"] is None, r
+    assert all(e in ("inicio", "ok") for e in estados(r)), r
+    assert r["final"] == "confere", r
+
+
+def test_subscritos_detectam_raiz_errada_e_raiz_esquecida():
+    r_err = verificar(["x^2 - 5x + 6 = 0", "x1 = 2", "x2 = 5"], gabarito="x = 2 ou x = 3")
+    assert r_err["primeiro_erro"] == 3, r_err
+    assert r_err["final"] != "confere", r_err
+
+    r_falta = verificar(["x^2 - 5x + 6 = 0", "x1 = 2"], gabarito="x = 2 ou x = 3")
+    assert r_falta["final"] == "faltou_solucao", r_falta
+
+
+def test_conta_nova_com_resultado_negativo_da_linha_anterior():
+    r = verificar(["3 - 8", "= -5", "-5 * 2", "= -10"], gabarito="-10")
+    assert r["primeiro_erro"] is None, r
+    assert estados(r) == ["inicio", "ok", "inicio", "ok"], r
+    assert r["linhas"][2]["nota"] == "nova_conta", r
+    assert r["final"] == "confere", r
+
+    r_par = verificar(["3 - 8", "= -5", "(-5) * 2", "= -10"], gabarito="-10")
+    assert r_par["primeiro_erro"] is None, r_par
+    assert r_par["final"] == "confere", r_par
+
+    # Não usar o resultado negativo (sinal trocado) continua sendo erro
+    r_err = verificar(["3 - 8", "= -5", "5 * 2", "= 10"])
+    assert r_err["primeiro_erro"] == 3, r_err
+
+
+def test_dois_pontos_como_divisao_e_seta_como_entao():
+    # Divisão escolar com dois-pontos
+    r_div = verificar(["100 : 4 = 25"], gabarito="25")
+    assert r_div["primeiro_erro"] is None, r_div
+    assert r_div["linhas"][0]["estado"] == "ok", r_div
+    assert r_div["final"] == "confere", r_div
+
+    r_div_err = verificar(["100 : 4 = 20"])
+    assert r_div_err["primeiro_erro"] == 1, r_div_err
+    assert r_div_err["linhas"][0]["estado"] == "erro", r_div_err
+
+    # Seta => no começo da linha e encadeando passos na mesma linha
+    r_seta = verificar(["2x + 3 = 11 => 2x = 8", "=> x = 4"], gabarito="x = 4")
+    assert r_seta["primeiro_erro"] is None, r_seta
+    assert all(e in ("inicio", "ok") for e in estados(r_seta)), r_seta
+    assert r_seta["final"] == "confere", r_seta
+
+    r_seta_err = verificar(["2x + 3 = 11 => 2x = 14"])
+    assert r_seta_err["primeiro_erro"] == 1, r_seta_err
+    assert r_seta_err["linhas"][0]["estado"] == "erro", r_seta_err
+    assert r_seta_err["linhas"][0]["tipo"] == "sinal", r_seta_err
+
+    # Linha malformada com => não pode ser chamada de desigualdade
+    r_incompleta = verificar(["2x + 3 = 11 =>"])
+    assert r_incompleta["linhas"][0]["estado"] == "ilegivel", r_incompleta
+    assert "desigualdades" not in (r_incompleta["linhas"][0]["motivo"] or ""), r_incompleta
+
+
+def test_pmt_vp_vf_nao_sao_rotulos():
+    assert normalizar("PMT = 500") == "PMT = 500"
+    assert normalizar("VP = 1000") == "VP = 1000"
+    assert normalizar("VF = 6000") == "VF = 6000"
+
+    r = verificar(["PMT = 500", "VF = PMT * 12", "VF = 6000"], gabarito="6000")
+    assert r["primeiro_erro"] is None, r
+    assert r["linhas"][2]["estado"] == "ok", r
+    assert r["final"] == "confere", r
+
+    r_err = verificar(["PMT = 500", "VF = PMT * 12", "VF = 5000"], gabarito="6000")
+    assert r_err["primeiro_erro"] == 3, r_err
+    assert r_err["final"] == "nao_confere", r_err
