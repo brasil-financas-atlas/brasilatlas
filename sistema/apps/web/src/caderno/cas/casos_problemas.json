@@ -277,8 +277,7 @@
         "5.000 * (1 + 8%)^3 = 6.298,56",
         "5.000 * (1 + 8% * 3) = 6.200,00",
         "6.298,56 - 6.200,00 = R$ 98,56"
-      ],
-      "falha_verificador": "Separador de milhar sem vírgula decimal e sem prefixo R$ (5.000) é normalizado como 5.000 (decimal 5), marcando as linhas 1 e 2 com erro de vírgula."
+      ]
     },
     "errada": {
       "descricao": "Errar a subtração final entre montante composto e simples (6.298,56 - 6.200,00 = 88,56)",

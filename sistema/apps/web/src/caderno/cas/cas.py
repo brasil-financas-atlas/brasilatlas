@@ -120,12 +120,60 @@ def _trocar_frac(texto: str) -> str:
         saida = saida[:i] + f"(({partes[0]})/({partes[1]}))" + saida[j:]
 
 
-def _trocar_numero_br(m: re.Match[str]) -> str:
+_NUM_TOKEN_RE = re.compile(r"\d(?:[\d.,]*\d)?")
+_MILHAR_UNICO_RE = re.compile(r"[1-9]\d{0,2}\.\d{3}")
+_MILHAR_SEGURO_RE = re.compile(r"[1-9]\d{0,2}(?:\.\d{3}){2,}(?:,\d+)?|[1-9]\d{0,2}(?:\.\d{3})+,\d+")
+_MILHAR_ZERO_FIM_RE = re.compile(r"[1-9]\d{0,2}\.\d{2}0")
+_TEM_RS_RE = re.compile(r"R\s*\\?\$")
+
+
+def _analisar_formato_numeros(texto: str) -> tuple[bool, bool, bool, bool]:
+    """Devolve (tem_virgula_dec, tem_ponto_dec_claro, tem_milhar_unico, tem_milhar_ambiguo).
+    Ignora valores inteiros precedidos por R$ (que são sempre milhar)."""
+    t = str(texto or "").replace("{,}", ",")
+    t_sem_rs = re.sub(r"R\s*\\?\$\s*[1-9]\d{0,2}(?:\.\d{3})+(?![\d.,])", "", t)
+    tem_virgula_dec = False
+    tem_ponto_dec_claro = False
+    tem_milhar_unico = False
+    tem_milhar_ambiguo = False
+    for m in _NUM_TOKEN_RE.finditer(t_sem_rs):
+        n = m.group(0)
+        if "," in n:
+            tem_virgula_dec = True
+            continue
+        if "." not in n:
+            continue
+        if _MILHAR_SEGURO_RE.fullmatch(n):
+            continue
+        if _MILHAR_UNICO_RE.fullmatch(n):
+            tem_milhar_unico = True
+            if not _MILHAR_ZERO_FIM_RE.fullmatch(n):
+                tem_milhar_ambiguo = True
+        else:
+            tem_ponto_dec_claro = True
+    return tem_virgula_dec, tem_ponto_dec_claro, tem_milhar_unico, tem_milhar_ambiguo
+
+
+def _enunciado_formato_br(enunciado: str | None) -> bool | None:
+    if not enunciado:
+        return None
+    t = str(enunciado).replace("{,}", ",")
+    tem_rs = bool(_TEM_RS_RE.search(t))
+    tem_virg, tem_ponto_claro, tem_milhar_u, tem_milhar_amb = _analisar_formato_numeros(t)
+    tem_milhar_seguro = any(_MILHAR_SEGURO_RE.fullmatch(m.group(0)) for m in _NUM_TOKEN_RE.finditer(t))
+    if tem_ponto_claro and not tem_virg and not tem_rs:
+        return False
+    if tem_rs or tem_virg or tem_milhar_seguro or (tem_milhar_u and not tem_milhar_amb):
+        return True
+    return None
+
+
+def _trocar_numero_br(m: re.Match[str], *, milhar_ponto: bool = False) -> str:
     n = m.group(0)
-    if re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3}){2,}(?:,\d+)?", n) or re.fullmatch(
-        r"[1-9]\d{0,2}(?:\.\d{3})+,\d+", n
-    ):
+    if _MILHAR_SEGURO_RE.fullmatch(n):
         return n.replace(".", "").replace(",", ".")  # 1.000.000 -> 1000000 ; 1.250,50 -> 1250.50
+    if milhar_ponto and _MILHAR_UNICO_RE.fullmatch(n):
+        return n.replace(".", "")  # 5.000 -> 5000 ; 2.400 -> 2400 ; 1.025 -> 1025 (quando formato BR)
     return n.replace(",", ".")  # 1,1 -> 1.1 ; 0.125 e 1.025 ficam decimais
 
 
@@ -312,8 +360,16 @@ def _trocar_dois_pontos_divisao(t: str) -> str:
     return re.sub(r"(?<=[\d)%A-Za-z])\s*:\s*(?=[\d(A-Za-z+-])", _sub, t)
 
 
-def normalizar(texto: str) -> str:
+def normalizar(texto: str, *, milhar_ponto: bool | None = None) -> str:
     t = str(texto or "").strip()
+    if milhar_ponto is None:
+        tem_virg, tem_ponto_claro, tem_milhar_u, tem_milhar_amb = _analisar_formato_numeros(t)
+        if tem_ponto_claro and not tem_virg:
+            milhar_ponto = False
+        elif tem_virg or _TEM_RS_RE.search(t) or (tem_milhar_u and not tem_milhar_amb):
+            milhar_ponto = True
+        else:
+            milhar_ponto = False
     t = re.sub(r"\\text\s*\{\s*(ou|or)\s*\}", " ou ", t)
     t = re.sub(r"\\text\s*\{\s*(e|and)\s*\}", " e ", t)
     t = re.sub(r"\\(vee|lor)(?![A-Za-z])", " ou ", t)
@@ -343,7 +399,7 @@ def normalizar(texto: str) -> str:
     t = t.replace("\\%", "%")
     # "10% de 250" ou "10% de x" (ou do, da, sobre): a porcentagem de um valor é uma multiplicação
     t = re.sub(r"%\s*(?:de|do|da|sobre)\s+(?=[\d(.,A-Za-z])", "% * ", t, flags=re.I)
-    t = re.sub(r"\d(?:[\d.,]*\d)?", _trocar_numero_br, t)
+    t = re.sub(r"\d(?:[\d.,]*\d)?", lambda m: _trocar_numero_br(m, milhar_ponto=bool(milhar_ponto)), t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
     t = re.sub(r"\^", "**", t)
     t = re.sub(r"\s+", " ", t).strip()
@@ -613,10 +669,10 @@ def _dividir_solucoes(t: str) -> list[str] | None:
     return None
 
 
-def _significado(texto: str) -> tuple[Linha, list[str]]:
+def _significado(texto: str, *, milhar_ponto: bool | None = None) -> tuple[Linha, list[str]]:
     """Lê uma linha que não começa com "=". Devolve o significado e notas (erros de conta dentro da
     própria linha)."""
-    t = normalizar(str(texto).strip())
+    t = normalizar(str(texto).strip(), milhar_ponto=milhar_ponto)
     if "=>" in t:
         passos_txt = [p.strip() for p in t.split("=>")]
         if any(not p for p in passos_txt):
@@ -1181,12 +1237,12 @@ def _passo_continuado(
 
 
 def _continuacao(texto: str, base: Linha | None, cadeia: list[tuple[int, sp.Expr]],
-                 conhecidos: dict[sp.Symbol, sp.Expr]) -> tuple[Linha, list[str], dict[str, Any]]:
+                 conhecidos: dict[sp.Symbol, sp.Expr], *, milhar_ponto: bool | None = None) -> tuple[Linha, list[str], dict[str, Any]]:
     """Linha que começa com "=": continua uma expressão anterior. Quase sempre a da linha de cima, mas nem
     sempre: nas frações parciais, as contas ao lado (1 = A(1+x) + B(1-x), A = 1/2, B = 1/2) ficam entre
     "= \\int A/(1-x) + B/(1+x)" e "= 1/2 \\int 1/(1-x) + ...". Tenta as expressões recentes, com os
     resultados ao lado já substituídos."""
-    t = normalizar(str(texto).strip()[1:])
+    t = normalizar(str(texto).strip()[1:], milhar_ponto=milhar_ponto)
     partes = re.split(r"(?<![<>!=])=(?!=)", t)
     if any(not p.strip() for p in partes):
         raise ErroLeitura("lado vazio")
@@ -1286,7 +1342,7 @@ def _conferir_com_enunciado(enunciado: str | None, linha1: Linha) -> dict[str, A
     if not eq or linha1.tipo != "equacao":
         return None
     try:
-        dada, _ = _significado(eq)
+        dada, _ = _significado(eq, milhar_ponto=_enunciado_formato_br(enunciado))
     except ErroLeitura:
         return None
     if dada.tipo != "equacao" or dada.eq.free_symbols != linha1.eq.free_symbols:
@@ -1325,6 +1381,12 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
     conhecidos: dict[sp.Symbol, sp.Expr] = {}  # resultados ao lado, como A = 1/2
     raizes_acumuladas: dict[sp.Symbol, dict[int, tuple[sp.Expr, int | None, bool]]] = {}
     algum_ilegivel = False
+    enunc_br = _enunciado_formato_br(enunciado)
+    res_tem_virg = any(
+        _analisar_formato_numeros(str(l or ""))[0] or bool(_TEM_RS_RE.search(str(l or "")))
+        for l in linhas
+    )
+    res_tem_ponto_claro = any(_analisar_formato_numeros(str(l or ""))[1] for l in linhas)
 
     for numero, texto in enumerate(linhas, start=1):
         item: dict[str, Any] = {"linha": numero, "estado": "inicio", "tipo": None, "nota": None, "motivo": None,
@@ -1336,14 +1398,34 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             continue
         texto_limpo = str(texto).strip()
         continuacao = texto_limpo.startswith("=") and not texto_limpo.startswith("=>")
+        tem_virg_l, tem_ponto_l, tem_milhar_u_l, tem_milhar_amb_l = _analisar_formato_numeros(texto_limpo)
+        linha_rs = bool(_TEM_RS_RE.search(texto_limpo))
+        ponto_ambiguo = False
+        if tem_ponto_l and not tem_virg_l:
+            milhar_ponto_linha = False
+        elif tem_virg_l or linha_rs:
+            milhar_ponto_linha = True
+        elif not tem_milhar_u_l:
+            milhar_ponto_linha = False
+        elif res_tem_virg and not res_tem_ponto_claro:
+            milhar_ponto_linha = True
+        elif enunc_br is not None:
+            milhar_ponto_linha = enunc_br
+        elif not tem_milhar_amb_l:
+            milhar_ponto_linha = True
+        else:
+            milhar_ponto_linha = False
+            ponto_ambiguo = True
         veredito_continuacao: dict[str, Any] | None = None
         try:
             if continuacao:
                 base = anterior if anterior is not None and _pode_ser_continuada(anterior, cadeia) else None
-                atual, notas, veredito_continuacao = _continuacao(texto, base, cadeia, conhecidos)
+                atual, notas, veredito_continuacao = _continuacao(
+                    texto, base, cadeia, conhecidos, milhar_ponto=milhar_ponto_linha
+                )
             else:
-                atual, notas = _significado(texto)
-                atual.texto_normalizado = normalizar(texto)
+                atual, notas = _significado(texto, milhar_ponto=milhar_ponto_linha)
+                atual.texto_normalizado = normalizar(texto, milhar_ponto=milhar_ponto_linha)
         except ErroLeitura:
             item.update(estado="ilegivel", motivo=_motivo_ilegivel(texto))
             resultado.append(item)
@@ -1358,7 +1440,7 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             anterior = None
             continue
 
-        item["latex"] = _latex_da_linha(texto, atual)
+        item["latex"] = _latex_da_linha(texto, atual, milhar_ponto=milhar_ponto_linha)
         internas = [n for n in notas if n.startswith("conta_interna")]
         lateral = atual.conta_fechada and anterior is not None and anterior.tipo in ("equacao", "solucoes")
         raiz_parcial = atual.indice_raiz is not None and atual.tipo == "solucoes" and len(atual.valores) == 1
@@ -1447,6 +1529,36 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             item.update(estado="ok", nota=item.get("nota") or "conta_certa")
         elif item["estado"] == "inicio" and atual.implicacao_ok:
             item.update(estado="ok")
+
+        if ponto_ambiguo:
+            erro_como_milhar = False
+            if item["estado"] == "erro":
+                try:
+                    if continuacao:
+                        base_m = anterior if anterior is not None and _pode_ser_continuada(anterior, cadeia) else None
+                        _, notas_m, ver_m = _continuacao(texto, base_m, cadeia, conhecidos, milhar_ponto=True)
+                        erro_como_milhar = any(n.startswith("conta_interna") for n in notas_m) or ver_m.get("estado") == "erro"
+                    else:
+                        atual_m, notas_m = _significado(texto, milhar_ponto=True)
+                        atual_m.texto_normalizado = normalizar(texto, milhar_ponto=True)
+                        if any(n.startswith("conta_interna") for n in notas_m):
+                            erro_como_milhar = True
+                        elif anterior is not None:
+                            ver_m = _comparar(anterior, atual_m.primeira_implicacao or atual_m)
+                            erro_como_milhar = ver_m.get("estado") == "erro"
+                except Exception:  # noqa: BLE001
+                    erro_como_milhar = False
+            if not (item["estado"] == "erro" and erro_como_milhar):
+                item.update(
+                    estado="indeciso",
+                    tipo=None,
+                    nota=None,
+                    motivo="O ponto em um número com três dígitos pode ser milhar ou decimal. Use vírgula para decimais ou escreva o milhar sem ponto.",
+                )
+                resultado.append(item)
+                significados.append(None)
+                anterior = None
+                continue
 
         ao_lado = _resultado_ao_lado(atual, cadeia)
         if ao_lado or (
@@ -1598,13 +1710,13 @@ def _pode_ser_continuada(linha: Linha, cadeia: list[tuple[int, sp.Expr]]) -> boo
     return linha.tipo == "solucoes" and len(linha.valores) == 1 and not _resultado_ao_lado(linha, cadeia)
 
 
-def _latex_da_linha(texto: str, linha: Linha) -> str | None:
+def _latex_da_linha(texto: str, linha: Linha, *, milhar_ponto: bool | None = None) -> str | None:
     try:
         bruto = str(texto).strip()
         prefixo = "= " if bruto.startswith("=") and not bruto.startswith("=>") else ""
         if prefixo:
             bruto = bruto[1:]
-        t = re.sub(r"\\pm|±", "+-", normalizar(bruto))
+        t = re.sub(r"\\pm|±", "+-", normalizar(bruto, milhar_ponto=milhar_ponto))
         if "=>" in t:
             locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
             passos_latex = []

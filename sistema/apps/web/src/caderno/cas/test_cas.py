@@ -587,16 +587,32 @@ def test_ponto_decimal_vs_milhar_nos_dois_sentidos():
     assert r_zero["linhas"][0]["estado"] == "ok", r_zero
     assert r_zero["final"] == "confere", r_zero
 
-    r_falso = verificar(["1.025 = 1025"])
+    # "1.025 = 1025" sem pista de formato fica ambíguo: indeciso, nunca ok nem erro
+    r_amb = verificar(["1.025 = 1025"])
+    assert r_amb["primeiro_erro"] is None, r_amb
+    assert r_amb["linhas"][0]["estado"] == "indeciso", r_amb
+
+    # Na mesma linha com outro ponto decimal, 1.025 é decimal e a igualdade falsa é erro
+    r_falso = verificar(["1.025 + 0.0 = 1025"])
     assert r_falso["primeiro_erro"] == 1, r_falso
     assert r_falso["linhas"][0]["estado"] == "erro", r_falso
+
+    # Errada nos dois sentidos (milhar e decimal) continua erro
+    r_err_ambos = verificar(["1.025 = 999"])
+    assert r_err_ambos["primeiro_erro"] == 1, r_err_ambos
+    assert r_err_ambos["linhas"][0]["estado"] == "erro", r_err_ambos
+
+    # Com enunciado em formato brasileiro, 1.025 é milhar
+    r_enunc = verificar(["1.025 = 1025"], enunciado="Um boleto de R$ 1.025 foi pago à vista.")
+    assert r_enunc["primeiro_erro"] is None, r_enunc
+    assert r_enunc["linhas"][0]["estado"] == "ok", r_enunc
 
     r_comp = verificar(["1000 * (1.025)^2 = 1050.625"], gabarito="1050,625")
     assert r_comp["primeiro_erro"] is None, r_comp
     assert r_comp["linhas"][0]["estado"] == "ok", r_comp
     assert r_comp["final"] == "confere", r_comp
 
-    # Milhar com padrão 1.000.000 ou 1.250,50 continua sendo milhar
+    # Milhar com padrão 1.000.000, 1.250,50 ou inteiros terminados em 0 (5.000, 2.400, 1.200)
     r_milhao = verificar(["1.000.000 = 1000000"])
     assert r_milhao["primeiro_erro"] is None, r_milhao
     assert r_milhao["linhas"][0]["estado"] == "ok", r_milhao
@@ -605,6 +621,28 @@ def test_ponto_decimal_vs_milhar_nos_dois_sentidos():
     assert r_br["primeiro_erro"] is None, r_br
     assert r_br["linhas"][0]["estado"] == "ok", r_br
     assert r_br["final"] == "confere", r_br
+
+    r_milhar_int = verificar(["2.760 - 2.400 = 360"], gabarito="R$ 360,00")
+    assert r_milhar_int["primeiro_erro"] is None, r_milhar_int
+    assert r_milhar_int["linhas"][0]["estado"] == "ok", r_milhar_int
+    assert r_milhar_int["final"] == "confere", r_milhar_int
+
+    r_milhar_div = verificar(["1.200 / 6 = 200"], gabarito="200")
+    assert r_milhar_div["primeiro_erro"] is None, r_milhar_div
+    assert r_milhar_div["linhas"][0]["estado"] == "ok", r_milhar_div
+    assert r_milhar_div["final"] == "confere", r_milhar_div
+
+    r_milhar_virg = verificar(
+        [
+            "5.000 * (1 + 8%)^3 = 6.298,56",
+            "5.000 * (1 + 8% * 3) = 6.200,00",
+            "6.298,56 - 6.200,00 = R$ 98,56",
+        ],
+        gabarito="R$ 98,56",
+    )
+    assert r_milhar_virg["primeiro_erro"] is None, r_milhar_virg
+    assert all(e == "ok" for e in estados(r_milhar_virg)), r_milhar_virg
+    assert r_milhar_virg["final"] == "confere", r_milhar_virg
 
 
 def test_porcentagem_de_antes_de_variavel():
