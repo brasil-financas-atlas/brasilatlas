@@ -1,0 +1,1252 @@
+[
+  {
+    "id": "exp-01-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Equação exponencial direta 2^x = 32 reduzida à mesma base",
+    "linhas": [
+      "2^x = 32",
+      "2^x = 2^5",
+      "x = 5"
+    ],
+    "gabarito": "x = 5",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-02-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Bases diferentes potências de 2 em 4^x = 8",
+    "linhas": [
+      "4^x = 8",
+      "(2^2)^x = 2^3",
+      "2^(2x) = 2^3",
+      "2x = 3",
+      "x = 3/2"
+    ],
+    "gabarito": "3/2",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-03-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Expoente composto com fração 3^(x - 1) = 1/27",
+    "linhas": [
+      "3^(x - 1) = 1/27",
+      "3^(x - 1) = 3^(-3)",
+      "x - 1 = -3",
+      "x = -2"
+    ],
+    "gabarito": "x = -2",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-04-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Bases 9 e 27 reduzidas à base 3 com resposta decimal em vírgula",
+    "linhas": [
+      "9^x = 27",
+      "3^(2x) = 3^3",
+      "2x = 3",
+      "x = 1,5"
+    ],
+    "gabarito": "1,5",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-05-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Equação exponencial redutível ao 2º grau com substituição y = 2^x",
+    "linhas": [
+      "2^(2x) - 5·2^x + 4 = 0",
+      "y = 2^x",
+      "y² - 5y + 4 = 0",
+      "y = 1 ou y = 4",
+      "x = 0 ou x = 2"
+    ],
+    "gabarito": "x = 0 ou x = 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-06-certa",
+    "tema": "Equação exponencial",
+    "descricao": "Bases não comensuráveis 2^x = 5 resolvida com log e aproximação de 3 casas",
+    "linhas": [
+      "2^x = 5",
+      "x = log 5 / log 2",
+      "x ≈ 0,699 / 0,301",
+      "x ≈ 2,32"
+    ],
+    "gabarito": "2,32",
+    "esperado": "certa"
+  },
+  {
+    "id": "exp-07-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Dividir 32 por 2 em vez de igualar expoentes em 2^x = 32",
+    "linhas": [
+      "2^x = 32",
+      "x = 32 / 2",
+      "x = 16"
+    ],
+    "gabarito": "x = 5",
+    "esperado": 2
+  },
+  {
+    "id": "exp-08-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Somar expoentes ao reescrever 4^x como 2^(x + 2) em vez de 2^(2x)",
+    "linhas": [
+      "4^x = 8",
+      "2^(x + 2) = 2^3",
+      "x + 2 = 3",
+      "x = 1"
+    ],
+    "gabarito": "3/2",
+    "esperado": 2
+  },
+  {
+    "id": "exp-09-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Esquecer o sinal negativo do expoente ao converter 1/27 em potência de 3",
+    "linhas": [
+      "3^(x - 1) = 1/27",
+      "3^(x - 1) = 3^3",
+      "x - 1 = 3",
+      "x = 4"
+    ],
+    "gabarito": "x = -2",
+    "esperado": 2
+  },
+  {
+    "id": "exp-10-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Errar a potência escrevendo 32 = 2^4 em vez de 2^5",
+    "linhas": [
+      "2^(x + 1) = 32",
+      "2^(x + 1) = 2^4",
+      "x + 1 = 4",
+      "x = 3"
+    ],
+    "gabarito": "x = 4",
+    "esperado": 2
+  },
+  {
+    "id": "exp-11-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Somar expoentes em soma de potências 2^x + 2^x = 2^(2x)",
+    "linhas": [
+      "2^x + 2^x = 16",
+      "2^(2x) = 16",
+      "2x = 4",
+      "x = 2"
+    ],
+    "gabarito": "x = 3",
+    "esperado": 2
+  },
+  {
+    "id": "exp-12-errada",
+    "tema": "Equação exponencial",
+    "descricao": "Esquecer de desfazer a substituição y = 2^x e responder x = 1 ou x = 4",
+    "linhas": [
+      "2^(2x) - 5·2^x + 4 = 0",
+      "y = 2^x",
+      "y² - 5y + 4 = 0",
+      "y = 1 ou y = 4",
+      "x = 1 ou x = 4"
+    ],
+    "gabarito": "x = 0 ou x = 2",
+    "esperado": 5
+  },
+  {
+    "id": "log-01-certa",
+    "tema": "Logaritmo",
+    "descricao": "Definição de logaritmo log_2(8) = x convertido para exponencial",
+    "linhas": [
+      "log_2(8) = x",
+      "2^x = 8",
+      "2^x = 2^3",
+      "x = 3"
+    ],
+    "gabarito": "3",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-02-certa",
+    "tema": "Logaritmo",
+    "descricao": "Definição de logaritmo com logaritmando fracionário log_3(1/9) = x",
+    "linhas": [
+      "log_3(1/9) = x",
+      "3^x = 1/9",
+      "3^x = 3^(-2)",
+      "x = -2"
+    ],
+    "gabarito": "-2",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-03-certa",
+    "tema": "Logaritmo",
+    "descricao": "Propriedade do produto log 6 = log 2 + log 3 com aproximações de 3 casas",
+    "linhas": [
+      "log 6 = log(2·3)",
+      "= log 2 + log 3",
+      "≈ 0,301 + 0,477",
+      "= 0,778"
+    ],
+    "gabarito": "0,778",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-04-certa",
+    "tema": "Logaritmo",
+    "descricao": "Propriedade da potência log 8 = 3·log 2 com log 2 ≈ 0,301",
+    "linhas": [
+      "log 8 = log(2³)",
+      "= 3·log 2",
+      "≈ 3·0,301",
+      "= 0,903"
+    ],
+    "gabarito": "0,903",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-05-certa",
+    "tema": "Logaritmo",
+    "descricao": "Propriedade do quociente log 5 = log(10/2) = log 10 - log 2",
+    "linhas": [
+      "log 5 = log(10/2)",
+      "= log 10 - log 2",
+      "≈ 1 - 0,301",
+      "= 0,699"
+    ],
+    "gabarito": "0,699",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-06-certa",
+    "tema": "Logaritmo",
+    "descricao": "Mudança de base de log_4(8) para base 2",
+    "linhas": [
+      "log_4(8) = log_2(8) / log_2(4)",
+      "= 3 / 2",
+      "= 1,5"
+    ],
+    "gabarito": "1,5",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-07-certa",
+    "tema": "Logaritmo",
+    "descricao": "Equação logarítmica com soma e descarte da raiz falsa negativa",
+    "linhas": [
+      "log_2(x) + log_2(x - 2) = 3",
+      "log_2(x(x - 2)) = 3",
+      "x(x - 2) = 2^3",
+      "x² - 2x - 8 = 0",
+      "x = 4 ou x = -2",
+      "x = 4"
+    ],
+    "gabarito": "x = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "log-08-errada",
+    "tema": "Logaritmo",
+    "descricao": "Inverter base e expoente na definição de logaritmo escrevendo x^2 = 8",
+    "linhas": [
+      "log_2(8) = x",
+      "x^2 = 8",
+      "x = 2√2"
+    ],
+    "gabarito": "3",
+    "esperado": 2
+  },
+  {
+    "id": "log-09-errada",
+    "tema": "Logaritmo",
+    "descricao": "Multiplicar os logaritmos em log(2·3) = log 2 · log 3",
+    "linhas": [
+      "log 6 = log(2·3)",
+      "= log 2 · log 3",
+      "≈ 0,301 · 0,477",
+      "= 0,144"
+    ],
+    "gabarito": "0,778",
+    "esperado": 2
+  },
+  {
+    "id": "log-10-errada",
+    "tema": "Logaritmo",
+    "descricao": "Distribuir log na soma escrevendo log(2 + 3) = log 2 + log 3",
+    "linhas": [
+      "log 5 = log(2 + 3)",
+      "= log 2 + log 3",
+      "≈ 0,301 + 0,477",
+      "= 0,778"
+    ],
+    "gabarito": "0,699",
+    "esperado": 2
+  },
+  {
+    "id": "log-11-errada",
+    "tema": "Logaritmo",
+    "descricao": "Inverter numerador e denominador na mudança de base de log_4(8)",
+    "linhas": [
+      "log_4(8) = log_2(4) / log_2(8)",
+      "= 2 / 3"
+    ],
+    "gabarito": "1,5",
+    "esperado": 1
+  },
+  {
+    "id": "log-12-errada",
+    "tema": "Logaritmo",
+    "descricao": "Somar o expoente em vez de multiplicar em log(2³) = 3 + log 2",
+    "linhas": [
+      "log 8 = log(2³)",
+      "= 3 + log 2",
+      "≈ 3,301"
+    ],
+    "gabarito": "0,903",
+    "esperado": 2
+  },
+  {
+    "id": "log-13-errada",
+    "tema": "Logaritmo",
+    "descricao": "Dividir os logaritmos em vez de subtrair em log(10/2) = log 10 / log 2",
+    "linhas": [
+      "log 5 = log(10/2)",
+      "= log 10 / log 2",
+      "≈ 1 / 0,301",
+      "= 3,32"
+    ],
+    "gabarito": "0,699",
+    "esperado": 2
+  },
+  {
+    "id": "log-14-errada",
+    "tema": "Logaritmo",
+    "descricao": "Manter raiz negativa fora do domínio do logaritmo na resposta final",
+    "linhas": [
+      "log_2(x) + log_2(x - 2) = 3",
+      "x(x - 2) = 8",
+      "x² - 2x - 8 = 0",
+      "x = 4 ou x = -2"
+    ],
+    "gabarito": "x = 4",
+    "esperado": 4
+  },
+  {
+    "id": "pa-01-certa",
+    "tema": "PA",
+    "descricao": "Termo geral da PA a_10 com a_1 = 3 e r = 4",
+    "linhas": [
+      "a_10 = 3 + (10 - 1)·4",
+      "= 3 + 9·4",
+      "= 3 + 36",
+      "= 39"
+    ],
+    "gabarito": "39",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-02-certa",
+    "tema": "PA",
+    "descricao": "Determinar a razão r da PA sabendo a_1 = 5 e a_8 = 33",
+    "linhas": [
+      "33 = 5 + (8 - 1)·r",
+      "33 - 5 = 7r",
+      "28 = 7r",
+      "r = 4"
+    ],
+    "gabarito": "4",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-03-certa",
+    "tema": "PA",
+    "descricao": "Determinar o número de termos n da PA com a_1 = 2, r = 3 e a_n = 29",
+    "linhas": [
+      "29 = 2 + (n - 1)·3",
+      "27 = 3(n - 1)",
+      "n - 1 = 9",
+      "n = 10"
+    ],
+    "gabarito": "10",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-04-certa",
+    "tema": "PA",
+    "descricao": "Soma dos 10 primeiros termos da PA com a_1 = 2 e a_10 = 20",
+    "linhas": [
+      "S_10 = (2 + 20)·10 / 2",
+      "= 22·10 / 2",
+      "= 220 / 2",
+      "= 110"
+    ],
+    "gabarito": "110",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-05-certa",
+    "tema": "PA",
+    "descricao": "Calcular a_8 e depois a soma S_8 de uma PA em duas etapas",
+    "linhas": [
+      "a_8 = 4 + 7·3 = 25",
+      "S_8 = (4 + 25)·8 / 2",
+      "= 29·4",
+      "= 116"
+    ],
+    "gabarito": "116",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-06-certa",
+    "tema": "PA",
+    "descricao": "PA decrescente com razão decimal negativa r = -1,5",
+    "linhas": [
+      "a_5 = 10 + (5 - 1)·(-1,5)",
+      "= 10 + 4·(-1,5)",
+      "= 10 - 6",
+      "= 4"
+    ],
+    "gabarito": "4",
+    "esperado": "certa"
+  },
+  {
+    "id": "pa-07-errada",
+    "tema": "PA",
+    "descricao": "Somar antes de multiplicar em 3 + 9·4 = 12·4",
+    "linhas": [
+      "a_10 = 3 + (10 - 1)·4",
+      "= 3 + 9·4",
+      "= 12·4",
+      "= 48"
+    ],
+    "gabarito": "39",
+    "esperado": 3
+  },
+  {
+    "id": "pa-08-errada",
+    "tema": "PA",
+    "descricao": "Esquecer o -1 ao simplificar (10 - 1)·4 como 10·4",
+    "linhas": [
+      "a_10 = 3 + (10 - 1)·4",
+      "= 3 + 10·4",
+      "= 43"
+    ],
+    "gabarito": "39",
+    "esperado": 2
+  },
+  {
+    "id": "pa-09-errada",
+    "tema": "PA",
+    "descricao": "Errar o sinal ao passar 5 para o outro lado na equação da razão",
+    "linhas": [
+      "33 = 5 + (8 - 1)·r",
+      "33 + 5 = 7r",
+      "38 = 7r",
+      "r = 38/7"
+    ],
+    "gabarito": "4",
+    "esperado": 2
+  },
+  {
+    "id": "pa-10-errada",
+    "tema": "PA",
+    "descricao": "Esquecer de dividir por 2 na soma dos termos da PA",
+    "linhas": [
+      "S_10 = (2 + 20)·10 / 2",
+      "= 22·10",
+      "= 220"
+    ],
+    "gabarito": "110",
+    "esperado": 2
+  },
+  {
+    "id": "pa-11-errada",
+    "tema": "PA",
+    "descricao": "Distribuir (n - 1)·3 como 3n - 1 esquecendo de multiplicar o -1",
+    "linhas": [
+      "29 = 2 + (n - 1)·3",
+      "29 = 2 + 3n - 1",
+      "3n = 28",
+      "n = 28/3"
+    ],
+    "gabarito": "10",
+    "esperado": 2
+  },
+  {
+    "id": "pa-12-errada",
+    "tema": "PA",
+    "descricao": "Errar o sinal de 4·(-1,5) escrevendo +6 na PA decrescente",
+    "linhas": [
+      "a_5 = 10 + (5 - 1)·(-1,5)",
+      "= 10 + 4·(-1,5)",
+      "= 10 + 6",
+      "= 16"
+    ],
+    "gabarito": "4",
+    "esperado": 3
+  },
+  {
+    "id": "pg-01-certa",
+    "tema": "PG",
+    "descricao": "Termo geral da PG a_5 com a_1 = 3 e q = 2",
+    "linhas": [
+      "a_5 = 3·2^(5 - 1)",
+      "= 3·2^4",
+      "= 3·16",
+      "= 48"
+    ],
+    "gabarito": "48",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-02-certa",
+    "tema": "PG",
+    "descricao": "Achar a razão q da PG com a_1 = 2 e a_4 = 54",
+    "linhas": [
+      "54 = 2·q^(4 - 1)",
+      "27 = q³",
+      "q = 3"
+    ],
+    "gabarito": "3",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-03-certa",
+    "tema": "PG",
+    "descricao": "Soma finita S_5 da PG com a_1 = 2 e q = 3",
+    "linhas": [
+      "S_5 = 2·(3^5 - 1) / (3 - 1)",
+      "= 2·(243 - 1) / 2",
+      "= 242"
+    ],
+    "gabarito": "242",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-04-certa",
+    "tema": "PG",
+    "descricao": "Soma finita S_4 da PG com razão fracionária q = 1/2",
+    "linhas": [
+      "S_4 = 8·(1 - (1/2)^4) / (1 - 1/2)",
+      "= 8·(15/16) / (1/2)",
+      "= (15/2) / (1/2)",
+      "= 15"
+    ],
+    "gabarito": "15",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-05-certa",
+    "tema": "PG",
+    "descricao": "Soma infinita S_∞ da PG convergente com a_1 = 10 e q = 1/2",
+    "linhas": [
+      "S_∞ = 10 / (1 - 1/2)",
+      "= 10 / (1/2)",
+      "= 20"
+    ],
+    "gabarito": "20",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-06-certa",
+    "tema": "PG",
+    "descricao": "Soma infinita da PG com razão decimal q = 0,4",
+    "linhas": [
+      "S_∞ = 6 / (1 - 0,4)",
+      "= 6 / 0,6",
+      "= 10"
+    ],
+    "gabarito": "10",
+    "esperado": "certa"
+  },
+  {
+    "id": "pg-07-errada",
+    "tema": "PG",
+    "descricao": "Multiplicar a base antes de elevar à potência: 3·2^4 = 6^4",
+    "linhas": [
+      "a_5 = 3·2^(5 - 1)",
+      "= 3·2^4",
+      "= 6^4",
+      "= 1296"
+    ],
+    "gabarito": "48",
+    "esperado": 3
+  },
+  {
+    "id": "pg-08-errada",
+    "tema": "PG",
+    "descricao": "Confundir potência com multiplicação fazendo 2^4 = 8",
+    "linhas": [
+      "a_5 = 3·2^(5 - 1)",
+      "= 3·2^4",
+      "= 3·8",
+      "= 24"
+    ],
+    "gabarito": "48",
+    "esperado": 3
+  },
+  {
+    "id": "pg-09-errada",
+    "tema": "PG",
+    "descricao": "Dividir 27 por 3 em vez de tirar raiz cúbica em q³ = 27",
+    "linhas": [
+      "54 = 2·q^(4 - 1)",
+      "q³ = 27",
+      "q = 9"
+    ],
+    "gabarito": "3",
+    "esperado": 3
+  },
+  {
+    "id": "pg-10-errada",
+    "tema": "PG",
+    "descricao": "Calcular 3^5 como 3·5 = 15 na soma finita da PG",
+    "linhas": [
+      "S_5 = 2·(3^5 - 1) / (3 - 1)",
+      "= 2·(15 - 1) / 2",
+      "= 14"
+    ],
+    "gabarito": "242",
+    "esperado": 2
+  },
+  {
+    "id": "pg-11-errada",
+    "tema": "PG",
+    "descricao": "Multiplicar por 1/2 em vez de dividir por 1/2 na soma infinita",
+    "linhas": [
+      "S_∞ = 10 / (1 - 1/2)",
+      "= 10 / (1/2)",
+      "= 5"
+    ],
+    "gabarito": "20",
+    "esperado": 3
+  },
+  {
+    "id": "pg-12-errada",
+    "tema": "PG",
+    "descricao": "Trocar sinal no denominador da soma infinita escrevendo 1,4 em vez de 0,6",
+    "linhas": [
+      "S_∞ = 6 / (1 - 0,4)",
+      "= 6 / 1,4",
+      "≈ 4,29"
+    ],
+    "gabarito": "10",
+    "esperado": 2
+  },
+  {
+    "id": "jcl-01-certa",
+    "tema": "Juros compostos com log",
+    "descricao": "Tempo para dobrar capital a 10% a.a. usando log 2 ≈ 0,301 e log 1,1 ≈ 0,0414",
+    "linhas": [
+      "2000 = 1000·(1,1)^t",
+      "2 = 1,1^t",
+      "log 2 = t·log 1,1",
+      "t = log 2 / log 1,1",
+      "t ≈ 0,301 / 0,0414",
+      "t ≈ 7,27"
+    ],
+    "gabarito": "7,27",
+    "esperado": "certa"
+  },
+  {
+    "id": "jcl-02-certa",
+    "tema": "Juros compostos com log",
+    "descricao": "Tempo para dobrar capital a 5% a.m. usando log 2 ≈ 0,301 e log 1,05 ≈ 0,0212",
+    "linhas": [
+      "2 = 1,05^t",
+      "t = log 2 / log 1,05",
+      "t ≈ 0,301 / 0,0212",
+      "t ≈ 14,20"
+    ],
+    "gabarito": "14,2",
+    "esperado": "certa"
+  },
+  {
+    "id": "jcl-03-certa",
+    "tema": "Juros compostos com log",
+    "descricao": "Tempo para triplicar capital a 20% a.a. com taxa em porcentagem",
+    "linhas": [
+      "3000 = 1000·(1 + 20%)^t",
+      "3 = 1,2^t",
+      "t = log 3 / log 1,2",
+      "t ≈ 0,477 / 0,0792",
+      "t ≈ 6,02"
+    ],
+    "gabarito": "6,02",
+    "esperado": "certa"
+  },
+  {
+    "id": "jcl-04-certa",
+    "tema": "Juros compostos com log",
+    "descricao": "Tempo para render 50% a 2% a.m. com aproximação de 4 casas",
+    "linhas": [
+      "1500 = 1000·(1,02)^t",
+      "1,5 = 1,02^t",
+      "t = log 1,5 / log 1,02",
+      "t ≈ 0,1761 / 0,0086",
+      "t ≈ 20,48"
+    ],
+    "gabarito": "20,48",
+    "esperado": "certa"
+  },
+  {
+    "id": "jcl-05-certa",
+    "tema": "Juros compostos com log",
+    "descricao": "Tempo para quadruplicar capital a 25% a.a. reescrevendo tudo em função de log 2",
+    "linhas": [
+      "4 = 1,25^t",
+      "t = log 4 / log 1,25",
+      "t = (2·log 2) / (1 - 3·log 2)",
+      "t ≈ 0,602 / 0,097",
+      "t ≈ 6,21"
+    ],
+    "gabarito": "6,21",
+    "esperado": "certa"
+  },
+  {
+    "id": "jcl-06-errada",
+    "tema": "Juros compostos com log",
+    "descricao": "Dividir 2 por 1,1 sem aplicar logaritmo para isolar o expoente t",
+    "linhas": [
+      "2000 = 1000·(1,1)^t",
+      "2 = 1,1^t",
+      "t = 2 / 1,1",
+      "t ≈ 1,82"
+    ],
+    "gabarito": "7,27",
+    "esperado": 3
+  },
+  {
+    "id": "jcl-07-errada",
+    "tema": "Juros compostos com log",
+    "descricao": "Inverter a razão dos logaritmos escrevendo t = log 1,1 / log 2",
+    "linhas": [
+      "2 = 1,1^t",
+      "t = log 1,1 / log 2",
+      "t ≈ 0,0414 / 0,301",
+      "t ≈ 0,14"
+    ],
+    "gabarito": "7,27",
+    "esperado": 2
+  },
+  {
+    "id": "jcl-08-errada",
+    "tema": "Juros compostos com log",
+    "descricao": "Subtrair os logaritmos em vez de dividir ao isolar t",
+    "linhas": [
+      "2 = 1,05^t",
+      "t = log 2 - log 1,05",
+      "t ≈ 0,301 - 0,0212 = 0,2798"
+    ],
+    "gabarito": "14,2",
+    "esperado": 2
+  },
+  {
+    "id": "jcl-09-errada",
+    "tema": "Juros compostos com log",
+    "descricao": "Converter 20% como 0,02 obtendo fator 1,02 em vez de 1,2",
+    "linhas": [
+      "3000 = 1000·(1 + 20%)^t",
+      "3 = 1,02^t",
+      "t = log 3 / log 1,02"
+    ],
+    "gabarito": "6,02",
+    "esperado": 2
+  },
+  {
+    "id": "jcl-10-errada",
+    "tema": "Juros compostos com log",
+    "descricao": "Erro de vírgula na divisão final 0,301 / 0,0414 = 0,73",
+    "linhas": [
+      "2 = 1,1^t",
+      "t = log 2 / log 1,1",
+      "t ≈ 0,301 / 0,0414",
+      "t ≈ 0,73"
+    ],
+    "gabarito": "7,27",
+    "esperado": 4
+  },
+  {
+    "id": "quad-01-certa",
+    "tema": "Função quadrática",
+    "descricao": "Calcular a abscissa do vértice x_v = -b/(2a) de f(x) = x² - 6x + 5",
+    "linhas": [
+      "f(x) = x² - 6x + 5",
+      "x_v = -(-6) / (2·1)",
+      "x_v = 6 / 2 = 3"
+    ],
+    "gabarito": "3",
+    "esperado": "certa"
+  },
+  {
+    "id": "quad-02-certa",
+    "tema": "Função quadrática",
+    "descricao": "Calcular o valor mínimo f(x_v) substituindo x_v = 3 em f(x) = x² - 6x + 5",
+    "linhas": [
+      "f(x) = x² - 6x + 5",
+      "x_v = 6 / 2 = 3",
+      "f(3) = 3² - 6·3 + 5",
+      "= 9 - 18 + 5",
+      "= -4"
+    ],
+    "gabarito": "-4",
+    "esperado": "certa"
+  },
+  {
+    "id": "quad-03-certa",
+    "tema": "Função quadrática",
+    "descricao": "Calcular valor máximo usando Δ e y_v = -Δ/(4a) para f(x) = -x² + 4x + 5",
+    "linhas": [
+      "f(x) = -x² + 4x + 5",
+      "Δ = 4² - 4·(-1)·5 = 16 + 20 = 36",
+      "y_v = -36 / (4·(-1))",
+      "y_v = -36 / (-4) = 9"
+    ],
+    "gabarito": "9",
+    "esperado": "certa"
+  },
+  {
+    "id": "quad-04-certa",
+    "tema": "Função quadrática",
+    "descricao": "Calcular x_v e depois y_v substituindo na função f(x) = -2x² + 8x + 1",
+    "linhas": [
+      "f(x) = -2x² + 8x + 1",
+      "x_v = -8 / (2·(-2)) = 2",
+      "y_v = -2·2² + 8·2 + 1",
+      "= -8 + 16 + 1 = 9"
+    ],
+    "gabarito": "9",
+    "esperado": "certa"
+  },
+  {
+    "id": "quad-05-certa",
+    "tema": "Função quadrática",
+    "descricao": "Valor mínimo decimal de f(x) = 2x² - 6x + 5 com x_v = 1,5",
+    "linhas": [
+      "f(x) = 2x² - 6x + 5",
+      "x_v = -(-6) / (2·2) = 1,5",
+      "f(1,5) = 2·(1,5)² - 6·1,5 + 5",
+      "= 4,5 - 9 + 5 = 0,5"
+    ],
+    "gabarito": "0,5",
+    "esperado": "certa"
+  },
+  {
+    "id": "quad-06-errada",
+    "tema": "Função quadrática",
+    "descricao": "Esquecer o sinal negativo na fórmula x_v = -b/(2a)",
+    "linhas": [
+      "f(x) = x² - 6x + 5",
+      "x_v = -6 / (2·1) = -3"
+    ],
+    "gabarito": "3",
+    "esperado": 2
+  },
+  {
+    "id": "quad-07-errada",
+    "tema": "Função quadrática",
+    "descricao": "Esquecer o fator 2 no denominador de x_v = -b/(2a) usando -b/a",
+    "linhas": [
+      "f(x) = 2x² - 8x + 3",
+      "x_v = 8 / 2 = 4"
+    ],
+    "gabarito": "2",
+    "esperado": 2
+  },
+  {
+    "id": "quad-08-errada",
+    "tema": "Função quadrática",
+    "descricao": "Errar o sinal de -4ac quando a é negativo ao calcular Δ",
+    "linhas": [
+      "f(x) = -x² + 4x + 5",
+      "Δ = 4² - 4·(-1)·5 = 16 - 20 = -4",
+      "y_v = -(-4) / (4·(-1)) = -1"
+    ],
+    "gabarito": "9",
+    "esperado": 2
+  },
+  {
+    "id": "quad-09-errada",
+    "tema": "Função quadrática",
+    "descricao": "Esquecer o sinal negativo em y_v = -Δ/(4a)",
+    "linhas": [
+      "f(x) = -x² + 4x + 5",
+      "Δ = 4² - 4·(-1)·5 = 36",
+      "y_v = 36 / (4·(-1)) = -9"
+    ],
+    "gabarito": "9",
+    "esperado": 3
+  },
+  {
+    "id": "quad-10-errada",
+    "tema": "Função quadrática",
+    "descricao": "Elevar o coeficiente -2 junto com x ao quadrado ao calcular f(2)",
+    "linhas": [
+      "f(x) = -2x² + 8x + 1",
+      "x_v = -8 / (2·(-2)) = 2",
+      "f(2) = (-2·2)² + 8·2 + 1 = 33"
+    ],
+    "gabarito": "9",
+    "esperado": 3
+  },
+  {
+    "id": "trig-01-certa",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Cateto oposto com sen 30° = 1/2 e hipotenusa 10",
+    "linhas": [
+      "sen 30° = x / 10",
+      "1/2 = x / 10",
+      "x = 5"
+    ],
+    "gabarito": "5",
+    "esperado": "certa"
+  },
+  {
+    "id": "trig-02-certa",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Cateto adjacente com cos 60° = 0,5 e hipotenusa 12",
+    "linhas": [
+      "cos 60° = x / 12",
+      "0,5 = x / 12",
+      "x = 6"
+    ],
+    "gabarito": "6",
+    "esperado": "certa"
+  },
+  {
+    "id": "trig-03-certa",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Altura usando tg 45° = 1",
+    "linhas": [
+      "tg 45° = h / 8",
+      "1 = h / 8",
+      "h = 8"
+    ],
+    "gabarito": "8",
+    "esperado": "certa"
+  },
+  {
+    "id": "trig-04-certa",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Cateto com sen 45° = √2/2 mantendo radical exato",
+    "linhas": [
+      "sen 45° = x / 10",
+      "√2 / 2 = x / 10",
+      "x = 5√2"
+    ],
+    "gabarito": "5√2",
+    "esperado": "certa"
+  },
+  {
+    "id": "trig-05-certa",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Ângulo de tabela sen 37° ≈ 0,60 com aproximação de 2 casas",
+    "linhas": [
+      "sen 37° = h / 20",
+      "0,60 = h / 20",
+      "h = 20·0,60 = 12"
+    ],
+    "gabarito": "12",
+    "esperado": "certa"
+  },
+  {
+    "id": "trig-06-errada",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Trocar sen 30° pelo valor de cos 30° (√3/2)",
+    "linhas": [
+      "sen 30° = x / 10",
+      "√3 / 2 = x / 10",
+      "x = 5√3"
+    ],
+    "gabarito": "5",
+    "esperado": 2
+  },
+  {
+    "id": "trig-07-errada",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Trocar cos 60° pelo valor de sen 60° (√3/2)",
+    "linhas": [
+      "cos 60° = x / 12",
+      "√3 / 2 = x / 12",
+      "x = 6√3"
+    ],
+    "gabarito": "6",
+    "esperado": 2
+  },
+  {
+    "id": "trig-08-errada",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Dividir por 10 em vez de multiplicar ao isolar x em 1/2 = x / 10",
+    "linhas": [
+      "sen 30° = x / 10",
+      "1/2 = x / 10",
+      "x = (1/2) / 10 = 0,05"
+    ],
+    "gabarito": "5",
+    "esperado": 3
+  },
+  {
+    "id": "trig-09-errada",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Trocar tg 30° pelo valor de tg 60° (√3)",
+    "linhas": [
+      "tg 30° = h / 6",
+      "√3 = h / 6",
+      "h = 6√3"
+    ],
+    "gabarito": "2√3",
+    "esperado": 2
+  },
+  {
+    "id": "trig-10-errada",
+    "tema": "Trigonometria no triângulo retângulo",
+    "descricao": "Usar o valor de cos 37° (0,80) no lugar de sen 37° (0,60)",
+    "linhas": [
+      "sen 37° = h / 20",
+      "0,80 = h / 20",
+      "h = 16"
+    ],
+    "gabarito": "12",
+    "esperado": 2
+  },
+  {
+    "id": "prob-01-certa",
+    "tema": "Probabilidade simples",
+    "descricao": "Probabilidade de face par no dado em fração, decimal e porcentagem",
+    "linhas": [
+      "P = 3 / 6",
+      "= 1 / 2",
+      "= 0,5",
+      "= 50%"
+    ],
+    "gabarito": "50%",
+    "esperado": "certa"
+  },
+  {
+    "id": "prob-02-certa",
+    "tema": "Probabilidade simples",
+    "descricao": "Probabilidade em urna 5/20 simplificada e convertida para porcentagem",
+    "linhas": [
+      "P = 5 / 20",
+      "= 1 / 4 = 25%"
+    ],
+    "gabarito": "25%",
+    "esperado": "certa"
+  },
+  {
+    "id": "prob-03-certa",
+    "tema": "Probabilidade simples",
+    "descricao": "Evento complementar 1 - 3/10 convertido para porcentagem",
+    "linhas": [
+      "P = 1 - 3 / 10",
+      "= 7 / 10",
+      "= 70%"
+    ],
+    "gabarito": "70%",
+    "esperado": "certa"
+  },
+  {
+    "id": "prob-04-certa",
+    "tema": "Probabilidade simples",
+    "descricao": "Produto de probabilidades de dois eventos independentes",
+    "linhas": [
+      "P = (1/2)·(1/2)",
+      "= 1/4",
+      "= 0,25"
+    ],
+    "gabarito": "1/4",
+    "esperado": "certa"
+  },
+  {
+    "id": "prob-05-certa",
+    "tema": "Probabilidade simples",
+    "descricao": "Probabilidade sem reposição com aproximação em porcentagem (2 casas)",
+    "linhas": [
+      "P = (3/10)·(2/9)",
+      "= 6 / 90",
+      "= 1 / 15",
+      "≈ 6,67%"
+    ],
+    "gabarito": "6,67%",
+    "esperado": "certa"
+  },
+  {
+    "id": "prob-06-errada",
+    "tema": "Probabilidade simples",
+    "descricao": "Somar em vez de multiplicar (1/2)·(1/2) obtendo 1",
+    "linhas": [
+      "P = (1/2)·(1/2)",
+      "= 2 / 2 = 1"
+    ],
+    "gabarito": "1/4",
+    "esperado": 2
+  },
+  {
+    "id": "prob-07-errada",
+    "tema": "Probabilidade simples",
+    "descricao": "Converter 1/4 incorretamente para 40%",
+    "linhas": [
+      "P = 5 / 20",
+      "= 1 / 4",
+      "= 40%"
+    ],
+    "gabarito": "25%",
+    "esperado": 3
+  },
+  {
+    "id": "prob-08-errada",
+    "tema": "Probabilidade simples",
+    "descricao": "Subtrair 1 - 3/10 incorretamente como 2/10",
+    "linhas": [
+      "P = 1 - 3 / 10",
+      "= 2 / 10 = 20%"
+    ],
+    "gabarito": "70%",
+    "esperado": 2
+  },
+  {
+    "id": "prob-09-errada",
+    "tema": "Probabilidade simples",
+    "descricao": "Somar numeradores e denominadores em (3/10)·(2/9) = 5/19",
+    "linhas": [
+      "P = (3/10)·(2/9)",
+      "= 5 / 19"
+    ],
+    "gabarito": "1/15",
+    "esperado": 2
+  },
+  {
+    "id": "prob-10-errada",
+    "tema": "Probabilidade simples",
+    "descricao": "Errar casa decimal ao converter 0,125 para porcentagem (1,25% em vez de 12,5%)",
+    "linhas": [
+      "P = 1 / 8",
+      "= 0,125",
+      "= 1,25%"
+    ],
+    "gabarito": "12,5%",
+    "esperado": 3
+  },
+  {
+    "id": "comb-01-certa",
+    "tema": "Combinatória básica",
+    "descricao": "Cálculo direto de fatorial 5! = 120",
+    "linhas": [
+      "5! = 5·4·3·2·1",
+      "= 120"
+    ],
+    "gabarito": "120",
+    "esperado": "certa"
+  },
+  {
+    "id": "comb-02-certa",
+    "tema": "Combinatória básica",
+    "descricao": "Simplificação de razão de fatoriais 7! / 5!",
+    "linhas": [
+      "7! / 5! = (7·6·5!) / 5!",
+      "= 7·6",
+      "= 42"
+    ],
+    "gabarito": "42",
+    "esperado": "certa"
+  },
+  {
+    "id": "comb-03-certa",
+    "tema": "Combinatória básica",
+    "descricao": "Combinação C(5,2) pela fórmula dos fatoriais",
+    "linhas": [
+      "C(5,2) = 5! / (2!·(5 - 2)!)",
+      "= 5! / (2!·3!)",
+      "= (5·4) / 2",
+      "= 10"
+    ],
+    "gabarito": "10",
+    "esperado": "certa"
+  },
+  {
+    "id": "comb-04-certa",
+    "tema": "Combinatória básica",
+    "descricao": "Combinação C(6,3) expandindo e simplificando",
+    "linhas": [
+      "C(6,3) = 6! / (3!·3!)",
+      "= (6·5·4) / (3·2·1)",
+      "= 120 / 6",
+      "= 20"
+    ],
+    "gabarito": "20",
+    "esperado": "certa"
+  },
+  {
+    "id": "comb-05-certa",
+    "tema": "Combinatória básica",
+    "descricao": "Arranjo simples A(5,2) pela fórmula",
+    "linhas": [
+      "A(5,2) = 5! / (5 - 2)!",
+      "= 5! / 3!",
+      "= 5·4 = 20"
+    ],
+    "gabarito": "20",
+    "esperado": "certa"
+  },
+  {
+    "id": "comb-06-errada",
+    "tema": "Combinatória básica",
+    "descricao": "Somar em vez de multiplicar ao calcular 5!",
+    "linhas": [
+      "5! = 5 + 4 + 3 + 2 + 1",
+      "= 15"
+    ],
+    "gabarito": "120",
+    "esperado": 1
+  },
+  {
+    "id": "comb-07-errada",
+    "tema": "Combinatória básica",
+    "descricao": "Esquecer o p! no denominador usando arranjo para C(5,2)",
+    "linhas": [
+      "C(5,2) = 5! / (5 - 2)!",
+      "= 5! / 3!",
+      "= 20"
+    ],
+    "gabarito": "10",
+    "esperado": 1
+  },
+  {
+    "id": "comb-08-errada",
+    "tema": "Combinatória básica",
+    "descricao": "Dividir os números dentro do fatorial escrevendo 6! / 3! = 2!",
+    "linhas": [
+      "6! / 3! = 2!",
+      "= 2"
+    ],
+    "gabarito": "120",
+    "esperado": 1
+  },
+  {
+    "id": "comb-09-errada",
+    "tema": "Combinatória básica",
+    "descricao": "Somar os números dentro do fatorial escrevendo 2! + 3! = 5!",
+    "linhas": [
+      "2! + 3! = 5!",
+      "= 120"
+    ],
+    "gabarito": "8",
+    "esperado": 1
+  },
+  {
+    "id": "comb-10-errada",
+    "tema": "Combinatória básica",
+    "descricao": "Errar 6 - 2 como 2 no denominador de C(6,2)",
+    "linhas": [
+      "C(6,2) = 6! / (2!·(6 - 2)!)",
+      "= 6! / (2!·2!)",
+      "= 720 / 4 = 180"
+    ],
+    "gabarito": "15",
+    "esperado": 2
+  }
+]
