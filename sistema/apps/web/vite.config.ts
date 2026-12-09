@@ -104,6 +104,18 @@ function empacotarPyodide(versao: string): Plugin {
     configResolved(config) {
       outDir = config.build.outDir;
     },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const urlSemQuery = (req.url ?? "").split("?")[0] ?? "";
+        if (req.method === "GET" && urlSemQuery === "/v1/caderno/ia") {
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify({ leitura: false, dicaGerada: false, teste: false, foto: false }));
+          return;
+        }
+        next();
+      });
+    },
     configureServer(server) {
       const { lock, wheels } = montarLockEnxuto();
       const lockJson = JSON.stringify(lock);

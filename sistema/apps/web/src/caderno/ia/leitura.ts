@@ -132,11 +132,19 @@ export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
   };
 }
 
-/** Liga o leitor do servidor se ele disser que a leitura está ligada. Sem servidor, fica desligado. */
-export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Promise<boolean> {
+let tentativaServidor: Promise<boolean> | null = null;
+
+/** Limpa a memória da tentativa anterior de consulta ao servidor (usado em testes). */
+export function limparTentativaServidor() {
+  tentativaServidor = null;
+}
+
+async function consultarLeituraDoServidor(buscar: typeof fetch): Promise<boolean> {
   try {
     const r = await buscar("/v1/caderno/ia", { credentials: "same-origin" });
     if (!r.ok) return false;
+    const tipo = r.headers.get("content-type") ?? "";
+    if (tipo.includes("html")) return false;
     const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean };
     teste = estado.teste === true;
     foto = estado.foto === true;
@@ -146,6 +154,15 @@ export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Prom
   } catch {
     return false;
   }
+}
+
+/** Liga o leitor do servidor se ele disser que a leitura está ligada. Sem servidor, tenta uma vez e falha silenciosamente. */
+export async function ligarLeituraDoServidor(buscar?: typeof fetch): Promise<boolean> {
+  if (buscar) return consultarLeituraDoServidor(buscar);
+  if (!tentativaServidor) {
+    tentativaServidor = consultarLeituraDoServidor(fetch);
+  }
+  return tentativaServidor;
 }
 
 /** O que a foto de uma página trouxe: o enunciado (se estava na foto) e as linhas, em LaTeX. */
