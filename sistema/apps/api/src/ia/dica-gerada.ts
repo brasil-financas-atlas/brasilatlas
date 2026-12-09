@@ -129,16 +129,20 @@ export function temContaNova(dica: string, fontes: string[]): boolean {
 
 const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a));
 
+const NOTA_PROIBIDA =
+  /\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|\/\s*10)\b|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b/i;
+
 /**
  * Por que a dica gerada não pode ser mostrada, ou null quando pode.
- * A ordem é a do doc 09: gabarito, conta montada, número de fora, forma.
+ * A ordem é a do doc 09: nota (CNE/CP 1/2026), gabarito, conta montada, número de fora, forma.
  */
 export function motivoRecusa(
   pergunta: string,
   contexto: { enunciado: string; linhas: string[]; gabarito: string | null },
-): "vazia" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
+): "vazia" | "nota" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
   const t = pergunta.trim();
   if (!t) return "vazia";
+  if (NOTA_PROIBIDA.test(t)) return "nota";
   // "na linha 2", "no passo 3", "a questão 1" citam a resolução, não são números da conta.
   const daDica = valoresDe(t.replace(/\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+\d+/gi, ""));
   const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));

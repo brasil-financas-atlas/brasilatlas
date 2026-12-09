@@ -139,9 +139,56 @@ def _texto(valor: Any, limite: int) -> str:
     return str(valor or "").strip()[:limite]
 
 
-def validar(bruto: str | dict[str, Any], total_linhas: int) -> Revisao | None:
+_NOTA_PROIBIDA = re.compile(
+    r"\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b"
+    r"|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|/\s*10)\b"
+    r"|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b",
+    re.I,
+)
+_RESPOSTA_ENTREGUE = re.compile(
+    r"\b(?:a\s+)?resposta\s+(?:certa|correta|final)\s+[eé]\b"
+    r"|\bo\s+resultado\s+(?:final|certo|correto)\s+[eé]\b"
+    r"|[+\-*/^]\s*[^?=\n]*=\s*[-−]?\s*\d",
+    re.I,
+)
+
+
+def _valores_de(texto: str) -> list[float]:
+    limpo = re.sub(r"\{,\}", ",", texto or "")
+    out: list[float] = []
+    for m in re.finditer(r"\d+(?:[.,]\d+)*", limpo):
+        s = m.group(0)
+        if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", s):
+            s = s.replace(".", "")
+        s = s.replace(",", ".")
+        try:
+            v = float(s)
+        except ValueError:
+            continue
+        if v == v:
+            out.append(v)
+    return out
+
+
+def _tem_nota(texto: str) -> bool:
+    return bool(_NOTA_PROIBIDA.search(texto or ""))
+
+
+def _entrega_resposta(dica: str, gabarito: str | None) -> bool:
+    if _RESPOSTA_ENTREGUE.search(dica or ""):
+        return True
+    if gabarito:
+        alvos = _valores_de(gabarito)
+        if alvos:
+            da_dica = _valores_de(re.sub(r"\b(?:linhas?|passos?|etapas?)\s+\d+", "", dica or "", flags=re.I))
+            if any(abs(v - g) <= 1e-9 * max(1.0, abs(g)) for v in da_dica for g in alvos):
+                return True
+    return False
+
+
+def validar(bruto: str | dict[str, Any], total_linhas: int, gabarito: str | None = None) -> Revisao | None:
     """Confere a resposta do modelo. None quando ela não serve (JSON quebrado, linha fora da resolução,
-    tipo desconhecido): nesse caso vale só o verificador."""
+    tipo desconhecido, nota proibida ou resposta entregue): nesse caso vale só o verificador."""
     try:
         dados = json.loads(bruto) if isinstance(bruto, str) else dict(bruto)
     except (TypeError, ValueError):
@@ -153,26 +200,31 @@ def validar(bruto: str | dict[str, Any], total_linhas: int) -> Revisao | None:
         return None
     linha = dados.get("first_error_line")
     if linha is not None:
-        try:
-            linha = int(linha)
-        except (TypeError, ValueError):
+        if isinstance(linha, bool) or not isinstance(linha, int):
             return None
         if not 1 <= linha <= total_linhas:
             return None
     if (linha is None) != (tipo == "nenhum"):
         return None
     dica = _texto(dados.get("hint"), LIMITE_DICA)
+    explicacao = _texto(dados.get("explanation"), 600)
+    if _tem_nota(dica) or _tem_nota(explicacao):
+        return None
+    if linha is not None and dica and _entrega_resposta(dica, gabarito):
+        return None
     if linha is not None and dica and not dica.rstrip().endswith("?"):
         dica = ""  # a dica é sempre uma pergunta; sem pergunta, fica a dica pronta do tipo de erro
     passos = []
     for p in dados.get("steps") or []:
         try:
-            passos.append(PassoRevisado(linha=int(p["line"]), ok=bool(p["ok"]), nota=_texto(p.get("note"), 200)))
+            nota_passo = _texto(p.get("note"), 200)
+            if _tem_nota(nota_passo):
+                return None
+            passos.append(PassoRevisado(linha=int(p["line"]), ok=bool(p["ok"]), nota=nota_passo))
         except (KeyError, TypeError, ValueError):
             continue
     # Campos de nota (score, grade, nota) nunca passam: o sistema não dá nota.
-    return Revisao(primeira_linha_errada=linha, tipo=tipo, dica=dica,
-                   explicacao=_texto(dados.get("explanation"), 600), passos=passos)
+    return Revisao(primeira_linha_errada=linha, tipo=tipo, dica=dica, explicacao=explicacao, passos=passos)
 
 
 _CERTA = ("ok",)

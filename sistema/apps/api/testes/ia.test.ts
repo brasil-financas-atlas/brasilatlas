@@ -239,6 +239,27 @@ describe("configuração", () => {
   });
 });
 
+describe("filtro de nota em dicas (CNE/CP 1/2026)", () => {
+  const ctx = {
+    enunciado: "Um produto de R$ 250 teve desconto de 10% e depois 5% sobre o novo preço.",
+    linhas: ["250 * 0,9 = 225", "225 - 5% = 220"],
+    gabarito: "R$ 213,75",
+  };
+
+  it("recusa dica com nota, conceito, pontuação ou aprovado/reprovado", () => {
+    expect(motivoRecusa("Nota 10 pelo esforço, mas você conferiu o sinal na linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Você tirou conceito B nesta resolução; quer olhar a linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Pontuação parcial: 5 de 10; o que houve na linha 2?", ctx)).toBe("nota");
+    expect(motivoRecusa("Você ficou reprovado nesta questão; tente rever a linha 2?", ctx)).toBe("nota");
+  });
+
+  it("não gera falso positivo com nota fiscal, anote ou 10 de desconto", () => {
+    expect(motivoRecusa("O valor da nota fiscal de 250 mudou na linha 2?", ctx)).toBeNull();
+    expect(motivoRecusa("Anote o valor de 225 antes de aplicar os 5%?", ctx)).toBeNull();
+    expect(motivoRecusa("Na linha 2, você tirou 10 de desconto ou 10% de 250?", ctx)).toBeNull();
+  });
+});
+
 describe("limite por hora", () => {
   it("barra depois do máximo e libera depois de uma hora", () => {
     let t = 0;

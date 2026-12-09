@@ -22,6 +22,7 @@ exatamente quando têm a mesma derivada. O "dx" pode faltar, como o aluno costum
 
 from __future__ import annotations
 
+import math
 import re
 import string
 from typing import Any
@@ -329,12 +330,23 @@ def normalizar(texto: str) -> str:
     return t
 
 
+def _tem_numero_gigante(t: str) -> bool:
+    if re.search(r"\d{31,}", t):
+        return True
+    for m in re.finditer(r"\*\*\s*\(?\s*[-+]?\s*(\d+)", t):
+        if int(m.group(1)) > 1000:
+            return True
+    return False
+
+
 def _ler_expressao(texto: str, ja_normalizado: bool = False) -> sp.Expr:
     # Normalizar duas vezes estraga números: "1,113" vira "1.113" e, na segunda vez,
     # "1.113" seria lido como mil cento e treze. Quem já normalizou avisa.
     t = texto.strip() if ja_normalizado else normalizar(texto)
     if not t:
         raise ErroLeitura("vazia")
+    if _tem_numero_gigante(t):
+        raise OverflowError("número grande demais")
     t = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", t)
     try:
         locais = dict(_LOCAIS, root_n=lambda n, x: sp.root(x, n))
@@ -465,7 +477,9 @@ def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
         try:
             v = abs(complex(sp.N(dif, 30)))
             ref = max(abs(complex(sp.N(a, 30))), abs(complex(sp.N(b, 30))), 1e-30)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
+            return None, False
+        if math.isnan(v) or math.isinf(v) or math.isnan(ref) or math.isinf(ref):
             return None, False
         if v <= float(TOLERANCIA_RELATIVA) * ref:
             return True, False
@@ -1058,7 +1072,13 @@ def verificar(linhas: list[str], gabarito: str | None = None, enunciado: str | N
             final = "sem_gabarito"
         else:
             candidatos = _numeros_do_gabarito(gabarito)
-            final = "confere" if any(_iguais(valor, c)[0] for c in candidatos) else "nao_confere"
+            resultados = [_iguais(valor, c)[0] for c in candidatos]
+            if any(r is True for r in resultados):
+                final = "confere"
+            elif any(r is None for r in resultados):
+                final = "sem_valor"
+            else:
+                final = "nao_confere"
 
     primeiro = next((r["linha"] for r in resultado if r["estado"] == "erro"), None)
     return {

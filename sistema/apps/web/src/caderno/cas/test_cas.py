@@ -341,3 +341,9 @@ def test_desconto_somado_nao_confere_com_o_gabarito():
     # 10% + 5% = 15% de uma vez: cada conta está certa, mas a resposta não é a do problema.
     r = verificar(["250 - 15% de 250 = 212,50", "R: 212,50"], "R$ 213,75", DESCONTO)
     assert r["final"] == "nao_confere"
+
+
+def test_numero_gigante_nunca_da_confere():
+    r = verificar(["x = 10^999999"], gabarito="42")
+    assert r["linhas"][0]["estado"] == "indeciso"
+    assert r["final"] == "sem_valor"
