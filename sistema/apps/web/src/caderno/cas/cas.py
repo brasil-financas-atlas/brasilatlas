@@ -482,6 +482,10 @@ def _iguais(a: sp.Expr, b: sp.Expr) -> tuple[bool | None, bool]:
     if not dif.free_symbols:
         try:
             v = abs(complex(sp.N(dif, 30)))
+            if a.free_symbols or b.free_symbols:
+                if math.isnan(v) or math.isinf(v):
+                    return None, False
+                return (True, False) if v <= float(TOLERANCIA_RELATIVA) else (False, False)
             ref = max(abs(complex(sp.N(a, 30))), abs(complex(sp.N(b, 30))), 1e-30)
         except (TypeError, ValueError, OverflowError):
             return None, False
@@ -544,11 +548,9 @@ def _significado(texto: str) -> tuple[Linha, list[str]]:
         return Linha("expressao", expr=exprs[0]), notas
 
     esquerda, direita = exprs[0], exprs[-1]
-    livres = (esquerda - direita).free_symbols
+    livres = set().union(*(e.free_symbols for e in exprs))
     if not livres:
-        # Afirmação numérica "2000 * 1,21 = 2420": precisa ser verdadeira.
-        if len(exprs) == 2 and inicio_corrente == 1 and _iguais(esquerda, direita)[0] is False:
-            notas.append("conta_interna:0:" + _tipo_erro_numerico(esquerda, direita))
+        # Afirmação numérica "2000 * 1,21 = 2420": já conferida na corrente acima.
         linha = Linha("expressao", expr=direita)
         linha.conta_fechada = True
         return linha, notas

@@ -431,3 +431,33 @@ def test_corrente_numerica_sem_variavel_confere_primeira_igualdade(linha, tipo_e
     r_ok = verificar(["2 + 3 * 4 = 2 + 12 = 14"])
     assert r_ok["primeiro_erro"] is None, r_ok
     assert r_ok["linhas"][0]["estado"] == "ok", r_ok
+
+
+def test_equacao_sem_solucao_nao_e_conta_certa_e_identidade_nao_e_erro():
+    # Contradição sozinha não pode virar "conta certa" (ok)
+    for eq in ("x = x + 1", "2x + 1 = 2x + 5"):
+        r = verificar([eq])
+        assert r["linhas"][0]["estado"] != "ok", r
+        assert r["linhas"][0]["nota"] != "conta_certa", r
+
+    # Contradição vinda de uma equação com solução é erro
+    r_err = verificar(["2x + 1 = 5", "x = x + 1"])
+    assert r_err["primeiro_erro"] == 2, r_err
+    assert r_err["linhas"][1]["estado"] == "erro", r_err
+
+    r_err2 = verificar(["2x + 1 = 5", "2x + 1 = 2x + 5"])
+    assert r_err2["primeiro_erro"] == 2, r_err2
+    assert r_err2["linhas"][1]["estado"] == "erro", r_err2
+
+    # Identidade (toda solução) não pode ser erro
+    r_id = verificar(["2x + 1 = 2x + 1"])
+    assert r_id["primeiro_erro"] is None, r_id
+    assert r_id["linhas"][0]["estado"] != "erro", r_id
+
+    r_id2 = verificar(["2(x + 1) = 2x + 2", "2x + 2 = 2x + 2"])
+    assert r_id2["primeiro_erro"] is None, r_id2
+    assert estados(r_id2) == ["inicio", "ok"], r_id2
+
+    # Expressões com mesma parte literal e constante diferente são erro (não indeciso)
+    r_expr = verificar(["2x + 1", "2x + 5"])
+    assert r_expr["primeiro_erro"] == 2, r_expr
