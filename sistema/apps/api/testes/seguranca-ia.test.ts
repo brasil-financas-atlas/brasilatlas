@@ -433,3 +433,119 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
     }
   });
 });
+
+describe("05b Item 2: leitura e página contabilizam usage (ou estimativa) no teto em dólar", () => {
+  const hoje = () => new Date().toISOString().slice(0, 10);
+
+  it("duas leituras com usage dublado somam o custo certo no KV", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "qwen/qwen3.6-35b-a3b",
+            choices: [{ message: { content: "2x = 4" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 2000, completion_tokens: 100 },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "qwen/qwen3.6-35b-a3b",
+            choices: [{ message: { content: "x = 2" }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 3000, completion_tokens: 200 },
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+
+    const r1 = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
+    const r2 = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+
+    // custoEstimadoUsd("qwen/qwen3.6-35b-a3b"): (entrada*0.2 + saida*0.6)/1e6
+    // (2000*0.2 + 100*0.6)/1e6 = 0.00046; (3000*0.2 + 200*0.6)/1e6 = 0.00072; soma = 0.00118
+    const gasto = Number(await kv.get(`gasto:${hoje()}`));
+    expect(gasto).toBeCloseTo(0.00118, 6);
+
+    const reg1 = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(reg1.tokensEntrada).toBe(2000);
+    expect(reg1.tokensSaida).toBe(100);
+    expect(reg1.motor).toBe("qwen/qwen3.6-35b-a3b");
+    expect(reg1.estimado).toBeUndefined();
+  });
+
+  it("leitura sem usage soma a estimativa (1600 + texto/3) no KV e marca estimado: true", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "x^2 - 4 = 0" }, finish_reason: "stop" }],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    const r = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
+    expect(r.status).toBe(200);
+
+    const gasto = Number(await kv.get(`gasto:${hoje()}`));
+    expect(gasto).toBeGreaterThan(0);
+
+    const reg = JSON.parse(logs[0]!) as Record<string, unknown>;
+    expect(reg.estimado).toBe(true);
+    expect(Number(reg.tokensEntrada)).toBeGreaterThanOrEqual(1600);
+    expect(Number(reg.tokensSaida)).toBeGreaterThan(0);
+  });
+
+  it("lerPaginaPages soma o uso no KV, estima quando falta usage e não vaza usage no JSON da resposta", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '{"problem":"2x=4","lines":["x=2"]}' }, finish_reason: "stop" }],
+            usage: { prompt_tokens: 4000, completion_tokens: 500 },
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '{"problem":"3x=9","lines":["x=3"]}' }, finish_reason: "stop" }],
+          }),
+          { status: 200 },
+        ),
+      );
+
+    const kv = armazenamentoEmMemoria();
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+
+    const r1 = await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }), env);
+    expect(r1.status).toBe(200);
+    expect(await r1.json()).toEqual({ enunciado: "2x=4", linhas: ["x=2"] });
+    const gasto1 = Number(await kv.get(`gasto:${hoje()}`));
+    // (4000*0.2 + 500*0.6)/1e6 = 0.0011
+    expect(gasto1).toBeCloseTo(0.0011, 6);
+
+    const r2 = await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }), env);
+    expect(r2.status).toBe(200);
+    const gasto2 = Number(await kv.get(`gasto:${hoje()}`));
+    expect(gasto2).toBeGreaterThan(gasto1);
+
+    const reg2 = JSON.parse(logs[1]!) as Record<string, unknown>;
+    expect(reg2.estimado).toBe(true);
+  });
+});

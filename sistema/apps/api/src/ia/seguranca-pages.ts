@@ -406,6 +406,7 @@ export interface RegistroIA {
   tokensSaida: number;
   custoUsd: number;
   status: number;
+  estimado?: boolean;
 }
 
 /** Registra apenas metadados da chamada: nunca texto/imagem do aluno, cabeçalhos ou chaves. */
@@ -419,6 +420,7 @@ export function registrarChamadaIA(reg: RegistroIA): void {
       tokensSaida: reg.tokensSaida,
       custoUsd: Number(reg.custoUsd.toFixed(6)),
       status: reg.status,
+      ...(reg.estimado ? { estimado: true } : {}),
     }),
   );
 }

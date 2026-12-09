@@ -15,7 +15,18 @@ import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
-import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio, type PaginaLida } from "./leitura.js";
+import {
+  leitorDeLetra,
+  lerPagina,
+  MAX_FOTO_BYTES,
+  MAX_IMAGEM_BYTES,
+  modeloProprio,
+  type ModeloDeLeitura,
+  type OpcoesProprio,
+  type PaginaLida,
+  type RespostaLeitura,
+  type UsoLeitura,
+} from "./leitura.js";
 import { lerPaginaClaude, modeloClaude } from "./leitura-claude.js";
 import {
   exigirSessao,
@@ -44,7 +55,8 @@ export interface AmbienteIA extends AmbienteSegurancaPages {
 export interface Motor {
   nome: string;
   ler: ModeloDeLeitura["ler"];
-  pagina(foto: Uint8Array, tipo: "image/png" | "image/jpeg", sinal: AbortSignal): Promise<PaginaLida>;
+  lerComUso(png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura>;
+  pagina(foto: Uint8Array, tipo: "image/png" | "image/jpeg", sinal: AbortSignal): Promise<PaginaLida & { usage: UsoLeitura }>;
   dica(pedido: PedidoDica): Promise<DicaGerada | null>;
 }
 
@@ -57,16 +69,19 @@ function motorClaude(chave: string, modelo: string): Motor {
   return {
     nome: modelo,
     ler: leitor.ler,
+    lerComUso: leitor.lerComUso,
     pagina: (foto, tipo, sinal) => lerPaginaClaude(modelo, foto, tipo, sinal, daqui),
     dica: (pedido) => g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 6000)),
   };
 }
 
 function motorProprio(o: OpcoesProprio): Motor {
+  const leitor = modeloProprio(o);
   const g = geradorProprio(o);
   return {
     nome: o.modelo ?? "proprio",
-    ler: modeloProprio(o).ler,
+    ler: leitor.ler,
+    lerComUso: leitor.lerComUso,
     pagina: (foto, tipo, sinal) => lerPagina(o, foto, tipo, sinal),
     dica: (pedido) => g.gerar(pedido, AbortSignal.timeout(g.prazoMs ?? 20_000)),
   };
@@ -116,6 +131,7 @@ async function comReserva<T>(env: AmbienteIA, fazer: (m: Motor) => Promise<T>): 
 const modeloComReserva = (env: AmbienteIA): ModeloDeLeitura => ({
   nome: "reserva",
   ler: (png, instrucao, sinal) => comReserva(env, (m) => m.ler(png, instrucao, sinal)),
+  lerComUso: (png, instrucao, sinal) => comReserva(env, (m) => m.lerComUso(png, instrucao, sinal)),
 });
 
 export const json = (dados: unknown, status = 200) =>
@@ -149,8 +165,18 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   }
   const inicio = performance.now();
   try {
-    const latex = await leitorDeLetra(modeloComReserva(env)).lerLinha(png, tracos, request.signal);
-    registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+    const { latex, usage } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(png, tracos, request.signal);
+    const custo = await somarGastoDiario(env, usage.modelo, usage.tokensEntrada, usage.tokensSaida);
+    registrarChamadaIA({
+      rota: "leitura",
+      motor: usage.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: usage.tokensEntrada,
+      tokensSaida: usage.tokensSaida,
+      custoUsd: custo,
+      status: 200,
+      ...(usage.estimado ? { estimado: true } : {}),
+    });
     return json({ latex });
   } catch {
     registrarChamadaIA({ rota: "leitura", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
@@ -192,7 +218,16 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
     }
     const custo = await somarGastoDiario(env, gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida);
-    registrarChamadaIA({ rota: "dica", motor: gerada.modelo, ms: performance.now() - inicio, tokensEntrada: gerada.tokensEntrada, tokensSaida: gerada.tokensSaida, custoUsd: custo, status: 200 });
+    registrarChamadaIA({
+      rota: "dica",
+      motor: gerada.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: gerada.tokensEntrada,
+      tokensSaida: gerada.tokensSaida,
+      custoUsd: custo,
+      status: 200,
+      ...(gerada.estimado ? { estimado: true } : {}),
+    });
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
   } catch {
@@ -219,8 +254,19 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   const inicio = performance.now();
   try {
     const pagina = await comReserva(env, (m) => m.pagina(foto, jpeg ? "image/jpeg" : "image/png", request.signal));
-    registrarChamadaIA({ rota: "pagina", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
-    return json(pagina);
+    const uso = pagina.usage;
+    const custo = await somarGastoDiario(env, uso.modelo, uso.tokensEntrada, uso.tokensSaida);
+    registrarChamadaIA({
+      rota: "pagina",
+      motor: uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: uso.tokensEntrada,
+      tokensSaida: uso.tokensSaida,
+      custoUsd: custo,
+      status: 200,
+      ...(uso.estimado ? { estimado: true } : {}),
+    });
+    return json({ enunciado: pagina.enunciado, linhas: pagina.linhas });
   } catch {
     registrarChamadaIA({ rota: "pagina", motor: motores(env)[0]?.nome ?? "nenhum", ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502);

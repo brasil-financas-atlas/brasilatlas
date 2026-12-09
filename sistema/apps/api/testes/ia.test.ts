@@ -191,7 +191,8 @@ describe("leitura de letra", () => {
     );
     const foto = new Uint8Array([0xff, 0xd8, 0xff, 1, 2]);
     const r = await lerPagina({ url: "http://m/x" }, foto, "image/jpeg", new AbortController().signal, buscar as typeof fetch);
-    expect(r).toEqual({ enunciado: "Resolva 2x+3=11", linhas: ["2x+3=11", "2x = 8", "x = 4"] });
+    expect(r).toMatchObject({ enunciado: "Resolva 2x+3=11", linhas: ["2x+3=11", "2x = 8", "x = 4"] });
+    expect(r.usage.estimado).toBe(true);
     const corpo = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body));
     expect(corpo.messages[0].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/);
     expect(corpo.response_format.json_schema.name).toBe("pagina");
@@ -202,7 +203,8 @@ describe("leitura de letra", () => {
     const conteudo = JSON.stringify({ problem: "\\text{Resolva: }5x - 2 = 3x + 8", lines: ["\\text{Resolva: }5x - 2 = 3x + 8", "5x - 3x = 8 - 2"] });
     const buscar = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: conteudo }, finish_reason: "stop" }] })));
     const r = await lerPagina({ url: "http://m/x" }, new Uint8Array([0xff, 0xd8]), "image/jpeg", new AbortController().signal, buscar as typeof fetch);
-    expect(r).toEqual({ enunciado: "Resolva: 5x - 2 = 3x + 8", linhas: ["5x - 3x = 8 - 2"] });
+    expect(r).toMatchObject({ enunciado: "Resolva: 5x - 2 = 3x + 8", linhas: ["5x - 3x = 8 - 2"] });
+    expect(r.usage.estimado).toBe(true);
   });
 
   it("falha quando o leitor próprio responde erro", async () => {

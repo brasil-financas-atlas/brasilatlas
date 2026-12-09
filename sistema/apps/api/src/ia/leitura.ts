@@ -28,16 +28,47 @@ const AVISO_POUCOS_TRACOS = (tracos: number) =>
   ` Atenção: a linha foi escrita com só ${tracos} traço(s) de caneta; transcreva apenas os ` +
   "símbolos que estão de fato na imagem, sem completar nada.";
 
+export interface UsoLeitura {
+  modelo: string;
+  tokensEntrada: number;
+  tokensSaida: number;
+  estimado: boolean;
+}
+
+export interface RespostaLeitura {
+  texto: string;
+  uso: UsoLeitura;
+}
+
+export interface LinhaLida {
+  latex: string;
+  usage: UsoLeitura;
+}
+
+export const TOKENS_IMAGEM_ESTIMADOS = 1600;
+
+/** Quando um motor não devolve usage, estima pelo tamanho: imagem (1.600 tokens) + texto (caracteres / 3). */
+export function estimarUsoImagem(modelo: string, textoEntrada: string, textoSaida: string): UsoLeitura {
+  return {
+    modelo,
+    tokensEntrada: TOKENS_IMAGEM_ESTIMADOS + Math.ceil(textoEntrada.length / 3),
+    tokensSaida: Math.ceil(textoSaida.length / 3),
+    estimado: true,
+  };
+}
+
 /** Quem lê uma imagem com um texto de instrução e devolve o texto cru da resposta. */
 export interface ModeloDeLeitura {
   readonly nome: string;
   ler(png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<string>;
+  lerComUso?(png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura>;
 }
 
 export interface LeitorDeLetra {
   readonly nome: string;
   /** LaTeX da linha, ou "" quando não há nada escrito. */
   lerLinha(png: Uint8Array, tracos: number, sinal: AbortSignal): Promise<string>;
+  lerLinhaComUso?(png: Uint8Array, tracos: number, sinal: AbortSignal): Promise<LinhaLida>;
 }
 
 // ---------------------------------------------------------------- regras comuns
@@ -68,14 +99,38 @@ export function leituraSuspeita(latex: string, tracos: number): boolean {
 }
 
 /** Lê a linha; se a leitura afirma muito mais símbolos do que a tinta comporta, lê de novo e fica com a mais curta. */
-export function leitorDeLetra(modelo: ModeloDeLeitura): LeitorDeLetra {
+export function leitorDeLetra(modelo: ModeloDeLeitura): LeitorDeLetra & { lerLinhaComUso(png: Uint8Array, tracos: number, sinal: AbortSignal): Promise<LinhaLida> } {
+  const lerComUso = async (png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura> => {
+    if (modelo.lerComUso) return modelo.lerComUso(png, instrucao, sinal);
+    const texto = await modelo.ler(png, instrucao, sinal);
+    return { texto, uso: estimarUsoImagem(modelo.nome, instrucao, texto) };
+  };
+
+  const lerLinhaComUso = async (png: Uint8Array, tracos: number, sinal: AbortSignal): Promise<LinhaLida> => {
+    const r1 = await lerComUso(png, INSTRUCOES_LEITURA, sinal);
+    const primeira = limparLatex(r1.texto);
+    if (!leituraSuspeita(primeira, tracos)) {
+      return { latex: primeira, usage: r1.uso };
+    }
+    const r2 = await lerComUso(png, INSTRUCOES_LEITURA + AVISO_POUCOS_TRACOS(tracos), sinal);
+    const segunda = limparLatex(r2.texto);
+    const latex = segunda && simbolosDaTinta(segunda) < simbolosDaTinta(primeira) ? segunda : primeira;
+    return {
+      latex,
+      usage: {
+        modelo: r2.uso.modelo || r1.uso.modelo,
+        tokensEntrada: r1.uso.tokensEntrada + r2.uso.tokensEntrada,
+        tokensSaida: r1.uso.tokensSaida + r2.uso.tokensSaida,
+        estimado: r1.uso.estimado || r2.uso.estimado,
+      },
+    };
+  };
+
   return {
     nome: modelo.nome,
+    lerLinhaComUso,
     async lerLinha(png, tracos, sinal) {
-      const primeira = limparLatex(await modelo.ler(png, INSTRUCOES_LEITURA, sinal));
-      if (!leituraSuspeita(primeira, tracos)) return primeira;
-      const segunda = limparLatex(await modelo.ler(png, INSTRUCOES_LEITURA + AVISO_POUCOS_TRACOS(tracos), sinal));
-      return segunda && simbolosDaTinta(segunda) < simbolosDaTinta(primeira) ? segunda : primeira;
+      return (await lerLinhaComUso(png, tracos, sinal)).latex;
     },
   };
 }
@@ -104,7 +159,7 @@ export interface OpcoesProprio {
   aoUsar?: (uso: { entrada: number; saida: number }) => void;
 }
 
-/** Um pedido com uma imagem e uma instrução, na interface de chat. Devolve o texto da resposta. */
+/** Um pedido com uma imagem e uma instrução, na interface de chat. Devolve o texto da resposta e o uso de tokens. */
 async function perguntarComImagem(
   opcoes: OpcoesProprio,
   imagem: Uint8Array,
@@ -113,7 +168,7 @@ async function perguntarComImagem(
   sinal: AbortSignal,
   extra: Record<string, unknown>,
   buscar: typeof fetch,
-): Promise<string> {
+): Promise<RespostaLeitura> {
   const resposta = await buscar(opcoes.url, {
     method: "POST",
     signal: AbortSignal.any([sinal, AbortSignal.timeout(PRAZO_LEITURA_MS)]),
@@ -141,19 +196,37 @@ async function perguntarComImagem(
   });
   if (!resposta.ok) throw new Error(`leitor respondeu ${resposta.status}`);
   const dados = (await resposta.json()) as {
+    model?: string;
     choices?: { message?: { content?: string }; finish_reason?: string }[];
     usage?: { prompt_tokens?: number; completion_tokens?: number };
   };
-  opcoes.aoUsar?.({ entrada: dados.usage?.prompt_tokens ?? 0, saida: dados.usage?.completion_tokens ?? 0 });
   const escolha = dados.choices?.[0];
   if (escolha?.finish_reason === "length") throw new Error("leitor cortado pelo limite de tokens");
-  return escolha?.message?.content ?? "";
+  const texto = escolha?.message?.content ?? "";
+  const modeloResp = (dados.model || opcoes.modelo || "proprio").slice(0, 80);
+  const temUso =
+    typeof dados.usage?.prompt_tokens === "number" &&
+    typeof dados.usage?.completion_tokens === "number" &&
+    (dados.usage.prompt_tokens > 0 || dados.usage.completion_tokens > 0);
+  const uso: UsoLeitura = temUso
+    ? {
+        modelo: modeloResp,
+        tokensEntrada: dados.usage!.prompt_tokens!,
+        tokensSaida: dados.usage!.completion_tokens!,
+        estimado: false,
+      }
+    : estimarUsoImagem(modeloResp, instrucao, texto);
+  opcoes.aoUsar?.({ entrada: uso.tokensEntrada, saida: uso.tokensSaida });
+  return { texto, uso };
 }
 
-export function modeloProprio(opcoes: OpcoesProprio, buscar: typeof fetch = fetch): ModeloDeLeitura {
+export function modeloProprio(opcoes: OpcoesProprio, buscar: typeof fetch = fetch): ModeloDeLeitura & { lerComUso(png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura> } {
+  const lerComUso = (png: Uint8Array, instrucao: string, sinal: AbortSignal) =>
+    perguntarComImagem(opcoes, png, "image/png", instrucao, sinal, {}, buscar);
   return {
     nome: opcoes.modelo || "proprio",
-    ler: (png, instrucao, sinal) => perguntarComImagem(opcoes, png, "image/png", instrucao, sinal, {}, buscar),
+    lerComUso,
+    ler: async (png, instrucao, sinal) => (await lerComUso(png, instrucao, sinal)).texto,
   };
 }
 
@@ -183,17 +256,18 @@ const FORMATO_PAGINA = {
 export interface PaginaLida {
   enunciado: string;
   linhas: string[];
+  usage?: UsoLeitura;
 }
 
-/** A foto de uma página inteira vira o enunciado (se estiver na foto) e as linhas, como no protótipo Atlas Ink. */
+/** A foto de uma página inteira vira o enunciado (se estiver na foto), as linhas e o uso de tokens. */
 export async function lerPagina(
   opcoes: OpcoesProprio,
   foto: Uint8Array,
   tipo: "image/png" | "image/jpeg",
   sinal: AbortSignal,
   buscar: typeof fetch = fetch,
-): Promise<PaginaLida> {
-  const texto = await perguntarComImagem(
+): Promise<PaginaLida & { usage: UsoLeitura }> {
+  const { texto, uso } = await perguntarComImagem(
     { ...opcoes, maxTokens: Math.max(opcoes.maxTokens ?? 0, 2048) },
     foto,
     tipo,
@@ -202,7 +276,7 @@ export async function lerPagina(
     { response_format: FORMATO_PAGINA },
     buscar,
   );
-  return paginaDeTexto(texto);
+  return { ...paginaDeTexto(texto), usage: uso };
 }
 
 /** O esquema da página, para provedores que prendem a saída a um esquema (Claude). */

@@ -28,6 +28,7 @@ export interface DicaGerada {
   modelo: string;
   tokensEntrada: number;
   tokensSaida: number;
+  estimado?: boolean;
 }
 
 /** Quem escreve a dica. Devolve null quando não deu (recusa, resposta vazia); erros de rede podem ser lançados. */
@@ -165,6 +166,7 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
   return {
     prazoMs: PRAZO_DICA_PROPRIO_MS,
     async gerar(pedido, sinal) {
+      const mensagemUsuario = montarMensagem(pedido);
       const resposta = await buscar(opcoes.url, {
         method: "POST",
         signal: sinal,
@@ -180,7 +182,7 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
           response_format: { type: "json_schema", json_schema: { name: "dica", schema: z.toJSONSchema(Saida) } },
           messages: [
             { role: "system", content: INSTRUCOES_DICA },
-            { role: "user", content: montarMensagem(pedido) },
+            { role: "user", content: mensagemUsuario },
           ],
         }),
       });
@@ -200,11 +202,16 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
         }
       })());
       if (!lido.success) return null;
+      const temUso =
+        typeof dados.usage?.prompt_tokens === "number" &&
+        typeof dados.usage?.completion_tokens === "number" &&
+        (dados.usage.prompt_tokens > 0 || dados.usage.completion_tokens > 0);
       return {
         pergunta: textoSimples(lido.data.pergunta),
         modelo: (opcoes.modelo || dados.model || "proprio").slice(0, 80),
-        tokensEntrada: dados.usage?.prompt_tokens ?? 0,
-        tokensSaida: dados.usage?.completion_tokens ?? 0,
+        tokensEntrada: temUso ? dados.usage!.prompt_tokens! : Math.ceil((INSTRUCOES_DICA.length + mensagemUsuario.length) / 3),
+        tokensSaida: temUso ? dados.usage!.completion_tokens! : Math.ceil(escolha.message.content.length / 3),
+        ...(temUso ? {} : { estimado: true }),
       };
     },
   };
