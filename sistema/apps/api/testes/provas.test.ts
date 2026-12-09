@@ -81,9 +81,13 @@ describe("pré-correção de provas pelo Claude", () => {
     expect(objs.at(-1)).toMatchObject({ choices: [{ finish_reason: "stop" }], usage: { prompt_tokens: 15, completion_tokens: 7 } });
   });
 
-  it("um erro no meio do streaming chega à ponte como erro", async () => {
-    const texto = await new Response(traduzirStreamingClaude(sse([{ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }]))).text();
-    expect(texto).toContain('"error":{"message":"Overloaded"}');
+  it("um erro no meio do streaming chega à ponte sem vazar a mensagem do provedor", async () => {
+    const texto = await new Response(
+      traduzirStreamingClaude(sse([{ type: "error", error: { type: "overloaded_error", message: "Overloaded secret detail" } }])),
+    ).text();
+    expect(texto).toContain('"error":{"message":');
+    expect(texto).not.toContain("Overloaded");
+    expect(texto).not.toContain("secret detail");
   });
 
   it("Claude primeiro; se falhar antes de responder, a OpenRouter de reserva", async () => {
@@ -198,14 +202,34 @@ describe("rota de modelo da pré-correção de provas", () => {
     buscar.mockRestore();
   });
 
-  it("repassa o streaming e traduz falta de crédito", async () => {
-    const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 })).mockResolvedValueOnce(new Response("{}", { status: 402 }));
+  it("repassa o streaming, oculta erro do provedor, protege falha de rede (502) e usa mensagem neutra no 402", async () => {
+    const buscar = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 402 }))
+      .mockRejectedValueOnce(new TypeError("network down"))
+      .mockResolvedValueOnce(
+        new Response('data: {"error":{"message":"Provider OpenRouter internal error"}}\n\ndata: [DONE]\n\n', { status: 200 }),
+      );
     const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: JSON.stringify(corpoValidoRubrica()) });
     const env = { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", verificarSessao: sessaoProf };
     const ok = await modeloProvas(pedido(), env);
     expect(ok.headers.get("content-type")).toContain("text/event-stream");
     expect(await ok.text()).toBe("data: {}\n\n");
-    expect((await modeloProvas(pedido(), env)).status).toBe(402);
+
+    const r402 = await modeloProvas(pedido(), env);
+    expect(r402.status).toBe(402);
+    expect(await r402.json()).toEqual({ title: "A correção de provas está indisponível agora.", status: 402 });
+
+    const r502 = await modeloProvas(pedido(), env);
+    expect(r502.status).toBe(502);
+
+    const rErroStream = await modeloProvas(pedido(), env);
+    const textoErro = await rErroStream.text();
+    expect(textoErro).toContain('"error":{"message":');
+    expect(textoErro).not.toContain("OpenRouter");
+    expect(textoErro).not.toContain("internal error");
+
     const corpo = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body));
     expect(corpo.provider).toEqual({ data_collection: "deny" });
     buscar.mockRestore();

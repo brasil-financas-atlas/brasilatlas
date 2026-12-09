@@ -38,6 +38,7 @@ export interface AmbienteProvas extends AmbienteSegurancaPages {
 const MODELO_CLAUDE = "claude-haiku-5-5";
 const FOLGA_PENSAMENTO = 16_000; // o pensamento conta em max_tokens: espaço para ele e para a resposta
 const MAX_TOKENS_CLAUDE = 32_000;
+const ERRO_STREAM_GENERICO = "O modelo não conseguiu responder. Tente de novo em instantes.";
 
 type Bloco = Record<string, unknown>;
 type Mensagem = { role: string; content: unknown };
@@ -128,7 +129,7 @@ export function traduzirStreamingClaude(
             const fim = FIM[ev.delta?.stop_reason] ?? ev.delta?.stop_reason ?? null;
             saida.enqueue(linha({ ...delta({}, fim), usage: { prompt_tokens: entrou, completion_tokens: saiu, total_tokens: entrou + saiu } }));
           } else if (ev.type === "error") {
-            saida.enqueue(linha({ error: { message: String(ev.error?.message ?? "erro do Claude") } }));
+            saida.enqueue(linha({ error: { message: ERRO_STREAM_GENERICO } }));
           }
         }
       },
@@ -207,19 +208,23 @@ export function acompanharStreamingOpenRouter(
   aoFinalizar: (uso: { entrada: number; saida: number; estimado: boolean }) => Promise<void> | void,
 ): ReadableStream<Uint8Array> {
   const de = new TextDecoder();
+  const para = new TextEncoder();
   let resto = "";
   let charsSaida = 0;
   let usoReal: { entrada: number; saida: number } | null = null;
 
-  const processarLinha = (l: string) => {
-    if (!l.startsWith("data:")) return;
+  const processarLinha = (l: string): string => {
+    if (!l.startsWith("data:")) return l;
     const dado = l.slice(5).trim();
-    if (!dado || dado === "[DONE]") return;
+    if (!dado || dado === "[DONE]") return l;
     let ev: Record<string, unknown>;
     try {
       ev = JSON.parse(dado) as Record<string, unknown>;
     } catch {
-      return;
+      return l;
+    }
+    if (ev.error) {
+      return `data: ${JSON.stringify({ error: { message: ERRO_STREAM_GENERICO } })}`;
     }
     const escolhas = Array.isArray(ev.choices) ? (ev.choices as Record<string, unknown>[]) : [];
     for (const ch of escolhas) {
@@ -238,20 +243,22 @@ export function acompanharStreamingOpenRouter(
     ) {
       usoReal = { entrada: u.prompt_tokens, saida: u.completion_tokens };
     }
+    return l;
   };
 
   return entrada.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(pedaco, saida) {
-        saida.enqueue(pedaco);
         resto += de.decode(pedaco, { stream: true });
         const linhas = resto.split("\n");
         resto = linhas.pop() ?? "";
-        for (const l of linhas) processarLinha(l);
+        for (const l of linhas) {
+          saida.enqueue(para.encode(`${processarLinha(l)}\n`));
+        }
       },
-      async flush() {
+      async flush(saida) {
         resto += de.decode();
-        if (resto) processarLinha(resto);
+        if (resto) saida.enqueue(para.encode(processarLinha(resto)));
         if (usoReal) {
           await aoFinalizar({ entrada: usoReal.entrada, saida: usoReal.saida, estimado: false });
         } else {
@@ -402,11 +409,15 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENROUTER_KEY}` },
     body: JSON.stringify(pedidoProvas(corpo, modeloOR)),
-  });
+  }).catch(() => null);
+  if (!resposta) {
+    registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
+    return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
+  }
   if (!resposta.ok || !resposta.body) {
     await resposta.body?.cancel().catch(() => {});
     registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: resposta.status });
-    if (resposta.status === 402) return problema(402, "A conta do modelo está sem crédito. Avise quem cuida do site.");
+    if (resposta.status === 402) return problema(402, "A correção de provas está indisponível agora.");
     return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
   const estimativaEntrada = validado.totalImagens * TOKENS_IMAGEM_ESTIMADOS + Math.ceil(validado.totalTextoEntrada / 3);
