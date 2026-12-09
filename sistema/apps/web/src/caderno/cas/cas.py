@@ -59,7 +59,7 @@ _LOCAIS.update(
         "PMT": sp.Symbol("PMT"),
         "sqrt": sp.sqrt,
         "raiz": sp.sqrt,
-        "log": sp.log,
+        "log": lambda x, base=10: sp.log(x, base),
         "ln": sp.log,
         "exp": sp.exp,
         "pi": sp.pi,
@@ -1329,7 +1329,7 @@ def _latex_da_linha(texto: str, linha: Linha) -> str | None:
             v = sp.latex(linha.variavel)
             return " \\text{ ou } ".join(f"{v} = {_latex(x)}" for x in linha.valores)
         partes = re.split(r"(?<![<>!=])=(?!=)", t)
-        locais = dict(_LOCAIS, root_n=lambda n, x: sp.root(x, n))
+        locais = dict(_LOCAIS, log=sp.log, root_n=lambda n, x: sp.root(x, n))
         latex = []
         for p in partes:
             p = re.sub(r"root_n\(([^)]+)\)\(", r"root_n(\1, ", p)

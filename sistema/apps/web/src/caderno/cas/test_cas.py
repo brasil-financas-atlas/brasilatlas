@@ -504,3 +504,27 @@ def test_tolerancia_centavos_nao_vale_para_taxas_nem_menores_que_um():
     r_err_casa = verificar(["(1,12 / 1,04) - 1", "= 7,70%"], gabarito="7,69%")
     assert r_err_casa["primeiro_erro"] == 2, r_err_casa
     assert r_err_casa["final"] == "nao_confere", r_err_casa
+
+
+def test_log_base_10_e_ln_natural_e_juros_dobrar():
+    assert verificar(["log(100) = 2"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["log(2) = 0,301"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["log(1,1) = 0,0414"])["linhas"][0]["estado"] == "ok"
+    assert verificar(["ln(2) = 0,693"])["linhas"][0]["estado"] == "ok"
+    # log(2) não é ln(2)
+    assert verificar(["log(2) = 0,693"])["primeiro_erro"] == 1
+
+    # Problema juros-dobrar completo com contas ao lado em base 10
+    r = verificar(
+        [
+            "1,1^n = 2",
+            "n = log(2) / log(1,1)",
+            "log(2) = 0,301",
+            "log(1,1) = 0,0414",
+            "n = 0,301 / 0,0414",
+            "n = 7,27",
+        ],
+        gabarito="7,27",
+    )
+    assert r["primeiro_erro"] is None, r
+    assert r["final"] == "confere", r
