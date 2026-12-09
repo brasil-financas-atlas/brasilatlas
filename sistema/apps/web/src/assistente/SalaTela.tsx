@@ -144,6 +144,7 @@ export function GruposDaTurma({ painel, turmaId }: { painel: PainelAtividade; tu
                   >
                     <Icone nome="mais" />
                     Criar atividade para este grupo
+                    <span className="visualmente-oculto">: {g.titulo}</span>
                   </a>
                 )}
               </>
@@ -192,7 +193,7 @@ export function RecadosFamilias({ painel }: { painel: PainelAtividade }) {
               <b>Para conversar em casa:</b> {r.pergunta}
             </p>
             <div className="assist-acoes">
-              <Copiar texto={texto(r)} rotulo="Copiar recado" />
+              <Copiar texto={texto(r)} rotulo="Copiar recado" contexto={`de ${r.nome}`} />
             </div>
           </li>
         ))}
