@@ -167,3 +167,203 @@ test("WCAG 2.2 AA: semântica, abas por teclado, contraste de ícones, alvos >= 
     .evaluate((el) => getComputedStyle(el).transitionDuration);
   expect(transicaoQuestao).toBe("0s");
 });
+
+test("teclado sozinho (Tab/Enter): professor entra na demonstração e cria atividade em rascunho", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1, name: "Área da escola" })).toBeVisible();
+
+  // 1. Primeiro Tab ativa o link "Pular para o conteúdo"; Enter leva foco para <main> sem quebrar a rota hash.
+  await page.keyboard.press("Tab");
+  const pular = page.locator("a.pular-conteudo");
+  await expect(pular).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/demonstracao$/);
+  const focouMain = await page.evaluate(() => document.activeElement?.tagName === "MAIN");
+  expect(focouMain).toBe(true);
+
+  // 2. Vai só com Tab até "Entrar como professor" e entra com Enter.
+  const botaoProfessor = page.getByRole("button", { name: /Entrar como professor/i });
+  await tabAte(page, botaoProfessor, 20);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/escola$/);
+  await expect(page.locator(".escola-turma-link").first()).toBeVisible();
+
+  // 3. Vai só com Tab até o link da turma "9º B" e abre com Enter.
+  const linkTurma = page.locator(".escola-turma-link", { hasText: "9º B" });
+  await tabAte(page, linkTurma, 30);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/escola\/turma\?id=demo-t2/);
+  await expect(page.locator("table.escola-tabela")).toBeVisible();
+
+  // 4. Vai só com Tab até "Nova atividade" e abre o editor com Enter.
+  const linkNovaAtividade = page.locator("main a.escola-botao", { hasText: "Nova atividade" }).first();
+  await tabAte(page, linkNovaAtividade, 30);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/escola\/atividade\?turma=demo-t2/);
+  await expect(page.locator("#atividade-titulo")).toBeVisible();
+
+  // 5. Tenta guardar rascunho sem título só com teclado: erro fica ligado ao campo #atividade-titulo e devolve foco.
+  const botaoRascunho = page.getByRole("button", { name: "Guardar rascunho" });
+  await tabAte(page, botaoRascunho, 60);
+  await page.keyboard.press("Enter");
+
+  const erroAtividade = page.locator("#atividade-erro[role='alert']");
+  await expect(erroAtividade).toContainText("Dê um título à atividade.");
+  const campoTitulo = page.locator("#atividade-titulo");
+  await expect(campoTitulo).toBeFocused();
+  await expect(campoTitulo).toHaveAttribute("aria-invalid", "true");
+  await expect(campoTitulo).toHaveAttribute("aria-describedby", "atividade-erro");
+
+  // 6. Digita o título, escolhe um problema pronto só com teclado e guarda o rascunho.
+  await page.keyboard.type("Revisão criada só com teclado");
+  const primeiroProblema = page.locator(".atividade-pronto").first();
+  await tabAte(page, primeiroProblema, 40);
+  await page.keyboard.press("Enter");
+  await expect(primeiroProblema).toHaveAttribute("aria-pressed", "true");
+
+  await tabAte(page, botaoRascunho, 80);
+  await page.keyboard.press("Enter");
+
+  // 7. Volta à turma e mostra a atividade criada com selo de rascunho.
+  await expect(page).toHaveURL(/#\/escola\/turma\?id=demo-t2/);
+  const itemCriado = page.locator(".atividade-item", { hasText: "Revisão criada só com teclado" });
+  await expect(itemCriado).toBeVisible();
+  await expect(itemCriado).toContainText("Rascunho");
+  expect(pageErrors).toEqual([]);
+});
+
+test("WCAG 2.2 AA: cabeçalho .topo, tabelas com scope, gráficos, gaveta modal, erros ligados, zoom 200%/400% e provas", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  // 1. Cabeçalho .topo em 375 px (alvo >= 24 px) e zoom de texto 200% em 1280 px (sem estouro).
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
+  const alturasTopo = await page.evaluate(() =>
+    [...document.querySelectorAll(".topo a")].map((el) => el.getBoundingClientRect().height),
+  );
+  for (const h of alturasTopo) {
+    expect(h, "links do cabeçalho .topo devem ter >= 24 px em 375 px").toBeGreaterThanOrEqual(24);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const estouroTopo200 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(estouroTopo200, "cabeçalho .topo não deve estourar em texto 200%").toBeLessThanOrEqual(0);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "";
+  });
+
+  // 2. Entra como direção para checar #/escola/importar (prévia) e #/escola/habilidades.
+  await page.getByRole("button", { name: /Entrar como direção/i }).click();
+  await expect(page).toHaveURL(/#\/escola$/);
+
+  await page.goto("/#/escola/importar", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Usar a planilha de exemplo/i }).click();
+  await expect(page.locator("table.escola-tabela")).toBeVisible();
+  const tabelaImportar = await page.evaluate(() => ({
+    caption: !!document.querySelector("table.escola-tabela caption"),
+    semScope: [...document.querySelectorAll("table.escola-tabela th")].filter((th) => !th.getAttribute("scope")).length,
+    rowHeaders: document.querySelectorAll('table.escola-tabela tbody th[scope="row"]').length,
+  }));
+  expect(tabelaImportar.caption).toBe(true);
+  expect(tabelaImportar.semScope).toBe(0);
+  expect(tabelaImportar.rowHeaders).toBeGreaterThan(0);
+
+  await page.goto("/#/escola/habilidades", { waitUntil: "networkidle" });
+  await expect(page.locator("table.hab-tabela")).toBeVisible();
+  const tabelaHab = await page.evaluate(() => ({
+    caption: !!document.querySelector("table.hab-tabela caption"),
+    semScope: [...document.querySelectorAll("table.hab-tabela th")].filter((th) => !th.getAttribute("scope")).length,
+    rowHeaders: document.querySelectorAll('table.hab-tabela tbody th[scope="row"]').length,
+  }));
+  expect(tabelaHab.caption).toBe(true);
+  expect(tabelaHab.semScope).toBe(0);
+  expect(tabelaHab.rowHeaders).toBeGreaterThan(0);
+
+  // 3. Entra como professor para checar turma + folha de códigos e painel (tabela, gráfico, gaveta modal, zoom 200%/400%).
+  await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Entrar como professor/i }).click();
+  await expect(page).toHaveURL(/#\/escola$/);
+
+  await page.goto("/#/escola/turma?id=demo-t2", { waitUntil: "networkidle" });
+  await expect(page.locator("table.escola-tabela")).toBeVisible();
+  const nomesNovoCodigo = await page.evaluate(() =>
+    [...document.querySelectorAll("table.escola-tabela button.escola-link")].map((b) => b.textContent?.replace(/\s+/g, " ").trim()),
+  );
+  expect(new Set(nomesNovoCodigo).size).toBe(nomesNovoCodigo.length);
+
+  await page.locator("table.escola-tabela button.escola-link").first().click();
+  await expect(page.locator("#folha-titulo")).toBeFocused();
+  await expect(page.locator(".folha-cartao")).toHaveCount(1);
+
+  await page.goto("/#/escola/painel?id=demo-at1", { waitUntil: "networkidle" });
+  await expect(page.locator("table.painel-tabela")).toBeVisible();
+  const painelChecagens = await page.evaluate(() => ({
+    caption: !!document.querySelector("table.painel-tabela caption"),
+    semScope: [...document.querySelectorAll("table.painel-tabela th")].filter((th) => !th.getAttribute("scope")).length,
+    rowHeaders: document.querySelectorAll('table.painel-tabela tbody th[scope="row"]').length,
+    graficoTexto: document.querySelector(".painel-erros")?.textContent?.includes("% da turma") ?? false,
+    alvosPequenos: [...document.querySelectorAll("main a, main button")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 1 && r.height > 1 && (r.width < 24 || r.height < 24);
+      })
+      .length,
+  }));
+  expect(painelChecagens.caption).toBe(true);
+  expect(painelChecagens.semScope).toBe(0);
+  expect(painelChecagens.rowHeaders).toBeGreaterThan(0);
+  expect(painelChecagens.graficoTexto).toBe(true);
+  expect(painelChecagens.alvosPequenos).toBe(0);
+
+  // Gaveta modal: abre por teclado, sem aria-label inválido em span, fecha com Esc restaurando o foco.
+  const primeiroAluno = page.locator(".painel-aluno").first();
+  await primeiroAluno.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".gaveta[role='dialog']")).toBeVisible();
+  await expect(page.locator(".gaveta button[aria-label='Fechar']")).toBeFocused();
+  const ariaInvalidoGaveta = await page.evaluate(
+    () => [...document.querySelectorAll("span[aria-label], div[aria-label]")].filter((el) => !el.getAttribute("role")).length,
+  );
+  expect(ariaInvalidoGaveta).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".gaveta")).toHaveCount(0);
+  await expect(primeiroAluno).toBeFocused();
+
+  // Zoom 200% (1280 px) e zoom 400% (320x256) no painel sem estouro horizontal.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  const estouroPainel200 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(estouroPainel200, "painel sem estouro em texto 200%").toBeLessThanOrEqual(0);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "";
+  });
+
+  await page.setViewportSize({ width: 320, height: 256 });
+  const estouroPainel400 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(estouroPainel400, "painel sem estouro em zoom 400% (320x256)").toBeLessThanOrEqual(0);
+
+  // 4. #/provas: erro ligado ao campo #provas-senha e sem estouro em 320x256.
+  await page.goto("/#/provas", { waitUntil: "networkidle" });
+  const estouroProvas400 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(estouroProvas400, "#/provas sem estouro em zoom 400%").toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Pré-corrigir" }).click();
+  await expect(page.locator("#provas-erro[role='alert']")).toBeVisible();
+  await expect(page.locator("#provas-senha")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#provas-senha")).toHaveAttribute("aria-describedby", "provas-erro");
+  await expect(page.locator("#provas-senha")).toBeFocused();
+});
