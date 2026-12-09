@@ -290,11 +290,11 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
       tokensEntrada: entradaTotal,
       tokensSaida: saidaTotal,
       custoUsd: custo,
-      status: 502,
+      status: 500,
       falhas,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return comFalha(json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 502), principal);
+    return comFalha(json({ title: "O leitor de letra não respondeu. Digite a linha ou tente de novo." }, 500), principal);
   }
 }
 
@@ -455,10 +455,10 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       tokensEntrada: entradaTotal,
       tokensSaida: saidaTotal,
       custoUsd: custo,
-      status: 502,
+      status: 503,
       falhas,
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
-    return comFalha(json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 502), principal);
+    return comFalha(json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 503), principal);
   }
 }

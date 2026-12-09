@@ -85,3 +85,91 @@
   .perg-escolha, .perg-opcao { transition: none; }
   .perg-escolha:hover { transform: none; }
 }
+
+/* Entrada (#/comecar): faixa azul com as duas escolhas e uma folha do caderno de exemplo. */
+.perg-entrada { padding: 0 0 4rem; }
+.perg-entrada__faixa { background: var(--azul-escuro); border-bottom: 4px solid var(--ambar); color: #fff; }
+.perg-entrada__grade {
+  max-width: 1080px; margin: 0 auto; padding: 3rem 1.25rem 3.25rem;
+  display: grid; gap: 2.75rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center;
+}
+.perg-entrada__sobretitulo {
+  margin: 0 0 .6rem; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ambar);
+}
+.perg-entrada h1 { color: #fff; font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 .6rem; }
+.perg-entrada__lead { color: #D5DEF5; font-size: 1.08rem; line-height: 1.55; margin: 0 0 1.75rem; max-width: 36rem; }
+
+.perg-entrada .perg-escolhas { grid-template-columns: 1fr; gap: .75rem; max-width: 34rem; }
+.perg-entrada .perg-escolha {
+  grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem;
+  padding: 1rem 1.15rem; border: 2px solid transparent; background: #fff;
+}
+.perg-entrada .perg-escolha:hover { border-color: var(--ambar); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
+.perg-entrada .perg-escolha--destaque { background: #fff; border-color: var(--ambar); }
+.perg-escolha .perg-escolha__icone {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px;
+  background: #EEF2FC; color: var(--azul);
+}
+.perg-escolha.perg-escolha--destaque .perg-escolha__icone { background: var(--ambar); color: var(--azul-escuro); }
+.perg-escolha__texto { display: grid; gap: .2rem; }
+.perg-escolha .perg-escolha__seta { color: var(--azul); transition: transform .15s; }
+.perg-escolha:hover .perg-escolha__seta { transform: translateX(3px); }
+.perg-entrada .perg-pular { text-align: left; max-width: 34rem; }
+.perg-entrada__pular {
+  border: 0; background: none; padding: .4rem 0; font: inherit; font-weight: 700; color: #fff;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.perg-entrada__pular:hover { color: var(--ambar); }
+.perg-entrada__pular:focus-visible, .perg-entrada .perg-escolha:focus-visible { outline: 3px solid var(--ambar); outline-offset: 3px; }
+
+/* Folha de exemplo: papel pautado com margem, como o caderno do site. */
+.perg-folha {
+  margin: 0; padding: 1.1rem 1.25rem 1.25rem 1.25rem; border-radius: 14px; background: #FFFDF6; color: var(--tinta);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28); transform: rotate(1.2deg);
+}
+.perg-folha__topo {
+  display: flex; justify-content: space-between; gap: .5rem; padding-bottom: .6rem; border-bottom: 2px solid #E8B4B4;
+  font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--azul);
+}
+.perg-folha ol { list-style: none; margin: 0; padding: 0; }
+.perg-folha li {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  min-height: 3.1rem; border-bottom: 1px solid #C9D6EE;
+}
+.perg-folha__conta { font-family: var(--serifa); font-style: italic; font-size: 1.3rem; color: #12306E; }
+.perg-folha__selo { flex: none; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 800; }
+.perg-folha__selo--ok { background: #D1FAE5; color: #065F46; }
+.perg-folha__selo--erro { background: #FEF3C7; color: #92400E; }
+.perg-folha__dica {
+  margin: .9rem 0 0; padding: .6rem .8rem; border-left: 4px solid var(--ambar); border-radius: 0 8px 8px 0;
+  background: #FFF7DA; font-size: .92rem; color: #5A4600;
+}
+
+.perg-entrada__passos {
+  max-width: 1080px; margin: 0 auto; padding: 2.5rem 1.25rem 0;
+  display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.perg-entrada__passos > div {
+  display: grid; gap: .35rem; align-content: start; padding: 1.2rem 1.25rem;
+  border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo);
+}
+.perg-entrada__passos strong { font-size: 1.08rem; color: var(--azul-escuro); }
+.perg-entrada__passos span:last-child { color: var(--cinza); font-size: .95rem; line-height: 1.45; }
+.perg-entrada__num {
+  display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: .35rem; border-radius: 50%;
+  border: 2px solid var(--azul); color: var(--azul); font-family: var(--serifa); font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .perg-entrada__grade { grid-template-columns: 1fr; gap: 2rem; padding: 2.25rem 1.25rem 2.5rem; }
+  .perg-folha { transform: none; max-width: 30rem; }
+  .perg-entrada__passos { grid-template-columns: 1fr; padding-top: 1.75rem; }
+}
+@media (max-width: 420px) {
+  .perg-entrada .perg-escolha { gap: .75rem; padding: .9rem; }
+  .perg-escolha__icone { width: 40px; height: 40px; }
+  .perg-folha__conta { font-size: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .perg-escolha__seta, .perg-escolha { transition: none; }
+}
