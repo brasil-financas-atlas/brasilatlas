@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ehErroConexao } from "./ErroRota";
 import { deveRegistrarServiceWorker, filtrarRecursosParaCache } from "./swRegistro";
 
 const pastaWeb = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,14 +45,27 @@ describe("swRegistro", () => {
     expect(codigo).toContain("redePrimeiroHtml");
     expect(codigo).toContain("cachePrimeiro");
     expect(codigo).toContain("__PYODIDE_VERSAO__");
+    expect(codigo).toContain("PRECACHE_SECUNDARIAS");
+    expect(codigo).toContain("precachear-rotas");
   });
 
-  it("public/_headers define cache imutável para /pyodide/<versao>/*", () => {
-    const pkg = JSON.parse(
+  it("public/_headers define cache imutável para /pyodide/<versao>/* e /pdfjs/<versao>/*", () => {
+    const pkgPyo = JSON.parse(
       fs.readFileSync(path.join(pastaWeb, "node_modules", "pyodide", "package.json"), "utf8"),
     ) as { version: string };
+    const pkgPdf = JSON.parse(
+      fs.readFileSync(path.join(pastaWeb, "node_modules", "pdfjs-dist", "package.json"), "utf8"),
+    ) as { version: string };
     const headers = fs.readFileSync(path.join(pastaWeb, "public", "_headers"), "utf8");
-    expect(headers).toContain(`/pyodide/${pkg.version}/*`);
-    expect(headers).toContain("immutable");
+    expect(headers).toContain(`/pyodide/${pkgPyo.version}/*`);
+    expect(headers).toContain(`/pdfjs/${pkgPdf.version}/*`);
+    expect(headers).toContain("Cache-Control: public, max-age=31536000, immutable");
+  });
+
+  it("ehErroConexao identifica falhas de pré-carga/rede e modo offline", () => {
+    expect(ehErroConexao(new Error("Unable to preload CSS for /assets/AssistenteTela-123.css"), true)).toBe(true);
+    expect(ehErroConexao(new Error("Failed to fetch dynamically imported module"), true)).toBe(true);
+    expect(ehErroConexao(new Error("erro qualquer"), false)).toBe(true);
+    expect(ehErroConexao(new Error("Cannot read properties of undefined"), true)).toBe(false);
   });
 });

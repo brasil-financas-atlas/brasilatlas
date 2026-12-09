@@ -113,9 +113,16 @@ export default function BancoPage() {
   );
 }
 
+export function motivoSemTurmaParaAtividade(turmas: readonly Pick<Turma, "leciona">[]): "so_professor" | "sem_turmas" | null {
+  const disponiveis = turmas.filter((x) => x.leciona !== false);
+  if (disponiveis.length > 0) return null;
+  return turmas.length > 0 ? "so_professor" : "sem_turmas";
+}
+
 /** Barra presa embaixo: escolher a turma e abrir o editor com os problemas já colocados. */
 function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar: () => void }) {
   const [turmas, setTurmas] = useState<Turma[] | null>(null);
+  const [motivoSemTurma, setMotivoSemTurma] = useState<"so_professor" | "sem_turmas" | null>(null);
   const [semAcesso, setSemAcesso] = useState(false);
   const [turma, setTurma] = useState("");
 
@@ -126,6 +133,7 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
       .then(({ turmas: t }) => {
         if (!vivo) return;
         const disponiveis = t.filter((x) => x.leciona !== false);
+        setMotivoSemTurma(motivoSemTurmaParaAtividade(t));
         setTurmas(disponiveis);
         setTurma(disponiveis[0]?.id ?? "");
       })
@@ -159,7 +167,12 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
         <span className="banco-montar__aviso">Procurando suas turmas...</span>
       ) : turmas.length === 0 ? (
         <span className="banco-montar__aviso">
-          {COM_ESCOLAS ? (
+          {motivoSemTurma === "so_professor" ? (
+            <>
+              Só o professor da turma cria atividades.{" "}
+              <a href={destinoEscola()}>{COM_ESCOLAS ? "Voltar à área da escola" : "Entrar como professor na demonstração"}</a>.
+            </>
+          ) : COM_ESCOLAS ? (
             <>
               Crie uma turma na <a href={destinoEscola()}>área da escola</a> primeiro.
             </>

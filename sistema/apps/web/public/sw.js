@@ -6,6 +6,7 @@
 const PYODIDE_VERSAO = "__PYODIDE_VERSAO__";
 const PDFJS_VERSAO = "__PDFJS_VERSAO__";
 const BUILD_ID = "__BUILD_ID__";
+const PRECACHE_SECUNDARIAS = /*__PRECACHE_SECUNDARIAS__*/ [];
 const PREFIXO_PYODIDE = `/pyodide/${PYODIDE_VERSAO}/`;
 const PREFIXO_PDFJS = `/pdfjs/${PDFJS_VERSAO}/`;
 const CACHE_PYODIDE = `atlas-pyodide-${PYODIDE_VERSAO}`;
@@ -79,35 +80,41 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function cachearUrls(urls, modoCache) {
+  const cache = await caches.open(CACHE_VERIFICADOR);
+  for (const bruto of urls) {
+    if (typeof bruto !== "string") continue;
+    let url;
+    try {
+      url = new URL(bruto, self.location.origin);
+    } catch {
+      continue;
+    }
+    if (url.origin !== self.location.origin) continue;
+    if (ehRotaProibida(url.pathname) || !ehRecursoApp(url.pathname)) continue;
+    const jaTem = await cache.match(url.href, { ignoreVary: true });
+    if (jaTem) continue;
+    try {
+      const resp = await fetch(url.href, { cache: modoCache });
+      if (resp.ok && resp.type === "basic") {
+        await cache.put(url.href, resp);
+      }
+    } catch {
+      /* ignora se ficar sem rede durante o aviso */
+    }
+  }
+}
+
 self.addEventListener("message", (event) => {
   const dados = event.data;
-  if (!dados || dados.tipo !== "cachear-pagina" || !Array.isArray(dados.urls)) return;
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_VERIFICADOR);
-      for (const bruto of dados.urls) {
-        if (typeof bruto !== "string") continue;
-        let url;
-        try {
-          url = new URL(bruto, self.location.origin);
-        } catch {
-          continue;
-        }
-        if (url.origin !== self.location.origin) continue;
-        if (ehRotaProibida(url.pathname) || !ehRecursoApp(url.pathname)) continue;
-        const jaTem = await cache.match(url.href, { ignoreVary: true });
-        if (jaTem) continue;
-        try {
-          const resp = await fetch(url.href, { cache: "force-cache" });
-          if (resp.ok && resp.type === "basic") {
-            await cache.put(url.href, resp);
-          }
-        } catch {
-          /* ignora se ficar sem rede durante o aviso */
-        }
-      }
-    })(),
-  );
+  if (!dados) return;
+  if (dados.tipo === "cachear-pagina" && Array.isArray(dados.urls)) {
+    event.waitUntil(cachearUrls(dados.urls, "force-cache"));
+    return;
+  }
+  if (dados.tipo === "precachear-rotas" && PRECACHE_SECUNDARIAS.length > 0) {
+    event.waitUntil(cachearUrls(PRECACHE_SECUNDARIAS, "default"));
+  }
 });
 
 self.addEventListener("fetch", (event) => {

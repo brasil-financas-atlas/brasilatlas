@@ -8,7 +8,7 @@ import {
   type CanalTrabalhador,
 } from "./executarTrabalhador";
 import { carregarPdfJs, limparCachePdfJs, PDFJS_VERSAO, URL_PDFJS } from "./paginas";
-import { nomeDaFonte, textoVolumeIA } from "./ProvasPage";
+import { nomeDaFonte, nomeDoEstagio, nomeDoTipoErro, simplificarTermosTecnicos, textoVolumeIA } from "./ProvasPage";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 const pedidoFake: PedidoRevisao = {
@@ -131,9 +131,15 @@ describe("mensagemErroModelo e extrairMensagemErroTrabalhador", () => {
     );
   });
 
-  it("limpa prefixos do Pyodide/JsException ao mostrar o erro ao professor", () => {
+  it("limpa prefixos do Pyodide/JsException e classes Python XxxError ao mostrar o erro ao professor", () => {
     const trace = `Traceback (most recent call last):\n  File "ponte.py", line 231\npyodide.ffi.JsException: Error: ${MENSAGEM_PROVAS_INDISPONIVEL}`;
     expect(extrairMensagemErroTrabalhador(trace)).toBe(MENSAGEM_PROVAS_INDISPONIVEL);
+    expect(
+      extrairMensagemErroTrabalhador("RuntimeError: não consegui extrair a rubrica da questão 1"),
+    ).toBe("não consegui extrair a rubrica da questão 1");
+    expect(
+      extrairMensagemErroTrabalhador("pyodide.ffi.JsException: ponte.HTTPError: ValueError: resposta vazia"),
+    ).toBe("resposta vazia");
   });
 });
 
@@ -161,13 +167,53 @@ describe("carregarPdfJs (achado 9)", () => {
   });
 });
 
-describe("ProvasPage textos simples (achado 21)", () => {
-  it("traduz r.source para português claro", () => {
+describe("ProvasPage textos simples (achado 21 e 22b/10)", () => {
+  it("traduz todas as fontes de review_exam.py para português claro", () => {
     expect(nomeDaFonte("CAS")).toBe("verificador matemático");
     expect(nomeDaFonte("IA")).toBe("inteligência artificial");
     expect(nomeDaFonte("IA rápida")).toBe("inteligência artificial (leitura rápida)");
+    expect(nomeDaFonte("IA rápida (só o item)")).toBe("inteligência artificial (leitura rápida)");
+    expect(nomeDaFonte("IA confirmada (raciocínio longo + imagem)")).toBe(
+      "inteligência artificial (revisão aprofundada)",
+    );
+    expect(nomeDaFonte("IA (1 chamada por questão, raciocínio longo)")).toBe(
+      "inteligência artificial (revisão aprofundada)",
+    );
+    expect(nomeDaFonte("IA (resposta rápida, sem raciocínio)")).toBe("inteligência artificial (leitura rápida)");
+    expect(nomeDaFonte("IA (segunda opinião sobre o trecho acusado)")).toBe("inteligência artificial (segunda opinião)");
+    expect(nomeDaFonte("IA (resposta a partir do raciocínio cortado)")).toBe("inteligência artificial (revisão parcial)");
     expect(nomeDaFonte("estrutura")).toBe("estrutura da prova");
     expect(nomeDaFonte(null)).toBe("inteligência artificial");
+  });
+
+  it("mapeia error_type com acento e oculta nenhum", () => {
+    expect(nomeDoTipoErro("algebrico")).toBe("algébrico");
+    expect(nomeDoTipoErro("logico")).toBe("lógico");
+    expect(nomeDoTipoErro("conceitual")).toBe("conceitual");
+    expect(nomeDoTipoErro("montagem")).toBe("montagem");
+    expect(nomeDoTipoErro("nenhum")).toBeNull();
+    expect(nomeDoTipoErro(undefined)).toBeNull();
+  });
+
+  it("substitui CAS e OCR por linguagem simples nos textos exibidos ao professor", () => {
+    const frases = [
+      "CAS: a resposta final confere com o gabarito e nenhuma equação do item contradiz outra",
+      "CAS: a resposta final difere da do gabarito, mas a IA não achou o erro",
+      "releitura: o trecho acusado lê-se de outra forma no original; o erro pode ser de leitura (OCR), não do aluno",
+      "segundo leitor: outro modelo de OCR lê o trecho acusado de outra forma; o erro pode ser de leitura, não do aluno",
+      "leitura: x vs y. A conta ou a notação do aluno fecha se o OCR tiver lido errado esse trecho",
+      "Resposta final equivalente ao gabarito (verificado pelo CAS) e dimensionalmente consistente.",
+      "O CAS confirma a resposta final; o suposto erro intermediário precisa de revisão.",
+      "CAS: SyntaxError",
+    ];
+    for (const f of frases) {
+      const limpo = simplificarTermosTecnicos(f);
+      expect(limpo).not.toMatch(/\bCAS\b/);
+      expect(limpo).not.toMatch(/\bOCR\b/);
+      expect(limpo).not.toMatch(/SyntaxError/);
+    }
+    expect(nomeDoEstagio("cas")).toBe("verificador matemático");
+    expect(nomeDoEstagio("rapida")).toBe("leitura rápida");
   });
 
   it("descreve volume da IA sem o termo técnico tokens", () => {

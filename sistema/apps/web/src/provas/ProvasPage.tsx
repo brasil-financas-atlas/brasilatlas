@@ -23,22 +23,83 @@ const CAS: Record<string, string> = {
   match: "confere",
   other_form: "equivalente, outra forma",
   shifted: "equivalente, outra origem",
+  limit_equivalent: "equivalente no limite",
   mismatch: "difere",
   missing: "ausente",
   unknown: "não decidido",
+};
+const ESTAGIOS: Record<string, string> = {
+  cas: "verificador matemático",
+  rapida: "leitura rápida",
+  final: "revisão final",
+};
+const TIPOS_ERRO: Record<string, string> = {
+  algebrico: "algébrico",
+  "algébrico": "algébrico",
+  logico: "lógico",
+  "lógico": "lógico",
+  conceitual: "conceitual",
+  montagem: "montagem",
+  aritmetico: "aritmético",
+  "aritmético": "aritmético",
+  calculo: "cálculo",
+  "cálculo": "cálculo",
 };
 const FONTES: Record<string, string> = {
   cas: "verificador matemático",
   ia: "inteligência artificial",
   "ia rápida": "inteligência artificial (leitura rápida)",
+  "ia rápida (só o item)": "inteligência artificial (leitura rápida)",
   "ia confirmada (raciocínio longo + imagem)": "inteligência artificial (revisão aprofundada)",
+  "ia confirmação (raciocínio longo + imagem)": "inteligência artificial (revisão aprofundada)",
+  "ia (1 chamada por questão, raciocínio longo)": "inteligência artificial (revisão aprofundada)",
+  "ia (resposta rápida, sem raciocínio)": "inteligência artificial (leitura rápida)",
+  "ia (segunda opinião sobre o trecho acusado)": "inteligência artificial (segunda opinião)",
+  "ia (resposta a partir do raciocínio cortado)": "inteligência artificial (revisão parcial)",
   estrutura: "estrutura da prova",
 };
+
+export function simplificarTermosTecnicos(texto: string): string {
+  return texto
+    .replace(/\bde leitura \(OCR\)/gi, "de leitura automática")
+    .replace(/\bmodelo de OCR\b/gi, "leitor automático")
+    .replace(/\(OCR\)/gi, "(leitura automática)")
+    .replace(/\bse o OCR\b/g, "se a leitura automática")
+    .replace(/\bO OCR\b/g, "A leitura automática")
+    .replace(/\bo OCR\b/g, "a leitura automática")
+    .replace(/\bpelo OCR\b/gi, "pela leitura automática")
+    .replace(/\bdo OCR\b/gi, "da leitura automática")
+    .replace(/\bno OCR\b/gi, "na leitura automática")
+    .replace(/\bOCR\b/g, "leitura automática")
+    .replace(/\bCAS:\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)\b/g, "verificador matemático não conseguiu interpretar")
+    .replace(/^CAS:/, "Verificador matemático:")
+    .replace(/\bCAS:/g, "verificador matemático:")
+    .replace(/\bO CAS\b/g, "O verificador matemático")
+    .replace(/\bo CAS\b/g, "o verificador matemático")
+    .replace(/\bpelo CAS\b/gi, "pelo verificador matemático")
+    .replace(/\bdo CAS\b/gi, "do verificador matemático")
+    .replace(/\bno CAS\b/gi, "no verificador matemático")
+    .replace(/\bCAS\b/g, "verificador matemático");
+}
+
+export function nomeDoTipoErro(tipo?: string | null): string | null {
+  const limpo = (tipo ?? "").trim();
+  if (!limpo) return null;
+  const chave = limpo.toLowerCase();
+  if (chave === "nenhum") return null;
+  return TIPOS_ERRO[chave] ?? limpo;
+}
 
 export function nomeDaFonte(source?: string | null): string {
   const limpo = (source ?? "").trim();
   if (!limpo) return "inteligência artificial";
-  return FONTES[limpo.toLowerCase()] ?? limpo;
+  return FONTES[limpo.toLowerCase()] ?? simplificarTermosTecnicos(limpo);
+}
+
+export function nomeDoEstagio(estagio?: string | null): string {
+  const limpo = (estagio ?? "").trim();
+  if (!limpo) return "";
+  return ESTAGIOS[limpo.toLowerCase()] ?? simplificarTermosTecnicos(limpo);
 }
 
 export function textoVolumeIA(tokens: number): string {
@@ -72,6 +133,7 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
     r.status === "verificar" && r.revisar
       ? ({ leitura: "verificar leitura", resposta: "verificar resposta final" } as Record<string, string>)[r.revisar] ?? "verificar raciocínio"
       : rotulo0;
+  const tipoErro = nomeDoTipoErro(r.error_type);
   const verificacoes = [...(r.cas ?? []), ...(r.rereads ?? []), ...(r.guards ?? [])];
   return (
     <article className={`provas-item provas-item--${classe}`}>
@@ -98,13 +160,13 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
           </div>
           {r.first_error && r.status !== "sem_erros" && (
             <div className="provas-erro">
-              <span className="provas-rotulo">Primeiro erro{r.error_type && r.error_type !== "nenhum" ? ` (${r.error_type})` : ""}</span>
+              <span className="provas-rotulo">Primeiro erro{tipoErro ? ` (${tipoErro})` : ""}</span>
               <Tex fonte={r.first_error} />
             </div>
           )}
           {r.explanation && (
             <p className="provas-texto">
-              <strong>Para o professor:</strong> {r.explanation}
+              <strong>Para o professor:</strong> {simplificarTermosTecnicos(r.explanation)}
             </p>
           )}
           {r.hint && r.status !== "sem_erros" && (
@@ -114,7 +176,8 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
           )}
           {r.ia_remark?.explanation && (
             <p className="provas-texto">
-              <strong>Observação (a IA desconfiou, mas o verificador confirmou a resposta):</strong> {r.ia_remark.explanation}
+              <strong>Observação (a IA desconfiou, mas o verificador confirmou a resposta):</strong>{" "}
+              {simplificarTermosTecnicos(r.ia_remark.explanation)}
             </p>
           )}
           {verificacoes.length > 0 && (
@@ -124,7 +187,7 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
                 {(r.cas ?? []).map((c, i) => (
                   <li key={`c${i}`}>
                     Verificador {CAS[c.result] ?? c.result}: <Tex fonte={c.official} />
-                    {c.why ? ` (${c.why})` : ""}
+                    {c.why ? ` (${simplificarTermosTecnicos(c.why)})` : ""}
                   </li>
                 ))}
                 {(r.rereads ?? []).map((x, i) => (
@@ -133,7 +196,7 @@ function CartaoItem({ r }: { r: ItemRevisado }) {
                   </li>
                 ))}
                 {(r.guards ?? []).map((g, i) => (
-                  <li key={`g${i}`}>Proteção: {g}</li>
+                  <li key={`g${i}`}>Proteção: {simplificarTermosTecnicos(g)}</li>
                 ))}
               </ul>
             </details>
@@ -380,7 +443,7 @@ export default function ProvasPage() {
           </div>
           <ol className="provas-log">
             {log.map((l, i) => (
-              <li key={i}>{l}</li>
+              <li key={i}>{simplificarTermosTecnicos(l)}</li>
             ))}
           </ol>
         </section>
@@ -390,7 +453,7 @@ export default function ProvasPage() {
         Object.entries(previas).map(([q, p]) => (
           <section key={q} className="provas-painel provas-previa">
             <h2>
-              Questão {q} <small>· prévia ({p.estagio})</small>
+              Questão {q} <small>· prévia ({nomeDoEstagio(p.estagio)})</small>
             </h2>
             {p.itens.map((r, i) => (
               <CartaoItem key={i} r={r} />

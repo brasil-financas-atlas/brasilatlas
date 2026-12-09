@@ -164,3 +164,60 @@ main[tabindex="-1"]:focus { outline: none; }
 :where(.revelar:nth-child(4)) { --i: 3; }
 :where(.revelar:nth-child(5)) { --i: 4; }
 :where(.revelar:nth-child(n + 6)) { --i: 5; }
+
+/* Aviso quando uma tela sob demanda falha (ex.: modo avião sem cache). Fica no CSS base para funcionar offline. */
+.erro-rota {
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 2rem 1.5rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--fundo-claro);
+}
+.erro-rota__sobretitulo {
+  margin: 0 0 .35rem;
+  font-size: .85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--azul);
+}
+.erro-rota h1 {
+  margin: 0 0 .75rem;
+  font-size: 1.6rem;
+}
+.erro-rota__texto {
+  margin: 0 0 1.5rem;
+  color: var(--cinza);
+}
+.erro-rota__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.erro-rota__botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .6rem 1.2rem;
+  border: 1px solid var(--azul);
+  border-radius: 10px;
+  background: var(--azul);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.erro-rota__botao:hover {
+  background: var(--azul-escuro);
+  border-color: var(--azul-escuro);
+}
+.erro-rota__botao--secundario {
+  background: var(--fundo);
+  color: var(--azul);
+}
+.erro-rota__botao--secundario:hover {
+  background: #EEF2FA;
+  color: var(--azul-escuro);
+}

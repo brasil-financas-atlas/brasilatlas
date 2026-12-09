@@ -33,8 +33,8 @@ const PASSOS_GUIADOS: Passo[] = [
     papel: "Direção",
     titulo: "Códigos para imprimir e recortar",
     texto:
-      'Na turma 7º A, toque em "Gerar códigos". Sai uma folha pronta para imprimir, um cartão por aluno. O sistema guarda só uma versão embaralhada de cada código.',
-    acao: { rotulo: "Abrir a turma 7º A", ir: () => ir("#/escola/turma?id=demo-t1", "direcao") },
+      'Na turma 9º B (que já tem alunos cadastrados), toque em "Gerar códigos". Sai uma folha pronta para imprimir, um cartão por aluno. O sistema guarda só uma versão embaralhada de cada código.',
+    acao: { rotulo: "Abrir a turma 9º B", ir: () => ir("#/escola/turma?id=demo-t2", "direcao") },
   },
   {
     papel: "Aluno",
@@ -70,6 +70,7 @@ export const PASSOS: Passo[] = [
     papel: null,
     titulo: "Como os alunos entram no sistema",
     texto: `Em ${PASSOS_GUIADOS.length + 1} passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.`,
+    acao: { rotulo: "Abrir a escola", ir: () => ir("#/escola", "direcao") },
   },
   ...PASSOS_GUIADOS,
 ];

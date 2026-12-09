@@ -136,6 +136,10 @@ test.describe("CSP e cabeçalhos de segurança (servindo dist/ com dist/_headers
     expect(respPyo.status()).toBe(200);
     expect(respPyo.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
     expect(respPyo.headers()["content-security-policy"]).toContain("'wasm-unsafe-eval'");
+
+    const respPdf = await request.get(`${servidor.url}/pdfjs/4.10.38/pdf.min.mjs`);
+    expect(respPdf.status()).toBe(200);
+    expect(respPdf.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
   });
 
   test("CSP bloqueia de fato eval (string em setTimeout), script inline e style inline não autorizados, mantendo WebAssembly ativo", async ({

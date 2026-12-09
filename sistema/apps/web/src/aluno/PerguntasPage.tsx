@@ -19,6 +19,26 @@ const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === 
 
 type Etapa = "inicio" | "perfil" | "diagnostico" | "resultado";
 
+/** Retorno qualitativo do diagnóstico, sem placar numérico (Resolução CNE/CP 1/2026). */
+export function resumoQualitativo(resultado: readonly { confere: boolean }[]): { titulo: string; texto: string } {
+  if (resultado.length > 0 && resultado.every((r) => r.confere)) {
+    return {
+      titulo: "Você já domina bem a base",
+      texto: "Os temas básicos já estão firmes. Veja alguns problemas para ir além no caderno.",
+    };
+  }
+  if (resultado.every((r) => !r.confere)) {
+    return {
+      titulo: "Veja por onde começar",
+      texto: "Cada tema abaixo tem problemas passo a passo no caderno para você praticar no seu ritmo.",
+    };
+  }
+  return {
+    titulo: "Veja por onde começar",
+    texto: "Você já tem uma boa base em alguns temas e outros valem treinar passo a passo no caderno.",
+  };
+}
+
 export default function PerguntasPage() {
   const anterior = lerRespostasLocais();
   const [etapa, setEtapa] = useState<Etapa>(anterior ? "resultado" : "inicio");
@@ -214,18 +234,13 @@ export default function PerguntasPage() {
   const porId = new Map(DIAGNOSTICO.map((q) => [q.id, q]));
   const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
   const podeEntrar = COM_ESCOLAS || emDemonstracao();
+  const sintese = resumoQualitativo(atual.resultado);
 
   return (
     <main className="perg-pagina">
-      <p className="escola-sobretitulo">Resultado</p>
-      <h1>
-        Você acertou {atual.acertos} de {atual.total}
-      </h1>
-      <p className="perg-lead">
-        {atual.acertos === atual.total
-          ? "Você já manda bem nas contas básicas. Veja alguns problemas para ir além."
-          : "Aqui está o que já foi bem e o que vale treinar no caderno."}
-      </p>
+      <p className="escola-sobretitulo">Seu ponto de partida</p>
+      <h1>{sintese.titulo}</h1>
+      <p className="perg-lead">{sintese.texto}</p>
 
       <ul className="perg-resumo" aria-label="Resultado por habilidade">
         {atual.resultado.map((r) => {
@@ -239,7 +254,7 @@ export default function PerguntasPage() {
                 </div>
               </div>
               <span className={`perg-selo ${r.confere ? "perg-selo--ok" : "perg-selo--treinar"}`}>
-                {r.confere ? "Acertou" : "Vale treinar"}
+                {r.confere ? "Foi bem" : "Vale treinar"}
               </span>
             </li>
           );
