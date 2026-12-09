@@ -9,6 +9,10 @@
  * 3. gratuitos da OpenRouter, com teto diário de pedidos sem crédito (IA_MODELO_RESERVA troca o último).
  * Ligar o Haiku é só gravar a chave: nada no código muda. Sem nenhuma chave, a IA fica desligada:
  * o caderno usa a dica pronta e o aluno digita as linhas.
+ *
+ * Imagens de aluno (linha escrita com a caneta, foto da página) só saem com IA_IMAGENS=ligado.
+ * Decisão do dono em 09/12/2026: por enquanto só a dica em texto vai para a IA; letra e foto não
+ * saem do Brasil. Sem IA_IMAGENS, a chave liga só a dica (enunciado, linhas e tipo de erro).
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
@@ -25,6 +29,7 @@ export interface AmbienteIA {
   IA_MODELO?: string;
   IA_MODELO_RESERVA?: string;
   IA_URL?: string;
+  IA_IMAGENS?: string;
 }
 
 /** O que cada motor sabe fazer: ler uma linha, ler uma página e escrever uma dica. */
@@ -101,17 +106,21 @@ export const json = (dados: unknown, status = 200) =>
 
 const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY || env.OPENROUTER_KEY);
 
+/** Leitura de letra e de foto: além da chave, só com a decisão explícita IA_IMAGENS=ligado. */
+const imagensLigadas = (env: AmbienteIA) => ligada(env) && env.IA_IMAGENS === "ligado";
+
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
   const sim = ligada(env);
-  return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim });
+  const imagens = imagensLigadas(env);
+  return json({ leitura: imagens, dicaGerada: sim, teste: sim, foto: imagens });
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 /** POST /v1/caderno/leitura?tracos=N: a imagem PNG de uma linha vira o LaTeX dela. A imagem não é guardada. */
 export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
+  if (!imagensLigadas(env)) return json({ title: "Leitura de letra desligada" }, 503);
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
   const png = new Uint8Array(await request.arrayBuffer());
   if (png.length === 0 || png.length > MAX_IMAGEM_BYTES || !PNG.every((b, i) => png[i] === b)) {
@@ -155,7 +164,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
 
 /** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
 export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
-  if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  if (!imagensLigadas(env)) return json({ title: "Leitura de foto desligada" }, 503);
   const foto = new Uint8Array(await request.arrayBuffer());
   const jpeg = foto[0] === 0xff && foto[1] === 0xd8;
   const png = PNG.every((b, i) => foto[i] === b);
