@@ -1,0 +1,1250 @@
+[
+  {
+    "id": "pn-01-certa",
+    "tema": "Produtos notáveis",
+    "descricao": "Quadrado da soma (x + 3)² desenvolvido passo a passo",
+    "linhas": [
+      "(x + 3)²",
+      "= x² + 2·x·3 + 3²",
+      "= x² + 6x + 9"
+    ],
+    "gabarito": "x² + 6x + 9",
+    "esperado": "certa"
+  },
+  {
+    "id": "pn-02-certa",
+    "tema": "Produtos notáveis",
+    "descricao": "Quadrado da diferença (2a - 5)² com coeficiente no primeiro termo",
+    "linhas": [
+      "(2a - 5)²",
+      "= (2a)² - 2·2a·5 + 5²",
+      "= 4a² - 20a + 25"
+    ],
+    "gabarito": "4a² - 20a + 25",
+    "esperado": "certa"
+  },
+  {
+    "id": "pn-03-certa",
+    "tema": "Produtos notáveis",
+    "descricao": "Produto da soma pela diferença (x + 4)(x - 4)",
+    "linhas": [
+      "(x + 4)(x - 4)",
+      "= x² - 4²",
+      "= x² - 16"
+    ],
+    "gabarito": "x² - 16",
+    "esperado": "certa"
+  },
+  {
+    "id": "pn-04-certa",
+    "tema": "Produtos notáveis",
+    "descricao": "Quadrado da soma com duas variáveis (3x + 2y)²",
+    "linhas": [
+      "(3x + 2y)²",
+      "= (3x)² + 2·(3x)·(2y) + (2y)²",
+      "= 9x² + 12xy + 4y²"
+    ],
+    "gabarito": "9x² + 12xy + 4y²",
+    "esperado": "certa"
+  },
+  {
+    "id": "pn-05-certa",
+    "tema": "Produtos notáveis",
+    "descricao": "Cubo da soma (x + 2)³ expandido",
+    "linhas": [
+      "(x + 2)³",
+      "= x³ + 3·x²·2 + 3·x·2² + 2³",
+      "= x³ + 6x² + 12x + 8"
+    ],
+    "gabarito": "x³ + 6x² + 12x + 8",
+    "esperado": "certa"
+  },
+  {
+    "id": "pn-06-errada",
+    "tema": "Produtos notáveis",
+    "descricao": "Esquecer o termo do meio 2ab em (x + 5)²",
+    "linhas": [
+      "(x + 5)²",
+      "= x² + 25"
+    ],
+    "gabarito": "x² + 10x + 25",
+    "esperado": 2
+  },
+  {
+    "id": "pn-07-errada",
+    "tema": "Produtos notáveis",
+    "descricao": "Expandir (x - 4)² como diferença de quadrados x² - 16",
+    "linhas": [
+      "(x - 4)²",
+      "= x² - 16"
+    ],
+    "gabarito": "x² - 8x + 16",
+    "esperado": 2
+  },
+  {
+    "id": "pn-08-errada",
+    "tema": "Produtos notáveis",
+    "descricao": "Esquecer de elevar o coeficiente 2 ao quadrado em (2x + 3)²",
+    "linhas": [
+      "(2x + 3)²",
+      "= 2x² + 12x + 9"
+    ],
+    "gabarito": "4x² + 12x + 9",
+    "esperado": 2
+  },
+  {
+    "id": "pn-09-errada",
+    "tema": "Produtos notáveis",
+    "descricao": "Errar o sinal do último termo em (3a - 2)² escrevendo -4",
+    "linhas": [
+      "(3a - 2)²",
+      "= 9a² - 12a - 4"
+    ],
+    "gabarito": "9a² - 12a + 4",
+    "esperado": 2
+  },
+  {
+    "id": "pn-10-errada",
+    "tema": "Produtos notáveis",
+    "descricao": "Trocar sinal no produto da soma pela diferença (2x + 5)(2x - 5)",
+    "linhas": [
+      "(2x + 5)(2x - 5)",
+      "= 4x² + 25"
+    ],
+    "gabarito": "4x² - 25",
+    "esperado": 2
+  },
+  {
+    "id": "fat-01-certa",
+    "tema": "Fatoração",
+    "descricao": "Fator comum em evidência 6x² + 9x",
+    "linhas": [
+      "6x² + 9x",
+      "= 3x(2x + 3)"
+    ],
+    "gabarito": "3x(2x + 3)",
+    "esperado": "certa"
+  },
+  {
+    "id": "fat-02-certa",
+    "tema": "Fatoração",
+    "descricao": "Diferença de quadrados x² - 49",
+    "linhas": [
+      "x² - 49",
+      "= x² - 7²",
+      "= (x + 7)(x - 7)"
+    ],
+    "gabarito": "(x + 7)(x - 7)",
+    "esperado": "certa"
+  },
+  {
+    "id": "fat-03-certa",
+    "tema": "Fatoração",
+    "descricao": "Trinômio quadrado perfeito x² + 10x + 25",
+    "linhas": [
+      "x² + 10x + 25",
+      "= x² + 2·5·x + 5²",
+      "= (x + 5)²"
+    ],
+    "gabarito": "(x + 5)²",
+    "esperado": "certa"
+  },
+  {
+    "id": "fat-04-certa",
+    "tema": "Fatoração",
+    "descricao": "Trinômio do 2º grau x² - 5x + 6 por soma e produto",
+    "linhas": [
+      "x² - 5x + 6",
+      "= (x - 2)(x - 3)"
+    ],
+    "gabarito": "(x - 2)(x - 3)",
+    "esperado": "certa"
+  },
+  {
+    "id": "fat-05-certa",
+    "tema": "Fatoração",
+    "descricao": "Fator comum seguido de diferença de quadrados em 2x² - 18",
+    "linhas": [
+      "2x² - 18",
+      "= 2(x² - 9)",
+      "= 2(x + 3)(x - 3)"
+    ],
+    "gabarito": "2(x + 3)(x - 3)",
+    "esperado": "certa"
+  },
+  {
+    "id": "fat-06-errada",
+    "tema": "Fatoração",
+    "descricao": "Esquecer o termo +1 ao colocar 4x em evidência em 4x² + 4x",
+    "linhas": [
+      "4x² + 4x",
+      "= 4x(x)"
+    ],
+    "gabarito": "4x(x + 1)",
+    "esperado": 2
+  },
+  {
+    "id": "fat-07-errada",
+    "tema": "Fatoração",
+    "descricao": "Não tirar a raiz do coeficiente 4 na diferença de quadrados 4x² - 9",
+    "linhas": [
+      "4x² - 9",
+      "= (4x + 3)(4x - 3)"
+    ],
+    "gabarito": "(2x + 3)(2x - 3)",
+    "esperado": 2
+  },
+  {
+    "id": "fat-08-errada",
+    "tema": "Fatoração",
+    "descricao": "Sinal trocado ao fatorar trinômio quadrado perfeito x² - 8x + 16",
+    "linhas": [
+      "x² - 8x + 16",
+      "= (x + 4)²"
+    ],
+    "gabarito": "(x - 4)²",
+    "esperado": 2
+  },
+  {
+    "id": "fat-09-errada",
+    "tema": "Fatoração",
+    "descricao": "Sinais errados no trinômio x² + 5x + 6",
+    "linhas": [
+      "x² + 5x + 6",
+      "= (x - 2)(x - 3)"
+    ],
+    "gabarito": "(x + 2)(x + 3)",
+    "esperado": 2
+  },
+  {
+    "id": "fat-10-errada",
+    "tema": "Fatoração",
+    "descricao": "Esquecer de dividir o segundo termo pelo fator comum em 3x² - 12",
+    "linhas": [
+      "3x² - 12",
+      "= 3(x² - 12)",
+      "= 3(x + 2)(x - 2)"
+    ],
+    "gabarito": "3(x + 2)(x - 2)",
+    "esperado": 2
+  },
+  {
+    "id": "fa-01-certa",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Simplificar (x² - 9)/(x + 3) fatorando o numerador",
+    "linhas": [
+      "(x² - 9) / (x + 3)",
+      "= ((x + 3)(x - 3)) / (x + 3)",
+      "= x - 3"
+    ],
+    "gabarito": "x - 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "fa-02-certa",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Colocar fator comum 2 em evidência em (2x + 6)/2",
+    "linhas": [
+      "(2x + 6) / 2",
+      "= (2(x + 3)) / 2",
+      "= x + 3"
+    ],
+    "gabarito": "x + 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "fa-03-certa",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Simplificar trinômio quadrado perfeito (x² + 4x + 4)/(x + 2)",
+    "linhas": [
+      "(x² + 4x + 4) / (x + 2)",
+      "= (x + 2)² / (x + 2)",
+      "= x + 2"
+    ],
+    "gabarito": "x + 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "fa-04-certa",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Simplificar (3x² + 6x)/(3x) por fator comum",
+    "linhas": [
+      "(3x² + 6x) / (3x)",
+      "= (3x(x + 2)) / (3x)",
+      "= x + 2"
+    ],
+    "gabarito": "x + 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "fa-05-certa",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Simplificar (x² - 5x + 6)/(x - 2) fatorando o trinômio",
+    "linhas": [
+      "(x² - 5x + 6) / (x - 2)",
+      "= ((x - 2)(x - 3)) / (x - 2)",
+      "= x - 3"
+    ],
+    "gabarito": "x - 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "fa-06-errada",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Cortar x na soma (x + 4)/x e responder 4",
+    "linhas": [
+      "(x + 4) / x",
+      "= 4"
+    ],
+    "gabarito": "1 + 4/x",
+    "esperado": 2
+  },
+  {
+    "id": "fa-07-errada",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Dividir só o primeiro termo por 2 em (2x + 6)/2",
+    "linhas": [
+      "(2x + 6) / 2",
+      "= x + 6"
+    ],
+    "gabarito": "x + 3",
+    "esperado": 2
+  },
+  {
+    "id": "fa-08-errada",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Cancelar o fator errado em (x² - 9)/(x - 3) obtendo x - 3",
+    "linhas": [
+      "(x² - 9) / (x - 3)",
+      "= x - 3"
+    ],
+    "gabarito": "x + 3",
+    "esperado": 2
+  },
+  {
+    "id": "fa-09-errada",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Cancelar x só no segundo termo em (x² + 2x)/x",
+    "linhas": [
+      "(x² + 2x) / x",
+      "= x² + 2"
+    ],
+    "gabarito": "x + 2",
+    "esperado": 2
+  },
+  {
+    "id": "fa-10-errada",
+    "tema": "Simplificação de frações algébricas",
+    "descricao": "Errar o sinal ao simplificar (x - 5)/(5 - x) como 1",
+    "linhas": [
+      "(x - 5) / (5 - x)",
+      "= 1"
+    ],
+    "gabarito": "-1",
+    "esperado": 2
+  },
+  {
+    "id": "ef-01-certa",
+    "tema": "Equações fracionárias",
+    "descricao": "Equação fracionária simples 6/x = 2 com multiplicação cruzada",
+    "linhas": [
+      "6 / x = 2",
+      "6 = 2x",
+      "x = 3"
+    ],
+    "gabarito": "x = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "ef-02-certa",
+    "tema": "Equações fracionárias",
+    "descricao": "Soma de frações algébricas 1/x + 1/2 = 1",
+    "linhas": [
+      "1/x + 1/2 = 1",
+      "2 + x = 2x",
+      "x = 2"
+    ],
+    "gabarito": "x = 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "ef-03-certa",
+    "tema": "Equações fracionárias",
+    "descricao": "Equação com denominador (x - 2) e distributiva",
+    "linhas": [
+      "(x + 4) / (x - 2) = 3",
+      "x + 4 = 3(x - 2)",
+      "x + 4 = 3x - 6",
+      "10 = 2x",
+      "x = 5"
+    ],
+    "gabarito": "x = 5",
+    "esperado": "certa"
+  },
+  {
+    "id": "ef-04-certa",
+    "tema": "Equações fracionárias",
+    "descricao": "Equação fracionária descartando raiz x = 2 que zera o denominador",
+    "linhas": [
+      "x² / (x - 2) = 4 / (x - 2)",
+      "x² = 4",
+      "x = 2 ou x = -2",
+      "x = -2"
+    ],
+    "gabarito": "x = -2",
+    "esperado": "certa"
+  },
+  {
+    "id": "ef-05-certa",
+    "tema": "Equações fracionárias",
+    "descricao": "Proporção com dois denominadores algébricos",
+    "linhas": [
+      "2 / (x + 1) = 3 / (x + 4)",
+      "2(x + 4) = 3(x + 1)",
+      "2x + 8 = 3x + 3",
+      "5 = x",
+      "x = 5"
+    ],
+    "gabarito": "x = 5",
+    "esperado": "certa"
+  },
+  {
+    "id": "ef-06-errada",
+    "tema": "Equações fracionárias",
+    "descricao": "Manter a raiz falsa x = 2 que anula o denominador (x - 2)",
+    "linhas": [
+      "(x² - 4) / (x - 2) = 0",
+      "x² - 4 = 0",
+      "x = 2 ou x = -2"
+    ],
+    "gabarito": "x = -2",
+    "esperado": 3
+  },
+  {
+    "id": "ef-07-errada",
+    "tema": "Equações fracionárias",
+    "descricao": "Esquecer de multiplicar o termo 2 pelo MMC x em 1/x + 2 = 4",
+    "linhas": [
+      "1/x + 2 = 4",
+      "1 + 2 = 4x",
+      "x = 3/4"
+    ],
+    "gabarito": "x = 1/2",
+    "esperado": 2
+  },
+  {
+    "id": "ef-08-errada",
+    "tema": "Equações fracionárias",
+    "descricao": "Erro de distributiva ao multiplicar por (x - 3)",
+    "linhas": [
+      "(x + 1) / (x - 3) = 2",
+      "x + 1 = 2x - 3",
+      "x = 4"
+    ],
+    "gabarito": "x = 7",
+    "esperado": 2
+  },
+  {
+    "id": "ef-09-errada",
+    "tema": "Equações fracionárias",
+    "descricao": "Manter raiz x = 3 que anula o denominador em x²/(x - 3) = 9/(x - 3)",
+    "linhas": [
+      "x² / (x - 3) = 9 / (x - 3)",
+      "x² = 9",
+      "x = 3 ou x = -3"
+    ],
+    "gabarito": "x = -3",
+    "esperado": 3
+  },
+  {
+    "id": "ef-10-errada",
+    "tema": "Equações fracionárias",
+    "descricao": "Somar numeradores e denominadores em 1/x + 1/(2x) = 3/4",
+    "linhas": [
+      "1/x + 1/(2x) = 3/4",
+      "2/(3x) = 3/4",
+      "9x = 8",
+      "x = 8/9"
+    ],
+    "gabarito": "x = 2",
+    "esperado": 2
+  },
+  {
+    "id": "eq2-01-certa",
+    "tema": "Equações do 2º grau",
+    "descricao": "Bhaskara completa com Δ, ± e x', x'' em x² - 5x + 6 = 0",
+    "linhas": [
+      "x² - 5x + 6 = 0",
+      "Δ = (-5)² - 4·1·6 = 25 - 24 = 1",
+      "x = (5 ± √1) / 2",
+      "x' = (5 + 1) / 2 = 3",
+      "x'' = (5 - 1) / 2 = 2",
+      "x = 3 ou x = 2"
+    ],
+    "gabarito": "x = 2 ou x = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "eq2-02-certa",
+    "tema": "Equações do 2º grau",
+    "descricao": "Bhaskara com a = 2 e raízes x1, x2 (uma fracionária)",
+    "linhas": [
+      "2x² - 7x + 3 = 0",
+      "Δ = (-7)² - 4·2·3 = 49 - 24 = 25",
+      "x1 = (7 + 5) / 4 = 3",
+      "x2 = (7 - 5) / 4 = 1/2"
+    ],
+    "gabarito": "x = 3 ou x = 1/2",
+    "esperado": "certa"
+  },
+  {
+    "id": "eq2-03-certa",
+    "tema": "Equações do 2º grau",
+    "descricao": "Equação do 2º grau com Δ = 0 (raiz dupla)",
+    "linhas": [
+      "x² - 6x + 9 = 0",
+      "Δ = (-6)² - 4·1·9 = 0",
+      "x = 6 / 2 = 3"
+    ],
+    "gabarito": "x = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "eq2-04-certa",
+    "tema": "Equações do 2º grau",
+    "descricao": "Resolução por soma e produto em x² - 7x + 12 = 0",
+    "linhas": [
+      "x² - 7x + 12 = 0",
+      "S = 7",
+      "P = 12",
+      "x = 3 ou x = 4"
+    ],
+    "gabarito": "x = 3 ou x = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "eq2-05-certa",
+    "tema": "Equações do 2º grau",
+    "descricao": "Equação do 2º grau incompleta fatorando x(x - 4) = 0",
+    "linhas": [
+      "x² - 4x = 0",
+      "x(x - 4) = 0",
+      "x = 0 ou x = 4"
+    ],
+    "gabarito": "x = 0 ou x = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "eq2-06-errada",
+    "tema": "Equações do 2º grau",
+    "descricao": "Erro no sinal de -b na fórmula de Bhaskara",
+    "linhas": [
+      "x² - 5x + 6 = 0",
+      "Δ = (-5)² - 4·1·6 = 1",
+      "x = (-5 ± 1) / 2",
+      "x = -2 ou x = -3"
+    ],
+    "gabarito": "x = 2 ou x = 3",
+    "esperado": 3
+  },
+  {
+    "id": "eq2-07-errada",
+    "tema": "Equações do 2º grau",
+    "descricao": "Usar denominador 2 em vez de 2a = 4 na fórmula de Bhaskara",
+    "linhas": [
+      "2x² - 7x + 3 = 0",
+      "Δ = 49 - 24 = 25",
+      "x = (7 ± 5) / 2",
+      "x = 6 ou x = 1"
+    ],
+    "gabarito": "x = 3 ou x = 1/2",
+    "esperado": 3
+  },
+  {
+    "id": "eq2-08-errada",
+    "tema": "Equações do 2º grau",
+    "descricao": "Esquecer o sinal negativo de c = -8 no cálculo do discriminante Δ",
+    "linhas": [
+      "x² - 2x - 8 = 0",
+      "Δ = (-2)² - 4·1·8 = 4 - 32 = -28"
+    ],
+    "gabarito": "x = 4 ou x = -2",
+    "esperado": 2
+  },
+  {
+    "id": "eq2-09-errada",
+    "tema": "Equações do 2º grau",
+    "descricao": "Dividir por x e perder a raiz x = 0 em x² - 5x = 0",
+    "linhas": [
+      "x² - 5x = 0",
+      "x² = 5x",
+      "x = 5"
+    ],
+    "gabarito": "x = 0 ou x = 5",
+    "esperado": 3
+  },
+  {
+    "id": "eq2-10-errada",
+    "tema": "Equações do 2º grau",
+    "descricao": "Trocar o sinal da soma em soma e produto para x² + 5x + 6 = 0",
+    "linhas": [
+      "x² + 5x + 6 = 0",
+      "S = 5",
+      "P = 6",
+      "x = 2 ou x = 3"
+    ],
+    "gabarito": "x = -2 ou x = -3",
+    "esperado": 2
+  },
+  {
+    "id": "biq-01-certa",
+    "tema": "Equação biquadrada",
+    "descricao": "Biquadrada x⁴ - 5x² + 4 = 0 com substituição y = x²",
+    "linhas": [
+      "x⁴ - 5x² + 4 = 0",
+      "y = x²",
+      "y² - 5y + 4 = 0",
+      "y = 4 ou y = 1",
+      "x = 2 ou x = -2 ou x = 1 ou x = -1"
+    ],
+    "gabarito": "x = -2 ou x = -1 ou x = 1 ou x = 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "biq-02-certa",
+    "tema": "Equação biquadrada",
+    "descricao": "Biquadrada x⁴ - 13x² + 36 = 0 com substituição e ±",
+    "linhas": [
+      "x⁴ - 13x² + 36 = 0",
+      "y = x²",
+      "y² - 13y + 36 = 0",
+      "y = 9 ou y = 4",
+      "x = ±3 ou x = ±2"
+    ],
+    "gabarito": "x = -3 ou x = -2 ou x = 2 ou x = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "biq-03-certa",
+    "tema": "Equação biquadrada",
+    "descricao": "Biquadrada x⁴ - 10x² + 9 = 0 resolvida por fatoração direta",
+    "linhas": [
+      "x⁴ - 10x² + 9 = 0",
+      "(x² - 9)(x² - 1) = 0",
+      "x = 3 ou x = -3 ou x = 1 ou x = -1"
+    ],
+    "gabarito": "x = -3 ou x = -1 ou x = 1 ou x = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "biq-04-certa",
+    "tema": "Equação biquadrada",
+    "descricao": "Biquadrada x⁴ - 3x² - 4 = 0 descartando y = -1 nos reais",
+    "linhas": [
+      "x⁴ - 3x² - 4 = 0",
+      "y = x²",
+      "y² - 3y - 4 = 0",
+      "y = 4 ou y = -1",
+      "x² = 4",
+      "x = 2 ou x = -2"
+    ],
+    "gabarito": "x = 2 ou x = -2",
+    "esperado": "certa"
+  },
+  {
+    "id": "biq-05-certa",
+    "tema": "Equação biquadrada",
+    "descricao": "Biquadrada incompleta x⁴ - 16 = 0 fatorando diferença de quadrados",
+    "linhas": [
+      "x⁴ - 16 = 0",
+      "(x² - 4)(x² + 4) = 0",
+      "x² = 4",
+      "x = ±2"
+    ],
+    "gabarito": "x = 2 ou x = -2",
+    "esperado": "certa"
+  },
+  {
+    "id": "biq-06-errada",
+    "tema": "Equação biquadrada",
+    "descricao": "Esquecer as raízes negativas na biquadrada x⁴ - 5x² + 4 = 0",
+    "linhas": [
+      "x⁴ - 5x² + 4 = 0",
+      "(x² - 4)(x² - 1) = 0",
+      "x = 2 ou x = 1"
+    ],
+    "gabarito": "x = -2 ou x = -1 ou x = 1 ou x = 2",
+    "esperado": 3
+  },
+  {
+    "id": "biq-07-errada",
+    "tema": "Equação biquadrada",
+    "descricao": "Esquecer de tirar a raiz quadrada e dar os valores de y como x",
+    "linhas": [
+      "x⁴ - 13x² + 36 = 0",
+      "y = x²",
+      "y² - 13y + 36 = 0",
+      "y = 9 ou y = 4",
+      "x = 9 ou x = 4"
+    ],
+    "gabarito": "x = -3 ou x = -2 ou x = 2 ou x = 3",
+    "esperado": 5
+  },
+  {
+    "id": "biq-08-errada",
+    "tema": "Equação biquadrada",
+    "descricao": "Tratar x² + 1 = 0 como se desse raízes reais ±1",
+    "linhas": [
+      "x⁴ - 3x² - 4 = 0",
+      "(x² - 4)(x² + 1) = 0",
+      "x = 2 ou x = -2 ou x = 1 ou x = -1"
+    ],
+    "gabarito": "x = 2 ou x = -2",
+    "esperado": 3
+  },
+  {
+    "id": "biq-09-errada",
+    "tema": "Equação biquadrada",
+    "descricao": "Errar o sinal na fatoração de x⁴ - 10x² + 9 = 0",
+    "linhas": [
+      "x⁴ - 10x² + 9 = 0",
+      "(x² - 9)(x² + 1) = 0",
+      "x = 3 ou x = -3"
+    ],
+    "gabarito": "x = -3 ou x = -1 ou x = 1 ou x = 3",
+    "esperado": 2
+  },
+  {
+    "id": "biq-10-errada",
+    "tema": "Equação biquadrada",
+    "descricao": "Substituir x⁴ por 2y em vez de y² ao usar y = x²",
+    "linhas": [
+      "x⁴ - 5x² + 4 = 0",
+      "y = x²",
+      "2y - 5y + 4 = 0",
+      "y = 4/3"
+    ],
+    "gabarito": "x = -2 ou x = -1 ou x = 1 ou x = 2",
+    "esperado": 3
+  },
+  {
+    "id": "pot-01-certa",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Potência de base inteira e expoente negativo 2^(-3)",
+    "linhas": [
+      "2^(-3)",
+      "= 1 / 2³",
+      "= 1/8"
+    ],
+    "gabarito": "1/8",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-02-certa",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Fração elevada a expoente negativo (2/3)^(-2)",
+    "linhas": [
+      "(2/3)^(-2)",
+      "= (3/2)²",
+      "= 9/4"
+    ],
+    "gabarito": "9/4",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-03-certa",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Soma de potências de expoente -1: 5^(-1) + 2^(-1)",
+    "linhas": [
+      "5^(-1) + 2^(-1)",
+      "= 1/5 + 1/2",
+      "= 7/10"
+    ],
+    "gabarito": "7/10",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-04-certa",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Produto de potências de mesma base 10^(-2) · 10⁵",
+    "linhas": [
+      "10^(-2) · 10⁵",
+      "= 10^(-2 + 5)",
+      "= 10³ = 1000"
+    ],
+    "gabarito": "1000",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-05-certa",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Divisão de potências com expoente negativo 2³ ÷ 2^(-2)",
+    "linhas": [
+      "2³ ÷ 2^(-2)",
+      "= 2^(3 - (-2))",
+      "= 2⁵ = 32"
+    ],
+    "gabarito": "32",
+    "esperado": "certa"
+  },
+  {
+    "id": "pot-06-errada",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Achar que 2^(-3) vale -8 por causa do sinal do expoente",
+    "linhas": [
+      "2^(-3) = -8"
+    ],
+    "gabarito": "1/8",
+    "esperado": 1
+  },
+  {
+    "id": "pot-07-errada",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Multiplicar a base pelo expoente negativo em 3^(-2) = -6",
+    "linhas": [
+      "3^(-2) = -6"
+    ],
+    "gabarito": "1/9",
+    "esperado": 1
+  },
+  {
+    "id": "pot-08-errada",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Inverter a fração e ainda colocar sinal negativo na frente em (2/3)^(-2)",
+    "linhas": [
+      "(2/3)^(-2)",
+      "= -(3/2)²",
+      "= -9/4"
+    ],
+    "gabarito": "9/4",
+    "esperado": 2
+  },
+  {
+    "id": "pot-09-errada",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Esquecer o jogo de sinais nos expoentes em 2³ ÷ 2^(-2)",
+    "linhas": [
+      "2³ ÷ 2^(-2)",
+      "= 2^(3 - 2)",
+      "= 2"
+    ],
+    "gabarito": "32",
+    "esperado": 2
+  },
+  {
+    "id": "pot-10-errada",
+    "tema": "Potências de expoente negativo",
+    "descricao": "Somar as bases mantendo o expoente -1 em 5^(-1) + 2^(-1)",
+    "linhas": [
+      "5^(-1) + 2^(-1)",
+      "= 7^(-1)",
+      "= 1/7"
+    ],
+    "gabarito": "7/10",
+    "esperado": 2
+  },
+  {
+    "id": "rac-01-certa",
+    "tema": "Racionalização",
+    "descricao": "Racionalizar 1/√2 multiplicando numerador e denominador por √2",
+    "linhas": [
+      "1 / √2",
+      "= (1 · √2) / (√2 · √2)",
+      "= √2 / 2"
+    ],
+    "gabarito": "√2 / 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "rac-02-certa",
+    "tema": "Racionalização",
+    "descricao": "Racionalizar 6/√3 e simplificar",
+    "linhas": [
+      "6 / √3",
+      "= (6√3) / 3",
+      "= 2√3"
+    ],
+    "gabarito": "2√3",
+    "esperado": "certa"
+  },
+  {
+    "id": "rac-03-certa",
+    "tema": "Racionalização",
+    "descricao": "Racionalizar 10/(2√5) passo a passo",
+    "linhas": [
+      "10 / (2√5)",
+      "= (10√5) / (2 · 5)",
+      "= (10√5) / 10",
+      "= √5"
+    ],
+    "gabarito": "√5",
+    "esperado": "certa"
+  },
+  {
+    "id": "rac-04-certa",
+    "tema": "Racionalização",
+    "descricao": "Racionalizar 2/(√3 - 1) multiplicando pelo conjugado",
+    "linhas": [
+      "2 / (√3 - 1)",
+      "= (2(√3 + 1)) / ((√3 - 1)(√3 + 1))",
+      "= (2(√3 + 1)) / (3 - 1)",
+      "= √3 + 1"
+    ],
+    "gabarito": "√3 + 1",
+    "esperado": "certa"
+  },
+  {
+    "id": "rac-05-certa",
+    "tema": "Racionalização",
+    "descricao": "Racionalizar 4/(√5 + √3) pelo conjugado",
+    "linhas": [
+      "4 / (√5 + √3)",
+      "= (4(√5 - √3)) / (5 - 3)",
+      "= 2(√5 - √3)"
+    ],
+    "gabarito": "2√5 - 2√3",
+    "esperado": "certa"
+  },
+  {
+    "id": "rac-06-errada",
+    "tema": "Racionalização",
+    "descricao": "Multiplicar só o denominador por √2 em 3/√2",
+    "linhas": [
+      "3 / √2",
+      "= 3 / 2"
+    ],
+    "gabarito": "(3√2)/2",
+    "esperado": 2
+  },
+  {
+    "id": "rac-07-errada",
+    "tema": "Racionalização",
+    "descricao": "Trocar (√3)² por 9 em 6/√3",
+    "linhas": [
+      "6 / √3",
+      "= (6√3) / 9",
+      "= (2√3) / 3"
+    ],
+    "gabarito": "2√3",
+    "esperado": 2
+  },
+  {
+    "id": "rac-08-errada",
+    "tema": "Racionalização",
+    "descricao": "Usar sinal errado no numerador do conjugado de 2/(√3 - 1)",
+    "linhas": [
+      "2 / (√3 - 1)",
+      "= (2(√3 - 1)) / (3 - 1)",
+      "= √3 - 1"
+    ],
+    "gabarito": "√3 + 1",
+    "esperado": 2
+  },
+  {
+    "id": "rac-09-errada",
+    "tema": "Racionalização",
+    "descricao": "Somar 5 + 3 no denominador do conjugado de 4/(√5 + √3)",
+    "linhas": [
+      "4 / (√5 + √3)",
+      "= (4(√5 - √3)) / 8",
+      "= (√5 - √3) / 2"
+    ],
+    "gabarito": "2√5 - 2√3",
+    "esperado": 2
+  },
+  {
+    "id": "rac-10-errada",
+    "tema": "Racionalização",
+    "descricao": "Simplificar radicando √3 com denominador 3 em (6√3)/3",
+    "linhas": [
+      "6 / √3",
+      "= (6√3) / 3",
+      "= 6"
+    ],
+    "gabarito": "2√3",
+    "esperado": 3
+  },
+  {
+    "id": "sis-01-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 resolvido por adição direta",
+    "linhas": [
+      "x + y = 12",
+      "x - y = 4",
+      "2x = 16",
+      "x = 8",
+      "8 + y = 12",
+      "y = 4",
+      "Logo, x = 8 e y = 4"
+    ],
+    "gabarito": "x = 8 e y = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "sis-02-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 por adição multiplicando a primeira equação por 2",
+    "linhas": [
+      "2x + y = 11",
+      "3x - 2y = 6",
+      "4x + 2y = 22",
+      "7x = 28",
+      "x = 4",
+      "2·4 + y = 11",
+      "y = 3",
+      "x = 4 e y = 3"
+    ],
+    "gabarito": "x = 4 e y = 3",
+    "esperado": "certa"
+  },
+  {
+    "id": "sis-03-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 por substituição com variável já isolada",
+    "linhas": [
+      "x = 2y + 1",
+      "3x + y = 17",
+      "3(2y + 1) + y = 17",
+      "6y + 3 + y = 17",
+      "7y = 14",
+      "y = 2",
+      "x = 2·2 + 1 = 5",
+      "x = 5 e y = 2"
+    ],
+    "gabarito": "x = 5 e y = 2",
+    "esperado": "certa"
+  },
+  {
+    "id": "sis-04-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 por substituição com incógnitas a e b",
+    "linhas": [
+      "a + b = 15",
+      "2a - b = 3",
+      "a = 15 - b",
+      "2(15 - b) - b = 3",
+      "30 - 3b = 3",
+      "-3b = -27",
+      "b = 9",
+      "a = 15 - 9 = 6",
+      "a = 6 e b = 9"
+    ],
+    "gabarito": "a = 6 e b = 9",
+    "esperado": "certa"
+  },
+  {
+    "id": "sis-05-certa",
+    "tema": "Sistemas 2x2",
+    "descricao": "Sistema 2x2 por subtração de equações com resposta fracionária",
+    "linhas": [
+      "3x + 2y = 19",
+      "3x - y = 7",
+      "3y = 12",
+      "y = 4",
+      "3x - 4 = 7",
+      "3x = 11",
+      "x = 11/3",
+      "x = 11/3 e y = 4"
+    ],
+    "gabarito": "x = 11/3 e y = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "sis-06-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Erro de distributiva na substituição 2(y + 3) -> 2y + 3",
+    "linhas": [
+      "x = y + 3",
+      "2x + y = 12",
+      "2(y + 3) + y = 12",
+      "2y + 3 + y = 12",
+      "3y = 9",
+      "y = 3",
+      "x = 6"
+    ],
+    "gabarito": "x = 5 e y = 2",
+    "esperado": 4
+  },
+  {
+    "id": "sis-07-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Subtrair o lado esquerdo e somar o lado direito no método da adição",
+    "linhas": [
+      "2x + y = 10",
+      "x + y = 7",
+      "x = 17",
+      "y = -10"
+    ],
+    "gabarito": "x = 3 e y = 4",
+    "esperado": 3
+  },
+  {
+    "id": "sis-08-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Multiplicar só o lado esquerdo por 2 no método da adição",
+    "linhas": [
+      "x + 2y = 8",
+      "3x - y = 3",
+      "6x - 2y = 3",
+      "7x = 11",
+      "x = 11/7"
+    ],
+    "gabarito": "x = 2 e y = 3",
+    "esperado": 3
+  },
+  {
+    "id": "sis-09-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Erro de sinal ao encontrar a segunda variável na substituição final",
+    "linhas": [
+      "x + y = 10",
+      "2x - y = 5",
+      "3x = 15",
+      "x = 5",
+      "5 + y = 10",
+      "y = 15"
+    ],
+    "gabarito": "x = 5 e y = 5",
+    "esperado": 6
+  },
+  {
+    "id": "sis-10-errada",
+    "tema": "Sistemas 2x2",
+    "descricao": "Erro de sinal ao isolar y em 2x - y = 7",
+    "linhas": [
+      "2x - y = 7",
+      "x + y = 5",
+      "y = 7 - 2x",
+      "x + (7 - 2x) = 5",
+      "-x = -2",
+      "x = 2"
+    ],
+    "gabarito": "x = 4 e y = 1",
+    "esperado": 3
+  },
+  {
+    "id": "afim-01-certa",
+    "tema": "Função afim",
+    "descricao": "Calcular f(3) para f(x) = 2x + 5",
+    "linhas": [
+      "f(x) = 2x + 5",
+      "f(3) = 2·3 + 5",
+      "f(3) = 6 + 5",
+      "f(3) = 11"
+    ],
+    "gabarito": "11",
+    "esperado": "certa"
+  },
+  {
+    "id": "afim-02-certa",
+    "tema": "Função afim",
+    "descricao": "Calcular f(-2) para f(x) = -3x + 4",
+    "linhas": [
+      "f(x) = -3x + 4",
+      "f(-2) = -3·(-2) + 4",
+      "f(-2) = 6 + 4 = 10"
+    ],
+    "gabarito": "10",
+    "esperado": "certa"
+  },
+  {
+    "id": "afim-03-certa",
+    "tema": "Função afim",
+    "descricao": "Encontrar o zero da função f(x) = 3x - 12",
+    "linhas": [
+      "f(x) = 3x - 12",
+      "3x - 12 = 0",
+      "3x = 12",
+      "x = 4"
+    ],
+    "gabarito": "4",
+    "esperado": "certa"
+  },
+  {
+    "id": "afim-04-certa",
+    "tema": "Função afim",
+    "descricao": "Encontrar o zero fracionário da função f(x) = 2x + 7",
+    "linhas": [
+      "f(x) = 2x + 7",
+      "2x + 7 = 0",
+      "2x = -7",
+      "x = -7/2"
+    ],
+    "gabarito": "-7/2",
+    "esperado": "certa"
+  },
+  {
+    "id": "afim-05-certa",
+    "tema": "Função afim",
+    "descricao": "Determinar x sabendo f(x) = 13 para f(x) = 4x - 3",
+    "linhas": [
+      "f(x) = 4x - 3",
+      "4x - 3 = 13",
+      "4x = 16",
+      "x = 4"
+    ],
+    "gabarito": "x = 4",
+    "esperado": "certa"
+  },
+  {
+    "id": "afim-06-errada",
+    "tema": "Função afim",
+    "descricao": "Errar o sinal de -3·(-2) ao calcular f(-2)",
+    "linhas": [
+      "f(x) = -3x + 4",
+      "f(-2) = -3·(-2) + 4",
+      "f(-2) = -6 + 4 = -2"
+    ],
+    "gabarito": "10",
+    "esperado": 3
+  },
+  {
+    "id": "afim-07-errada",
+    "tema": "Função afim",
+    "descricao": "Somar em vez de multiplicar ao substituir x = 3 em f(x) = 2x + 5",
+    "linhas": [
+      "f(x) = 2x + 5",
+      "f(3) = 2 + 3 + 5 = 10"
+    ],
+    "gabarito": "11",
+    "esperado": 2
+  },
+  {
+    "id": "afim-08-errada",
+    "tema": "Função afim",
+    "descricao": "Errar sinal ao passar -12 para o outro lado no zero da função",
+    "linhas": [
+      "f(x) = 3x - 12",
+      "3x - 12 = 0",
+      "3x = -12",
+      "x = -4"
+    ],
+    "gabarito": "4",
+    "esperado": 3
+  },
+  {
+    "id": "afim-09-errada",
+    "tema": "Função afim",
+    "descricao": "Somar em vez de subtrair ao calcular f(5) para f(x) = 4x - 3",
+    "linhas": [
+      "f(x) = 4x - 3",
+      "f(5) = 4·5 - 3",
+      "f(5) = 20 - 3 = 23"
+    ],
+    "gabarito": "17",
+    "esperado": 3
+  },
+  {
+    "id": "afim-10-errada",
+    "tema": "Função afim",
+    "descricao": "Errar sinal ao resolver f(x) = 11 para f(x) = 2x + 3",
+    "linhas": [
+      "f(x) = 2x + 3",
+      "2x + 3 = 11",
+      "2x = 14",
+      "x = 7"
+    ],
+    "gabarito": "x = 4",
+    "esperado": 3
+  }
+]
