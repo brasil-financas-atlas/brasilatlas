@@ -31,7 +31,7 @@ function ehRecursoApp(pathname) {
 
 async function cachePrimeiro(req, nomeCache) {
   const cache = await caches.open(nomeCache);
-  const salvo = await cache.match(req);
+  const salvo = await cache.match(req, { ignoreVary: true });
   if (salvo) return salvo;
   const resposta = await fetch(req);
   if (resposta.ok && resposta.type === "basic") {
@@ -49,7 +49,7 @@ async function redePrimeiroHtml(req) {
     }
     return resposta;
   } catch (erro) {
-    const salvo = await cache.match("/");
+    const salvo = await cache.match("/", { ignoreVary: true });
     if (salvo) return salvo;
     throw erro;
   }
@@ -92,10 +92,10 @@ self.addEventListener("message", (event) => {
         }
         if (url.origin !== self.location.origin) continue;
         if (ehRotaProibida(url.pathname) || !ehRecursoApp(url.pathname)) continue;
-        const jaTem = await cache.match(url.href);
+        const jaTem = await cache.match(url.href, { ignoreVary: true });
         if (jaTem) continue;
         try {
-          const resp = await fetch(url.href);
+          const resp = await fetch(url.href, { cache: "force-cache" });
           if (resp.ok && resp.type === "basic") {
             await cache.put(url.href, resp);
           }
