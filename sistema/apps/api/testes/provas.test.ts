@@ -140,7 +140,12 @@ describe("rota de modelo da pré-correção de provas", () => {
         {
           role: "user",
           content: [
-            { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } },
+            {
+              type: "image_url",
+              image_url: {
+                url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+              },
+            },
             { type: "text", text: "Transcrição do aluno" },
           ],
         },

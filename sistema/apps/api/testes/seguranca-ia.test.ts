@@ -333,7 +333,7 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
       .mockImplementationOnce(fetchOpenRouterOk('{"pergunta":"O que houve com o sinal do 3?"}') as typeof fetch);
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", IA_COTAS: kv };
+    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", SAL_COTA: "sal-teste-fixo", IA_COTAS: kv };
 
     const rLeitura = await lerLinhaPages(
       new Request("https://brasilatlas.org/v1/caderno/leitura", {
@@ -751,7 +751,12 @@ describe("05c: reserva OpenRouter em provas contabiliza usage do stream (ou esti
             {
               role: "user",
               content: [
-                { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+                  },
+                },
                 { type: "text", text: "Questão 1: 2x = 4" },
               ],
             },

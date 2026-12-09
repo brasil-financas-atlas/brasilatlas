@@ -46,14 +46,14 @@ function extrairUsoClaude(r: Anthropic.Message, modelo: string, instrucao: strin
 export function modeloClaude(
   modelo: string = MODELO_PADRAO,
   cliente: () => Anthropic = clienteClaude,
-  aoUsar?: (uso: { entrada: number; saida: number }) => void,
+  aoUsar?: (uso: { entrada: number; saida: number; modelo?: string }) => void,
 ): ModeloDeLeitura & { lerComUso(png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura> } {
   const lerComUso = async (png: Uint8Array, instrucao: string, sinal: AbortSignal): Promise<RespostaLeitura> => {
     const r = await cliente().messages.create(pedidoLeituraClaude(png, instrucao, modelo), { signal: sinal, timeout: PRAZO_LEITURA_MS });
     const texto = textoDaResposta(r);
+    const uso = extrairUsoClaude(r, modelo, instrucao, texto ?? "");
+    aoUsar?.({ entrada: uso.tokensEntrada, saida: uso.tokensSaida, modelo: uso.modelo });
     if (texto === null) throw new Error(`leitura sem resposta (${r.stop_reason})`);
-    const uso = extrairUsoClaude(r, modelo, instrucao, texto);
-    aoUsar?.({ entrada: uso.tokensEntrada, saida: uso.tokensSaida });
     return { texto, uso };
   };
   return {
@@ -72,6 +72,7 @@ export async function lerPaginaClaude(
   tipo: "image/png" | "image/jpeg",
   sinal: AbortSignal,
   cliente: () => Anthropic = clienteClaude,
+  aoUsar?: (uso: { entrada: number; saida: number; modelo?: string }) => void,
 ): Promise<PaginaLida & { usage: UsoLeitura }> {
   const rapido = pensamentoRapido(modelo);
   const r = await cliente().messages.create(
@@ -93,6 +94,8 @@ export async function lerPaginaClaude(
     { signal: sinal, timeout: PRAZO_LEITURA_MS },
   );
   const texto = textoDaResposta(r);
+  const uso = extrairUsoClaude(r, modelo, INSTRUCOES_PAGINA, texto ?? "");
+  aoUsar?.({ entrada: uso.tokensEntrada, saida: uso.tokensSaida, modelo: uso.modelo });
   if (texto === null) throw new Error(`leitura da página sem resposta (${r.stop_reason})`);
-  return { ...paginaDeTexto(texto), usage: extrairUsoClaude(r, modelo, INSTRUCOES_PAGINA, texto) };
+  return { ...paginaDeTexto(texto), usage: uso };
 }
