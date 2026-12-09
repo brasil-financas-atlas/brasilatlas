@@ -238,11 +238,11 @@ export default function AtividadePage({
               <label className="atividade-opcao">
                 <input type="checkbox" checked={dicaGerada} onChange={(e) => setDicaGerada(e.target.checked)} />
                 <span>
-                  Dica escrita pela IA
+                  Dica escrita por inteligência artificial
                   <span className="opcional">
                     Quando o aluno erra, o Claude escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
                     certo, e a dica que entregaria a resposta é trocada pela pronta. Você vê no painel cada dica que o aluno viu. Só
-                    funciona quando a escola tiver a IA ligada; sem ela, vale a dica pronta.
+                    funciona quando a escola tiver a inteligência artificial ligada; sem ela, vale a dica pronta.
                   </span>
                 </span>
               </label>

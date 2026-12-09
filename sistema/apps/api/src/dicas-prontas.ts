@@ -43,7 +43,7 @@ export const DICAS_PRONTAS: Record<TipoErro, DicaPronta> = {
   virgula: {
     nome: "Vírgula fora do lugar",
     dica: "Olhe a posição da vírgula: o resultado tem o tamanho que você esperava?",
-    explicacao: "O resultado difere do certo por um fator de 10, 100 ou 1000: vírgula decimal deslocada.",
+    explicacao: "O resultado difere do certo por um fator de 10 ou 1000: vírgula decimal deslocada.",
   },
   arredondamento: {
     nome: "Arredondou cedo demais",

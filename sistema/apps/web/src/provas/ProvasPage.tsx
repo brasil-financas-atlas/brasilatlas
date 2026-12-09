@@ -242,11 +242,11 @@ export default function ProvasPage() {
       <p className="provas-sobretitulo">Para professores</p>
       <h1>Pré-correção de provas</h1>
       <p className="provas-lead">
-        A IA lê a resolução manuscrita, aponta erros, falhas de lógica e trechos a verificar, com uma dica para o aluno. Ela não dá nota: a avaliação
+        A inteligência artificial (IA) lê a resolução manuscrita, aponta erros, falhas de lógica e trechos a verificar, com uma dica para o aluno. Ela não dá nota: a avaliação
         é sempre do professor.
       </p>
       <p className="provas-aviso">
-        Os arquivos são preparados neste aparelho e não ficam guardados em servidor. As páginas vão a um modelo de IA de fora (por um provedor que não
+        Os arquivos são preparados neste aparelho e não ficam guardados em servidor. As páginas vão a um modelo de inteligência artificial de fora (por um provedor que não
         guarda nem treina com os pedidos) para a leitura e a revisão.
       </p>
 

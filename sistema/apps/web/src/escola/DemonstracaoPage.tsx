@@ -1,5 +1,6 @@
 import Icone from "../caderno/Icone";
 import { comecarDemonstracao, comecarRoteiro } from "./demonstracao";
+import { PASSOS } from "./RoteiroDemonstracao";
 import "./escola.css";
 
 /* Começo da demonstração da área da escola: escolher como entrar. Dados fictícios, só nesta aba. */
@@ -29,7 +30,7 @@ export default function DemonstracaoPage() {
             <Icone nome="mapa" />
             <span>
               <strong>Seguir o roteiro guiado</strong>
-              <span className="escola-ajuda"> · cinco passos: da planilha da secretaria ao aluno entrando (recomendado)</span>
+              <span className="escola-ajuda"> · {PASSOS.length} passos: da planilha da secretaria ao aluno entrando (recomendado)</span>
             </span>
           </button>
         </li>

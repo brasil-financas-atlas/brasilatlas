@@ -21,13 +21,7 @@ const ir = (hash: string, papel?: "direcao" | "professor") => {
   window.location.hash = `${hash}${hash.includes("?") ? "&" : "?"}passo=${passoDoRoteiro() ?? 0}`;
 };
 
-const PASSOS: Passo[] = [
-  {
-    papel: null,
-    titulo: "Como os alunos entram no sistema",
-    texto:
-      "Em seis passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.",
-  },
+const PASSOS_GUIADOS: Passo[] = [
   {
     papel: "Direção",
     titulo: "A secretaria manda a planilha",
@@ -69,6 +63,15 @@ const PASSOS: Passo[] = [
     texto:
       "A dica escrita pelo Claude, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
   },
+];
+
+export const PASSOS: Passo[] = [
+  {
+    papel: null,
+    titulo: "Como os alunos entram no sistema",
+    texto: `Em ${PASSOS_GUIADOS.length + 1} passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.`,
+  },
+  ...PASSOS_GUIADOS,
 ];
 
 export default function RoteiroDemonstracao() {

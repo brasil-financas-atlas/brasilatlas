@@ -97,7 +97,7 @@ export default function ImportarPage() {
         detalhe={<span>Nada é gravado antes de você conferir a prévia.</span>}
       />
       <p className="escola-ajuda">
-        Um arquivo CSV com as colunas <strong>Nome</strong> e <strong>Turma</strong> (e, se tiver, <strong>Matrícula</strong>).
+        Uma planilha salva em CSV (valores separados por vírgula) com as colunas <strong>Nome</strong> e <strong>Turma</strong> (e, se tiver, <strong>Matrícula</strong>).
         No Excel: Arquivo, Salvar como, "CSV". No Google Planilhas: Arquivo, Fazer download, "CSV". As turmas precisam
         existir antes. Importar o mesmo arquivo de novo não duplica ninguém.
       </p>
@@ -115,7 +115,7 @@ export default function ImportarPage() {
         >
           <Icone nome="enviar" tamanho={28} />
           <strong>{arquivo ? `Arquivo: ${arquivo}` : "Escolha o arquivo ou arraste para cá"}</strong>
-          <span className="escola-ajuda">CSV, até 2.000 alunos</span>
+          <span className="escola-ajuda">Planilha (CSV), até 2.000 alunos</span>
           <input type="file" accept=".csv,text/csv" onChange={(e) => escolher(e.target.files)} />
         </label>
       )}

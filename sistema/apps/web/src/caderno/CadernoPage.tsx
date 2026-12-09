@@ -1032,7 +1032,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             <h2>O que está escrito em cada linha</h2>
             <p>
               {iaLigada
-                ? "A IA lê cada linha quando você passa para a próxima. Toque numa linha para corrigir o que ela leu."
+                ? "A inteligência artificial lê cada linha quando você passa para a próxima. Toque numa linha para corrigir o que ela leu."
                 : "Toque numa linha para digitar ou corrigir. A conferência usa este texto."}
             </p>
             {lendoLinha !== null && (
@@ -1042,7 +1042,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             )}
             {lendoLinha === null && falhaLeitura && (
               <p className="caderno-ia-status caderno-ia-status--falha" role="status">
-                A IA não conseguiu ler uma linha agora. Toque nela para digitar.
+                A inteligência artificial não conseguiu ler uma linha agora. Toque nela para digitar.
               </p>
             )}
             {linhasVisiveis.length > 0 && (
