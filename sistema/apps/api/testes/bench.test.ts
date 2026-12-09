@@ -40,10 +40,9 @@ import { motores } from "../src/ia/rotas-pages.js";
 describe("motores de IA do site", () => {
   it("sem chave, nenhum; com a OpenRouter, o Qwen primeiro; com a Anthropic, o Haiku 5.5 na frente de todos", () => {
     expect(motores({})).toEqual([]);
-    expect(motores({ OPENROUTER_KEY: "k" }).map((m) => m.nome)).toEqual([
+    expect(motores({ OPENROUTER_KEY: "k" }).map((m) => m.nome)).toEqual(["qwen/qwen3.6-35b-a3b"]);
+    expect(motores({ OPENROUTER_KEY: "k", IA_MODELO_RESERVA: "meta/muse-ember-1.1:free" }).map((m) => m.nome)).toEqual([
       "qwen/qwen3.6-35b-a3b",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "meta/muse-ember-1.1:free",
     ]);
     expect(motores({ OPENROUTER_KEY: "k", ANTHROPIC_API_KEY: "a" }).map((m) => m.nome).slice(0, 2)).toEqual(["claude-haiku-5-5", "qwen/qwen3.6-35b-a3b"]);
     expect(motores({ ANTHROPIC_API_KEY: "a", IA_CLAUDE_MODELO: "claude-sonnet-5-5" }).map((m) => m.nome)).toEqual(["claude-sonnet-5-5"]);

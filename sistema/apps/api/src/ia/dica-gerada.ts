@@ -176,6 +176,7 @@ export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: s
           // Uma pergunta curta não precisa de raciocínio (Qwen e parecidos).
           chat_template_kwargs: { enable_thinking: false },
           ...opcoes.corpoExtra,
+          ...(opcoes.url.includes("openrouter.ai") ? { provider: { data_collection: "deny" } } : {}),
           response_format: { type: "json_schema", json_schema: { name: "dica", schema: z.toJSONSchema(Saida) } },
           messages: [
             { role: "system", content: INSTRUCOES_DICA },

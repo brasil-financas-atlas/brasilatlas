@@ -72,6 +72,15 @@ function motorProprio(o: OpcoesProprio): Motor {
   };
 }
 
+const MODELO_PROIBIDO = /(?::free$|nemotron|deepinfra)/i;
+
+/** Modelos gratuitos (:free), Nemotron e DeepInfra são proibidos com material de alunos menores. */
+function modeloSeguro(nome: string | undefined): string | null {
+  const limpo = nome?.trim();
+  if (!limpo || MODELO_PROIBIDO.test(limpo)) return null;
+  return limpo;
+}
+
 /** Os motores ligados, em ordem. Exportado para o teste. */
 export function motores(env: AmbienteIA): Motor[] {
   const lista: Motor[] = [];
@@ -79,13 +88,14 @@ export function motores(env: AmbienteIA): Motor[] {
   if (env.OPENROUTER_KEY) {
     const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
     const chave = env.OPENROUTER_KEY;
-    const sem = { reasoning: { enabled: false } };
-    // Na OpenRouter, `reasoning` desliga ou baixa o raciocínio: sem ele, a leitura leva 1 s em vez de 10.
-    lista.push(
-      motorProprio({ url, chave, modelo: env.IA_MODELO || "qwen/qwen3.6-35b-a3b", maxTokens: 600, corpoExtra: sem }),
-      motorProprio({ url, chave, modelo: "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: sem }),
-      motorProprio({ url, chave, modelo: env.IA_MODELO_RESERVA || "meta/muse-ember-1.1:free", maxTokens: 4000, corpoExtra: { reasoning: { effort: "low" } } }),
-    );
+    const sem = { reasoning: { enabled: false }, provider: { data_collection: "deny" } };
+    // Na OpenRouter, só modelos pagos com data_collection: "deny" (nunca :free nem Nemotron/DeepInfra).
+    const principal = modeloSeguro(env.IA_MODELO) || "qwen/qwen3.6-35b-a3b";
+    lista.push(motorProprio({ url, chave, modelo: principal, maxTokens: 600, corpoExtra: sem }));
+    const reserva = modeloSeguro(env.IA_MODELO_RESERVA);
+    if (reserva && reserva !== principal) {
+      lista.push(motorProprio({ url, chave, modelo: reserva, maxTokens: 600, corpoExtra: sem }));
+    }
   }
   return lista;
 }

@@ -127,6 +127,7 @@ async function perguntarComImagem(
       chat_template_kwargs: { enable_thinking: false },
       ...extra,
       ...opcoes.corpoExtra,
+      ...(opcoes.url.includes("openrouter.ai") ? { provider: { data_collection: "deny" } } : {}),
       messages: [
         {
           role: "user",

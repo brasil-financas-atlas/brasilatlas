@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dicaPages, lerLinhaPages, lerPaginaPages } from "../src/ia/rotas-pages.js";
+import { dicaPages, lerLinhaPages, lerPaginaPages, motores } from "../src/ia/rotas-pages.js";
+import { geradorProprio } from "../src/ia/dica-gerada.js";
+import { modeloProprio } from "../src/ia/leitura.js";
 import { modeloProvas } from "../src/ia/provas-pages.js";
 import { armazenamentoEmMemoria, exigirSessao, limparCacheJwks, somarGastoDiario, type SessaoIA } from "../src/ia/seguranca-pages.js";
 
@@ -228,6 +230,45 @@ describe("Item 6: registros contêm só metadados (nunca texto do aluno, cabeça
       expect(l).not.toContain("CHAVE_ANTHROPIC_SECRETA");
       const obj = JSON.parse(l) as Record<string, unknown>;
       expect(Object.keys(obj).sort()).toEqual(["custoUsd", "motor", "ms", "rota", "status", "tokensEntrada", "tokensSaida"]);
+    }
+  });
+});
+
+describe("Item 7: OpenRouter sempre envia data_collection: deny e exclui modelos gratuitos", () => {
+  it("nenhum modelo :free, nemotron ou deepinfra entra na cadeia do caderno", () => {
+    const lista = motores({
+      OPENROUTER_KEY: "k",
+      IA_MODELO: "nvidia/nemotron-3.5-super-vl:free",
+      IA_MODELO_RESERVA: "deepinfra/algo:free",
+    }).map((m) => m.nome);
+    expect(lista).toEqual(["qwen/qwen3.6-35b-a3b"]);
+    expect(lista.some((n) => /:free$|nemotron|deepinfra/i.test(n))).toBe(false);
+  });
+
+  it("leitura e dica na OpenRouter sempre enviam provider.data_collection = deny", async () => {
+    const chamadas: Record<string, unknown>[] = [];
+    const buscar = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      chamadas.push(JSON.parse(String(init?.body)));
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: JSON.stringify({ pergunta: "Qual o sinal na linha 2?" }) } }] }),
+        { status: 200 },
+      );
+    });
+
+    const url = "https://openrouter.ai/api/v1/chat/completions";
+    await modeloProprio({ url, chave: "k", modelo: "qwen/qwen3.6-35b-a3b" }, buscar as typeof fetch).ler(
+      PNG_MIN,
+      "leia",
+      new AbortController().signal,
+    );
+    await geradorProprio({ url, chave: "k", modelo: "qwen/qwen3.6-35b-a3b" }, buscar as typeof fetch).gerar(
+      { enunciado: "2x=4", linhas: ["2x=4"], linha: 1, tipoErro: null },
+      new AbortController().signal,
+    );
+
+    expect(chamadas).toHaveLength(2);
+    for (const corpo of chamadas) {
+      expect(corpo.provider).toEqual({ data_collection: "deny" });
     }
   });
 });
