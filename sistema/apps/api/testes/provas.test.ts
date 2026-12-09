@@ -75,7 +75,7 @@ describe("pré-correção de provas pelo Claude", () => {
       .mockResolvedValueOnce(new Response('{"type":"error"}', { status: 529 }))
       .mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 }));
     const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[{"role":"user","content":"oi"}]}' });
-    const env = { ANTHROPIC_API_KEY: "a", OPENROUTER_KEY: "k", SENHA_PROVAS: "certa" };
+    const env = { ANTHROPIC_API_KEY: "a", OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", IA_IMAGENS: "ligado" };
 
     const primeiro = await modeloProvas(pedido(), env);
     expect(await primeiro.text()).toBe("data: [DONE]\n\n");
@@ -91,7 +91,7 @@ describe("pré-correção de provas pelo Claude", () => {
   it("só com a chave do Claude: liga a rota, e falha vira 502", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("{}", { status: 500 }));
     const pedido = new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[]}' });
-    expect((await modeloProvas(pedido, { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa" })).status).toBe(502);
+    expect((await modeloProvas(pedido, { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa", IA_IMAGENS: "ligado" })).status).toBe(502);
     buscar.mockRestore();
   });
 });
@@ -109,7 +109,9 @@ describe("rota de modelo da pré-correção de provas", () => {
     const buscar = vi.spyOn(globalThis, "fetch");
     const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "errada" }, body: '{"messages":[]}' });
     expect((await modeloProvas(pedido(), {})).status).toBe(503);
-    expect((await modeloProvas(pedido(), { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa" })).status).toBe(401);
+    expect((await modeloProvas(pedido(), { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", IA_IMAGENS: "ligado" })).status).toBe(401);
+    // Sem IA_IMAGENS=ligado, as páginas de prova não saem do site, mesmo com chave e senha.
+    expect((await modeloProvas(pedido(), { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa" })).status).toBe(503);
     expect(buscar).not.toHaveBeenCalled();
     buscar.mockRestore();
   });
@@ -117,7 +119,7 @@ describe("rota de modelo da pré-correção de provas", () => {
   it("repassa o streaming e traduz falta de crédito", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("data: {}\n\n", { status: 200 })).mockResolvedValueOnce(new Response("{}", { status: 402 }));
     const pedido = () => new Request("https://x/v1/provas/modelo", { method: "POST", headers: { "x-senha": "certa" }, body: '{"messages":[{"role":"user","content":"oi"}]}' });
-    const env = { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa" };
+    const env = { OPENROUTER_KEY: "k", SENHA_PROVAS: "certa", IA_IMAGENS: "ligado" };
     const ok = await modeloProvas(pedido(), env);
     expect(ok.headers.get("content-type")).toContain("text/event-stream");
     expect(await ok.text()).toBe("data: {}\n\n");

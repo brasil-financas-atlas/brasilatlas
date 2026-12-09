@@ -10,3 +10,5 @@ compatibility_date = "2026-12-01"
 
 [vars]
 IA_MODELO = "meta/muse-ember-1.1:free"
+# Projeto de teste, com contas inventadas: leitura de letra e foto ligadas.
+IA_IMAGENS = "ligado"

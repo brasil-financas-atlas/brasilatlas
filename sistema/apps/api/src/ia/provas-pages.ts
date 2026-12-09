@@ -21,6 +21,8 @@ export interface AmbienteProvas {
   PROVAS_MODELO?: string;
   ANTHROPIC_API_KEY?: string;
   PROVAS_CLAUDE_MODELO?: string;
+  /** Páginas de prova são imagens de aluno: só saem com IA_IMAGENS=ligado (decisão do dono, 09/12/2026). */
+  IA_IMAGENS?: string;
 }
 
 const MODELO_CLAUDE = "claude-haiku-5-5";
@@ -169,7 +171,7 @@ export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Re
 }
 
 export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
-  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || !env.SENHA_PROVAS) return problema(503, "A correção de provas ainda não foi ligada neste site.");
+  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || !env.SENHA_PROVAS || env.IA_IMAGENS !== "ligado") return problema(503, "A correção de provas ainda não foi ligada neste site.");
   if (!iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
   const tamanho = Number(request.headers.get("content-length") ?? "0");
   if (tamanho > MAX_CORPO_BYTES) return problema(413, "Pedido grande demais.");
