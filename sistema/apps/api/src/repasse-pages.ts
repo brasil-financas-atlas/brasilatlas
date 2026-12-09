@@ -23,6 +23,12 @@ export interface AmbienteRepasse {
 /** Cabeçalhos que só o repasse pode gravar; os que vierem do navegador são apagados. */
 const CABECALHOS_DO_REPASSE = ["x-atlas-repasse", "x-atlas-ip"];
 
+const CABECALHOS_SEGURANCA = {
+  "content-type": "application/problem+json",
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+};
+
 function indisponivel() {
   return new Response(
     JSON.stringify({
@@ -30,7 +36,18 @@ function indisponivel() {
       title: "O acesso das escolas ainda não está disponível neste endereço.",
       status: 503,
     }),
-    { status: 503, headers: { "content-type": "application/problem+json", "cache-control": "no-store" } },
+    { status: 503, headers: CABECALHOS_SEGURANCA },
+  );
+}
+
+function caminhoInvalido() {
+  return new Response(
+    JSON.stringify({
+      type: "about:blank",
+      title: "Pedido inválido.",
+      status: 400,
+    }),
+    { status: 400, headers: CABECALHOS_SEGURANCA },
   );
 }
 
@@ -43,7 +60,7 @@ function grandeDemais() {
       title: "Pedido grande demais.",
       status: 413,
     }),
-    { status: 413, headers: { "content-type": "application/problem+json", "cache-control": "no-store" } },
+    { status: 413, headers: CABECALHOS_SEGURANCA },
   );
 }
 
@@ -86,11 +103,24 @@ export async function repassar(
   let destino: URL;
   try {
     const entrada = new URL(pedido.url);
+    const caminhoBruto = pedido.url.slice(pedido.url.indexOf("/", pedido.url.indexOf("://") + 3)).split(/[?#]/)[0] ?? "";
+    if (
+      entrada.pathname.includes("//") ||
+      entrada.pathname.includes("\\") ||
+      /%5c/i.test(entrada.pathname) ||
+      caminhoBruto.includes("//") ||
+      caminhoBruto.includes("\\")
+    ) {
+      return caminhoInvalido();
+    }
     origem = new URL(ambiente.API_ORIGEM);
     if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") {
       return indisponivel(); // nunca repassar cookies por conexão sem cadeado
     }
     destino = new URL(entrada.pathname + entrada.search, origem);
+    if (destino.origin !== origem.origin) {
+      return caminhoInvalido();
+    }
   } catch {
     return indisponivel();
   }
@@ -123,5 +153,6 @@ export async function repassar(
   }
   const saida = new Response(resposta.body, resposta);
   saida.headers.set("cache-control", "no-store");
+  saida.headers.set("x-content-type-options", "nosniff");
   return saida;
 }
