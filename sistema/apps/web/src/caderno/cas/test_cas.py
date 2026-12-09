@@ -954,6 +954,14 @@ def test_casos_problemas_resolucao_certa(caso):
     assert r["final"] == "confere", r
 
 
+@pytest.mark.parametrize("caso", _params_casos("certa_alternativa"))
+def test_casos_problemas_resolucao_certa_alternativa(caso):
+    r = verificar(caso["certa_alternativa"]["linhas"], gabarito=caso["gabarito"], enunciado=caso["enunciado"])
+    assert r["primeiro_erro"] is None, r
+    assert all(e in ("inicio", "ok", "aviso") for e in estados(r)), r
+    assert r["final"] == "confere", r
+
+
 @pytest.mark.parametrize("caso", _params_casos("errada"))
 def test_casos_problemas_resolucao_errada(caso):
     err = caso["errada"]

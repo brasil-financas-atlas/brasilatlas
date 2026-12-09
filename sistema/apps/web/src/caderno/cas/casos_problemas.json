@@ -12,6 +12,14 @@
         "M = R$ 2.420,00"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Ponto de milhar sem R$, produto explícito e continuação com '='",
+      "linhas": [
+        "2.000 * 1,1 * 1,1",
+        "= 2.200 * 1,1",
+        "= 2.420"
+      ]
+    },
     "errada": {
       "descricao": "Multiplicar a taxa por 2 em vez de elevar ao quadrado (1,1^2 = 1,2)",
       "linhas": [
@@ -35,6 +43,14 @@
         "M = R$ 1.269,73"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Ponto de milhar e arredondamento intermediário em 4 casas propagando para R$ 1.269,70",
+      "linhas": [
+        "M = 1.000 * 1,01^24",
+        "M = 1.000 * 1,2697",
+        "M = R$ 1.269,70"
+      ]
+    },
     "errada": {
       "descricao": "Arredondar cedo demais (1,01^24 ≈ 1,26)",
       "linhas": [
@@ -56,6 +72,13 @@
         "250 - 10% de 250 = 225",
         "225 - 5% de 225 = 213,75",
         "R$ 213,75"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Porcentagem de calculadora (como em demonstracao.ts)",
+      "linhas": [
+        "250 - 10% = 225",
+        "225 - 5% = 213,75"
       ]
     },
     "errada": {
@@ -82,6 +105,16 @@
         "r = 7,69%"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Continuação com '=', 5 casas intermediárias e rótulo Resposta:",
+      "linhas": [
+        "(1 + 0,12) / (1 + 0,04) - 1",
+        "= 1,12 / 1,04 - 1",
+        "= 1,07692 - 1",
+        "= 0,07692",
+        "Resposta: 7,69%"
+      ]
+    },
     "errada": {
       "descricao": "Subtrair as taxas diretamente (12% - 4% = 8%)",
       "linhas": [
@@ -103,6 +136,14 @@
         "5x - 3x = 8 + 2",
         "2x = 10",
         "x = 5"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Seta de implicação => e divisão escolar com dois-pontos",
+      "linhas": [
+        "5x - 2 = 3x + 8 => 5x - 3x = 8 + 2",
+        "=> 2x = 10",
+        "x = 10 : 2 = 5"
       ]
     },
     "errada": {
@@ -131,6 +172,16 @@
         "x = 2"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "LaTeX \\sqrt, forma fatorada, 'e' nas soluções e conectivo 'Logo,'",
+      "linhas": [
+        "\\sqrt{x + 2} = x",
+        "x + 2 = x^2",
+        "(x - 2)(x + 1) = 0",
+        "x = 2 e x = -1",
+        "Logo, x = 2"
+      ]
+    },
     "errada": {
       "descricao": "Manter a raiz falsa x = -1 sem testar na equação original",
       "linhas": [
@@ -156,6 +207,15 @@
         "x2 = (5 - 1) / 2 = 2"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Bhaskara com notação x' e x''",
+      "linhas": [
+        "x^2 - 5x + 6 = 0",
+        "Delta = (-5)^2 - 4 * 1 * 6 = 1",
+        "x' = (5 + 1) / 2 = 3",
+        "x'' = (5 - 1) / 2 = 2"
+      ]
+    },
     "errada": {
       "descricao": "Errar o sinal de (-5)^2 no cálculo do discriminante (-25 - 24 = -49)",
       "linhas": [
@@ -177,6 +237,17 @@
         "1,1^n = 2",
         "n = log(2) / log(1,1)",
         "n = 0,301 / 0,0414",
+        "n = 7,27"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Logaritmo sem parênteses com passo intermediário e 4 casas",
+      "linhas": [
+        "1,1^n = 2",
+        "log 1,1^n = log 2",
+        "n * log 1,1 = log 2",
+        "n = log 2 / log 1,1",
+        "n = 0,3010 / 0,0414",
         "n = 7,27"
       ]
     },
@@ -205,6 +276,15 @@
         "= 12,68%"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Variável repetida i = ... com 5 casas intermediárias",
+      "linhas": [
+        "i = (1 + 0,01)^12 - 1",
+        "i = 1,12683 - 1",
+        "i = 0,12683",
+        "i = 12,68%"
+      ]
+    },
     "errada": {
       "descricao": "Multiplicar a taxa mensal por 12 (1% * 12 = 12%)",
       "linhas": [
@@ -226,6 +306,15 @@
         "PMT = 24 / (1 - 0,88797)",
         "PMT = 24 / 0,11203",
         "PMT = R$ 214,23"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Ponto de milhar (1.200), continuação com '=' e 4 casas intermediárias (0,8880 -> R$ 214,29)",
+      "linhas": [
+        "P = 1.200 * 0,02 / (1 - 1,02^(-6))",
+        "= 24 / (1 - 0,8880)",
+        "= 24 / 0,112",
+        "= R$ 214,29"
       ]
     },
     "errada": {
@@ -253,6 +342,14 @@
         "= 11,3%"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Contas fechadas em etapas e rótulo Resposta:",
+      "linhas": [
+        "1,05 * 1,06 = 1,113",
+        "1,113 - 1 = 0,113",
+        "Resposta: 11,3%"
+      ]
+    },
     "errada": {
       "descricao": "Somar as duas taxas de inflação (5% + 6% = 11%)",
       "linhas": [
@@ -273,6 +370,16 @@
         "5.000 * (1 + 8%)^3 = 6.298,56",
         "5.000 * (1 + 8% * 3) = 6.200,00",
         "6.298,56 - 6.200,00 = R$ 98,56"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Ordem invertida (simples antes de compostos) com variáveis S e C",
+      "linhas": [
+        "S = 5.000 * (1 + 0,08 * 3)",
+        "= 6.200",
+        "C = 5.000 * 1,08^3",
+        "= 6.298,56",
+        "6.298,56 - 6.200 = 98,56"
       ]
     },
     "errada": {
@@ -297,6 +404,13 @@
         "R$ 2.760,00 - R$ 2.400,00 = R$ 360,00"
       ]
     },
+    "certa_alternativa": {
+      "descricao": "Sem R$ e sem centavos, com ponto de milhar (2.760 e 2.400)",
+      "linhas": [
+        "10 * 276 = 2.760",
+        "2.760 - 2.400 = 360"
+      ]
+    },
     "errada": {
       "descricao": "Errar a subtração do total parcelado menos o preço à vista (2.760 - 2.400 = 260)",
       "linhas": [
@@ -317,6 +431,14 @@
         "M = 800 * (1 + 14%)^3",
         "M = 800 * 1,48154",
         "M = R$ 1.185,24"
+      ]
+    },
+    "certa_alternativa": {
+      "descricao": "Continuação com '=' partindo do fator escrito (800 * 1,48154 = 1.185,23)",
+      "linhas": [
+        "M = 800 * 1,14^3",
+        "= 800 * 1,48154",
+        "= 1.185,23"
       ]
     },
     "errada": {
