@@ -1,4 +1,3 @@
-import { json } from "../../../lib/comum";
+import { estadoIA, type AmbienteIA } from "../../../../api/src/ia/rotas-pages";
 
-/* O caderno pergunta o que está ligado: aqui, leitura e dica, no modo de teste (dica também no caderno livre). */
-export const onRequestGet = () => json({ leitura: true, dicaGerada: true, teste: true });
+export const onRequestGet = ({ env }: { env: AmbienteIA }) => estadoIA(env);

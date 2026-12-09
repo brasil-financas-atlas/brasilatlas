@@ -247,8 +247,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   }, []);
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
+  const [iaLigada, setIaLigada] = useState(false);
   useEffect(() => {
-    if (!emDemonstracao()) void ligarLeituraDoServidor();
+    if (emDemonstracao()) return;
+    let vivo = true;
+    void ligarLeituraDoServidor().then((ligou) => vivo && setIaLigada(ligou));
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   // Tinta guardada neste aparelho para este problema ou questão.
@@ -1055,7 +1061,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       <p className="caderno-rodape">
         {modoAtividade
           ? "A conferência das linhas roda neste aparelho. A resolução fica guardada na escola: você e seu professor podem ver. A resposta certa não vem para este aparelho; a resposta final é conferida no servidor."
-          : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
+          : iaLigada
+            ? "Versão de teste com inteligência artificial: a imagem de cada linha escrita com a caneta e as linhas com erro vão para um modelo de IA de fora, que lê a letra e escreve a dica. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
+            : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
       </p>
     </main>
   );
