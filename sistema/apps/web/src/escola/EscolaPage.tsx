@@ -110,7 +110,7 @@ export default function EscolaPage() {
           escola
             ? [
                 { rotulo: "Minhas turmas", icone: "turma", alvo: "turmas" },
-                { rotulo: "Criar turma", icone: "mais", alvo: "nova-turma", destaque: true },
+                { rotulo: "Nova turma", icone: "mais", alvo: "nova-turma", destaque: true },
                 ...(escola.papeis.includes("direcao")
                   ? [
                       { rotulo: "Importar planilha", icone: "planilha" as const, href: "#/escola/importar" },
@@ -171,6 +171,7 @@ function ConvitesParaMim({ eu, aoMudar }: { eu: Eu; aoMudar: () => Promise<void>
             </div>
             <button type="button" className="escola-botao" onClick={() => aceitar(c.id)}>
               Aceitar
+              <span className="visualmente-oculto"> convite de {c.escola}</span>
             </button>
           </li>
         ))}
@@ -270,6 +271,7 @@ function Painel({ ehDirecao }: { ehDirecao: boolean }) {
                 {ehDirecao && professores.length > 0 && <PorProfessor turma={t} professores={professores} />}
                 <a className="escola-botao escola-botao--secundario" href={`#/escola/turma?id=${encodeURIComponent(t.id)}`}>
                   Alunos
+                  <span className="visualmente-oculto"> de {t.nome}</span>
                   <Icone nome="seta" />
                 </a>
               </li>
@@ -308,11 +310,27 @@ function NovaTurma({ aoCriar }: { aoCriar: () => Promise<void> }) {
     <form id="nova-turma" className="escola-form escola-form--linha" onSubmit={criar} aria-label="Nova turma">
       <label>
         <span>Nome da turma</span>
-        <input required maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="7º A" />
+        <input
+          required
+          maxLength={100}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          placeholder="7º A"
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? "nova-turma-erro" : undefined}
+        />
       </label>
       <label>
         <span>Série</span>
-        <input required maxLength={50} value={serie} onChange={(e) => setSerie(e.target.value)} placeholder="7º ano" />
+        <input
+          required
+          maxLength={50}
+          value={serie}
+          onChange={(e) => setSerie(e.target.value)}
+          placeholder="7º ano"
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? "nova-turma-erro" : undefined}
+        />
       </label>
       <label>
         <span>Etapa</span>
@@ -333,13 +351,15 @@ function NovaTurma({ aoCriar }: { aoCriar: () => Promise<void> }) {
           required
           value={anoLetivo}
           onChange={(e) => setAnoLetivo(Number(e.target.value))}
+          aria-invalid={erro ? true : undefined}
+          aria-describedby={erro ? "nova-turma-erro" : undefined}
         />
       </label>
       <button type="submit" className="escola-botao">
         Criar turma
       </button>
       {erro && (
-        <p className="escola-erro" role="alert">
+        <p id="nova-turma-erro" className="escola-erro" role="alert">
           {erro}
         </p>
       )}
@@ -374,6 +394,7 @@ function PorProfessor({ turma, professores }: { turma: Turma; professores: Membr
       </select>
       <button type="button" className="escola-botao escola-botao--secundario" onClick={por} disabled={!pessoaId}>
         Pôr
+        <span className="visualmente-oculto"> professor em {turma.nome}</span>
       </button>
       {aviso && (
         <span className="escola-ajuda" role="status">
@@ -437,11 +458,25 @@ function ConvitesDaEscola({ aoMudar }: { aoMudar: () => Promise<void> }) {
       <form className="escola-form escola-form--linha" onSubmit={convidar} aria-label="Novo convite">
         <label>
           <span>Nome</span>
-          <input required maxLength={200} value={nome} onChange={(e) => setNome(e.target.value)} />
+          <input
+            required
+            maxLength={200}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? "convite-erro" : undefined}
+          />
         </label>
         <label>
           <span>E-mail</span>
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? "convite-erro" : undefined}
+          />
         </label>
         <label>
           <span>Papel</span>
@@ -461,7 +496,7 @@ function ConvitesDaEscola({ aoMudar }: { aoMudar: () => Promise<void> }) {
         </p>
       )}
       {erro && (
-        <p className="escola-erro" role="alert">
+        <p id="convite-erro" className="escola-erro" role="alert">
           {erro}
         </p>
       )}
@@ -480,6 +515,7 @@ function ConvitesDaEscola({ aoMudar }: { aoMudar: () => Promise<void> }) {
               {c.situacao === "aberto" && (
                 <button type="button" className="escola-link" onClick={() => cancelar(c.id)}>
                   Cancelar
+                  <span className="visualmente-oculto"> convite de {c.nome}</span>
                 </button>
               )}
             </li>
