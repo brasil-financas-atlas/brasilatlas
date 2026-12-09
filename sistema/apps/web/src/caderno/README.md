@@ -58,6 +58,14 @@ Tudo é ligado por variável no servidor (`sistema/.env.exemplo`); sem elas, o c
   O prazo é de 6 s, e qualquer falha cai na dica pronta. O professor vê no painel o que o Claude escreveu, inclusive o que o filtro recusou. O registro do servidor guarda modelo, tokens e custo, sem dados do aluno.
 - **Revisão lógica** (erros que a álgebra não vê): o contrato continua em `sistema/trabalhadores/correcao/ia.py` (`validar`, `juntar`), ainda sem rota.
 
+**Testar com o modelo da equipe no próprio computador** (sem banco, sem login, só desenvolvimento):
+
+1. Suba o modelo do protótipo Atlas Ink (llama-server na porta 8081; `C:\codigostlas-ink\start_demo.ps1` faz isso).
+2. `pnpm --filter @atlas/api teste-ia`: o servidor de teste (`apps/api/src/servidor-teste-ia.ts`) responde em 127.0.0.1:3000 às rotas de IA do caderno com os mesmos módulos do servidor de verdade. Ele não entra no pacote de produção.
+3. `pnpm --filter web dev`: o Vite encaminha `/v1` para a porta 3000. No caderno livre, a leitura da caneta e a dica do erro passam a vir do modelo. O terminal do servidor de teste mostra cada leitura e cada dica, com o tempo e a recusa do filtro.
+
+No servidor de verdade, `DICAS_IA=proprio` com `DICAS_URL` usa o mesmo modelo nas dicas das atividades, no lugar do Claude.
+
 Para ligar falta (decisão do dono):
 
 1. Conta na Anthropic e `ANTHROPIC_API_KEY` nos segredos do servidor.

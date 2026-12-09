@@ -1046,7 +1046,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao, ia: Se
     if (r === 403) return problema(c, 403, "A atividade não está aberta");
     if (r === 409) return problema(c, 409, "Guarde a resolução antes de pedir dica");
 
-    // 2. A dica gerada, fora da transação (até 6 segundos). Qualquer falha fica com a pronta.
+    // 2. A dica gerada, fora da transação (até 6 segundos no Claude). Qualquer falha fica com a pronta.
     let texto = dicaPronta(tipoErro);
     let origem: "pronta" | "gerada" = "pronta";
     let modelo: string | null = null;
@@ -1055,7 +1055,7 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao, ia: Se
       try {
         const gerada = await ia.dica.gerar(
           { enunciado: r.q.enunciado, linhas, linha, tipoErro },
-          AbortSignal.timeout(PRAZO_DICA_MS),
+          AbortSignal.timeout(ia.dica.prazoMs ?? PRAZO_DICA_MS),
         );
         if (gerada) {
           modelo = gerada.modelo.slice(0, 80);

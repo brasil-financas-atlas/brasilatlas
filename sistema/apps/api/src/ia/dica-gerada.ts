@@ -35,6 +35,8 @@ export interface DicaGerada {
 
 /** Quem escreve a dica. Devolve null quando não deu (recusa, resposta vazia); erros de rede podem ser lançados. */
 export interface GeradorDica {
+  /** Prazo da dica; sem ele, PRAZO_DICA_MS. O modelo da equipe numa placa de casa precisa de mais. */
+  readonly prazoMs?: number;
   gerar(pedido: PedidoDica, sinal: AbortSignal): Promise<DicaGerada | null>;
 }
 
@@ -45,6 +47,8 @@ export interface GeradorDica {
 export const INSTRUCOES_DICA = `Você escreve dicas para alunos brasileiros do ensino fundamental e médio que resolvem contas num caderno digital (álgebra, porcentagem, juros, funções, equações).
 
 Um verificador de álgebra já conferiu a resolução e diz qual linha está errada e o tipo do erro. Ele é confiável: não discuta se a linha está certa ou errada. Seu trabalho é só escrever UMA pergunta curta que leve o aluno a perceber o erro sozinho, falando do que ele escreveu.
+
+Antes de escrever, compare a linha de cima com a linha errada, termo a termo: ache o termo que mudou do jeito errado (os outros termos podem ter mudado certo). A pergunta fala desse termo, e não de um termo que mudou certo.
 
 O que a pergunta deve fazer:
 - apontar para o passo onde o erro aconteceu (por exemplo, o termo que mudou de lado ou a operação feita só de um lado);
@@ -66,7 +70,7 @@ Exemplos (tipo de erro -> pergunta):
 - conta: "Refaça só a multiplicação desta linha: ela dá mesmo esse resultado?"
 - sem erro marcado (o aluno pediu ajuda): pergunte qual é o próximo passo que aproxima a conta do que o enunciado pede, sem dizer qual é.
 
-Escreva em português do Brasil. Matemática curta pode ir entre $...$.`;
+Escreva em português do Brasil, em texto simples: a dica aparece num cartão sem fórmulas e pode ser lida em voz alta. Escreva a matemática como o aluno escreveria (por exemplo 3x, -2, 5%), sem $, sem barra invertida e sem LaTeX.`;
 
 const Saida = z.object({ pergunta: z.string() });
 
@@ -99,13 +103,18 @@ export function geradorClaude(modelo: string = MODELO_PADRAO, cliente: () => Ant
       // Recusa do filtro de segurança da Anthropic ou resposta cortada: fica a dica pronta.
       if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens" || !r.parsed_output) return null;
       return {
-        pergunta: r.parsed_output.pergunta.trim(),
+        pergunta: textoSimples(r.parsed_output.pergunta),
         modelo: r.model,
         tokensEntrada: r.usage.input_tokens + (r.usage.cache_read_input_tokens ?? 0) + (r.usage.cache_creation_input_tokens ?? 0),
         tokensSaida: r.usage.output_tokens,
       };
     },
   };
+}
+
+/** O cartão da dica mostra texto simples: tira $ e \( \) que o modelo deixar escapar. */
+export function textoSimples(pergunta: string): string {
+  return pergunta.replace(/\$+/g, "").replace(/\\[()[\]]/g, "").replace(/\s{2,}/g, " ").trim();
 }
 
 // ---------------------------------------------------------------- filtro
@@ -136,7 +145,8 @@ export function motivoRecusa(
 ): "vazia" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
   const t = pergunta.trim();
   if (!t) return "vazia";
-  const daDica = valoresDe(t);
+  // "na linha 2" cita a resolução, não é um número da conta.
+  const daDica = valoresDe(t.replace(/\blinhas?\s+\d+/gi, ""));
   const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));
   if (contexto.gabarito) {
     // Um valor do gabarito na dica só passa se o aluno já o escreveu ou o enunciado o traz.
@@ -148,4 +158,58 @@ export function motivoRecusa(
   if (!t.endsWith("?")) return "nao_pergunta";
   if (t.length > LIMITE_DICA) return "longa";
   return null;
+}
+
+export const PRAZO_DICA_PROPRIO_MS = 20_000;
+
+/**
+ * O modelo da equipe escrevendo a dica: um servidor com a interface de chat do llama-server ou do
+ * vLLM (o mesmo do protótipo Atlas Ink). Mesmas instruções e mesmo filtro da dica do Claude; a
+ * resposta vem presa ao formato {"pergunta": "..."}.
+ */
+export function geradorProprio(opcoes: { url: string; modelo?: string; chave?: string }, buscar: typeof fetch = fetch): GeradorDica {
+  return {
+    prazoMs: PRAZO_DICA_PROPRIO_MS,
+    async gerar(pedido, sinal) {
+      const resposta = await buscar(opcoes.url, {
+        method: "POST",
+        signal: sinal,
+        headers: { "content-type": "application/json", ...(opcoes.chave ? { authorization: `Bearer ${opcoes.chave}` } : {}) },
+        body: JSON.stringify({
+          ...(opcoes.modelo ? { model: opcoes.modelo } : {}),
+          max_tokens: 300,
+          temperature: 0.3,
+          // Uma pergunta curta não precisa de raciocínio (Qwen e parecidos).
+          chat_template_kwargs: { enable_thinking: false },
+          response_format: { type: "json_schema", json_schema: { name: "dica", schema: z.toJSONSchema(Saida) } },
+          messages: [
+            { role: "system", content: INSTRUCOES_DICA },
+            { role: "user", content: montarMensagem(pedido) },
+          ],
+        }),
+      });
+      if (!resposta.ok) throw new Error(`modelo próprio respondeu ${resposta.status}`);
+      const dados = (await resposta.json()) as {
+        choices?: { message?: { content?: string }; finish_reason?: string }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+        model?: string;
+      };
+      const escolha = dados.choices?.[0];
+      if (!escolha?.message?.content || escolha.finish_reason === "length") return null;
+      const lido = Saida.safeParse((() => {
+        try {
+          return JSON.parse(escolha.message.content);
+        } catch {
+          return null;
+        }
+      })());
+      if (!lido.success) return null;
+      return {
+        pergunta: textoSimples(lido.data.pergunta),
+        modelo: (opcoes.modelo || dados.model || "proprio").slice(0, 80),
+        tokensEntrada: dados.usage?.prompt_tokens ?? 0,
+        tokensSaida: dados.usage?.completion_tokens ?? 0,
+      };
+    },
+  };
 }

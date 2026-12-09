@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": "src", "outDir": "dist" },
   "include": ["src"],
-  "exclude": ["src/gerar-openapi.ts"]
+  "exclude": ["src/gerar-openapi.ts", "src/servidor-teste-ia.ts"]
 }

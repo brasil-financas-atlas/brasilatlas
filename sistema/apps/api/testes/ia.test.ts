@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { geradorClaude, montarMensagem, montarPedido, motivoRecusa, valoresDe } from "../src/ia/dica-gerada.js";
+import { geradorClaude, geradorProprio, montarMensagem, montarPedido, motivoRecusa, textoSimples, valoresDe } from "../src/ia/dica-gerada.js";
 import { pensamentoRapido } from "../src/ia/claude.js";
 import {
   leitorDeLetra,
@@ -36,6 +36,12 @@ describe("filtro da dica gerada", () => {
   it("recusa o que não é pergunta e o que é longo demais", () => {
     expect(motivoRecusa("Olhe o sinal do 3.", contexto)).toBe("nao_pergunta");
     expect(motivoRecusa(`${"Olhe o sinal do 3 com calma. ".repeat(12)}Por quê?`, contexto)).toBe("longa");
+  });
+  it("não conta o número da linha citada como número de fora", () => {
+    expect(motivoRecusa("Na linha 2, o que aconteceu com o sinal do 3?", contexto)).toBeNull();
+  });
+  it("tira cifrões e delimitadores de LaTeX da dica", () => {
+    expect(textoSimples("Quando o $3x$ mudou de lado, e o \\(x\\)?")).toBe("Quando o 3x mudou de lado, e o x?");
   });
   it("lê números com vírgula decimal, LaTeX e milhar", () => {
     expect(valoresDe("1{,}5 e 2,25 e 2.420 e 0.5")).toEqual([1.5, 2.25, 2420, 0.5]);
@@ -76,6 +82,27 @@ describe("pedido da dica", () => {
     const r = await geradorClaude("claude-haiku-5-5", () => cliente).gerar(pedido, new AbortController().signal);
     expect(r).toEqual({ pergunta: "O que aconteceu com o sinal do 3?", modelo: "claude-haiku-5-5", tokensEntrada: 1500, tokensSaida: 40 });
     expect(parse.mock.calls[0]?.[1]).toMatchObject({ timeout: 6000 });
+  });
+});
+
+describe("dica pelo modelo da equipe", () => {
+  const pedido = { enunciado: contexto.enunciado, linhas: contexto.linhas, linha: 2, tipoErro: "sinal" as const };
+
+  it("pede JSON {pergunta} sem raciocínio e devolve a pergunta limpa", async () => {
+    const buscar = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) =>
+      new Response(JSON.stringify({ choices: [{ message: { content: '{"pergunta":"O que houve com o sinal do $3$?"}' }, finish_reason: "stop" }], usage: { prompt_tokens: 700, completion_tokens: 20 } })),
+    );
+    const g = geradorProprio({ url: "http://modelo.local/v1/chat/completions" }, buscar as typeof fetch);
+    expect(await g.gerar(pedido, new AbortController().signal)).toEqual({ pergunta: "O que houve com o sinal do 3?", modelo: "proprio", tokensEntrada: 700, tokensSaida: 20 });
+    const corpo = JSON.parse(String(buscar.mock.calls[0]?.[1]?.body));
+    expect(corpo.chat_template_kwargs).toEqual({ enable_thinking: false });
+    expect(corpo.response_format.json_schema.schema.properties.pergunta.type).toBe("string");
+    expect(g.prazoMs).toBe(20_000);
+  });
+
+  it("resposta fora do formato vira null (fica a dica pronta)", async () => {
+    const buscar = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: "não é json" }, finish_reason: "stop" }] })));
+    expect(await geradorProprio({ url: "http://m/x" }, buscar as typeof fetch).gerar(pedido, new AbortController().signal)).toBeNull();
   });
 });
 

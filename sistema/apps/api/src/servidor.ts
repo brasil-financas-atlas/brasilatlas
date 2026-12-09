@@ -35,7 +35,7 @@ const app = criarApp({
 });
 
 registro.info(
-  { dicaGerada: config.DICAS_IA === "ligado" ? config.DICAS_MODELO : "desligada", leitura: config.LEITURA_IA },
+  { dicaGerada: config.DICAS_IA === "ligado" ? config.DICAS_MODELO : config.DICAS_IA, leitura: config.LEITURA_IA },
   "inteligência artificial",
 );
 

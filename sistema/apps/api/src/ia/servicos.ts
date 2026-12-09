@@ -4,7 +4,7 @@
  * e o aluno digita o que escreveu com a caneta.
  */
 import type { Config } from "../config.js";
-import { geradorClaude, type GeradorDica } from "./dica-gerada.js";
+import { geradorClaude, geradorProprio, type GeradorDica } from "./dica-gerada.js";
 import { leitorDeLetra, modeloClaude, modeloProprio, type LeitorDeLetra } from "./leitura.js";
 import { MODELO_PADRAO } from "./claude.js";
 
@@ -23,7 +23,7 @@ export const IA_DESLIGADA: ServicosIA = { dica: null, leitor: null, dicasPorHora
 
 type ConfigIA = Pick<
   Config,
-  "DICAS_IA" | "DICAS_MODELO" | "DICAS_POR_HORA" | "LEITURA_IA" | "LEITURA_URL" | "LEITURA_MODELO" | "LEITURA_CHAVE" | "LEITURAS_POR_HORA"
+  "DICAS_IA" | "DICAS_MODELO" | "DICAS_URL" | "DICAS_POR_HORA" | "LEITURA_IA" | "LEITURA_URL" | "LEITURA_MODELO" | "LEITURA_CHAVE" | "LEITURAS_POR_HORA"
 >;
 
 export function servicosIA(config: ConfigIA): ServicosIA {
@@ -40,8 +40,16 @@ export function servicosIA(config: ConfigIA): ServicosIA {
   } else if (config.LEITURA_IA === "claude") {
     leitor = leitorDeLetra(modeloClaude(config.LEITURA_MODELO || MODELO_PADRAO));
   }
+  let dica: GeradorDica | null = null;
+  if (config.DICAS_IA === "ligado") dica = geradorClaude(config.DICAS_MODELO);
+  else if (config.DICAS_IA === "proprio") {
+    if (!config.DICAS_URL) throw new Error("Configuração inválida: DICAS_URL (obrigatória com DICAS_IA=proprio)");
+    // DICAS_MODELO tem o Claude como padrão; para o modelo próprio, só vale se foi mudado.
+    const modelo = config.DICAS_MODELO.startsWith("claude-") ? undefined : config.DICAS_MODELO;
+    dica = geradorProprio({ url: config.DICAS_URL, ...(modelo ? { modelo } : {}), ...(config.LEITURA_CHAVE ? { chave: config.LEITURA_CHAVE } : {}) });
+  }
   return {
-    dica: config.DICAS_IA === "ligado" ? geradorClaude(config.DICAS_MODELO) : null,
+    dica,
     leitor,
     dicasPorHora: config.DICAS_POR_HORA,
     leiturasPorHora: config.LEITURAS_POR_HORA,
