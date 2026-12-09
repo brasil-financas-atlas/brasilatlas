@@ -528,3 +528,24 @@ def test_log_base_10_e_ln_natural_e_juros_dobrar():
     )
     assert r["primeiro_erro"] is None, r
     assert r["final"] == "confere", r
+
+
+def test_gabarito_em_fracao_e_lido_como_um_valor_so():
+    # Resposta em fração e em decimal equivalente conferem
+    r_frac = verificar(["4x = 3", "x = 3/4"], gabarito="3/4")
+    assert r_frac["primeiro_erro"] is None, r_frac
+    assert r_frac["final"] == "confere", r_frac
+
+    r_latex = verificar(["4x = 3", "x = 0,75"], gabarito=r"\frac{3}{4}")
+    assert r_latex["primeiro_erro"] is None, r_latex
+    assert r_latex["final"] == "confere", r_latex
+
+    r_neg = verificar(["4x = -3", "x = -3/4"], gabarito=r"-\frac{3}{4}")
+    assert r_neg["primeiro_erro"] is None, r_neg
+    assert r_neg["final"] == "confere", r_neg
+
+    # Numerador ou denominador sozinho NÃO pode dar confere
+    assert verificar(["x = 2"], gabarito="1/2")["final"] == "nao_confere"
+    assert verificar(["x = 1"], gabarito="1/2")["final"] == "nao_confere"
+    assert verificar(["x = 3"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"
+    assert verificar(["x = 4"], gabarito=r"\frac{3}{4}")["final"] == "nao_confere"

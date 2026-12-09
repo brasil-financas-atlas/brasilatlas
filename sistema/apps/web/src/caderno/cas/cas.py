@@ -872,13 +872,23 @@ def _mesmas_letras_equivalentes(eq1: sp.Expr, eq2: sp.Expr) -> bool | None:
 # Resposta final
 # --------------------------------------------------------------------------
 
+_FRAC_LATEX_GAB = re.compile(r"\\frac\s*\{\s*(-?\s*\d[\d.,]*)\s*\}\s*\{\s*(-?\s*\d[\d.,]*)\s*\}")
+_FRAC_CURTA_GAB = re.compile(r"\\frac\s*(\d)\s*(\d)")
+_NUM_OU_FRAC_GAB = re.compile(r"-?\s*\d[\d.,]*\s*/\s*-?\s*\d[\d.,]*|-?\s*\d[\d.,]*\s*%?")
+
+
 def _candidatos_do_gabarito(texto: str) -> list[tuple[sp.Expr, int | None, bool]]:
+    t = str(texto or "")
+    t = _FRAC_LATEX_GAB.sub(r"\1/\2", t)
+    t = _FRAC_CURTA_GAB.sub(r"\1/\2", t)
     valores: list[tuple[sp.Expr, int | None, bool]] = []
-    for pedaco in re.findall(r"-?\s*\d[\d.,]*\s*%?", str(texto or "")):
+    for pedaco in _NUM_OU_FRAC_GAB.findall(t):
         bruto = pedaco.replace(" ", "").rstrip(".,")
         try:
             norm = normalizar(bruto)
             expr = _ler_expressao(norm, ja_normalizado=True)
+            if expr.has(sp.zoo, sp.oo, sp.nan):
+                continue
             casas, eh_taxa = _info_literal_norm(norm)
             valores.append((expr, casas, eh_taxa))
         except ErroLeitura:
