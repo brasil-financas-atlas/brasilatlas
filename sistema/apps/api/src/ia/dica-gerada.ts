@@ -101,6 +101,32 @@ export function valoresDe(texto: string): number[] {
   return out;
 }
 
+/** Sem espaços, $, chaves e LaTeX de multiplicação, para comparar contas escritas de jeitos diferentes. */
+const compacto = (s: string) => s.replace(/\\cdot|\\times|·|×/g, "*").replace(/[\s${}]/g, "").toLowerCase();
+
+/**
+ * A dica traz uma conta montada (um sinal de igual) que o aluno não escreveu? Repetir uma igualdade que
+ * está nas linhas do aluno ou no enunciado ("substitua x = -5", "em x^2 = 36") não entrega nada.
+ */
+export function temContaNova(dica: string, fontes: string[]): boolean {
+  if (!dica.includes("=")) return false;
+  const doAluno = fontes.map(compacto);
+  // Procura com os espaços (palavras ficam separadas) e só depois compacta cada igualdade achada.
+  const igualdades = dica
+    .toLowerCase()
+    .replace(/\\cdot|\\times|·|×/g, "*")
+    .match(/[a-z0-9^+\-*/(),.√\\]+\s*=\s*[a-z0-9^+\-*/(),.√\\]+/g)
+    ?.map(compacto);
+  // Um "=" que não forma igualdade reconhecível conta como conta nova (por segurança).
+  if (!igualdades) return true;
+  return igualdades.some((eq) => {
+    const limpa = eq.replace(/^[(,.]+|[),.?]+$/g, "");
+    // Inteira, não pedaço: "x=8" não vale como citação de "3x=8+2".
+    const exata = new RegExp(`(?<![a-z0-9^.,])${limpa.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&")}(?![a-z0-9^.,])`);
+    return !doAluno.some((linha) => exata.test(linha));
+  });
+}
+
 const igual = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a));
 
 /**
@@ -113,15 +139,15 @@ export function motivoRecusa(
 ): "vazia" | "gabarito" | "conta_montada" | "numero_de_fora" | "nao_pergunta" | "longa" | null {
   const t = pergunta.trim();
   if (!t) return "vazia";
-  // "na linha 2" cita a resolução, não é um número da conta.
-  const daDica = valoresDe(t.replace(/\blinhas?\s+\d+/gi, ""));
+  // "na linha 2", "no passo 3", "a questão 1" citam a resolução, não são números da conta.
+  const daDica = valoresDe(t.replace(/\b(linhas?|passos?|etapas?|quest(?:ão|ões)|itens?|item)\s+\d+/gi, ""));
   const permitidos = valoresDe([contexto.enunciado, ...contexto.linhas].join("\n"));
   if (contexto.gabarito) {
     // Um valor do gabarito na dica só passa se o aluno já o escreveu ou o enunciado o traz.
     const doGabarito = valoresDe(contexto.gabarito).filter((g) => !permitidos.some((p) => igual(p, g)));
     if (daDica.some((v) => doGabarito.some((g) => igual(v, g)))) return "gabarito";
   }
-  if (/=|\\neq|\\approx|≈|≠/.test(t)) return "conta_montada";
+  if (/\\neq|\\approx|≈|≠/.test(t) || temContaNova(t, [contexto.enunciado, ...contexto.linhas])) return "conta_montada";
   if (daDica.some((v) => !permitidos.some((p) => igual(p, v)))) return "numero_de_fora";
   if (!t.endsWith("?")) return "nao_pergunta";
   if (t.length > LIMITE_DICA) return "longa";

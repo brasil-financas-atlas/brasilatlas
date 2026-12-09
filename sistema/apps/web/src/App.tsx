@@ -21,6 +21,7 @@ const BancoPage = lazy(() => import("./banco/BancoPage"));
 const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
 const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
+const ProvasPage = lazy(() => import("./provas/ProvasPage"));
 
 // O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
 // o link leva à demonstração com dados fictícios.
@@ -53,6 +54,9 @@ export default function App() {
           </a>
           <a href="#/conceitos" aria-current={caminho === "/conceitos" ? "page" : undefined}>
             Conceitos
+          </a>
+          <a href="#/provas" aria-current={caminho === "/provas" ? "page" : undefined}>
+            Provas
           </a>
         </nav>
         {!areaDoAluno && (
@@ -115,6 +119,8 @@ export default function App() {
           <BancoPage />
         ) : caminho === "/conceitos" ? (
           <ConceitosPage />
+        ) : caminho === "/provas" ? (
+          <ProvasPage />
         ) : caminho === "/demonstracao" ? (
           <DemonstracaoPage />
         ) : (

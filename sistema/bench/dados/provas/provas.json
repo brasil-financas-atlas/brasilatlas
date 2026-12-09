@@ -1,0 +1,77 @@
+[
+ {
+  "id": "p1",
+  "gabarito_texto": "Prova de Matemática - 9º ano\nQuestão 1. Resolva a equação 5x - 2 = 3x + 8.\nSolução: 5x - 3x = 8 + 2, logo 2x = 10 e x = 5.\n\nQuestão 2. Um produto custa R$ 200 e tem desconto de 15%. Qual o preço final?\nSolução: 15% de 200 = 30. Preço final = 200 - 30 = R$ 170.",
+  "esperado": [
+   {
+    "questao": 1,
+    "erro": true,
+    "linha": "5x - 3x = 8 - 2"
+   },
+   {
+    "questao": 2,
+    "erro": false
+   }
+  ]
+ },
+ {
+  "id": "p2",
+  "gabarito_texto": "Prova de Matemática - 9º ano\nQuestão 1. Resolva 2x + 3 = 11.\nSolução: 2x = 8, logo x = 4.\n\nQuestão 2. Resolva x² = 5x.\nSolução: x² - 5x = 0, x(x - 5) = 0, logo x = 0 ou x = 5.",
+  "esperado": [
+   {
+    "questao": 1,
+    "erro": false
+   },
+   {
+    "questao": 2,
+    "erro": true,
+    "linha": "x = 5"
+   }
+  ]
+ },
+ {
+  "id": "p3",
+  "gabarito_texto": "Prova de Matemática - 1º ano do ensino médio\nQuestão 1. Quanto R$ 1000 viram depois de 2 anos a juros compostos de 10% ao ano?\nSolução: M = 1000 · 1,1² = 1000 · 1,21 = R$ 1210.\n\nQuestão 2. Resolva 4x = 20.\nSolução: x = 20/4 = 5.",
+  "esperado": [
+   {
+    "questao": 1,
+    "erro": true,
+    "linha": "M = 1000 · (1 + 0,1 · 2)"
+   },
+   {
+    "questao": 2,
+    "erro": false
+   }
+  ]
+ },
+ {
+  "id": "p4",
+  "gabarito_texto": "Prova de Matemática - 9º ano\nQuestão 1. Resolva 3x - 7 = 2x + 1.\nSolução: 3x - 2x = 1 + 7, logo x = 8.\n\nQuestão 2. Uma camisa de R$ 80 teve desconto de 10%. Qual o preço final?\nSolução: 10% de 80 = 8. Preço final = 80 - 8 = R$ 72.",
+  "esperado": [
+   {
+    "questao": 1,
+    "erro": false
+   },
+   {
+    "questao": 2,
+    "erro": true,
+    "linha": "80 - 10 = 70"
+   }
+  ]
+ },
+ {
+  "id": "p5",
+  "gabarito_texto": "Prova de Matemática - 9º ano\nQuestão 1. Resolva x² = 25.\nSolução: x = 5 ou x = -5.\n\nQuestão 2. Calcule a área de um triângulo de base 6 cm e altura 4 cm.\nSolução: A = b · h / 2 = 6 · 4 / 2 = 12 cm².",
+  "esperado": [
+   {
+    "questao": 1,
+    "erro": true,
+    "linha": "x = 5"
+   },
+   {
+    "questao": 2,
+    "erro": false
+   }
+  ]
+ }
+]
