@@ -15,6 +15,7 @@ A pré-correção só SUGERE (Resolução CNE/CP 1/2026): o professor lê e deci
 from __future__ import annotations
 
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -132,6 +133,34 @@ CONFIG = {
 for _k, _v in CONFIG.items():
     setattr(rx, _k, _v)
 rx.OCR_WORKERS = 1
+
+# Cabeçalho de questão sem pontuação. O protótipo só reconhece "4. Título (40 pontos)"; uma prova de escola
+# costuma escrever só "Questão 1." e "Questão 2.", e aí o gabarito inteiro virava uma questão só: no Bench, as
+# duas questões da prova 3 foram revisadas juntas e o erro de juros (simples no lugar de compostos) passou como
+# "sem erros". Exige a palavra "Questão" no começo da linha, para não pegar passos numerados da solução.
+Q_HEAD_ESCOLA = re.compile(r"^[ \t]*Quest[aã]o[ \t]*(\d{1,2})[ \t]*(?:[.):]|[-–—])", re.M | re.I)
+
+_questoes_do_gabarito = rx.key_question_pages
+
+
+def questoes_do_gabarito(kdoc, cache: dict, log=print) -> dict:
+    """Como no protótipo; se ele achar uma questão só, tenta de novo com o cabeçalho sem pontuação."""
+    km = _questoes_do_gabarito(kdoc, cache, log)
+    if len(km["pages"]) > 1:
+        return km
+    estrito = rx.Q_HEAD
+    rx.Q_HEAD = Q_HEAD_ESCOLA
+    try:
+        outro = _questoes_do_gabarito(kdoc, cache, lambda _m: None)
+    finally:
+        rx.Q_HEAD = estrito
+    if len(outro["pages"]) > 1:
+        log(f"gabarito (cabeçalho sem pontuação): questões {', '.join(str(q) for q in outro['pages'])}")
+        return outro
+    return km
+
+
+rx.key_question_pages = questoes_do_gabarito
 
 # A imagem de cada página já vem pronta do aparelho (reduzida no lado maior).
 ge.page_png = lambda doc, i, long_side=1600: doc.paginas[i]._dados["imagem"]
