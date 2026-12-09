@@ -37,10 +37,16 @@ export interface Resultado {
   final: Final;
 }
 
+export interface ProgressoVerificador {
+  porcentagem: number;
+  etapa: "motor" | "pacotes" | "iniciando";
+}
+
 export type Pedido =
   | { id: number; tipo: "preparar" }
   | { id: number; tipo: "verificar"; linhas: string[]; gabarito: string | null; enunciado: string | null };
 
 export type Resposta =
   | { id: number; ok: true; resultado?: Resultado }
-  | { id: number; ok: false; erro: string };
+  | { id: number; ok: false; erro: string }
+  | { tipo: "progresso"; progresso: ProgressoVerificador };

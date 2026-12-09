@@ -42,14 +42,29 @@ test.describe("Página inicial (#/)", () => {
   }
 });
 
-test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado: certa confere e 225 - 5% = 220 marca linha 2 com dica pronta", async ({
+test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado sem CDN: certa confere e 225 - 5% = 220 marca linha 2 com dica pronta", async ({
   page,
+  context,
 }) => {
+  // Bloqueia qualquer pedido externo (CDN, PyPI etc.): o verificador precisa vir 100% do próprio site.
+  const pedidosExternos: string[] = [];
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/i, (route) => {
+    pedidosExternos.push(route.request().url());
+    return route.abort();
+  });
+
   await page.addInitScript(() => {
     localStorage.setItem("atlas.boasVindas", "1");
   });
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  const recursosPyodide: string[] = [];
+  page.on("response", (res) => {
+    if (res.url().includes("/pyodide/") && res.status() < 400) {
+      recursosPyodide.push(res.url());
+    }
+  });
 
   await page.goto("/#/caderno?problema=desconto-sucessivo");
 
@@ -58,10 +73,12 @@ test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado: certa con
     await botaoTeclado.click();
   }
 
-  // Espera o Pyodide terminar de carregar o verificador simbólico (CDN).
+  // Espera o Pyodide local terminar de carregar o verificador simbólico.
   await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
     timeout: 120_000,
   });
+  expect(pedidosExternos, "caderno não pode depender de CDN externa").toEqual([]);
+  expect(recursosPyodide.length, "Pyodide deve carregar de /pyodide/<versao>/").toBeGreaterThanOrEqual(7);
 
   // 1. Resolução certa linha a linha -> confere.
   const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
@@ -99,6 +116,7 @@ test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado: certa con
   await expect(dica).toBeVisible();
   await expect(dica).toContainText("Dica para a linha 2");
   await expect(dica.locator(".caderno-dica__texto")).not.toBeEmpty();
+  expect(pedidosExternos).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
 
@@ -152,6 +170,53 @@ test("caderno (#/caderno?problema=parcela-price): arredondamento intermediário 
     "Certo pelo caminho que você fez. Com mais casas no meio da conta, o valor exato é R$ 214,23.",
   );
   expect(pageErrors).toEqual([]);
+});
+
+test("caderno confere em modo avião na segunda visita (cache do Service Worker)", async ({ page, context }) => {
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/i, (route) => route.abort());
+  await context.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+
+  // 1ª visita: ativa o Service Worker e guarda o aplicativo e /pyodide/<versao>/* em cache.
+  await page.goto("/#/caderno?problema=desconto-sucessivo");
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
+    timeout: 120_000,
+  });
+  const swAtivo = await page.evaluate(() => !!navigator.serviceWorker?.controller);
+  expect(swAtivo, "Service Worker deve controlar a página em produção").toBe(true);
+  await page.close();
+
+  // 2ª visita em modo avião (offline): abre o caderno do cache e confere sem internet.
+  await context.setOffline(true);
+  const pageOffline = await context.newPage();
+  const pageErrors: string[] = [];
+  pageOffline.on("pageerror", (err) => pageErrors.push(err.message));
+
+  try {
+    await pageOffline.goto("/#/caderno?problema=desconto-sucessivo");
+    await expect(pageOffline.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", {
+      timeout: 60_000,
+    });
+
+    const linha1 = pageOffline.getByRole("textbox", { name: "Linha 1", exact: true });
+    await linha1.fill("250 - 10% de 250 = 225");
+    await linha1.press("Enter");
+    const linha2 = pageOffline.getByRole("textbox", { name: "Linha 2", exact: true });
+    await linha2.fill("225 - 5% de 225 = 213,75");
+    await linha2.press("Enter");
+    const linha3 = pageOffline.getByRole("textbox", { name: "Linha 3", exact: true });
+    await linha3.fill("R$ 213,75");
+
+    await pageOffline.getByRole("button", { name: "Conferir resolução" }).click();
+    await expect(pageOffline.locator(".caderno-final--ok")).toBeVisible({ timeout: 30_000 });
+    await expect(pageOffline.locator(".caderno-final--ok")).toContainText("confere");
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+    await pageOffline.close();
+  }
 });
 
 test("#/conceitos abre uma fórmula com KaTeX carregado sob demanda", async ({ page }) => {
@@ -226,7 +291,12 @@ test("#/demonstracao percorre o roteiro guiado inteiro", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
-test("#/provas sem servidor mostra mensagem de indisponibilidade sem travar", async ({ page }) => {
+test("#/provas sem servidor e sem CDN mostra mensagem de indisponibilidade sem travar", async ({ page, context }) => {
+  const pedidosExternos: string[] = [];
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/i, (route) => {
+    pedidosExternos.push(route.request().url());
+    return route.abort();
+  });
   await page.addInitScript(() => {
     localStorage.setItem("atlas.boasVindas", "1");
   });
@@ -251,5 +321,6 @@ test("#/provas sem servidor mostra mensagem de indisponibilidade sem travar", as
   await expect(alerta).not.toContainText(/erro 500/i);
   await expect(botao).toBeEnabled();
   await expect(botao).toHaveText("Pré-corrigir");
+  expect(pedidosExternos, "#/provas não pode depender de CDN/PyPI para Pyodide, SymPy ou ANTLR").toEqual([]);
   expect(pageErrors).toEqual([]);
 });

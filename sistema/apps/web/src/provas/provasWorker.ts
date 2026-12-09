@@ -17,12 +17,13 @@ import {
   MENSAGEM_PROVAS_INDISPONIVEL,
   mensagemErroModelo,
 } from "./executarTrabalhador";
+import { urlPyodide } from "../pyodide";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// A mesma versão do Pyodide do caderno (SymPy 1.14).
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// A mesma versão do Pyodide do caderno (SymPy 1.14 + ANTLR 4.11.1), servida do próprio site.
+const PYODIDE = urlPyodide(self.location.origin);
 const PASTA = "/home/pyodide/provas";
 const ARQUIVOS: Record<string, string> = {
   "ponte.py": ponte,
@@ -72,9 +73,8 @@ async function preparar(): Promise<Pyodide> {
     loadPyodide(opcoes: { indexURL: string }): Promise<Pyodide>;
   };
   const pyodide = await modulo.loadPyodide({ indexURL: PYODIDE });
-  await pyodide.loadPackage(["sympy", "micropip"]);
-  // O leitor de LaTeX do SymPy (parse_latex) usa o ANTLR 4.11, como no protótipo.
-  await pyodide.runPythonAsync('import micropip\nawait micropip.install("antlr4-python3-runtime==4.11.1")');
+  // O leitor de LaTeX do SymPy (parse_latex) usa o ANTLR 4.11.1, empacotado junto em /pyodide/<versao>/.
+  await pyodide.loadPackage(["sympy", "antlr4-python3-runtime"]);
   pyodide.FS.mkdirTree(PASTA);
   for (const [nome, codigo] of Object.entries(ARQUIVOS)) pyodide.FS.writeFile(`${PASTA}/${nome}`, codigo);
   pyodide.globals.set("chamar_js", chamarModelo);

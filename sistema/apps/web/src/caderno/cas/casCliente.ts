@@ -1,7 +1,8 @@
 /* Interface do verificador para as telas. Um só trabalhador para o aplicativo inteiro.
    Se uma conta travar (o SymPy pode demorar em expressões enormes), o trabalhador é
    reiniciado e a promessa falha com "demorou". */
-import type { Pedido, Resposta, Resultado } from "./tipos";
+import { aguardarServiceWorker, guardarRecursosDaPagina } from "../../swRegistro";
+import type { Pedido, ProgressoVerificador, Resposta, Resultado } from "./tipos";
 
 const LIMITE_MS = 15_000;
 const LIMITE_PREPARO_MS = 120_000; // a primeira carga baixa alguns megabytes
@@ -13,10 +14,27 @@ interface Pendente {
 }
 
 type PedidoSemId = Pedido extends infer P ? (P extends { id: number } ? Omit<P, "id"> : never) : never;
+type OuvinteProgresso = (progresso: ProgressoVerificador) => void;
 
 let trabalhador: Worker | null = null;
 let proximoId = 1;
 const pendentes = new Map<number, Pendente>();
+const ouvintesProgresso = new Set<OuvinteProgresso>();
+let ultimoProgresso: ProgressoVerificador | null = null;
+
+function notificarProgresso(progresso: ProgressoVerificador) {
+  ultimoProgresso = progresso;
+  for (const ouvir of ouvintesProgresso) ouvir(progresso);
+}
+
+/** Acompanha o progresso do carregamento do verificador em texto (devolve função para cancelar). */
+export function observarProgressoVerificador(ouvinte: OuvinteProgresso): () => void {
+  ouvintesProgresso.add(ouvinte);
+  if (ultimoProgresso) ouvinte(ultimoProgresso);
+  return () => {
+    ouvintesProgresso.delete(ouvinte);
+  };
+}
 
 function reiniciar(motivo: Error) {
   trabalhador?.terminate();
@@ -31,6 +49,10 @@ function reiniciar(motivo: Error) {
 function criar(): Worker {
   const novo = new Worker(new URL("./casWorker.ts", import.meta.url), { type: "module" });
   novo.onmessage = ({ data }: MessageEvent<Resposta>) => {
+    if ("tipo" in data) {
+      notificarProgresso(data.progresso);
+      return;
+    }
     const p = pendentes.get(data.id);
     if (!p) return;
     pendentes.delete(data.id);
@@ -62,10 +84,16 @@ let preparo: Promise<unknown> | null = null;
 export function prepararVerificador(): Promise<unknown> {
   preparo =
     preparo ??
-    enviar({ tipo: "preparar" }, LIMITE_PREPARO_MS).catch((erro: unknown) => {
-      preparo = null;
-      throw erro;
-    });
+    aguardarServiceWorker()
+      .then(() => {
+        guardarRecursosDaPagina();
+        return enviar({ tipo: "preparar" }, LIMITE_PREPARO_MS);
+      })
+      .catch((erro: unknown) => {
+        preparo = null;
+        ultimoProgresso = null;
+        throw erro;
+      });
   return preparo;
 }
 

@@ -6,8 +6,8 @@ const raizWeb = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 /**
  * Testes de ponta a ponta contra o build de produção servido por `vite preview`.
- * Os tempos limites são folgados porque o Pyodide (SymPy no caderno e micropip/antlr4
- * em #/provas) é baixado da CDN na primeira execução.
+ * O Pyodide e os pacotes Python (SymPy, mpmath e ANTLR 4.11.1) são servidos do próprio
+ * build em `/pyodide/<versao>/`, sem depender de CDN ou PyPI.
  */
 export default defineConfig({
   testDir: ".",
