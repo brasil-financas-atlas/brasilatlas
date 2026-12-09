@@ -797,10 +797,16 @@ def _usa_o_resultado(valor: sp.Expr, atual: Linha) -> bool:
     """A linha nova contém, como número, o resultado da linha de cima?"""
     if valor.free_symbols or atual.texto_normalizado is None:
         return False
-    for pedaco in re.findall(r"\d+(?:\.\d+)?", atual.texto_normalizado):
-        casas_p = len(pedaco.split(".", 1)[1]) if "." in pedaco else 0
-        if _iguais(valor, sp.Rational(pedaco), casas_b=casas_p)[0]:
-            return True
+    t = atual.texto_normalizado
+    for m in re.finditer(r"(-?)\s*(\d+(?:\.\d+)?)", t):
+        sinal, num = m.group(1), m.group(2)
+        casas_p = len(num.split(".", 1)[1]) if "." in num else 0
+        antes = t[: m.start()].rstrip()
+        eh_subtracao = bool(sinal and antes and (antes[-1].isalnum() or antes[-1] == ")"))
+        candidatos = [num] if not sinal else ([num, "-" + num] if eh_subtracao else ["-" + num])
+        for cand in candidatos:
+            if _iguais(valor, sp.Rational(cand), casas_b=casas_p)[0]:
+                return True
     return False
 
 

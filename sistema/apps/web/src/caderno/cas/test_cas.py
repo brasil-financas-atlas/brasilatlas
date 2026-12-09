@@ -643,3 +643,19 @@ def test_subscritos_detectam_raiz_errada_e_raiz_esquecida():
 
     r_falta = verificar(["x^2 - 5x + 6 = 0", "x1 = 2"], gabarito="x = 2 ou x = 3")
     assert r_falta["final"] == "faltou_solucao", r_falta
+
+
+def test_conta_nova_com_resultado_negativo_da_linha_anterior():
+    r = verificar(["3 - 8", "= -5", "-5 * 2", "= -10"], gabarito="-10")
+    assert r["primeiro_erro"] is None, r
+    assert estados(r) == ["inicio", "ok", "inicio", "ok"], r
+    assert r["linhas"][2]["nota"] == "nova_conta", r
+    assert r["final"] == "confere", r
+
+    r_par = verificar(["3 - 8", "= -5", "(-5) * 2", "= -10"], gabarito="-10")
+    assert r_par["primeiro_erro"] is None, r_par
+    assert r_par["final"] == "confere", r_par
+
+    # Não usar o resultado negativo (sinal trocado) continua sendo erro
+    r_err = verificar(["3 - 8", "= -5", "5 * 2", "= 10"])
+    assert r_err["primeiro_erro"] == 3, r_err
