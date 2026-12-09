@@ -1051,3 +1051,158 @@ def test_casos_problemas_resolucao_errada(caso):
     else:
         assert r["primeiro_erro"] is None, r
         assert r["final"] == err["final"], r
+
+
+# --- rodada adversarial 15: notações escolares, unidades, sistemas 2x2 e 80 casos ----
+
+def test_x_como_vezes_sem_quebrar_variavel_x():
+    r = verificar(["3/15 = 5/x", "3x = 15 x 5", "3x = 75", "x = 75 ÷ 3 = 25"], gabarito="25")
+    assert r["primeiro_erro"] is None, r
+    assert r["final"] == "confere", r
+
+    # "2 x + 3 = 7" e "2 x - 3 = 7" continuam usando x como incógnita
+    r_mais = verificar(["2 x + 3 = 7", "2x = 4", "x = 2"], gabarito="x = 2")
+    assert r_mais["primeiro_erro"] is None, r_mais
+    assert r_mais["final"] == "confere", r_mais
+
+    r_menos = verificar(["2 x - 3 = 7", "2x = 10", "x = 5"], gabarito="x = 5")
+    assert r_menos["primeiro_erro"] is None, r_menos
+    assert r_menos["final"] == "confere", r_menos
+
+
+def test_fracao_de_quantidade():
+    r_ok = verificar(["3/4 de 80 = 3 x 80 ÷ 4", "= 240 ÷ 4", "= 60"], gabarito="60")
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert r_ok["final"] == "confere", r_ok
+
+    r_latex = verificar([r"\frac{2}{5} de 100 = 40"], gabarito="40")
+    assert r_latex["primeiro_erro"] is None, r_latex
+    assert r_latex["final"] == "confere", r_latex
+
+    r_err = verificar(["3/4 de 60 = 60 ÷ 3 x 4", "= 80"], gabarito="45")
+    assert r_err["primeiro_erro"] == 1, r_err
+    assert r_err["final"] != "confere", r_err
+
+
+def test_unidades_conversoes_dimensoes_e_variaveis_de_uma_letra():
+    # Conversões válidas
+    for linhas, gab in (
+        (["2,5 km = 2,5 x 1000 m = 2.500 m"], "2500 m"),
+        (["1,5 h = 1,5 x 60 min", "Logo, 90 min"], "90 min"),
+        (["72 km/h = 72 ÷ 3,6 m/s = 20 m/s"], "20 m/s"),
+        (["500 mL = 0,5 L"], "0,5 L"),
+        (["2 m + 30 cm = 230 cm"], "230 cm"),
+        (["8 cm x 5 cm = 40 cm²"], "40 cm²"),
+        (["A = 8 x 5", "A = 40 cm²"], "40 cm²"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] is None, (linhas, r)
+        assert r["final"] == "confere", (linhas, r)
+
+    # Erros de conversão e de dimensão física
+    for linhas, gab in (
+        (["2,5 km = 250 m"], "2500 m"),
+        (["1,5 h = 150 min"], "90 min"),
+        (["72 km/h = 72 x 3,6 m/s = 259,2 m/s"], "20 m/s"),
+        (["8 cm x 5 cm = 40 cm"], "40 cm²"),
+    ):
+        r = verificar(linhas, gabarito=gab)
+        assert r["primeiro_erro"] == 1, (linhas, r)
+        assert r["final"] != "confere", (linhas, r)
+
+    # Unidade errada na resposta final contra gabarito com outra dimensão não confere
+    r_dim_gab = verificar(["A = 8 x 5", "A = 40 cm"], gabarito="40 cm²")
+    assert r_dim_gab["final"] == "nao_confere", r_dim_gab
+
+    # Letras m, h, s, g usadas como variáveis algébricas não viram unidades
+    r_var = verificar(["2m + 3 = 7", "2m = 4", "m = 2"], gabarito="m = 2")
+    assert r_var["primeiro_erro"] is None, r_var
+    assert r_var["final"] == "confere", r_var
+
+    r_var_h = verificar(["h = 10", "2 h = 20"])
+    assert r_var_h["primeiro_erro"] is None, r_var_h
+
+
+def test_inequacoes_unicode_nunca_viram_erro_nem_confere():
+    r_certa = verificar(["4x - 2 ≥ 2x + 6", "2x ≥ 8", "x ≥ 4"], gabarito="x >= 4")
+    assert r_certa["primeiro_erro"] is None, r_certa
+    assert all(e == "ilegivel" for e in estados(r_certa)), r_certa
+    assert all("desigualdades" in (l["motivo"] or "") for l in r_certa["linhas"]), r_certa
+
+    # Gabarito com desigualdade nunca dá confere para uma igualdade
+    r_gab = verificar(["x = 4"], gabarito="x > 4")
+    assert r_gab["final"] == "indeciso", r_gab
+
+
+def test_erro_em_linha_nunca_fecha_como_confere():
+    # Mesmo que o número à direita coincida com o gabarito, 7 + 8 + 9 ÷ 3 = 18 != 8
+    r = verificar(["7 + 8 + 9 ÷ 3 = 8"], gabarito="8")
+    assert r["primeiro_erro"] == 1, r
+    assert r["final"] != "confere", r
+
+
+def test_sistemas_2x2_substituicao_adicao_resumo_e_erros():
+    r_ok = verificar(
+        [
+            "x + y = 10",
+            "x - y = 2",
+            "x = 10 - y",
+            "(10 - y) - y = 2",
+            "10 - 2y = 2",
+            "-2y = -8",
+            "y = 4",
+            "x = 10 - 4 = 6",
+            "Logo, x = 6 e y = 4",
+        ],
+        gabarito="x = 6 e y = 4",
+    )
+    assert r_ok["primeiro_erro"] is None, r_ok
+    assert all(e in ("inicio", "ok") for e in estados(r_ok)), r_ok
+    assert r_ok["final"] == "confere", r_ok
+
+    # Só achar uma incógnita marca faltou_solucao
+    r_falta = verificar(["2x + y = 7", "x - y = 2", "3x = 9", "x = 3"], gabarito="x = 3 e y = 1")
+    assert r_falta["primeiro_erro"] is None, r_falta
+    assert r_falta["final"] == "faltou_solucao", r_falta
+
+    # Coincidência não-linear que passa por (6, 4) não vira ok (fica indeciso)
+    r_nl = verificar(["x + y = 10", "x - y = 2", "x^2 - y^2 = 20", "x = 6"], gabarito="x = 6 e y = 4")
+    assert r_nl["linhas"][2]["estado"] == "indeciso", r_nl
+
+    # Erro de sinal ao isolar é apontado na linha 3
+    r_err = verificar(["x + y = 10", "x - y = 2", "x = 10 + y"], gabarito="x = 6 e y = 4")
+    assert r_err["primeiro_erro"] == 3, r_err
+    assert r_err["tipo_erro"] == "sinal", r_err
+
+
+_ARQ_ADV = Path(__file__).with_name("casos_adversariais.json")
+_CASOS_ADV = json.loads(_ARQ_ADV.read_text(encoding="utf-8"))
+
+
+def test_casos_adversariais_tem_80_metade_certa_metade_errada():
+    assert len(_CASOS_ADV) == 80
+    assert sum(1 for c in _CASOS_ADV if c["esperado"] == "certa") == 40
+    assert sum(1 for c in _CASOS_ADV if isinstance(c["esperado"], int)) == 40
+
+
+@pytest.mark.parametrize("caso", [pytest.param(c, id=c["id"]) for c in _CASOS_ADV])
+def test_casos_adversariais_regra_de_ouro(caso):
+    r = verificar(caso["linhas"], gabarito=caso["gabarito"])
+    sts = estados(r)
+    esp = caso["esperado"]
+
+    if caso["tema"] == "Inequação simples":
+        # Desigualdades ficam honestamente sem conferência: nunca erro em certa nem ok em errada.
+        assert r["primeiro_erro"] is None, r
+        assert all(s in ("indeciso", "ilegivel") for s in sts), r
+        assert r["final"] != "confere", r
+        return
+
+    if esp == "certa":
+        assert r["primeiro_erro"] is None, r
+        assert all(s in ("inicio", "ok", "aviso", "vazia") for s in sts), r
+        assert r["final"] == "confere", r
+    else:
+        assert r["primeiro_erro"] == esp, r
+        assert sts[esp - 1] == "erro", r
+        assert r["final"] != "confere", r
