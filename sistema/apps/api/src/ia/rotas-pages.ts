@@ -1,12 +1,10 @@
 /*
  * Rotas de IA do caderno para as funções da Cloudflare Pages (site principal e projeto de teste),
  * enquanto o servidor com banco não está no ar. Chamam um modelo com a interface de chat
- * (por padrão um gratuito da OpenRouter) com as mesmas regras do servidor: leitura com releitura
- * suspeita, instruções e filtro da dica. Sem Node: só fetch e Web Crypto.
+ * (na OpenRouter: o Qwen do protótipo e, de reserva, gratuitos) com as mesmas regras do servidor:
+ * leitura com releitura suspeita, instruções e filtro da dica. Sem Node: só fetch e Web Crypto.
  *
  * Segredo: OPENROUTER_KEY. Variáveis opcionais: IA_MODELO, IA_MODELO_RESERVA, IA_URL.
- * Modelo principal sem raciocínio (responde em cerca de 1 s); se ele falhar ou bater no limite da
- * camada gratuita, tenta o de reserva com raciocínio baixo.
  * Sem a chave, a IA fica desligada: o caderno usa a dica pronta e o aluno digita as linhas.
  */
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
@@ -20,12 +18,19 @@ export interface AmbienteIA {
   IA_URL?: string;
 }
 
-/** Principal e reserva. Na OpenRouter, `reasoning` desliga ou baixa o raciocínio (sem ele, a leitura leva 1 s em vez de 10). */
+/**
+ * Em ordem: o mesmo modelo do protótipo Atlas Ink (Qwen3.6-35B-A3B, pago e barato: cerca de
+ * US$ 0,00004 por linha lida) e, se a conta recusar ou ele falhar, os gratuitos (com teto diário de
+ * pedidos sem crédito). Na OpenRouter, `reasoning` desliga ou baixa o raciocínio: sem ele, a leitura
+ * leva 1 s em vez de 10.
+ */
 function modelos(env: AmbienteIA): OpcoesProprio[] {
   const url = env.IA_URL || "https://openrouter.ai/api/v1/chat/completions";
   const chave = env.OPENROUTER_KEY ?? "";
+  const sem = { reasoning: { enabled: false } };
   return [
-    { url, chave, modelo: env.IA_MODELO || "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: { reasoning: { enabled: false } } },
+    { url, chave, modelo: env.IA_MODELO || "qwen/qwen3.6-35b-a3b", maxTokens: 600, corpoExtra: sem },
+    { url, chave, modelo: "nvidia/nemotron-3.5-super-vl:free", maxTokens: 600, corpoExtra: sem },
     { url, chave, modelo: env.IA_MODELO_RESERVA || "meta/muse-ember-1.1:free", maxTokens: 4000, corpoExtra: { reasoning: { effort: "low" } } },
   ];
 }
