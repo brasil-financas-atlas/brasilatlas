@@ -17,8 +17,9 @@ import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio, type PaginaLida } from "./leitura.js";
 import { lerPaginaClaude, modeloClaude } from "./leitura-claude.js";
+import { exigirSessao, type AmbienteSegurancaPages } from "./seguranca-pages.js";
 
-export interface AmbienteIA {
+export interface AmbienteIA extends AmbienteSegurancaPages {
   ANTHROPIC_API_KEY?: string;
   IA_CLAUDE_MODELO?: string;
   OPENROUTER_KEY?: string;
@@ -111,6 +112,8 @@ const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 /** POST /v1/caderno/leitura?tracos=N: a imagem PNG de uma linha vira o LaTeX dela. A imagem não é guardada. */
 export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
   const png = new Uint8Array(await request.arrayBuffer());
@@ -138,6 +141,8 @@ export function lerPedidoDica(d: unknown): PedidoDica | null {
 
 /** POST /v1/caderno/dica-teste: dica do erro no caderno livre, com o filtro das atividades. Falhou: dica pronta. */
 export async function dicaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  if ("resposta" in auth) return auth.resposta;
   const pedido = lerPedidoDica(await request.json().catch(() => null));
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
   const pronta = dicaPronta(pedido.tipoErro);
@@ -155,6 +160,8 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
 
 /** POST /v1/caderno/pagina: a foto de uma página (JPEG ou PNG) vira enunciado e linhas. A foto não é guardada. */
 export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
+  if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
   const foto = new Uint8Array(await request.arrayBuffer());
   const jpeg = foto[0] === 0xff && foto[1] === 0xd8;

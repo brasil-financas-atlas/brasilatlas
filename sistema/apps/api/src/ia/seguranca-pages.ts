@@ -1,0 +1,181 @@
+/*
+ * Camada de segurança das rotas de IA na Cloudflare Pages (sem dependências externas).
+ * - Sessão obrigatória (cookie via API_ORIGEM/SEGREDO_REPASSE ou JWT via JWKS com cache).
+ * - Sem vazar segredos, textos de alunos ou cabeçalhos de autorização.
+ */
+
+export type PapelIA = "aluno" | "professor" | "direcao";
+
+export interface SessaoIA {
+  usuarioId: string;
+  papel: PapelIA;
+}
+
+export interface AmbienteSegurancaPages {
+  API_ORIGEM?: string;
+  SEGREDO_REPASSE?: string;
+  SUPABASE_JWKS_URL?: string;
+  /** Gancho opcional para testes (evita chamadas de rede). */
+  verificarSessao?: (request: Request) => Promise<SessaoIA | null>;
+}
+
+export const respostaProblema = (status: number, title: string) =>
+  new Response(JSON.stringify({ type: "about:blank", title, status }), {
+    status,
+    headers: { "content-type": "application/problem+json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+// ------------------------------------------------------------------ JWKS (cache em memória por isolado)
+
+interface JwkChave {
+  kid?: string;
+  kty: string;
+  alg?: string;
+  n?: string;
+  e?: string;
+  crv?: string;
+  x?: string;
+  y?: string;
+}
+
+const cacheJwks = new Map<string, { expiraEm: number; chaves: JwkChave[] }>();
+const TTL_JWKS_MS = 10 * 60_000;
+
+export function limparCacheJwks() {
+  cacheJwks.clear();
+}
+
+function base64UrlParaBytes(s: string): Uint8Array<ArrayBuffer> {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const buf = new ArrayBuffer(bin.length);
+  const out = new Uint8Array(buf);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function obterChavesJwks(url: string, buscar: typeof fetch): Promise<JwkChave[]> {
+  const agora = Date.now();
+  const salvo = cacheJwks.get(url);
+  if (salvo && salvo.expiraEm > agora) return salvo.chaves;
+  const r = await buscar(url, { method: "GET" }).catch(() => null);
+  if (!r || !r.ok) return [];
+  const dados = (await r.json().catch(() => null)) as { keys?: JwkChave[] } | null;
+  const chaves = Array.isArray(dados?.keys) ? dados.keys : [];
+  if (chaves.length > 0) cacheJwks.set(url, { expiraEm: agora + TTL_JWKS_MS, chaves });
+  return chaves;
+}
+
+async function verificarJwtJwks(token: string, jwksUrl: string, buscar: typeof fetch): Promise<SessaoIA | null> {
+  const partes = token.split(".");
+  if (partes.length !== 3) return null;
+  const [cabB64, cargaB64, assB64] = partes as [string, string, string];
+  let cab: { alg?: string; kid?: string };
+  let carga: { sub?: string; exp?: number; papel?: string; app_metadata?: { papel?: string; role?: string }; role?: string };
+  try {
+    cab = JSON.parse(new TextDecoder().decode(base64UrlParaBytes(cabB64)));
+    carga = JSON.parse(new TextDecoder().decode(base64UrlParaBytes(cargaB64)));
+  } catch {
+    return null;
+  }
+  if (!carga.sub || typeof carga.exp !== "number" || carga.exp * 1000 <= Date.now()) return null;
+  const alg = cab.alg;
+  if (alg !== "RS256" && alg !== "ES256") return null;
+
+  const chaves = await obterChavesJwks(jwksUrl, buscar);
+  const candidata = chaves.find((k) => (!cab.kid || k.kid === cab.kid) && (alg === "RS256" ? k.kty === "RSA" : k.kty === "EC"));
+  if (!candidata) return null;
+
+  try {
+    const algoritmoImport =
+      alg === "RS256"
+        ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }
+        : { name: "ECDSA", namedCurve: candidata.crv ?? "P-256" };
+    const algoritmoVerify =
+      alg === "RS256"
+        ? { name: "RSASSA-PKCS1-v1_5" }
+        : { name: "ECDSA", hash: "SHA-256" };
+    const chave = await crypto.subtle.importKey("jwk", candidata as JsonWebKey, algoritmoImport, false, ["verify"]);
+    const ok = await crypto.subtle.verify(
+      algoritmoVerify,
+      chave,
+      base64UrlParaBytes(assB64),
+      new TextEncoder().encode(`${cabB64}.${cargaB64}`),
+    );
+    if (!ok) return null;
+  } catch {
+    return null;
+  }
+
+  const bruto = carga.papel ?? carga.app_metadata?.papel ?? carga.app_metadata?.role ?? carga.role ?? "aluno";
+  const papel: PapelIA = bruto === "direcao" || bruto === "professor" ? bruto : "aluno";
+  return { usuarioId: carga.sub, papel };
+}
+
+// ------------------------------------------------------------------ Verificação via API_ORIGEM (cookie Better Auth)
+
+async function verificarSessaoCookie(
+  request: Request,
+  env: AmbienteSegurancaPages,
+  buscar: typeof fetch,
+): Promise<SessaoIA | null> {
+  const cookie = request.headers.get("cookie");
+  if (!cookie || !env.API_ORIGEM || !env.SEGREDO_REPASSE) return null;
+  const origem = new URL(env.API_ORIGEM);
+  if (origem.protocol !== "https:" && origem.hostname !== "localhost" && origem.hostname !== "127.0.0.1") return null;
+
+  const headers = { cookie, "x-atlas-repasse": env.SEGREDO_REPASSE };
+
+  // Tenta /v1/eu primeiro (direção/professor) e, se for aluno ou 403, tenta /v1/aluno.
+  const rEu = await buscar(new URL("/v1/eu", origem), { method: "GET", headers }).catch(() => null);
+  if (rEu && rEu.ok) {
+    const dados = (await rEu.json().catch(() => null)) as {
+      email?: string;
+      escolaAtual?: string | null;
+      escolas?: { id: string; papeis: string[] }[];
+    } | null;
+    if (dados?.email) {
+      const atual = dados.escolas?.find((e) => e.id === dados.escolaAtual) ?? dados.escolas?.[0];
+      const papeis = atual?.papeis ?? [];
+      const papel: PapelIA = papeis.includes("direcao")
+        ? "direcao"
+        : papeis.includes("professor")
+          ? "professor"
+          : "aluno";
+      return { usuarioId: dados.email, papel };
+    }
+  }
+
+  const rAluno = await buscar(new URL("/v1/aluno", origem), { method: "GET", headers }).catch(() => null);
+  if (rAluno && rAluno.ok) {
+    const dados = (await rAluno.json().catch(() => null)) as { nome?: string; escola?: string } | null;
+    if (dados?.nome) return { usuarioId: `aluno:${dados.escola ?? ""}:${dados.nome}`, papel: "aluno" };
+  }
+  return null;
+}
+
+/** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403. */
+export async function exigirSessao(
+  request: Request,
+  env: AmbienteSegurancaPages,
+  papeisAceitos: readonly PapelIA[],
+  buscar: typeof fetch = fetch,
+): Promise<{ sessao: SessaoIA } | { resposta: Response }> {
+  let sessao: SessaoIA | null = null;
+  if (env.verificarSessao) {
+    sessao = await env.verificarSessao(request);
+  } else {
+    const auth = request.headers.get("authorization") ?? "";
+    if (auth.startsWith("Bearer ") && env.SUPABASE_JWKS_URL) {
+      sessao = await verificarJwtJwks(auth.slice(7).trim(), env.SUPABASE_JWKS_URL, buscar);
+    }
+    if (!sessao) {
+      sessao = await verificarSessaoCookie(request, env, buscar);
+    }
+  }
+  if (!sessao) return { resposta: respostaProblema(401, "É preciso entrar.") };
+  if (!papeisAceitos.includes(sessao.papel)) {
+    return { resposta: respostaProblema(403, "Sem permissão para esta ação.") };
+  }
+  return { sessao };
+}

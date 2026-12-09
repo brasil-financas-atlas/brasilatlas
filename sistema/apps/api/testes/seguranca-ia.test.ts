@@ -1,0 +1,104 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dicaPages, lerLinhaPages, lerPaginaPages } from "../src/ia/rotas-pages.js";
+import { modeloProvas } from "../src/ia/provas-pages.js";
+import { exigirSessao, limparCacheJwks, type SessaoIA } from "../src/ia/seguranca-pages.js";
+
+const PNG_MIN = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const sessaoAluno = async (): Promise<SessaoIA> => ({ usuarioId: "aluno-1", papel: "aluno" });
+const sessaoProfessor = async (): Promise<SessaoIA> => ({ usuarioId: "prof-1", papel: "professor" });
+
+afterEach(() => {
+  limparCacheJwks();
+  vi.restoreAllMocks();
+});
+
+describe("Item 1: sessão obrigatória nas rotas de IA do Pages", () => {
+  it("sem sessão responde 401 em todas as rotas sem chamar nenhum provedor", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch");
+    const envIA = { ANTHROPIC_API_KEY: "chave-teste", OPENROUTER_KEY: "or-teste" };
+    const envProvas = { ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa" };
+
+    expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), envIA)).status).toBe(401);
+    expect((await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }), envIA)).status).toBe(401);
+    expect(
+      (
+        await dicaPages(
+          new Request("https://brasilatlas.org/v1/caderno/dica-teste", {
+            method: "POST",
+            body: JSON.stringify({ enunciado: "2x=4", linhas: ["2x=4"], linha: 1, tipoErro: null }),
+          }),
+          envIA,
+        )
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await modeloProvas(
+          new Request("https://brasilatlas.org/v1/provas/modelo", {
+            method: "POST",
+            headers: { "x-senha": "certa" },
+            body: JSON.stringify({ messages: [{ role: "user", content: "oi" }] }),
+          }),
+          envProvas,
+        )
+      ).status,
+    ).toBe(401);
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it("sessão de aluno em /v1/provas/modelo responde 403", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch");
+    const r = await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        headers: { "x-senha": "certa" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "oi" }] }),
+      }),
+      { ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa", verificarSessao: sessaoAluno },
+    );
+    expect(r.status).toBe(403);
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it("verifica JWT RS256 via JWKS em cache sem chamar o provedor a cada pedido", async () => {
+    const par = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const jwkPub = { ...(await crypto.subtle.exportKey("jwk", par.publicKey)), kid: "k1", alg: "RS256" };
+    const b64u = (b: Uint8Array) =>
+      btoa(String.fromCharCode(...b))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+    const assinar = async (payload: Record<string, unknown>) => {
+      const h = b64u(new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "k1" })));
+      const p = b64u(new TextEncoder().encode(JSON.stringify(payload)));
+      const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", par.privateKey, new TextEncoder().encode(`${h}.${p}`)));
+      return `${h}.${p}.${b64u(sig)}`;
+    };
+
+    const buscarJwks = vi.fn(async () => new Response(JSON.stringify({ keys: [jwkPub] }), { status: 200 }));
+    const env = { SUPABASE_JWKS_URL: "https://proj.supabase.co/auth/v1/.well-known/jwks.json" };
+    const tokenOk = await assinar({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 300, papel: "professor" });
+    const tokenExpirado = await assinar({ sub: "u1", exp: Math.floor(Date.now() / 1000) - 10, papel: "professor" });
+
+    const r1 = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tokenOk}` } }), env, ["professor"], buscarJwks as typeof fetch);
+    const r2 = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tokenOk}` } }), env, ["professor"], buscarJwks as typeof fetch);
+    expect("sessao" in r1 && r1.sessao).toEqual({ usuarioId: "u1", papel: "professor" });
+    expect("sessao" in r2 && r2.sessao).toEqual({ usuarioId: "u1", papel: "professor" });
+    // JWKS buscado apenas 1 vez (cache funcionou).
+    expect(buscarJwks).toHaveBeenCalledTimes(1);
+
+    const rExp = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tokenExpirado}` } }), env, ["professor"], buscarJwks as typeof fetch);
+    expect("resposta" in rExp && rExp.resposta.status).toBe(401);
+  });
+
+  it("sessão de professor autoriza /v1/provas/modelo e aluno autoriza caderno", async () => {
+    const r = await exigirSessao(new Request("https://brasilatlas.org/v1/caderno/leitura"), { verificarSessao: sessaoAluno }, ["aluno", "professor", "direcao"]);
+    expect("sessao" in r && r.sessao.papel).toBe("aluno");
+    const rProf = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo"), { verificarSessao: sessaoProfessor }, ["professor", "direcao"]);
+    expect("sessao" in rProf && rProf.sessao.papel).toBe("professor");
+  });
+});

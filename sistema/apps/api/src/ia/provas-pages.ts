@@ -15,7 +15,9 @@
  * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
  */
 
-export interface AmbienteProvas {
+import { exigirSessao, type AmbienteSegurancaPages } from "./seguranca-pages.js";
+
+export interface AmbienteProvas extends AmbienteSegurancaPages {
   OPENROUTER_KEY?: string;
   SENHA_PROVAS?: string;
   PROVAS_MODELO?: string;
@@ -169,8 +171,10 @@ export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Re
 }
 
 export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
-  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || !env.SENHA_PROVAS) return problema(503, "A correção de provas ainda não foi ligada neste site.");
-  if (!iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
+  const auth = await exigirSessao(request, env, ["professor", "direcao"]);
+  if ("resposta" in auth) return auth.resposta;
+  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY)) return problema(503, "A correção de provas ainda não foi ligada neste site.");
+  if (env.SENHA_PROVAS && !iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
   const tamanho = Number(request.headers.get("content-length") ?? "0");
   if (tamanho > MAX_CORPO_BYTES) return problema(413, "Pedido grande demais.");
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null;
