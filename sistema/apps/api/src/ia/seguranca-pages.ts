@@ -24,6 +24,10 @@ export interface AmbienteSegurancaPages {
   API_ORIGEM?: string;
   SEGREDO_REPASSE?: string;
   SUPABASE_JWKS_URL?: string;
+  /** Público esperado no campo `aud` do JWT do Supabase (padrão: "authenticated"). */
+  SUPABASE_JWT_AUD?: string;
+  /** Emissor esperado no campo `iss` do JWT do Supabase; se definido, precisa bater exatamente. */
+  SUPABASE_JWT_ISS?: string;
   /** Com "1", libera as rotas do caderno (leitura, página, dica) sem sessão, com cota por IP. */
   IA_ABERTA?: string;
   /** Sal fixo do ambiente para resumir CF-Connecting-IP em SHA-256 (nunca guarda o IP em claro). */
@@ -91,12 +95,25 @@ async function obterChavesJwks(url: string, buscar: typeof fetch): Promise<JwkCh
   return chaves;
 }
 
-async function verificarJwtJwks(token: string, jwksUrl: string, buscar: typeof fetch): Promise<SessaoIA | null> {
+async function verificarJwtJwks(
+  token: string,
+  jwksUrl: string,
+  buscar: typeof fetch,
+  opcoes?: { audEsperado?: string; issEsperado?: string },
+): Promise<SessaoIA | null> {
   const partes = token.split(".");
   if (partes.length !== 3) return null;
   const [cabB64, cargaB64, assB64] = partes as [string, string, string];
   let cab: { alg?: string; kid?: string };
-  let carga: { sub?: string; exp?: number; papel?: string; app_metadata?: { papel?: string; role?: string }; role?: string };
+  let carga: {
+    sub?: string;
+    exp?: number;
+    aud?: string | string[];
+    iss?: string;
+    papel?: string;
+    app_metadata?: { papel?: string; role?: string };
+    role?: string;
+  };
   try {
     cab = JSON.parse(new TextDecoder().decode(base64UrlParaBytes(cabB64)));
     carga = JSON.parse(new TextDecoder().decode(base64UrlParaBytes(cargaB64)));
@@ -104,10 +121,17 @@ async function verificarJwtJwks(token: string, jwksUrl: string, buscar: typeof f
     return null;
   }
   if (!carga.sub || typeof carga.exp !== "number" || carga.exp * 1000 <= Date.now()) return null;
+
+  const audEsperado = opcoes?.audEsperado || "authenticated";
+  const audOk = typeof carga.aud === "string" ? carga.aud === audEsperado : Array.isArray(carga.aud) && carga.aud.includes(audEsperado);
+  if (!audOk) return null;
+  if (opcoes?.issEsperado && carga.iss !== opcoes.issEsperado) return null;
+
   const alg = cab.alg;
   if (alg !== "RS256" && alg !== "ES256") return null;
 
   const chaves = await obterChavesJwks(jwksUrl, buscar);
+  if (chaves.length > 1 && !cab.kid) return null;
   const candidata = chaves.find((k) => (!cab.kid || k.kid === cab.kid) && (alg === "RS256" ? k.kty === "RSA" : k.kty === "EC"));
   if (!candidata) return null;
 
@@ -205,7 +229,10 @@ export async function exigirSessao(
   } else {
     const auth = request.headers.get("authorization") ?? "";
     if (auth.startsWith("Bearer ") && env.SUPABASE_JWKS_URL) {
-      sessao = await verificarJwtJwks(auth.slice(7).trim(), env.SUPABASE_JWKS_URL, buscar);
+      sessao = await verificarJwtJwks(auth.slice(7).trim(), env.SUPABASE_JWKS_URL, buscar, {
+        ...(env.SUPABASE_JWT_AUD ? { audEsperado: env.SUPABASE_JWT_AUD } : {}),
+        ...(env.SUPABASE_JWT_ISS ? { issEsperado: env.SUPABASE_JWT_ISS } : {}),
+      });
     }
     if (!sessao) {
       sessao = await verificarSessaoCookie(request, env, buscar);

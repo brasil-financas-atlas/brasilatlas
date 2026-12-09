@@ -83,8 +83,8 @@ describe("Item 1: sessão obrigatória nas rotas de IA do Pages", () => {
 
     const buscarJwks = vi.fn(async () => new Response(JSON.stringify({ keys: [jwkPub] }), { status: 200 }));
     const env = { SUPABASE_JWKS_URL: "https://proj.supabase.co/auth/v1/.well-known/jwks.json" };
-    const tokenOk = await assinar({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 300, papel: "professor" });
-    const tokenExpirado = await assinar({ sub: "u1", exp: Math.floor(Date.now() / 1000) - 10, papel: "professor" });
+    const tokenOk = await assinar({ sub: "u1", aud: "authenticated", exp: Math.floor(Date.now() / 1000) + 300, papel: "professor" });
+    const tokenExpirado = await assinar({ sub: "u1", aud: "authenticated", exp: Math.floor(Date.now() / 1000) - 10, papel: "professor" });
 
     const r1 = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tokenOk}` } }), env, ["professor"], buscarJwks as typeof fetch);
     const r2 = await exigirSessao(new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tokenOk}` } }), env, ["professor"], buscarJwks as typeof fetch);
@@ -547,5 +547,94 @@ describe("05b Item 2: leitura e página contabilizam usage (ou estimativa) no te
 
     const reg2 = JSON.parse(logs[1]!) as Record<string, unknown>;
     expect(reg2.estimado).toBe(true);
+  });
+});
+
+describe("05b Item 4: validação estrita de JWT do Supabase (aud, iss, kid)", () => {
+  const b64u = (b: Uint8Array) =>
+    btoa(String.fromCharCode(...b))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+  const gerarPar = async (kid: string) => {
+    const par = await crypto.subtle.generateKey(
+      { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const jwk = { ...(await crypto.subtle.exportKey("jwk", par.publicKey)), kid, alg: "RS256" };
+    const assinar = async (payload: Record<string, unknown>, headerExtra: Record<string, unknown> = { kid }) => {
+      const h = b64u(new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT", ...headerExtra })));
+      const p = b64u(new TextEncoder().encode(JSON.stringify(payload)));
+      const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", par.privateKey, new TextEncoder().encode(`${h}.${p}`)));
+      return `${h}.${p}.${b64u(sig)}`;
+    };
+    return { jwk, assinar };
+  };
+
+  it("confere aud (padrão authenticated ou SUPABASE_JWT_AUD) e iss quando SUPABASE_JWT_ISS está definido", async () => {
+    const { jwk, assinar } = await gerarPar("k1");
+    const buscarJwks = vi.fn(async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }));
+    const exp = Math.floor(Date.now() / 1000) + 300;
+    const jwksUrl = "https://proj.supabase.co/auth/v1/.well-known/jwks.json";
+    const req = (tok: string) => new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tok}` } });
+
+    // Sem aud -> 401
+    const semAud = await assinar({ sub: "u1", exp, papel: "professor" });
+    const rSemAud = await exigirSessao(req(semAud), { SUPABASE_JWKS_URL: jwksUrl }, ["professor"], buscarJwks as typeof fetch);
+    expect("resposta" in rSemAud && rSemAud.resposta.status).toBe(401);
+
+    // aud errado -> 401
+    const audAnon = await assinar({ sub: "u1", aud: "anon", exp, papel: "professor" });
+    const rAudAnon = await exigirSessao(req(audAnon), { SUPABASE_JWKS_URL: jwksUrl }, ["professor"], buscarJwks as typeof fetch);
+    expect("resposta" in rAudAnon && rAudAnon.resposta.status).toBe(401);
+
+    // aud customizado via SUPABASE_JWT_AUD -> aceito
+    const audCustom = await assinar({ sub: "u1", aud: "atlas-app", exp, papel: "professor" });
+    const rAudCustom = await exigirSessao(
+      req(audCustom),
+      { SUPABASE_JWKS_URL: jwksUrl, SUPABASE_JWT_AUD: "atlas-app" },
+      ["professor"],
+      buscarJwks as typeof fetch,
+    );
+    expect("sessao" in rAudCustom && rAudCustom.sessao).toEqual({ usuarioId: "u1", papel: "professor" });
+
+    // SUPABASE_JWT_ISS exigido: falha se iss errado/ausente, passa se bate
+    const issEsperado = "https://proj.supabase.co/auth/v1";
+    const issErrado = await assinar({ sub: "u1", aud: "authenticated", iss: "https://outro.exemplo/auth/v1", exp, papel: "professor" });
+    const rIssErrado = await exigirSessao(
+      req(issErrado),
+      { SUPABASE_JWKS_URL: jwksUrl, SUPABASE_JWT_ISS: issEsperado },
+      ["professor"],
+      buscarJwks as typeof fetch,
+    );
+    expect("resposta" in rIssErrado && rIssErrado.resposta.status).toBe(401);
+
+    const issOk = await assinar({ sub: "u1", aud: "authenticated", iss: issEsperado, exp, papel: "professor" });
+    const rIssOk = await exigirSessao(
+      req(issOk),
+      { SUPABASE_JWKS_URL: jwksUrl, SUPABASE_JWT_ISS: issEsperado },
+      ["professor"],
+      buscarJwks as typeof fetch,
+    );
+    expect("sessao" in rIssOk && rIssOk.sessao).toEqual({ usuarioId: "u1", papel: "professor" });
+  });
+
+  it("recusa token sem kid quando o JWKS tem mais de uma chave, mas aceita com kid correspondente", async () => {
+    const k1 = await gerarPar("chave-1");
+    const k2 = await gerarPar("chave-2");
+    const buscarJwks = vi.fn(async () => new Response(JSON.stringify({ keys: [k1.jwk, k2.jwk] }), { status: 200 }));
+    const exp = Math.floor(Date.now() / 1000) + 300;
+    const env = { SUPABASE_JWKS_URL: "https://proj.supabase.co/auth/v1/.well-known/jwks-multi.json" };
+    const req = (tok: string) => new Request("https://brasilatlas.org/v1/provas/modelo", { headers: { authorization: `Bearer ${tok}` } });
+
+    const semKid = await k1.assinar({ sub: "u1", aud: "authenticated", exp, papel: "professor" }, {});
+    const rSemKid = await exigirSessao(req(semKid), env, ["professor"], buscarJwks as typeof fetch);
+    expect("resposta" in rSemKid && rSemKid.resposta.status).toBe(401);
+
+    const comKid2 = await k2.assinar({ sub: "u2", aud: "authenticated", exp, papel: "direcao" }, { kid: "chave-2" });
+    const rComKid2 = await exigirSessao(req(comKid2), env, ["professor", "direcao"], buscarJwks as typeof fetch);
+    expect("sessao" in rComKid2 && rComKid2.sessao).toEqual({ usuarioId: "u2", papel: "direcao" });
   });
 });
