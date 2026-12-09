@@ -1,4 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import type { Logger } from "pino";
@@ -80,6 +81,9 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
 
   app.notFound((c) => problema(c, 404, "Não encontrado"));
   app.onError((erro, c) => {
+    if (erro instanceof SyntaxError || (erro instanceof HTTPException && erro.status === 400)) {
+      return problema(c, 400, "Pedido inválido");
+    }
     (c.get("registro") ?? registro).error({ err: erro }, "erro não tratado");
     return problema(c, 500, "Erro interno");
   });
