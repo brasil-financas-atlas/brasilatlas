@@ -60,7 +60,7 @@ Tudo é ligado por variável no servidor (`sistema/.env.exemplo`); sem elas, o c
 
 **Testar com o modelo da equipe no próprio computador** (sem banco, sem login, só desenvolvimento):
 
-1. Suba o modelo do protótipo Atlas Ink (llama-server na porta 8081; `C:\codigostlas-ink\start_demo.ps1` faz isso).
+1. Suba o modelo do protótipo Atlas Ink (llama-server na porta 8081; `C:\codigos\atlas-ink\start_demo.ps1` faz isso).
 2. `pnpm --filter @atlas/api teste-ia`: o servidor de teste (`apps/api/src/servidor-teste-ia.ts`) responde em 127.0.0.1:3000 às rotas de IA do caderno com os mesmos módulos do servidor de verdade. Ele não entra no pacote de produção.
 3. `pnpm --filter web dev`: o Vite encaminha `/v1` para a porta 3000. No caderno livre, a leitura da caneta e a dica do erro passam a vir do modelo. O terminal do servidor de teste mostra cada leitura e cada dica, com o tempo e a recusa do filtro.
 
