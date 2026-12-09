@@ -16,6 +16,7 @@ import { MODELO_PADRAO } from "./claude.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import {
+  extrairPedidoLeitura,
   leitorDeLetra,
   lerPagina,
   MAX_FOTO_BYTES,
@@ -158,14 +159,20 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "leitura", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
-  const png = await lerCorpoLimitado(request, MAX_IMAGEM_BYTES);
-  if (png === null) return respostaProblema(413, "Imagem grande demais.");
-  if (png.length === 0 || !PNG.every((b, i) => png[i] === b)) {
+  const corpo = await lerCorpoLimitado(request, MAX_IMAGEM_BYTES);
+  if (corpo === null) return respostaProblema(413, "Imagem grande demais.");
+  const pedido = extrairPedidoLeitura(corpo, request.headers.get("content-type"));
+  if (!pedido) {
     return json({ title: "Mande a linha como imagem PNG" }, 400);
   }
   const inicio = performance.now();
   try {
-    const { latex, usage } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(png, tracos, request.signal);
+    const { latex, usage } = await leitorDeLetra(modeloComReserva(env)).lerLinhaComUso(
+      pedido.png,
+      tracos,
+      request.signal,
+      pedido.contexto,
+    );
     const custo = await somarGastoDiario(env, usage.modelo, usage.tokensEntrada, usage.tokensSaida);
     registrarChamadaIA({
       rota: "leitura",

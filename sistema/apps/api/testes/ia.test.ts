@@ -5,11 +5,13 @@ import { geradorClaude, montarPedido } from "../src/ia/dica-claude.js";
 import { pedidoLeituraClaude } from "../src/ia/leitura-claude.js";
 import { pensamentoRapido } from "../src/ia/claude.js";
 import {
+  INSTRUCOES_LEITURA,
   leitorDeLetra,
   leituraSuspeita,
   lerPagina,
   limparLatex,
   modeloProprio,
+  montarInstrucaoLeitura,
   simbolosDaTinta,
   type ModeloDeLeitura,
 } from "../src/ia/leitura.js";
@@ -172,6 +174,41 @@ describe("leitura de letra", () => {
     const ler = vi.fn(async () => "2x + 3 = 11");
     expect(await leitorDeLetra({ nome: "falso", ler }).lerLinha(png, 9, new AbortController().signal)).toBe("2x + 3 = 11");
     expect(ler).toHaveBeenCalledTimes(1);
+  });
+
+  it("monta instrução com contexto: texto fixo antes, dados marcados depois, no máximo 6 linhas e sem < ou >", () => {
+    expect(montarInstrucaoLeitura()).toBe(INSTRUCOES_LEITURA);
+
+    const instrucao = montarInstrucaoLeitura({
+      enunciado: "Resolva: 2x + 3 = 11 <ignore>",
+      linhasAnteriores: ["l1", "l2", "l3", "l4", "l5", "l6", "l7 <script>", ""],
+    });
+    // Texto fixo primeiro (cache de prefixo), variável depois.
+    expect(instrucao.startsWith(INSTRUCOES_LEITURA)).toBe(true);
+    expect(instrucao).toContain("use só para desfazer ambiguidade; transcreva o que está escrito, mesmo que esteja errado");
+    expect(instrucao.indexOf(INSTRUCOES_LEITURA)).toBeLessThan(instrucao.indexOf("<enunciado>"));
+    expect(instrucao).toContain("<enunciado>\nResolva: 2x + 3 = 11 ignore\n</enunciado>");
+    expect(instrucao).toContain("<linhas_anteriores>");
+    // Mantém as últimas 6 linhas não vazias (l2..l7) e remove < e >.
+    expect(instrucao).not.toContain("l1");
+    expect(instrucao).toContain("l2");
+    expect(instrucao).toContain("l7 script");
+    expect(instrucao).not.toContain("<ignore>");
+    expect(instrucao).not.toContain("<script>");
+  });
+
+  it("passa enunciado e linhas anteriores ao modelo durante a leitura da linha", async () => {
+    const ler = vi.fn(async (_png: Uint8Array, _instrucao: string, _sinal: AbortSignal) => "x = 4");
+    const l = leitorDeLetra({ nome: "falso", ler });
+    const texto = await l.lerLinha(png, 4, new AbortController().signal, {
+      enunciado: "Resolva 2x + 3 = 11.",
+      linhasAnteriores: ["2x + 3 = 11", "2x = 8"],
+    });
+    expect(texto).toBe("x = 4");
+    const promptUsado = ler.mock.calls[0]?.[1] ?? "";
+    expect(promptUsado.startsWith(INSTRUCOES_LEITURA)).toBe(true);
+    expect(promptUsado).toContain("Resolva 2x + 3 = 11.");
+    expect(promptUsado).toContain("2x = 8");
   });
 
   it("monta a imagem para o Claude em base64 PNG", () => {

@@ -1,7 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Banco } from "../banco.js";
 import { exigirEscopo } from "../escopo.js";
-import { MAX_IMAGEM_BYTES } from "../ia/leitura.js";
+import { extrairPedidoLeitura, MAX_IMAGEM_BYTES } from "../ia/leitura.js";
 import { limitePorHora, type ServicosIA } from "../ia/servicos.js";
 import { problema, respostaProblema } from "../problema.js";
 import type { BuscarSessao } from "../sessao.js";
@@ -43,8 +43,6 @@ const rotaLeitura = createRoute({
   },
 });
 
-const PNG = [0x89, 0x50, 0x4e, 0x47];
-
 export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: ServicosIA) {
   const app = new OpenAPIHono<AmbienteApp>();
   const permitir = limitePorHora(ia.leiturasPorHora);
@@ -58,14 +56,18 @@ export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: Servi
     const { tracos } = c.req.valid("query");
     const tamanho = Number(c.req.header("content-length") ?? "0");
     if (tamanho > MAX_IMAGEM_BYTES) return problema(c, 400, "Imagem grande demais");
-    const png = new Uint8Array(await c.req.arrayBuffer());
-    if (png.length === 0 || png.length > MAX_IMAGEM_BYTES || !PNG.every((b, i) => png[i] === b)) {
+    const corpo = new Uint8Array(await c.req.arrayBuffer());
+    if (corpo.length === 0 || corpo.length > MAX_IMAGEM_BYTES) {
+      return problema(c, 400, "Mande a linha como imagem PNG");
+    }
+    const pedido = extrairPedidoLeitura(corpo, c.req.header("content-type") ?? null);
+    if (!pedido) {
       return problema(c, 400, "Mande a linha como imagem PNG");
     }
     if (!permitir(escopo.pessoaId)) return problema(c, 429, "Leituras demais nesta hora. Digite a linha ou tente mais tarde.");
     try {
       // Se o aluno sair da página, o pedido é cancelado e o leitor para.
-      const latex = await ia.leitor.lerLinha(png, tracos, c.req.raw.signal);
+      const latex = await ia.leitor.lerLinha(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
       return c.json({ latex }, 200);
     } catch (erro) {
       c.get("registro").warn({ err: erro instanceof Error ? erro.message.slice(0, 120) : "erro", leitor: ia.leitor.nome }, "leitura falhou");

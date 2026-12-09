@@ -29,6 +29,24 @@ describe("leitura de letra pelo servidor", () => {
     expect(init?.body).toBe(pedido.imagem);
   });
 
+  it("manda enunciado e até 6 linhas anteriores em JSON quando há contexto", async () => {
+    const buscar = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => resposta(200, { latex: "x = 4" }));
+    const comContexto = {
+      ...pedido,
+      enunciado: "Resolva 2x + 3 = 11.",
+      linhasAnteriores: ["a", "b", "c", "d", "e", "f", "g"],
+    };
+    const latex = await leitorDoServidor(buscar as typeof fetch).lerLinha(comContexto, new AbortController().signal);
+    expect(latex).toBe("x = 4");
+    const [url, init] = buscar.mock.calls[0]!;
+    expect(url).toBe("/v1/caderno/leitura?tracos=4");
+    expect((init?.headers as Record<string, string>)["content-type"]).toBe("application/json");
+    const corpo = JSON.parse(String(init?.body)) as { imagem: string; enunciado: string; linhasAnteriores: string[] };
+    expect(corpo.enunciado).toBe("Resolva 2x + 3 = 11.");
+    expect(corpo.linhasAnteriores).toEqual(["b", "c", "d", "e", "f", "g"]);
+    expect(corpo.imagem.length).toBeGreaterThan(0);
+  });
+
   it("sem sessão, para de ler neste aparelho", async () => {
     const leitor = leitorDoServidor(vi.fn(async () => resposta(401, {})) as typeof fetch);
     registrarLeitor(leitor);

@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { geradorClaude } from "../ia/dica-claude.js";
 import { geradorProprio, motivoRecusa, type GeradorDica, type PedidoDica } from "../ia/dica-gerada.js";
-import { leitorDeLetra, modeloProprio, type LeitorDeLetra } from "../ia/leitura.js";
+import { leitorDeLetra, modeloProprio, type ContextoLeitura, type LeitorDeLetra } from "../ia/leitura.js";
 import { modeloClaude } from "../ia/leitura-claude.js";
 import type { TipoErro } from "../dicas-prontas.js";
 
@@ -145,15 +145,31 @@ export async function rodarDicas(p: Provedor, casos: CasoDica[]) {
   return saida;
 }
 
-export async function rodarLeitura(p: Provedor, casos: { arquivo: string; certo: string }[]) {
+export interface CasoLeitura {
+  arquivo: string;
+  certo: string;
+  enunciado?: string;
+  linhasAnteriores?: string[];
+}
+
+export async function rodarLeitura(p: Provedor, casos: CasoLeitura[], usarContexto = false, tetoUsd = Infinity) {
   const saida = [];
   for (const c of casos) {
+    const gastoAtual = custo(p.modelo, p.uso);
+    if (gastoAtual !== null && gastoAtual >= tetoUsd) break;
     const png = new Uint8Array(readFileSync(join(DADOS, "leitura", c.arquivo)));
+    const contexto: ContextoLeitura | undefined =
+      usarContexto && (c.enunciado || c.linhasAnteriores?.length)
+        ? {
+            ...(c.enunciado ? { enunciado: c.enunciado } : {}),
+            ...(c.linhasAnteriores?.length ? { linhasAnteriores: c.linhasAnteriores } : {}),
+          }
+        : undefined;
     const t0 = performance.now();
     let lido = "";
     let erro: string | null = null;
     try {
-      lido = await p.leitor.lerLinha(png, 0, AbortSignal.timeout(30_000));
+      lido = await p.leitor.lerLinha(png, 0, AbortSignal.timeout(30_000), contexto);
     } catch (e) {
       erro = e instanceof Error ? e.message.slice(0, 120) : String(e);
     }
@@ -163,6 +179,13 @@ export async function rodarLeitura(p: Provedor, casos: { arquivo: string; certo:
   }
   process.stdout.write("\n");
   return saida;
+}
+
+/** Roda as mesmas imagens sem contexto e com contexto (pronto para a fase 3 com TETO_USD). */
+export async function rodarLeituraComparacao(p: Provedor, casos: CasoLeitura[], tetoUsd = Infinity) {
+  const semContexto = await rodarLeitura(p, casos, false, tetoUsd);
+  const comContexto = await rodarLeitura(p, casos, true, tetoUsd);
+  return { semContexto, comContexto };
 }
 
 // ---------------------------------------------------------------- relatório
@@ -227,16 +250,21 @@ async function main() {
   const casosDica = (JSON.parse(readFileSync(join(DADOS, "dicas.json"), "utf-8")) as (Omit<CasoDica, "tipoErro"> & { tipo_erro: string })[])
     .map((c) => ({ ...c, tipoErro: (["nao_confere", "raiz_falsa", "faltou_solucao"].includes(c.tipo_erro) ? null : c.tipo_erro) as TipoErro | null }))
     .slice(0, limite);
-  const casosLeitura = (JSON.parse(readFileSync(join(DADOS, "leitura", "gabarito.json"), "utf-8")) as { arquivo: string; certo: string }[]).slice(0, limite);
+  const casosLeituraBase = (JSON.parse(readFileSync(join(DADOS, "leitura", "gabarito.json"), "utf-8")) as CasoLeitura[]).slice(0, limite);
+  const contextosMapa = JSON.parse(readFileSync(join(DADOS, "leitura", "contextos.json"), "utf-8")) as Record<string, ContextoLeitura>;
+  const casosLeitura: CasoLeitura[] = casosLeituraBase.map((c) => ({ ...c, ...(contextosMapa[c.arquivo] ?? {}) }));
+  const tetoUsd = process.env.TETO_USD ? Number(process.env.TETO_USD) : Infinity;
 
   console.log(`Atlas Bench com ${spec}`);
   const dicas = so && so !== "dicas" ? null : await rodarDicas(p, casosDica);
-  const leitura = so && so !== "leitura" ? null : await rodarLeitura(p, casosLeitura);
+  const comparacao = so === "leitura-contexto" ? await rodarLeituraComparacao(p, casosLeitura, tetoUsd) : null;
+  const leitura = so && so !== "leitura" ? null : await rodarLeitura(p, casosLeitura, args.includes("--com-contexto"), tetoUsd);
 
   const pasta = join(RESULTADOS, `${new Date().toISOString().slice(0, 10)}-${spec.replace(/[^a-z0-9.-]+/gi, "_")}`);
   mkdirSync(pasta, { recursive: true });
   if (dicas) writeFileSync(join(pasta, "dicas.json"), JSON.stringify(dicas, null, 1));
   if (leitura) writeFileSync(join(pasta, "leitura.json"), JSON.stringify(leitura, null, 1));
+  if (comparacao) writeFileSync(join(pasta, "leitura-contexto.json"), JSON.stringify(comparacao, null, 1));
   const texto = resumo(p, dicas, leitura);
   writeFileSync(join(pasta, "resumo.md"), texto);
   console.log(`\n${texto}\nResultado em ${pasta}`);

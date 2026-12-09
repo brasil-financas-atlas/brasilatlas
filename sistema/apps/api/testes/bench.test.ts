@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { criarProvedor, custo, normalizarLeitura } from "../src/bench/rodar.js";
+import { describe, expect, it, vi } from "vitest";
+import { criarProvedor, custo, normalizarLeitura, rodarLeituraComparacao, type Provedor } from "../src/bench/rodar.js";
 
 describe("Atlas Bench: comparação da leitura pelo sentido", () => {
   it.each([
@@ -46,5 +46,28 @@ describe("motores de IA do site", () => {
     ]);
     expect(motores({ OPENROUTER_KEY: "k", ANTHROPIC_API_KEY: "a" }).map((m) => m.nome).slice(0, 2)).toEqual(["claude-haiku-5-5", "qwen/qwen3.6-35b-a3b"]);
     expect(motores({ ANTHROPIC_API_KEY: "a", IA_CLAUDE_MODELO: "claude-sonnet-5-5" }).map((m) => m.nome)).toEqual(["claude-sonnet-5-5"]);
+  });
+});
+
+describe("Atlas Bench: leitura com e sem contexto (preparado para fase 3)", () => {
+  it("executa as mesmas imagens sem contexto e com contexto e compara acertos", async () => {
+    const lerLinha = vi.fn(async (_png: Uint8Array, _tracos: number, _sinal: AbortSignal, ctx?: { enunciado?: string; linhasAnteriores?: string[] }) =>
+      ctx?.enunciado || ctx?.linhasAnteriores?.length ? "x = 5" : "x = S",
+    );
+    const provedor: Provedor = {
+      nome: "dublê",
+      modelo: "dublê",
+      dica: { gerar: vi.fn() },
+      leitor: { nome: "dublê", lerLinha },
+      uso: { entrada: 0, saida: 0 },
+    };
+    const res = await rodarLeituraComparacao(provedor, [
+      { arquivo: "l12.png", certo: "x = 5", enunciado: "Resolva 4x = 20.", linhasAnteriores: ["4x = 20", "x = 20/4"] },
+    ]);
+    expect(res.semContexto[0]?.certo).toBe(false);
+    expect(res.comContexto[0]?.certo).toBe(true);
+    expect(lerLinha).toHaveBeenCalledTimes(2);
+    expect(lerLinha.mock.calls[0]?.[3]).toBeUndefined();
+    expect(lerLinha.mock.calls[1]?.[3]).toEqual({ enunciado: "Resolva 4x = 20.", linhasAnteriores: ["4x = 20", "x = 20/4"] });
   });
 });

@@ -25,7 +25,7 @@ import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import { geradorProprio, motivoRecusa, type PedidoDica } from "./ia/dica-gerada.js";
-import { leitorDeLetra, MAX_IMAGEM_BYTES, modeloProprio } from "./ia/leitura.js";
+import { extrairPedidoLeitura, leitorDeLetra, MAX_IMAGEM_BYTES, modeloProprio } from "./ia/leitura.js";
 import { TIPOS_ERRO, dicaPronta } from "./dicas-prontas.js";
 
 const url = process.env.IA_URL ?? "http://127.0.0.1:8081/v1/chat/completions";
@@ -81,11 +81,13 @@ app.get("/v1/caderno/ia", (c) => c.json({ leitura: true, dicaGerada: true, teste
 
 app.post("/v1/caderno/leitura", async (c) => {
   const tracos = Math.max(0, Math.min(500, Number(c.req.query("tracos") ?? 0) || 0));
-  const png = new Uint8Array(await c.req.arrayBuffer());
-  if (png.length === 0 || png.length > MAX_IMAGEM_BYTES) return c.json({ title: "Imagem inválida" }, 400);
+  const corpo = new Uint8Array(await c.req.arrayBuffer());
+  if (corpo.length === 0 || corpo.length > MAX_IMAGEM_BYTES) return c.json({ title: "Imagem inválida" }, 400);
+  const pedido = extrairPedidoLeitura(corpo, c.req.header("content-type") ?? null);
+  if (!pedido) return c.json({ title: "Imagem inválida" }, 400);
   const inicio = performance.now();
   try {
-    const latex = await leitor.lerLinha(png, tracos, c.req.raw.signal);
+    const latex = await leitor.lerLinha(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
     console.log(`leitura  ${Math.round(performance.now() - inicio)} ms  ${tracos} traços  -> ${latex}`);
     return c.json({ latex });
   } catch (erro) {

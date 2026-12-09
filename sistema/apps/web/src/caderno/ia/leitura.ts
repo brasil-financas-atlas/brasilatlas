@@ -15,6 +15,9 @@ export interface PedidoLeitura {
   linha: number;
   imagem: Blob;
   tracos: number;
+  /** Contexto opcional para desfazer ambiguidade na leitura (enunciado e até 6 linhas anteriores). */
+  enunciado?: string;
+  linhasAnteriores?: string[];
 }
 
 export interface LeitorDeLetra {
@@ -58,17 +61,41 @@ export interface RevisaoLogica {
   steps: { line: number; ok: boolean; note: string }[];
 }
 
+async function blobParaBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
+}
+
 /** Leitor que manda a imagem da linha ao nosso servidor. Precisa de sessão (aluno ou adulto da escola). */
 export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
   return {
-    async lerLinha({ imagem, tracos }, sinal) {
-      const r = await buscar(`/v1/caderno/leitura?tracos=${tracos}`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "content-type": "image/png" },
-        body: imagem,
-        signal: sinal,
-      });
+    async lerLinha({ imagem, tracos, enunciado, linhasAnteriores }, sinal) {
+      const anteriores = (linhasAnteriores ?? []).filter((l) => l.trim()).slice(-6);
+      const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
+      const r = await buscar(
+        `/v1/caderno/leitura?tracos=${tracos}`,
+        temContexto
+          ? {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                imagem: await blobParaBase64(imagem),
+                ...(enunciado?.trim() ? { enunciado: enunciado.trim().slice(0, 1000) } : {}),
+                ...(anteriores.length > 0 ? { linhasAnteriores: anteriores.map((l) => l.slice(0, 300)) } : {}),
+              }),
+              signal: sinal,
+            }
+          : {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "image/png" },
+              body: imagem,
+              signal: sinal,
+            },
+      );
       // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
       if (r.status === 401 || r.status === 503) registrarLeitor(null);
       if (!r.ok) throw new Error(`leitura: ${r.status}`);

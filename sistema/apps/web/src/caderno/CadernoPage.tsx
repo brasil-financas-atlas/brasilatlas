@@ -326,16 +326,29 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     const altura = controle.alturaLinha();
     const porLinha = tracosPorLinha(controle.tracos(), Math.max(60, linhasRef.current.length));
     const ativa = controle.linhaAtiva();
+    const linhasAtuais = linhasRef.current.slice();
     for (let r = 0; r < porLinha.length; r++) {
       const tracos = porLinha[r]!;
       const sig = assinatura(tracos);
       const antes = lidas.current[r];
       if (r === ativa || (antes ? antes.assinatura === sig : !tracos.length)) continue;
       const imagem = await imagemDaLinha(tracos, altura);
+      const anteriores = linhasAtuais.slice(0, r).filter((l) => l.trim()).slice(-6);
       let texto: string;
       try {
         setLendoLinha(r + 1);
-        texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+        texto = imagem
+          ? await leitor.lerLinha(
+              {
+                linha: r,
+                imagem,
+                tracos: tracos.length,
+                ...(enunciadoRef.current ? { enunciado: enunciadoRef.current } : {}),
+                ...(anteriores.length ? { linhasAnteriores: anteriores } : {}),
+              },
+              new AbortController().signal,
+            )
+          : "";
         setFalhaLeitura(false);
       } catch {
         setFalhaLeitura(true);
@@ -348,6 +361,8 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         continue;
       }
       lidas.current[r] = { assinatura: sig, texto };
+      while (linhasAtuais.length <= r) linhasAtuais.push("");
+      if (!antes || linhasAtuais[r] === antes.texto || !linhasAtuais[r]) linhasAtuais[r] = texto;
       setLinhas((atual) => {
         const novo = [...atual];
         while (novo.length <= r) novo.push("");

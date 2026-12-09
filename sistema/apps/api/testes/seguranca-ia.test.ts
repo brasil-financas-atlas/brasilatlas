@@ -773,3 +773,58 @@ describe("05c: reserva OpenRouter em provas contabiliza usage do stream (ou esti
     expect(Number(reg.tokensSaida)).toBeGreaterThan(0);
   });
 });
+
+describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só com metadados", () => {
+  it("aceita JSON com imagem base64 + enunciado + até 6 linhas, passa ao modelo e não vaza texto nos logs", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((msg: unknown) => logs.push(String(msg)));
+    let corpoEnviado: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (_url, init) => {
+      corpoEnviado = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(
+        JSON.stringify({
+          model: "qwen/qwen3.6-35b-a3b",
+          choices: [{ message: { content: "x = 4" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 1800, completion_tokens: 12 },
+        }),
+        { status: 200 },
+      );
+    });
+
+    const b64 = Buffer.from(PNG_MIN).toString("base64");
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const r = await lerLinhaPages(
+      new Request("https://brasilatlas.org/v1/caderno/leitura?tracos=4", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          imagem: b64,
+          enunciado: "ENUNCIADO_SEGREDO_123: Resolva 2x + 3 = 11",
+          linhasAnteriores: ["LINHA_SEGREDO_1", "2x = 8"],
+        }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ latex: "x = 4" });
+    const textoPrompt = JSON.stringify(corpoEnviado);
+    expect(textoPrompt).toContain("ENUNCIADO_SEGREDO_123");
+    expect(textoPrompt).toContain("2x = 8");
+    expect(logs.length).toBe(1);
+    expect(logs[0]).not.toContain("ENUNCIADO_SEGREDO_123");
+    expect(logs[0]).not.toContain("LINHA_SEGREDO_1");
+  });
+
+  it("recusa JSON sem PNG válido com 400", async () => {
+    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const r = await lerLinhaPages(
+      new Request("https://brasilatlas.org/v1/caderno/leitura", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ imagem: Buffer.from("nao-e-png").toString("base64"), enunciado: "x" }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(400);
+  });
+});
