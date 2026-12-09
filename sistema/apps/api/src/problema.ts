@@ -7,7 +7,7 @@ export function problema<S extends ContentfulStatusCode>(c: Context, status: S, 
   return c.json(
     { type: "about:blank", title: titulo, status, pedido: c.get("requestId") },
     status,
-    { "content-type": "application/problem+json" },
+    { "content-type": "application/problem+json", "cache-control": "no-store" },
   );
 }
 
