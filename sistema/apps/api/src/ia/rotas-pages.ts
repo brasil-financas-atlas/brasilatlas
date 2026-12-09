@@ -17,7 +17,15 @@ import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import { leitorDeLetra, lerPagina, MAX_FOTO_BYTES, MAX_IMAGEM_BYTES, modeloProprio, type ModeloDeLeitura, type OpcoesProprio, type PaginaLida } from "./leitura.js";
 import { lerPaginaClaude, modeloClaude } from "./leitura-claude.js";
-import { exigirSessao, lerCorpoLimitado, lerJsonLimitado, respostaProblema, type AmbienteSegurancaPages } from "./seguranca-pages.js";
+import {
+  exigirSessao,
+  lerCorpoLimitado,
+  lerJsonLimitado,
+  respostaProblema,
+  somarGastoDiario,
+  verificarCotaETeto,
+  type AmbienteSegurancaPages,
+} from "./seguranca-pages.js";
 
 const MAX_DICA_BYTES = 32_000;
 
@@ -117,6 +125,8 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "leitura");
+  if (bloqueio) return bloqueio;
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
   const png = await lerCorpoLimitado(request, MAX_IMAGEM_BYTES);
   if (png === null) return respostaProblema(413, "Imagem grande demais.");
@@ -146,6 +156,8 @@ export function lerPedidoDica(d: unknown): PedidoDica | null {
 export async function dicaPages(request: Request, env: AmbienteIA): Promise<Response> {
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "dica");
+  if (bloqueio) return bloqueio;
   const lido = await lerJsonLimitado(request, MAX_DICA_BYTES);
   if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
   const pedido = lerPedidoDica(lido.dados);
@@ -155,6 +167,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   try {
     const gerada = await comReserva(env, (m) => m.dica(pedido));
     if (!gerada) return json({ texto: pronta, origem: "pronta", recusa: "sem_resposta" });
+    await somarGastoDiario(env, gerada.modelo, gerada.tokensEntrada, gerada.tokensSaida);
     const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
   } catch (erro) {
@@ -168,6 +181,8 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
   if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "pagina");
+  if (bloqueio) return bloqueio;
   const foto = await lerCorpoLimitado(request, MAX_FOTO_BYTES);
   if (foto === null) return respostaProblema(413, "Foto grande demais (limite de 3 MB).");
   const jpeg = foto[0] === 0xff && foto[1] === 0xd8;

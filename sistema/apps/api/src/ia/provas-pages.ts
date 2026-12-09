@@ -15,7 +15,13 @@
  * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
  */
 
-import { exigirSessao, lerJsonLimitado, type AmbienteSegurancaPages } from "./seguranca-pages.js";
+import {
+  exigirSessao,
+  lerJsonLimitado,
+  somarGastoDiario,
+  verificarCotaETeto,
+  type AmbienteSegurancaPages,
+} from "./seguranca-pages.js";
 
 export interface AmbienteProvas extends AmbienteSegurancaPages {
   OPENROUTER_KEY?: string;
@@ -82,7 +88,10 @@ export function pedidoProvasClaude(corpo: Record<string, unknown>, modelo: strin
 const FIM: Record<string, string> = { end_turn: "stop", max_tokens: "length", refusal: "refusal", stop_sequence: "stop" };
 
 /** Streaming da Anthropic -> streaming no formato da OpenAI que `ponte._stream` lê (exportado para o teste). */
-export function traduzirStreamingClaude(entrada: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+export function traduzirStreamingClaude(
+  entrada: ReadableStream<Uint8Array>,
+  aoUsar?: (uso: { entrada: number; saida: number }) => void,
+): ReadableStream<Uint8Array> {
   const de = new TextDecoder();
   const para = new TextEncoder();
   let resto = "";
@@ -111,6 +120,7 @@ export function traduzirStreamingClaude(entrada: ReadableStream<Uint8Array>): Re
             else if (ev.delta?.type === "thinking_delta") saida.enqueue(linha(delta({ reasoning: ev.delta.thinking })));
           } else if (ev.type === "message_delta") {
             const saiu = ev.usage?.output_tokens ?? 0;
+            aoUsar?.({ entrada: entrou, saida: saiu });
             const fim = FIM[ev.delta?.stop_reason] ?? ev.delta?.stop_reason ?? null;
             saida.enqueue(linha({ ...delta({}, fim), usage: { prompt_tokens: entrou, completion_tokens: saiu, total_tokens: entrou + saiu } }));
           } else if (ev.type === "error") {
@@ -140,10 +150,16 @@ async function chamarClaude(corpo: Record<string, unknown>, env: AmbienteProvas)
     console.log("provas: Claude respondeu", resposta.status, detalhe.slice(0, 200));
     return null;
   }
-  return new Response(traduzirStreamingClaude(resposta.body), {
-    status: 200,
-    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
-  });
+  const modelo = env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE;
+  return new Response(
+    traduzirStreamingClaude(resposta.body, ({ entrada, saida }) => {
+      void somarGastoDiario(env, modelo, entrada, saida);
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+    },
+  );
 }
 
 const MAX_CORPO_BYTES = 12_000_000;
@@ -258,6 +274,8 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
   if ("resposta" in auth) return auth.resposta;
   if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY)) return problema(503, "A correção de provas ainda não foi ligada neste site.");
   if (env.SENHA_PROVAS && !iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "provas");
+  if (bloqueio) return bloqueio;
   const lido = await lerJsonLimitado(request, MAX_CORPO_BYTES);
   if (!lido.ok) return problema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido.");
   const dados = validarPedidoProva(lido.dados);

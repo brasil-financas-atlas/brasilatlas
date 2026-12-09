@@ -42,4 +42,11 @@ describe("leitura de letra pelo servidor", () => {
     await expect(leitor.lerLinha(pedido, new AbortController().signal)).rejects.toThrow("429");
     expect(leitorDeLetra()).toBe(leitor);
   });
+
+  it("teto global (503) desliga a leitura neste aparelho", async () => {
+    const leitor = leitorDoServidor(vi.fn(async () => resposta(503, {})) as typeof fetch);
+    registrarLeitor(leitor);
+    await expect(leitor.lerLinha(pedido, new AbortController().signal)).rejects.toThrow("503");
+    expect(leitorDeLetra()).toBeNull();
+  });
 });

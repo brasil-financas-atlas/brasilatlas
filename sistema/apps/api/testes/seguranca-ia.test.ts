@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dicaPages, lerLinhaPages, lerPaginaPages } from "../src/ia/rotas-pages.js";
 import { modeloProvas } from "../src/ia/provas-pages.js";
-import { exigirSessao, limparCacheJwks, type SessaoIA } from "../src/ia/seguranca-pages.js";
+import { armazenamentoEmMemoria, exigirSessao, limparCacheJwks, somarGastoDiario, type SessaoIA } from "../src/ia/seguranca-pages.js";
 
 const PNG_MIN = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const sessaoAluno = async (): Promise<SessaoIA> => ({ usuarioId: "aluno-1", papel: "aluno" });
@@ -156,5 +156,33 @@ describe("Item 3: limite real de corpo em blocos (sem content-length)", () => {
     expect((await lerLinhaPages(req("https://brasilatlas.org/v1/caderno/leitura", 600_000), envIA)).status).toBe(413);
     expect((await lerPaginaPages(req("https://brasilatlas.org/v1/caderno/pagina", 3_200_000), envIA)).status).toBe(413);
     expect((await modeloProvas(req("https://brasilatlas.org/v1/provas/modelo", 12_200_000), envProvas)).status).toBe(413);
+  });
+});
+
+describe("Item 4: cota por usuário (429) e teto global diário em dólar (503)", () => {
+  it("estoura a cota por usuário com 429 e mensagem para digitar a linha", async () => {
+    const kv = armazenamentoEmMemoria();
+    const env = { ANTHROPIC_API_KEY: "a", COTA_LEITURA: "2", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    // Envia corpo vazio (400) só para consumir as 2 cotas sem chamar provedor externo.
+    expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST" }), env)).status).toBe(400);
+    expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST" }), env)).status).toBe(400);
+    const bloqueado = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST" }), env);
+    expect(bloqueado.status).toBe(429);
+    expect(await bloqueado.text()).toContain("Digite a linha");
+  });
+
+  it("estoura o teto global diário (TETO_DIARIO_USD) com 503", async () => {
+    const kv = armazenamentoEmMemoria();
+    const env = { ANTHROPIC_API_KEY: "a", TETO_DIARIO_USD: "0.01", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    // Soma gasto acima de US$ 0,01 (usando custoUsd do claude-opus-5-5: 10000 tokens de entrada = US$ 0,04)
+    await somarGastoDiario(env, "claude-opus-5-5", 10_000, 0);
+    const r = await modeloProvas(
+      new Request("https://brasilatlas.org/v1/provas/modelo", {
+        method: "POST",
+        body: JSON.stringify({ etapa: "revisar", resolucao: "x=2" }),
+      }),
+      env,
+    );
+    expect(r.status).toBe(503);
   });
 });

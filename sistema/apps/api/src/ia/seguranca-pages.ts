@@ -4,7 +4,15 @@
  * - Sem vazar segredos, textos de alunos ou cabeçalhos de autorização.
  */
 
+import { custoUsd } from "./claude.js";
+
 export type PapelIA = "aluno" | "professor" | "direcao";
+export type RotaIA = "leitura" | "pagina" | "dica" | "provas";
+
+export interface ArmazenamentoKV {
+  get(chave: string): Promise<string | null>;
+  put(chave: string, valor: string, opcoes?: { expirationTtl?: number }): Promise<void>;
+}
 
 export interface SessaoIA {
   usuarioId: string;
@@ -15,6 +23,13 @@ export interface AmbienteSegurancaPages {
   API_ORIGEM?: string;
   SEGREDO_REPASSE?: string;
   SUPABASE_JWKS_URL?: string;
+  /** Binding KV da Cloudflare Pages para cotas por usuário e teto diário global. */
+  IA_COTAS?: ArmazenamentoKV;
+  COTA_LEITURA?: string;
+  COTA_PAGINA?: string;
+  COTA_DICA?: string;
+  COTA_PROVAS?: string;
+  TETO_DIARIO_USD?: string;
   /** Gancho opcional para testes (evita chamadas de rede). */
   verificarSessao?: (request: Request) => Promise<SessaoIA | null>;
 }
@@ -223,4 +238,90 @@ export async function lerJsonLimitado(
   } catch {
     return { ok: false, status: 400 };
   }
+}
+
+// ------------------------------------------------------------------ Cotas por usuário e teto diário global (KV)
+
+const COTAS_PADRAO: Record<RotaIA, number> = { leitura: 300, pagina: 20, dica: 60, provas: 30 };
+const TTL_COTA_S = 172_800; // 48 horas
+
+export function armazenamentoEmMemoria(): ArmazenamentoKV {
+  const mapa = new Map<string, string>();
+  return {
+    async get(chave) {
+      return mapa.get(chave) ?? null;
+    },
+    async put(chave, valor) {
+      mapa.set(chave, valor);
+    },
+  };
+}
+
+const memoriaIsolado = armazenamentoEmMemoria();
+
+function diaUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function numeroPositivo(bruto: string | undefined, padrao: number): number {
+  const n = Number(bruto);
+  return Number.isFinite(n) && n >= 0 ? n : padrao;
+}
+
+function limiteRota(env: AmbienteSegurancaPages, rota: RotaIA): number {
+  const mapa: Record<RotaIA, string | undefined> = {
+    leitura: env.COTA_LEITURA,
+    pagina: env.COTA_PAGINA,
+    dica: env.COTA_DICA,
+    provas: env.COTA_PROVAS,
+  };
+  return Math.floor(numeroPositivo(mapa[rota], COTAS_PADRAO[rota]));
+}
+
+export function custoEstimadoUsd(modelo: string, entrada: number, saida: number): number {
+  const exato = custoUsd(modelo, entrada, saida);
+  if (exato !== null) return exato;
+  // Estimativa conservadora para modelos OpenRouter pagos (ex.: Qwen3.6-35B-A3B).
+  return (entrada * 0.2 + saida * 0.6) / 1e6;
+}
+
+/** Confere teto global em dólar (503) e cota diária do usuário na rota (429), somando 1 pedido. */
+export async function verificarCotaETeto(
+  env: AmbienteSegurancaPages,
+  usuarioId: string,
+  rota: RotaIA,
+): Promise<Response | null> {
+  const kv = env.IA_COTAS ?? memoriaIsolado;
+  const dia = diaUtc();
+
+  const teto = numeroPositivo(env.TETO_DIARIO_USD, 3);
+  const gastoAtual = Number((await kv.get(`gasto:${dia}`)) ?? "0") || 0;
+  if (gastoAtual >= teto) {
+    return respostaProblema(503, "Serviço temporariamente indisponível. Digite a linha no caderno.");
+  }
+
+  const limite = limiteRota(env, rota);
+  const chaveUser = `cota:${dia}:${rota}:${usuarioId}`;
+  const usados = Number((await kv.get(chaveUser)) ?? "0") || 0;
+  if (usados >= limite) {
+    return respostaProblema(429, "Limite diário atingido. Digite a linha no caderno e tente amanhã.");
+  }
+
+  await kv.put(chaveUser, String(usados + 1), { expirationTtl: TTL_COTA_S });
+  return null;
+}
+
+export async function somarGastoDiario(
+  env: AmbienteSegurancaPages,
+  modelo: string,
+  tokensEntrada: number,
+  tokensSaida: number,
+): Promise<number> {
+  const custo = custoEstimadoUsd(modelo, tokensEntrada, tokensSaida);
+  if (custo <= 0) return 0;
+  const kv = env.IA_COTAS ?? memoriaIsolado;
+  const chave = `gasto:${diaUtc()}`;
+  const atual = Number((await kv.get(chave)) ?? "0") || 0;
+  await kv.put(chave, (atual + custo).toFixed(6), { expirationTtl: TTL_COTA_S });
+  return custo;
 }
