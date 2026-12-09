@@ -86,4 +86,38 @@ describe("conferirFinal", () => {
     expect(conferirFinal("214,24", "214,23")).toBe("nao_confere");
     expect(conferirFinal("R$ 5,01", "x = 5")).toBe("nao_confere");
   });
+
+  it("21a achado 7: unidades da mesma grandeza convertem; grandezas diferentes nunca conferem", () => {
+    expect(conferirFinal("50 m/s", "50 km/h")).toBe("nao_confere");
+    expect(conferirFinal("50 kg", "50 km")).toBe("nao_confere");
+    expect(conferirFinal("v = 5 m/s²", "v = 5 m/s")).toBe("nao_confere");
+    expect(conferirFinal("c = 10 m", "c = 10 cm")).toBe("nao_confere");
+    expect(conferirFinal("d = 144 m", "d = 144 km")).toBe("nao_confere");
+    expect(conferirFinal("20 m/s", "72 km/h")).toBe("confere");
+    expect(conferirFinal("d = 144000 m", "d = 144 km")).toBe("confere");
+    expect(conferirFinal("t = 150 min", "t = 2,5 h")).toBe("confere");
+    expect(conferirFinal("1500 cm³", "1,5 L")).toBe("confere");
+    expect(conferirFinal("2 kWh", "7200000 J")).toBe("confere");
+    expect(conferirFinal("P = 1100 W", "P = 1,1 kW")).toBe("confere");
+    // Sem unidade de um dos lados, compara só o número (como antes).
+    expect(conferirFinal("c = 10", "c = 10 cm")).toBe("confere");
+    // Palavra que começa como unidade não é unidade.
+    expect(conferirFinal("3 mas 4", "3")).toBe("nao_confere");
+  });
+
+  it("21a achado 7: π, raízes e potência de 10", () => {
+    expect(conferirFinal("x = 3√2", "x = 2√3")).toBe("nao_confere");
+    expect(conferirFinal("x = √12", "x = 2√3")).toBe("confere");
+    expect(conferirFinal("4", "4π")).toBe("nao_confere");
+    expect(conferirFinal("A = 36π cm²", "A = 36π cm²")).toBe("confere");
+    expect(conferirFinal("A = 113,04 cm²", "A = 36π cm²")).toBe("confere");
+    expect(conferirFinal("A = 113,1 cm²", "A = 36π cm²")).toBe("confere");
+    expect(conferirFinal("A = 113 cm²", "A = 36π cm²")).toBe("nao_confere");
+    expect(conferirFinal("A = 120 cm²", "A = 36π cm²")).toBe("nao_confere");
+    expect(conferirFinal("x = 2√2", "x = 2,83")).toBe("confere");
+    expect(conferirFinal("x = 2√2", "x = 2,82")).toBe("nao_confere");
+    expect(conferirFinal("2 * 10^3", "2000")).toBe("confere");
+    expect(conferirFinal("6,02 x 10^23", "6,02 × 10^23")).toBe("confere");
+    expect(conferirFinal("6,02 x 10^22", "6,02 × 10^23")).toBe("nao_confere");
+  });
 });
