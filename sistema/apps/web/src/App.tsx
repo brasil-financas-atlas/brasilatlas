@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
+import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
 const InicioPage = lazy(() => import("./inicio/InicioPage"));
@@ -22,10 +23,6 @@ const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
 const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
 const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
 const ProvasPage = lazy(() => import("./provas/ProvasPage"));
-
-// O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
-// o link leva à demonstração com dados fictícios.
-const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
 
 export default function App() {
   const { caminho, parametros } = useRota();
@@ -60,7 +57,7 @@ export default function App() {
           </a>
         </nav>
         {!areaDoAluno && (
-          <a className="topo-escola" href={COM_ESCOLAS ? "#/escola" : "#/demonstracao"}>
+          <a className="topo-escola" href={destinoEscola()}>
             Área da escola
             {!COM_ESCOLAS && <span className="topo-escola-demo"> (demonstração)</span>}
           </a>

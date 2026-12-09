@@ -52,9 +52,18 @@ export default function AlunoPage() {
   if (erro) {
     return (
       <main className="aluno-pagina">
+        <h1>Área do aluno</h1>
         <p className="escola-erro" role="alert">
           {erro}
         </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/demonstracao">
+            Ver demonstração
+          </a>
+          <a className="escola-botao escola-botao--secundario" href="#/">
+            Voltar ao início
+          </a>
+        </div>
       </main>
     );
   }

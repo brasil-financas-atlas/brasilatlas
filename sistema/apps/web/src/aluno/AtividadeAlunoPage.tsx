@@ -44,9 +44,22 @@ export default function AtividadeAlunoPage({ id }: { id: string | null }) {
         </a>
       )}
       {erro && (
-        <p className="escola-erro" role="alert">
-          {erro}
-        </p>
+        <>
+          {!atividade && <h1>Atividade</h1>}
+          <p className="escola-erro" role="alert">
+            {erro}
+          </p>
+          {!atividade && (
+            <div className="escola-acoes">
+              <a className="escola-botao" href="#/demonstracao">
+                Ver demonstração
+              </a>
+              <a className="escola-botao escola-botao--secundario" href="#/">
+                Voltar ao início
+              </a>
+            </div>
+          )}
+        </>
       )}
       {!atividade && !erro && (
         <div className="esqueleto" role="status" aria-label="Carregando">

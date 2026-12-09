@@ -66,6 +66,14 @@ export default function EscolaPage() {
         <p className="escola-erro" role="alert">
           {estado.mensagem}
         </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/demonstracao">
+            Ver demonstração
+          </a>
+          <a className="escola-botao escola-botao--secundario" href="#/">
+            Voltar ao início
+          </a>
+        </div>
       </main>
     );
   }

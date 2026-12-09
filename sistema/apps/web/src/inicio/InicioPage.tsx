@@ -4,6 +4,7 @@ import { PROBLEMAS } from "../problemas";
 import CadernoEmAcao from "./CadernoEmAcao";
 import Recursos from "./Recursos";
 import { Contador, useRevelar } from "../movimento";
+import { destinoAlunoEntrar, destinoEscola } from "../escola/acesso";
 import "./inicio.css";
 
 /*
@@ -88,7 +89,7 @@ const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[
     texto: "Resolve no caderno e descobre sozinho onde errou.",
     itens: ["Correção linha por linha, com uma pergunta no lugar da resposta", "Revisão marcada para 1, 3 e 7 dias depois de errar", "Enunciado e dicas lidos em voz alta", "Recado da semana para a família"],
     acao: ["#/caderno", "Abrir o caderno"],
-    extra: ["#/aluno/entrar", "Entrar com meu código"],
+    extra: [destinoAlunoEntrar(), "Entrar com meu código"],
   },
   {
     icone: <Icone nome="turma" tamanho={26} />,
@@ -96,7 +97,7 @@ const PUBLICO: { icone: ReactNode; titulo: string; texto: string; itens: string[
     texto: "Vê quem travou, em que linha e com qual erro.",
     itens: ["Aviso cedo de quem precisa de ajuda agora", "Plano da próxima aula a partir dos erros da turma", "Grupos pelo tipo de erro, com problemas para cada um", "Painel da turma que se atualiza sozinho"],
     acao: ["#/demonstracao", "Ver o painel de exemplo"],
-    extra: ["#/escola", "Entrar na área da escola"],
+    extra: [destinoEscola(), "Entrar na área da escola"],
   },
   {
     icone: <Icone nome="escola" tamanho={26} />,
@@ -484,7 +485,7 @@ export default function InicioPage() {
                 <a className="ap-botao ap-botao--azul" href="#/demonstracao">
                   Fazer a demonstração guiada
                 </a>
-                <a className="ap-botao ap-botao--contorno" href="#/escola">
+                <a className="ap-botao ap-botao--contorno" href={destinoEscola()}>
                   Entrar na área da escola
                 </a>
               </div>
@@ -632,7 +633,7 @@ export default function InicioPage() {
             <a className="ap-botao ap-botao--claro" href="#/caderno">
               Abrir o caderno
             </a>
-            <a className="ap-botao ap-botao--fantasma" href="#/aluno/entrar">
+            <a className="ap-botao ap-botao--fantasma" href={destinoAlunoEntrar()}>
               Sou aluno
             </a>
           </div>
@@ -658,8 +659,8 @@ export default function InicioPage() {
           <nav aria-label="Escola">
             <strong>Escola</strong>
             <a href="#/demonstracao">Demonstração guiada</a>
-            <a href="#/escola">Área da escola</a>
-            <a href="#/aluno/entrar">Entrada do aluno</a>
+            <a href={destinoEscola()}>Área da escola</a>
+            <a href={destinoAlunoEntrar()}>Entrada do aluno</a>
           </nav>
           <nav aria-label="Sobre">
             <strong>Sobre</strong>
