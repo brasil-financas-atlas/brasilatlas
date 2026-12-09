@@ -85,11 +85,11 @@
 .guia-indice { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
 .guia-indice a { display: inline-flex; padding: .35rem .75rem; border-radius: 999px; border: 1px solid #C9D3E3; color: var(--azul); font-weight: 700; font-size: .88rem; text-decoration: none; background: #fff; }
 .guia-indice a:hover { background: var(--azul); color: #fff; border-color: var(--azul); }
-.guia-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1rem; }
-.guia-cartao { display: grid; gap: .6rem; align-content: start; padding: 1.2rem 1.25rem; border: 1px solid #C9D3E3; border-top: 4px solid var(--azul); border-radius: var(--raio); background: #fff; scroll-margin-top: 1rem; }
+.guia-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: 1rem; }
+.guia-cartao { min-width: 0; display: grid; gap: .6rem; align-content: start; padding: 1.2rem 1.25rem; border: 1px solid #C9D3E3; border-top: 4px solid var(--azul); border-radius: var(--raio); background: #fff; scroll-margin-top: 1rem; }
 .guia-cartao h2 { margin: 0; font-size: 1.25rem; }
 .guia-cartao p { margin: 0; line-height: 1.6; }
-.guia-formula { padding: .5rem .75rem; border-radius: 10px; background: #F3F6FD; overflow-x: auto; }
+.guia-formula { min-width: 0; max-width: 100%; padding: .5rem .75rem; border-radius: 10px; background: #F3F6FD; overflow-x: auto; }
 .guia-exemplo { padding: .6rem .8rem; border-radius: 10px; background: #FFF8DC; border-left: 4px solid var(--ambar); font-family: var(--mao-aluno, inherit); font-size: 1.05rem; }
 .guia-problemas { display: flex; flex-wrap: wrap; gap: .4rem; }
 .guia-problemas a { font-size: .86rem; font-weight: 700; color: var(--azul); }
