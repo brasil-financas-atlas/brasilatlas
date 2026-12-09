@@ -1,6 +1,7 @@
 /* Interface do verificador para as telas. Um só trabalhador para o aplicativo inteiro.
    Se uma conta travar (o SymPy pode demorar em expressões enormes), o trabalhador é
    reiniciado e a promessa falha com "demorou". */
+import { aguardarServiceWorker, guardarRecursosDaPagina } from "../../swRegistro";
 import type { Pedido, Resposta, Resultado } from "./tipos";
 
 const LIMITE_MS = 15_000;
@@ -62,10 +63,15 @@ let preparo: Promise<unknown> | null = null;
 export function prepararVerificador(): Promise<unknown> {
   preparo =
     preparo ??
-    enviar({ tipo: "preparar" }, LIMITE_PREPARO_MS).catch((erro: unknown) => {
-      preparo = null;
-      throw erro;
-    });
+    aguardarServiceWorker()
+      .then(() => {
+        guardarRecursosDaPagina();
+        return enviar({ tipo: "preparar" }, LIMITE_PREPARO_MS);
+      })
+      .catch((erro: unknown) => {
+        preparo = null;
+        throw erro;
+      });
   return preparo;
 }
 
