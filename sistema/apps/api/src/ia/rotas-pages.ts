@@ -19,6 +19,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
 import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
+import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
 import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
@@ -563,5 +564,57 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
       falhas: [`${modelo}=${f}`],
     });
     return comFalha(semIA("falhou"), f);
+  }
+}
+
+/**
+ * POST /v1/caderno/dica-conversa: o aluno questiona a dica de uma linha e o Claude responde no
+ * estilo socrático, podendo pedir um desenho de conceito da lista fechada. Usa a cota da dica.
+ * Sem chave, com falha ou recusa: { resposta: null } e o aplicativo usa a resposta pronta.
+ */
+export async function conversaDicaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, MAX_DICA_BYTES);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const pedido = lerPedidoConversa(lido.dados);
+  if (!pedido) return json({ title: "Pedido inválido" }, 400);
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return json({ resposta: null, visual: null, motivo: "desligada" });
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "dica", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? json({ resposta: null, visual: null, motivo: "limite" }) : bloqueio;
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const inicio = performance.now();
+  try {
+    const r = await conversaClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, pedido, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "dica",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `conversa_${r.recusa}` } : {}),
+    });
+    return json(r.resposta ? { resposta: r.resposta, visual: r.visual } : { resposta: null, visual: r.visual, motivo: r.recusa });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({
+      rota: "dica",
+      motor: modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoUsd: 0,
+      status: 502,
+      recusa: "conversa_falhou",
+      falhas: [`${modelo}=${f}`],
+    });
+    return comFalha(json({ resposta: null, visual: null, motivo: "falhou" }), f);
   }
 }

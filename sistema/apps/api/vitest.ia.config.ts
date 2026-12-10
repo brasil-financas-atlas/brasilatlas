@@ -14,6 +14,7 @@ export default defineConfig({
       "testes/seguranca-api.test.ts",
       "testes/falha-ia.test.ts",
       "testes/tutor.test.ts",
+      "testes/dica-conversa.test.ts",
       "testes/estresse-filtros/*.test.ts",
     ],
   },

@@ -1402,6 +1402,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             key={`${primeiroErroVisivel}-${resultado.tipo_erro}`}
             linha={primeiroErroVisivel}
             tipo={resultado.tipo_erro}
+            contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
             texto={
               dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErroVisivel
                 ? dicaServidor.texto
@@ -1424,6 +1425,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             linha={ultimaLinhaPreenchida}
             tipo="interpretacao"
             titulo="Dica sobre o enunciado"
+            contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
             texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined}
           />
         )}
