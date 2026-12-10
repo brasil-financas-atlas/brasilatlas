@@ -1,0 +1,58 @@
+/* "Relembre": desenho do conceito e fórmula junto da dica. Cores chapadas, sem degradê. */
+.relembre {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; align-items: center;
+  margin: .85rem 0 0; padding: .9rem 1rem; border-radius: 12px; background: #fff; border: 1px solid #E9DDB0;
+}
+.relembre-desenho svg { display: block; width: 100%; height: auto; max-height: 230px; }
+.relembre figcaption { display: grid; gap: .3rem; min-width: 0; }
+.relembre-sobretitulo { font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #8A6D00; }
+.relembre-titulo { font-family: var(--serifa); font-size: 1.15rem; color: var(--azul-escuro); }
+.relembre-formula { overflow-x: auto; font-size: 1.15rem; color: var(--tinta); }
+.relembre-formula .katex-display { margin: .2rem 0; text-align: left; }
+.relembre-formula--texto { font-family: var(--font-mono, monospace); }
+.relembre p { margin: 0; font-size: .92rem; line-height: 1.5; color: var(--cinza); }
+
+.relembre .r-rotulo { font: 700 20px var(--serifa, serif); fill: #1B2430; }
+.relembre .r-lado { font: italic 700 18px var(--serifa, serif); fill: #022D94; }
+.relembre .r-pequeno { font: 600 12px var(--fonte, sans-serif); fill: #5B6676; }
+.relembre .r-seta { font: 700 13px var(--fonte, sans-serif); fill: #8A6D00; }
+.relembre .r-conta { font: 700 16px var(--font-mono, monospace); fill: #1B2430; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .relembre .r-area { animation: r-surge .5s ease-out both; }
+  .relembre .r-a2 { animation-delay: .25s; }
+  .relembre .r-a3 { animation-delay: .5s; }
+  .relembre .r-traco { stroke-dasharray: 900; animation: r-desenha 1s ease-out both; }
+  .relembre .r-cheio { animation: r-surge .3s ease-out both; }
+  .relembre .r-barra { transform-box: fill-box; transform-origin: bottom; animation: r-cresce .55s ease-out both; }
+  .relembre .r-balanco { transform-origin: 160px 60px; animation: r-balanca 1.6s ease-in-out both; }
+}
+@keyframes r-surge { from { opacity: 0; } to { opacity: 1; } }
+@keyframes r-desenha { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } }
+@keyframes r-cresce { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes r-balanca { 0% { transform: rotate(-6deg); } 50% { transform: rotate(3deg); } 100% { transform: rotate(0); } }
+
+@media (max-width: 560px) {
+  .relembre { grid-template-columns: 1fr; }
+  .relembre-desenho svg { max-height: 200px; margin: 0 auto; }
+}
+
+/* Conversa sobre a dica */
+.dica-conversa { margin-top: .85rem; padding-top: .75rem; border-top: 1px dashed #E0CF8F; display: grid; gap: .6rem; }
+.dica-conversa__opcoes { display: flex; flex-wrap: wrap; gap: .45rem; }
+.dica-conversa__opcoes button {
+  min-height: 40px; padding: .35rem .8rem; border: 1.5px solid var(--azul); border-radius: 999px; background: #fff;
+  color: var(--azul); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer;
+}
+.dica-conversa__opcoes button:hover { background: #EEF2FC; }
+.dica-conversa__opcoes button:disabled { opacity: .5; cursor: progress; }
+.dica-conversa__troca { margin: 0; padding: .6rem .8rem; border-radius: 12px; line-height: 1.5; font-size: .95rem; }
+.dica-conversa__troca--aluno { justify-self: end; max-width: 90%; background: var(--azul); color: #fff; }
+.dica-conversa__troca--tutor { justify-self: start; max-width: 100%; background: #fff; border-left: 3px solid var(--ambar); }
+.dica-conversa__aviso { margin: 0; font-size: .8rem; color: var(--cinza); }
+.dica-conversa form { display: flex; gap: .5rem; }
+.dica-conversa input {
+  flex: 1; min-width: 0; min-height: 44px; padding: .45rem .75rem; border: 2px solid var(--linha); border-radius: 10px;
+  font: inherit; background: #fff; color: var(--tinta);
+}
+.dica-conversa input:focus { border-color: var(--azul); outline: none; }
