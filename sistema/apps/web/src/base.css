@@ -65,6 +65,9 @@
 /* Base */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* O rodapé fica no pé da tela mesmo em página curta. */
+#raiz { min-height: 100vh; display: flex; flex-direction: column; }
+#raiz > * { flex-shrink: 0; }
 body {
   margin: 0;
   font-family: var(--fonte);
@@ -361,7 +364,8 @@ main[tabindex="-1"]:focus { outline: none; }
   }
   .topo-links a .icone { display: block; }
   .topo-links a[aria-current="page"] { background: var(--folha); }
-  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); background: var(--folha); }
+  #raiz { background: var(--papel); }
 }
 
 /* Faixa da demonstração da área da escola (dados fictícios). */
@@ -389,7 +393,7 @@ main[tabindex="-1"]:focus { outline: none; }
 }
 
 .rodape {
-  margin-top: clamp(3rem, 8vw, 6rem);
+  margin-top: auto;
   padding: 2rem var(--margem) 2.5rem;
   background: var(--folha);
   color: #fff;

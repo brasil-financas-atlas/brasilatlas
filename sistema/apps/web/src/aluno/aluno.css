@@ -1,131 +1,147 @@
-/* Telas do aluno: letras grandes, poucos elementos, alvo de toque largo (Chromebook e celular). */
+/* Telas do aluno: letra grande, poucos elementos, alvo de toque largo (Chromebook e celular). */
 
-.aluno-pagina { max-width: 560px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-.aluno-pagina--larga { max-width: 860px; }
-.aluno-pagina h1 { font-size: clamp(1.8rem, 5vw, 2.3rem); margin: 0 0 .4rem; }
+.aluno-pagina { max-width: 36rem; margin: 0 auto; padding: clamp(1.75rem, 5vw, 3rem) var(--margem) 4rem; }
+.aluno-pagina--larga { max-width: 60rem; }
+.aluno-pagina h1 { font-size: var(--t7); margin-bottom: .5rem; }
+.aluno-cartao { display: grid; gap: 1rem; }
+.aluno-rotulo { font-weight: 700; font-size: var(--t2); }
 
-.aluno-cartao {
-  display: grid; gap: 1rem; padding: 1.5rem; border: 1px solid var(--linha); border-radius: 18px; background: var(--fundo);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06);
-}
-
-.aluno-rotulo { font-weight: 700; font-size: 1rem; }
+/* Código do professor: o campo é a peça principal da tela de entrada. */
 .aluno-codigo {
-  width: 100%; padding: .7rem .9rem; border: 2px solid var(--linha); border-radius: 12px; background: var(--fundo);
-  font-family: var(--font-mono); font-size: clamp(1.6rem, 7vw, 2.2rem); font-weight: 700; letter-spacing: .18em;
-  text-align: center; color: var(--tinta); text-transform: uppercase; transition: border-color .15s, box-shadow .15s;
+  width: 100%;
+  padding: .75rem 1rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+  color: var(--folha);
+  font-family: var(--font-mono);
+  font-size: clamp(1.6rem, 7vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 4px 0 var(--folha);
 }
-.aluno-codigo::placeholder { color: var(--cinza); }
-.aluno-codigo:focus { border-color: var(--azul); box-shadow: 0 0 0 4px rgba(2, 45, 148, .12); }
-.aluno-codigo:focus-visible { outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
-.aluno-codigo--erro { border-color: #DC2626; animation: aluno-tremer .32s ease-in-out; }
+.aluno-codigo::placeholder { color: var(--folha-60); }
+.aluno-codigo--erro { border-color: var(--erro); box-shadow: 0 4px 0 var(--erro); animation: aluno-tremer .32s ease-in-out; }
 @keyframes aluno-tremer { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-
-.aluno-campo {
-  width: 100%; padding: .7rem .9rem; border: 2px solid var(--linha); border-radius: 12px; font: inherit; font-size: 1.15rem;
-}
-.aluno-campo:focus { border-color: var(--azul); box-shadow: 0 0 0 4px rgba(2, 45, 148, .12); }
-.aluno-campo:focus-visible { outline: 2px solid var(--azul-escuro); outline-offset: 2px; }
-
-.aluno-botao {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 54px;
-  border: 0; border-radius: 12px; background: var(--azul); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 700;
-  cursor: pointer; transition: background-color .15s, transform .1s;
-}
-.aluno-botao:hover { background: var(--azul-escuro); }
-.aluno-botao:active { transform: scale(.99); }
-.aluno-botao:disabled { opacity: .55; cursor: not-allowed; }
-
+.aluno-campo { width: 100%; font-size: var(--t2); }
+.aluno-cartao .aluno-botao { width: 100%; }
 .aluno-trocar { justify-self: center; }
-.aluno-dica { display: flex; gap: .6rem; padding: .8rem 1rem; border-radius: 12px; background: #FFF6D6; border: 1px solid #F2D675; font-size: .95rem; }
+.aluno-dica { display: flex; gap: .6rem; padding: .9rem 1.1rem; border-radius: 18px; background: var(--capim-claro); font-size: var(--t1); }
 .aluno-dica code { font-family: var(--font-mono); font-weight: 700; letter-spacing: .08em; }
 
-/* Barra fixa da tela inicial: o "Sair" sempre à vista (aparelho compartilhado). */
+/* Barra fixa da área do aluno: o "Sair" sempre à vista (aparelho compartilhado). */
 .aluno-barra {
-  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: .6rem 1.25rem; background: var(--fundo); border-bottom: 1px solid var(--linha);
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .6rem var(--margem);
+  background: var(--nevoa);
 }
 .aluno-barra .aluno-quem { display: flex; align-items: center; gap: .6rem; min-width: 0; }
-.aluno-inicial {
-  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--azul); color: #fff;
-  font-weight: 800; flex: none;
-}
-.aluno-barra .aluno-nome { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aluno-inicial { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--guara); color: #fff; font-weight: 800; }
+.aluno-barra .aluno-nome { overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
 .aluno-sair {
-  display: inline-flex; align-items: center; gap: .4rem; min-height: 42px; padding: .4rem 1rem; border-radius: 999px;
-  border: 1px solid var(--tinta); background: var(--fundo); color: var(--tinta); font: inherit; font-weight: 700; cursor: pointer; flex: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .4rem;
+  min-height: 42px;
+  padding: .4rem 1.1rem;
+  border: 2px solid var(--folha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  font-weight: 700;
+  cursor: pointer;
 }
-.aluno-sair:hover { background: var(--tinta); color: #fff; }
+.aluno-sair:hover { background: var(--folha); color: #fff; }
+.aluno-turmas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.aluno-turmas li { padding: .2rem .75rem; border-radius: var(--raio-selo); background: var(--nevoa); color: var(--folha); font-size: var(--t0); font-weight: 700; }
 
-.aluno-turmas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 0; padding: 0; list-style: none; }
-.aluno-turmas li { padding: .2rem .7rem; border-radius: 999px; background: #E8EEFB; color: var(--azul-escuro); font-weight: 700; font-size: .85rem; }
-
-.aluno-problemas { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+/* Problemas sugeridos: linhas largas, o tema em cima, sem caixas iguais em grade. */
+.aluno-problemas { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 2px solid var(--folha); }
 .aluno-problemas a {
-  display: grid; gap: .35rem; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--linha); border-radius: 14px;
-  color: var(--tinta); text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s;
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) 1fr;
+  gap: .3rem 1.5rem;
+  padding: 1.1rem .25rem;
+  border-bottom: 2px solid var(--linha);
+  color: var(--folha);
+  text-decoration: none;
 }
-.aluno-problemas a:hover { border-color: var(--azul); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(2, 45, 148, .08); }
-.aluno-problemas .tema { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
-.aluno-validade { display: flex; align-items: center; gap: .4rem; color: var(--cinza); font-size: .88rem; margin-top: 1.5rem; }
+.aluno-problemas a:hover { background: var(--nevoa); }
+.aluno-problemas .tema { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; font-weight: 700; color: var(--guara-escuro); }
+.aluno-problemas .tema + span { font-size: var(--t1); line-height: 1.5; }
+@media (max-width: 600px) { .aluno-problemas a { grid-template-columns: 1fr; } }
+.aluno-validade { display: flex; align-items: center; gap: .4rem; margin-top: 1.5rem; font-size: var(--t0); color: var(--folha-80); }
 
 /* "Para fazer": atividades abertas, com progresso por questão. */
-.aluno-atividades { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.aluno-atividades { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .aluno-atividades a {
-  display: grid; gap: .5rem; height: 100%; padding: 1.1rem 1.2rem; border: 1.5px solid var(--azul); border-radius: 16px; color: var(--tinta);
-  text-decoration: none; background: var(--fundo); transition: transform .15s, box-shadow .15s;
+  display: grid;
+  gap: .6rem;
+  height: 100%;
+  padding: 1.2rem 1.3rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+  color: var(--folha);
+  text-decoration: none;
+  box-shadow: 0 5px 0 var(--folha);
+  transition: transform .08s ease, box-shadow .08s ease;
 }
-.aluno-atividades a:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(2, 45, 148, .12); }
-.aluno-atividades a.feita { border-color: var(--linha); }
-.aluno-atividades strong { font-size: 1.15rem; line-height: 1.3; }
+.aluno-atividades a:active { transform: translateY(5px); box-shadow: 0 0 0 var(--folha); }
+.aluno-atividades a.feita { border-color: var(--linha); box-shadow: none; }
+.aluno-atividades strong { font-size: var(--t3); line-height: 1.25; }
 .aluno-atividade__topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.aluno-atividades .tema { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
-.aluno-feita { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; font-weight: 800; color: #065F46; }
+.aluno-atividades .tema { font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
+.aluno-feita { display: inline-flex; align-items: center; gap: .25rem; font-size: var(--t0); font-weight: 700; color: var(--certo); }
 .aluno-progresso { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-.aluno-progresso span { height: 8px; border-radius: 4px; background: var(--fundo-claro); }
-.aluno-progresso span.comecou { background: #BFD0F5; }
-.aluno-progresso span.ok { background: #047857; }
-.aluno-atividade__rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .8rem; font-size: .85rem; color: var(--cinza); }
-.prazo { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; color: var(--tinta); }
-.aluno-encerradas { margin-top: 1rem; font-size: .92rem; }
-.aluno-encerradas summary { display: inline-flex; align-items: center; min-height: 36px; cursor: pointer; font-weight: 700; color: var(--cinza); }
-.aluno-encerradas ul { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.aluno-progresso span { height: 8px; border-radius: 999px; background: var(--nevoa-forte); }
+.aluno-progresso span.comecou { background: var(--capim); }
+.aluno-progresso span.ok { background: var(--certo); }
+.aluno-atividade__rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .8rem; font-size: var(--t0); color: var(--folha-80); }
+.prazo { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; color: var(--folha); }
+.aluno-encerradas { margin-top: 1rem; font-size: var(--t1); }
+.aluno-encerradas summary { display: inline-flex; align-items: center; min-height: 40px; font-weight: 700; color: var(--folha-80); cursor: pointer; }
+.aluno-encerradas ul { display: grid; gap: .3rem; margin: .5rem 0 0; padding-left: 1.2rem; }
 .aluno-encerradas a { display: inline-flex; align-items: center; min-height: 32px; }
 
 /* Página da atividade: lista das questões. */
-.aluno-atividade-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; color: var(--cinza); margin: 0 0 1.25rem; }
-.aluno-questoes { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.aluno-atividade-meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 1.25rem; color: var(--folha-80); }
+.aluno-questoes { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .aluno-questao {
-  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--linha); border-radius: 14px;
-  color: var(--tinta); text-decoration: none; min-height: 64px; transition: border-color .15s, transform .15s;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 68px;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--linha);
+  border-radius: 18px;
+  color: var(--folha);
+  text-decoration: none;
 }
-.aluno-questao:hover { border-color: var(--azul); transform: translateY(-1px); }
-.aluno-questao__numero {
-  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--fundo-claro);
-  color: var(--tinta); font-weight: 800;
-}
-.aluno-questao__texto { flex: 1; min-width: 0; display: grid; gap: .2rem; line-height: 1.45; }
-.aluno-questao__texto .tema { font-size: .7rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--azul); }
-.aluno-questao__situacao { flex: none; font-size: .82rem; font-weight: 800; color: var(--azul); text-align: right; max-width: 9rem; }
-.aluno-questao--conferida .aluno-questao__numero { background: #047857; color: #fff; }
-.aluno-questao--conferida .aluno-questao__situacao { color: #065F46; }
-.aluno-questao--travou .aluno-questao__numero { background: #FEE2E2; color: #991B1B; }
-.aluno-questao--travou .aluno-questao__situacao, .aluno-questao--nao_confere .aluno-questao__situacao { color: #92400E; }
-.aluno-questao--fazendo .aluno-questao__numero { background: #DBEAFE; color: #1E3A8A; }
+.aluno-questao:hover { border-color: var(--folha); }
+.aluno-questao__numero { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--nevoa); font-weight: 800; }
+.aluno-questao__texto { display: grid; flex: 1; gap: .2rem; min-width: 0; line-height: 1.45; }
+.aluno-questao__texto .tema { font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
+.aluno-questao__situacao { flex: none; max-width: 9rem; font-size: var(--t0); font-weight: 700; text-align: right; color: var(--folha-80); }
+.aluno-questao--conferida .aluno-questao__numero { background: var(--certo); color: #fff; }
+.aluno-questao--conferida .aluno-questao__situacao { color: var(--certo); }
+.aluno-questao--travou .aluno-questao__numero { background: var(--erro-claro); color: var(--erro); }
+.aluno-questao--travou .aluno-questao__situacao, .aluno-questao--nao_confere .aluno-questao__situacao { color: var(--atencao); }
+.aluno-questao--fazendo .aluno-questao__numero { background: var(--capim); color: var(--folha); }
 @media (max-width: 520px) {
   .aluno-questao { flex-wrap: wrap; }
-  .aluno-questao__situacao { flex-basis: 100%; text-align: left; padding-left: calc(38px + 1rem); max-width: none; }
+  .aluno-questao__situacao { flex-basis: 100%; max-width: none; padding-left: calc(40px + 1rem); text-align: left; }
 }
 
-/* Alvo de toque mínimo (>= 24px) nos links utilitários dentro das telas do aluno. */
-.aluno-pagina .escola-voltar,
-.aluno-pagina .escola-link { display: inline-flex; align-items: center; min-height: 36px; padding: .25rem 0; }
-
-/* Em zoom 400% (altura reduzida), a barra deixa de ser fixa para não ocultar o conteúdo. */
+.aluno-pagina .escola-voltar, .aluno-pagina .escola-link { min-height: 40px; }
 @media (max-height: 450px) { .aluno-barra { position: static; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .aluno-codigo--erro { animation: none; }
-  .aluno-codigo, .aluno-botao, .aluno-problemas a, .aluno-atividades a, .aluno-questao { transition: none; }
-  .aluno-botao:active, .aluno-problemas a:hover, .aluno-atividades a:hover, .aluno-questao:hover { transform: none; }
-}
+@media (prefers-reduced-motion: reduce) { .aluno-codigo--erro { animation: none; } }

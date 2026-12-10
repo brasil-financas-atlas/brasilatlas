@@ -34,7 +34,7 @@ export default function EntrarAlunoPage() {
       {modo === "turma" && <ComCodigoDaTurma aoVoltar={() => setModo("codigo")} aoEnviar={() => setModo("enviado")} />}
       {modo === "enviado" && (
         <div className="aluno-cartao surgir" role="status">
-          <svg className="conferido" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg className="conferido" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1E7A4C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12.5l5 5 9-10" />
           </svg>
           <h1 style={{ fontSize: "1.6rem" }}>Pedido enviado</h1>

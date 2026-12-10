@@ -171,7 +171,7 @@ export default function ImportarPage() {
           <div className="escola-barra">
             <div>
               <h2 id="feito" style={{ display: "flex", alignItems: "center", gap: ".5rem" }}>
-                <svg className="conferido" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg className="conferido" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E7A4C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 12.5l5 5 9-10" />
                 </svg>
                 Planilha importada
