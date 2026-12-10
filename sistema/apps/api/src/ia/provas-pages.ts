@@ -34,6 +34,8 @@ export interface AmbienteProvas extends AmbienteSegurancaPages {
   PROVAS_MODELO?: string;
   ANTHROPIC_API_KEY?: string;
   PROVAS_CLAUDE_MODELO?: string;
+  /** Páginas de prova são imagens de aluno: só saem com IA_IMAGENS=ligado (decisão do dono, 09/12/2026). */
+  IA_IMAGENS?: string;
 }
 
 const MODELO_CLAUDE = "claude-haiku-5-5";
@@ -490,7 +492,7 @@ export async function modeloProvas(request: Request, env: AmbienteProvas): Promi
   if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["professor", "direcao"]);
   if ("resposta" in auth) return auth.resposta;
-  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY)) return problema(503, "A correção de provas ainda não foi ligada neste site.");
+  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || env.IA_IMAGENS !== "ligado") return problema(503, "A correção de provas ainda não foi ligada neste site.");
   if (env.SENHA_PROVAS && !iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "provas");
   if (bloqueio) return bloqueio;

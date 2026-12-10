@@ -26,8 +26,8 @@ afterEach(() => {
 describe("Item 1: sessão obrigatória nas rotas de IA do Pages", () => {
   it("sem sessão responde 401 em todas as rotas sem chamar nenhum provedor", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const envIA = { ANTHROPIC_API_KEY: "chave-teste", OPENROUTER_KEY: "or-teste" };
-    const envProvas = { ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa" };
+    const envIA = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "chave-teste", OPENROUTER_KEY: "or-teste" };
+    const envProvas = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa" };
 
     expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), envIA)).status).toBe(401);
     expect((await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }), envIA)).status).toBe(401);
@@ -65,7 +65,7 @@ describe("Item 1: sessão obrigatória nas rotas de IA do Pages", () => {
         headers: { "x-senha": "certa" },
         body: JSON.stringify({ messages: [{ role: "user", content: "oi" }] }),
       }),
-      { ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa", verificarSessao: sessaoAluno },
+      { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "chave-teste", SENHA_PROVAS: "certa", verificarSessao: sessaoAluno },
     );
     expect(r.status).toBe(403);
     expect(buscar).not.toHaveBeenCalled();
@@ -117,7 +117,7 @@ describe("Item 1: sessão obrigatória nas rotas de IA do Pages", () => {
 describe("Item 2: /v1/provas/modelo exige prompt de sistema da lista branca SHA-256 e recusa campos extras", () => {
   it("recusa prompt fora da lista branca, 1 caractere alterado, system no meio, tools e campos proibidos com 400", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const env = { ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa", verificarSessao: sessaoProfessor };
+    const env = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", SENHA_PROVAS: "certa", verificarSessao: sessaoProfessor };
     const pngUrl = "data:image/png;base64,QUJD";
     const invalidos = [
       { messages: [{ role: "user", content: "chat grátis" }] },
@@ -192,8 +192,8 @@ describe("Item 3: limite real de corpo em blocos (sem content-length)", () => {
     const req = (url: string, bytes: number) =>
       new Request(url, { method: "POST", body: streamGrande(bytes), duplex: "half" } as RequestInit);
 
-    const envIA = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
-    const envProvas = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
+    const envIA = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
+    const envProvas = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
 
     expect((await dicaPages(req("https://brasilatlas.org/v1/caderno/dica-teste", 40_000), envIA)).status).toBe(413);
     expect((await lerLinhaPages(req("https://brasilatlas.org/v1/caderno/leitura", 600_000), envIA)).status).toBe(413);
@@ -205,7 +205,7 @@ describe("Item 3: limite real de corpo em blocos (sem content-length)", () => {
 describe("Item 4: cota por usuário (429) e teto global diário em dólar (503)", () => {
   it("estoura a cota por usuário com 429 e mensagem para digitar a linha", async () => {
     const kv = armazenamentoEmMemoria();
-    const env = { ANTHROPIC_API_KEY: "a", COTA_LEITURA: "2", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", COTA_LEITURA: "2", IA_COTAS: kv, verificarSessao: sessaoAluno };
     // Envia corpo vazio (400) só para consumir as 2 cotas sem chamar provedor externo.
     expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST" }), env)).status).toBe(400);
     expect((await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST" }), env)).status).toBe(400);
@@ -216,7 +216,7 @@ describe("Item 4: cota por usuário (429) e teto global diário em dólar (503)"
 
   it("estoura o teto global diário (TETO_DIARIO_USD) com 503", async () => {
     const kv = armazenamentoEmMemoria();
-    const env = { ANTHROPIC_API_KEY: "a", TETO_DIARIO_USD: "0.01", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    const env = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", TETO_DIARIO_USD: "0.01", IA_COTAS: kv, verificarSessao: sessaoProfessor };
     // Soma gasto acima de US$ 0,01 (usando custoUsd do claude-opus-5-5: 10000 tokens de entrada = US$ 0,04)
     await somarGastoDiario(env, "claude-opus-5-5", 10_000, 0);
     const r = await modeloProvas(
@@ -232,8 +232,8 @@ describe("Item 4: cota por usuário (429) e teto global diário em dólar (503)"
 
 describe("Item 5: validação de Origin (403 para outro site, sem CORS aberto)", () => {
   it("recusa Origin de outro site com 403 e sem cabeçalho Access-Control-Allow-Origin", async () => {
-    const envIA = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
-    const envProvas = { ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
+    const envIA = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", verificarSessao: sessaoAluno };
+    const envProvas = { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "a", verificarSessao: sessaoProfessor };
     const headers = { origin: "https://site-estranho.exemplo" };
 
     for (const r of [
@@ -261,7 +261,7 @@ describe("Item 6: registros contêm só metadados (nunca texto do aluno, cabeça
         headers: { authorization: "Bearer TOKEN_SECRETO_XYZ" },
         body: JSON.stringify(corpoProvaValido("TEXTO_DO_ALUNO_CONFIDENCIAL")),
       }),
-      { ANTHROPIC_API_KEY: "CHAVE_ANTHROPIC_SECRETA", verificarSessao: sessaoProfessor },
+      { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "CHAVE_ANTHROPIC_SECRETA", verificarSessao: sessaoProfessor },
     );
     expect(logs.length).toBeGreaterThanOrEqual(1);
     for (const l of logs) {
@@ -278,7 +278,7 @@ describe("Item 6: registros contêm só metadados (nunca texto do aluno, cabeça
 describe("Item 7: OpenRouter sempre envia data_collection: deny e exclui modelos gratuitos", () => {
   it("nenhum modelo :free, nemotron ou deepinfra entra na cadeia do caderno", () => {
     const lista = motores({
-      OPENROUTER_KEY: "k",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "k",
       IA_MODELO: "nvidia/nemotron-3.5-super-vl:free",
       IA_MODELO_RESERVA: "deepinfra/algo:free",
     }).map((m) => m.nome);
@@ -333,7 +333,7 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
       .mockImplementationOnce(fetchOpenRouterOk('{"pergunta":"O que houve com o sinal do 3?"}') as typeof fetch);
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", SAL_COTA: "sal-teste-fixo", IA_COTAS: kv };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", SAL_COTA: "sal-teste-fixo", IA_COTAS: kv };
 
     const rLeitura = await lerLinhaPages(
       new Request("https://brasilatlas.org/v1/caderno/leitura", {
@@ -370,7 +370,7 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
 
   it("com IA_ABERTA=1, pedido sem Origin e sem Referer (curl cru) ou Referer estrangeiro leva 403 no caderno", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const env = { OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
 
     expect(
       (
@@ -415,7 +415,7 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
 
   it("com IA_ABERTA=1, /v1/provas/modelo continua exigindo sessão de adulto (401 para anônimo)", async () => {
     const buscar = vi.spyOn(globalThis, "fetch");
-    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_ABERTA: "1", IA_COTAS: armazenamentoEmMemoria() };
     const r = await modeloProvas(
       new Request("https://brasilatlas.org/v1/provas/modelo", {
         method: "POST",
@@ -441,7 +441,7 @@ describe("05b Item 1: modo aberto (IA_ABERTA=1) no caderno, provas sempre com ad
       },
     };
     const env = {
-      OPENROUTER_KEY: "or-teste",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste",
       IA_ABERTA: "1",
       SAL_COTA: "sal-teste-fixo",
       COTA_ANONIMA_LEITURA: "2",
@@ -504,7 +504,7 @@ describe("05b Item 2: leitura e página contabilizam usage (ou estimativa) no te
       );
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
 
     const r1 = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
     const r2 = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
@@ -536,7 +536,7 @@ describe("05b Item 2: leitura e página contabilizam usage (ou estimativa) no te
     );
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
     const r = await lerLinhaPages(new Request("https://brasilatlas.org/v1/caderno/leitura", { method: "POST", body: PNG_MIN }), env);
     expect(r.status).toBe(200);
 
@@ -572,7 +572,7 @@ describe("05b Item 2: leitura e página contabilizam usage (ou estimativa) no te
       );
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: kv, verificarSessao: sessaoAluno };
 
     const r1 = await lerPaginaPages(new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }), env);
     expect(r1.status).toBe(200);
@@ -703,7 +703,7 @@ describe("05c: reserva OpenRouter em provas contabiliza usage do stream (ou esti
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(streamCortado(sseTexto), { status: 200 }));
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
     const r = await modeloProvas(
       new Request("https://brasilatlas.org/v1/provas/modelo", {
         method: "POST",
@@ -740,7 +740,7 @@ describe("05c: reserva OpenRouter em provas contabiliza usage do stream (ou esti
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(streamCortado(sseTexto), { status: 200 }));
 
     const kv = armazenamentoEmMemoria();
-    const env = { OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor };
     const r = await modeloProvas(
       new Request("https://brasilatlas.org/v1/provas/modelo", {
         method: "POST",
@@ -797,7 +797,7 @@ describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só 
     });
 
     const b64 = Buffer.from(PNG_MIN).toString("base64");
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
     const r = await lerLinhaPages(
       new Request("https://brasilatlas.org/v1/caderno/leitura?tracos=4", {
         method: "POST",
@@ -821,7 +821,7 @@ describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só 
   });
 
   it("recusa JSON sem PNG válido com 400", async () => {
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
     const r = await lerLinhaPages(
       new Request("https://brasilatlas.org/v1/caderno/leitura", {
         method: "POST",
@@ -853,7 +853,7 @@ describe("04 Item 1: leitura com contexto respeita limites, PNG e registros só 
           { status: 200 },
         ),
       );
-    const env = { OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
+    const env = { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste", IA_COTAS: armazenamentoEmMemoria(), verificarSessao: sessaoAluno };
     const r = await lerLinhaPages(
       new Request("https://brasilatlas.org/v1/caderno/leitura?tracos=1", { method: "POST", body: PNG_MIN }),
       env,
@@ -882,7 +882,7 @@ describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta rese
       );
 
     const env = {
-      OPENROUTER_KEY: "or-teste",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste",
       IA_MODELO: "qwen/qwen3.6-35b-a3b",
       IA_MODELO_RESERVA: "openai/gpt-4o-mini",
       IA_COTAS: armazenamentoEmMemoria(),
@@ -917,7 +917,7 @@ describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta rese
   it("reserva não aprovada nos filtros fica fora da dica (cai na dica pronta); :free nunca entra mesmo com flag", async () => {
     const buscar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("erro", { status: 503 }));
     const envSemAprovacao = {
-      OPENROUTER_KEY: "or-teste",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-teste",
       IA_MODELO: "qwen/qwen3.6-35b-a3b",
       IA_MODELO_RESERVA: "openai/gpt-4o-mini",
       IA_COTAS: armazenamentoEmMemoria(),
@@ -944,7 +944,7 @@ describe("04 Item 5: cadeia de modelos registra motor/tempo/reserva e corta rese
     expect(
       motores(
         {
-          OPENROUTER_KEY: "k",
+          IA_IMAGENS: "ligado", OPENROUTER_KEY: "k",
           IA_MODELO_RESERVA: "meta/muse-ember-1.1:free",
           IA_RESERVA_APROVADA_DICA: "1",
         },

@@ -10,6 +10,10 @@
  *    IA_RESERVA_APROVADA_DICA=1 depois de passar nos filtros da tarefa 01 — senão fica a dica pronta).
  * Ligar o Haiku é só gravar a chave: nada no código muda. Sem nenhuma chave, a IA fica desligada:
  * o caderno usa a dica pronta e o aluno digita as linhas.
+ *
+ * Imagens de aluno (linha escrita com a caneta, foto da página) só saem com IA_IMAGENS=ligado.
+ * Decisão do dono em 09/12/2026: por enquanto só a dica em texto vai para a IA; letra e foto não
+ * saem do Brasil. Sem IA_IMAGENS, a chave liga só a dica (enunciado, linhas e tipo de erro).
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
@@ -57,6 +61,7 @@ export interface AmbienteIA extends AmbienteSegurancaPages {
   /** Com "1", libera IA_MODELO_RESERVA também para dicas (apenas após aprovação nos filtros da tarefa 01). */
   IA_RESERVA_APROVADA_DICA?: string;
   IA_URL?: string;
+  IA_IMAGENS?: string;
 }
 
 /** O que cada motor sabe fazer: ler uma linha, ler uma página e escrever uma dica. */
@@ -221,10 +226,14 @@ function comFalha(resposta: Response, principal: string): Response {
 
 const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY?.trim() || env.OPENROUTER_KEY?.trim());
 
+/** Leitura de letra e de foto: além da chave, só com a decisão explícita IA_IMAGENS=ligado. */
+const imagensLigadas = (env: AmbienteIA) => ligada(env) && env.IA_IMAGENS === "ligado";
+
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
   const sim = ligada(env);
-  return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim, tutor: !!env.ANTHROPIC_API_KEY?.trim() });
+  const imagens = imagensLigadas(env);
+  return json({ leitura: imagens, dicaGerada: sim, teste: sim, foto: imagens, tutor: !!env.ANTHROPIC_API_KEY?.trim() });
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
@@ -236,7 +245,7 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
   if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
   if ("resposta" in auth) return auth.resposta;
-  if (!ligada(env)) return json({ title: "Leitura de letra desligada" }, 503);
+  if (!imagensLigadas(env)) return json({ title: "Leitura de letra desligada" }, 503);
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "leitura", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const tracos = Math.max(0, Math.min(500, Number(new URL(request.url).searchParams.get("tracos") ?? 0) || 0));
@@ -402,7 +411,7 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
   if (erroOrigem) return erroOrigem;
   const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
   if ("resposta" in auth) return auth.resposta;
-  if (!ligada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  if (!imagensLigadas(env)) return json({ title: "Leitura de foto desligada" }, 503);
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "pagina", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio;
   const foto = await lerCorpoLimitado(request, MAX_FOTO_BYTES);
