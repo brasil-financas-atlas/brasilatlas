@@ -356,8 +356,8 @@ async function contarPixelsTinta(page: Page): Promise<number> {
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let n = 0;
     for (let i = 0; i < data.length; i += 4) {
-      // Tinta da caneta (#1B2A4A): escura em contraste com o papel e as pautas claras.
-      if (data[i]! < 60 && data[i + 1]! < 75 && data[i + 2]! < 110 && data[i + 3]! > 200) n++;
+      // Tinta da caneta (#123A2C): escura em contraste com o papel e as pautas claras (mesma folga de ~33 por canal).
+      if (data[i]! < 51 && data[i + 1]! < 91 && data[i + 2]! < 77 && data[i + 3]! > 200) n++;
     }
     return n;
   });
@@ -605,7 +605,8 @@ test("#/comecar, roteiro (Passo 3 e Voltar) e banco como direção (achados 9, 1
   await page.goto("/#/comecar", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Sou aluno/i }).click();
   await page.getByRole("button", { name: /Ir para as continhas/i }).click();
-  await page.fill("#perg-d1", "12");
+  await page.fill("#conv-d1", "12");
+  await page.getByRole("button", { name: "Responder" }).click();
   await page.getByRole("button", { name: /Ver resultado/i }).click();
   await expect(page.locator(".perg-resumo")).toBeVisible();
   const titulo = page.getByRole("heading", { level: 1 });

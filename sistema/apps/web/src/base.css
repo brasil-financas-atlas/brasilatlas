@@ -67,7 +67,7 @@
 html { -webkit-text-size-adjust: 100%; }
 /* O rodapé fica no pé da tela mesmo em página curta. */
 #raiz { min-height: 100vh; display: flex; flex-direction: column; }
-#raiz > * { flex-shrink: 0; }
+#raiz > :not(.pular-conteudo) { flex-shrink: 0; width: 100%; }
 body {
   margin: 0;
   font-family: var(--fonte);
@@ -280,8 +280,9 @@ main[tabindex="-1"]:focus { outline: none; }
   top: 0;
   z-index: 40;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: .5rem 1rem;
   min-height: 68px;
   padding: .5rem var(--margem);
   background: rgba(255, 255, 255, .96);
@@ -301,7 +302,7 @@ main[tabindex="-1"]:focus { outline: none; }
   white-space: nowrap;
 }
 .topo-marca .iaguara { flex: none; }
-.topo-links { display: flex; gap: .25rem; margin-left: 1rem; }
+.topo-links { display: flex; flex-wrap: wrap; gap: .25rem; margin-left: 1rem; min-width: 0; }
 .topo-links a {
   display: inline-flex;
   align-items: center;
