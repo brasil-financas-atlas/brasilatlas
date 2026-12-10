@@ -22,7 +22,7 @@ export const CONCEITOS: Conceito[] = [
     explicacao:
       "Os juros de cada período entram na conta do período seguinte: o dinheiro rende sobre o que já rendeu. Por isso se multiplica pelo fator (1 + taxa) uma vez para cada período.",
     formula: "M = C \\cdot (1 + i)^{t}",
-    exemplo: "R$ 2.000 a 10% ao ano por 2 anos: 2000 · 1,1² = 2000 · 1,21 = R$ 2.420,00.",
+    exemplo: "R$ 1.000 a 6% ao ano por 3 anos: 1000 · 1,06³ = 1000 · 1,191016 ≈ R$ 1.191,02.",
   },
   {
     id: "juros-simples",

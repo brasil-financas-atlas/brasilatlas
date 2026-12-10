@@ -78,7 +78,7 @@ const CENAS: Cena[] = [
   {
     aba: "Juros compostos",
     enunciado: (
-      <>Quanto R$ 2.000 viram em 2 anos a juros compostos de 10% ao ano?</>
+      <>Quanto R$ 3.000 viram em 2 anos a juros compostos de 5% ao ano?</>
     ),
     passos: [
       {
@@ -87,7 +87,7 @@ const CENAS: Cena[] = [
           id: "j1",
           conteudo: (
             <>
-              M = 2000 · 1,1<sup>2</sup>
+              M = 3000 · 1,05<sup>2</sup>
             </>
           ),
           estado: "certa",
@@ -95,7 +95,7 @@ const CENAS: Cena[] = [
       },
       {
         tipo: "linha",
-        linha: { id: "j2", conteudo: <>M = 2000 · 1,2</>, estado: "errada" },
+        linha: { id: "j2", conteudo: <>M = 3000 · 1,10</>, estado: "errada" },
       },
       {
         tipo: "dica",
@@ -103,7 +103,7 @@ const CENAS: Cena[] = [
         detecta: "Potência calculada errado",
         texto: (
           <>
-            Elevar ao quadrado é multiplicar por ele mesmo. Quanto dá 1,1 × 1,1?
+            Elevar ao quadrado é multiplicar por ele mesmo. Quanto dá 1,05 × 1,05?
           </>
         ),
       },
@@ -112,15 +112,15 @@ const CENAS: Cena[] = [
         alvo: "j2",
         linha: {
           id: "j2b",
-          conteudo: <>M = 2000 · 1,21</>,
+          conteudo: <>M = 3000 · 1,1025</>,
           estado: "corrigida",
         },
       },
       {
         tipo: "linha",
-        linha: { id: "j3", conteudo: <>M = R$ 2.420,00</>, estado: "certa" },
+        linha: { id: "j3", conteudo: <>M = R$ 3.307,50</>, estado: "certa" },
       },
-      { tipo: "final", texto: <>Resposta conferida: R$ 2.420,00</> },
+      { tipo: "final", texto: <>Resposta conferida: R$ 3.307,50</> },
     ],
   },
 ];

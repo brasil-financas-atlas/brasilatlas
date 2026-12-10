@@ -201,6 +201,7 @@
 
 .caderno-resumo { margin: 0 0 .75rem; font-weight: 700; color: #047857; }
 .caderno-resumo--erro { color: #B91C1C; }
+.caderno-resumo--atencao { color: #92400E; }
 
 .caderno-dica {
   margin-bottom: .75rem;
