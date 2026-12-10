@@ -1,7 +1,8 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { Banco } from "../banco.js";
 import { exigirEscopo } from "../escopo.js";
-import { MAX_IMAGEM_BYTES } from "../ia/leitura.js";
+import { extrairPedidoLeitura, MAX_IMAGEM_BYTES } from "../ia/leitura.js";
+import { lerCorpoLimitado } from "../ia/seguranca-pages.js";
 import { limitePorHora, type ServicosIA } from "../ia/servicos.js";
 import { problema, respostaProblema } from "../problema.js";
 import type { BuscarSessao } from "../sessao.js";
@@ -34,16 +35,18 @@ const rotaLeitura = createRoute({
   summary: "Lê a letra de uma linha do caderno (imagem PNG no corpo; traços de caneta em ?tracos=)",
   request: { query: z.object({ tracos: z.coerce.number().int().min(0).max(500).default(0) }) },
   responses: {
-    200: { description: "LaTeX da linha (vazio se não há nada escrito)", content: { "application/json": { schema: z.object({ latex: z.string() }) } } },
-    400: respostaProblema("Imagem ausente, grande demais ou fora do formato PNG"),
+    200: {
+      description: "LaTeX da linha (vazio se não há nada escrito)",
+      content: { "application/json": { schema: z.object({ latex: z.string(), suspeita: z.boolean().optional() }) } },
+    },
+    400: respostaProblema("Imagem ausente ou fora do formato PNG"),
     401: respostaProblema("Entre para usar a leitura de letra"),
+    413: respostaProblema("Imagem grande demais"),
     429: respostaProblema("Leituras demais nesta hora"),
     502: respostaProblema("O leitor não respondeu"),
     503: respostaProblema("Leitura de letra desligada"),
   },
 });
-
-const PNG = [0x89, 0x50, 0x4e, 0x47];
 
 export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: ServicosIA) {
   const app = new OpenAPIHono<AmbienteApp>();
@@ -57,15 +60,24 @@ export function rotasCaderno(banco: Banco, buscarSessao: BuscarSessao, ia: Servi
     const escopo = c.get("escopo");
     const { tracos } = c.req.valid("query");
     const tamanho = Number(c.req.header("content-length") ?? "0");
-    if (tamanho > MAX_IMAGEM_BYTES) return problema(c, 400, "Imagem grande demais");
-    const png = new Uint8Array(await c.req.arrayBuffer());
-    if (png.length === 0 || png.length > MAX_IMAGEM_BYTES || !PNG.every((b, i) => png[i] === b)) {
+    if (Number.isFinite(tamanho) && tamanho > MAX_IMAGEM_BYTES) return problema(c, 413, "Imagem grande demais");
+    const corpo = await lerCorpoLimitado(c.req.raw, MAX_IMAGEM_BYTES);
+    if (corpo === null) return problema(c, 413, "Imagem grande demais");
+    if (corpo.length === 0) {
+      return problema(c, 400, "Mande a linha como imagem PNG");
+    }
+    const pedido = extrairPedidoLeitura(corpo, c.req.header("content-type") ?? null);
+    if (!pedido) {
       return problema(c, 400, "Mande a linha como imagem PNG");
     }
     if (!permitir(escopo.pessoaId)) return problema(c, 429, "Leituras demais nesta hora. Digite a linha ou tente mais tarde.");
     try {
       // Se o aluno sair da página, o pedido é cancelado e o leitor para.
-      const latex = await ia.leitor.lerLinha(png, tracos, c.req.raw.signal);
+      if (ia.leitor.lerLinhaComUso) {
+        const { latex, suspeita } = await ia.leitor.lerLinhaComUso(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
+        return c.json(suspeita ? { latex, suspeita: true } : { latex }, 200);
+      }
+      const latex = await ia.leitor.lerLinha(pedido.png, tracos, c.req.raw.signal, pedido.contexto);
       return c.json({ latex }, 200);
     } catch (erro) {
       c.get("registro").warn({ err: erro instanceof Error ? erro.message.slice(0, 120) : "erro", leitor: ia.leitor.nome }, "leitura falhou");

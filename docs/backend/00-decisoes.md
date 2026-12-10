@@ -14,7 +14,7 @@ Resumo de 4 de dezembro de 2026. Junta as conclusões dos relatórios desta past
 ## Já decidido pelo dono
 
 1. **Sistema próprio, de alto padrão, sem serviço pronto de terceiros no centro.** Código nosso, peças abertas e portáveis (contêineres, Postgres comum, armazenamento compatível com S3), para poder trocar de nuvem sem reescrever.
-2. **A marca não fica vinculada à BRHSIC.** O site só menciona que fizemos a plataforma deles.
+2. **A marca não fica vinculada à BRHSIC.** O site só menciona que fizemos a plataforma deles. Exceção pedida pelo dono em 09/12/2026: a aba Estudos do app tem uma trilha de preparação BRHSIC (`#/estudos`), com a base de matemática financeira e link para o portal da competição.
 3. **Prioridades do sistema:** contas e escolas, correção com inteligência artificial e painel do professor. Conteúdo e simulados vêm depois.
 4. **Máquina do fundador:** placa de jogos de até 32 gigabytes. No piloto, as dicas vêm do Nemotron Nano ajustado pela equipe (o Super de 120 bilhões de parâmetros não roda nessa máquina).
 5. **Público do piloto:** ensino médio e do 6º ao 9º ano. Para o 6º ao 9º, dicas só em atividades abertas pelo professor, como exige a Resolução do Conselho Nacional de Educação de 11 de novembro de 2026. Turmas do 1º ao 5º ano não usam a inteligência artificial.
@@ -22,7 +22,8 @@ Resumo de 4 de dezembro de 2026. Junta as conclusões dos relatórios desta past
 7. **Dois desenhos de infraestrutura.** O piloto usa o desenho barato (uma máquina pequena e o menor banco gerenciado, com menos garantias); o desenho completo fica documentado para quando a empresa chegar perto desse tamanho. A passagem é só configuração, sem mudar código (`05-infraestrutura-propria.md`, seção 5.2).
 8. **Leitor de letra próprio**, construído pela equipe (trabalho do fundador em andamento, fora deste repositório). Sem Mathpix: as fotos dos alunos não saem para empresas no exterior.
 9. **Fase 0 da construção começou** na pasta `sistema/` deste repositório (ver `sistema/README.md`).
-10. **Inteligência artificial fica para depois.** O primeiro módulo do aplicativo é o caderno inteligente digitado (`sistema/apps/web/src/caderno/`): o verificador SymPy roda no navegador e aponta o primeiro erro de conta ou de álgebra com uma dica pronta, sem modelo de linguagem e sem enviar nada para fora do aparelho.
+10. **Tutor da jornada (pedido do dono em 09/12/2026).** A aba Jornada (`#/jornada`) tem um tutor que acompanha o aluno: plano da semana, próximo problema, check-in e conversa sobre conceitos (`apps/api/src/jornada.ts`, `apps/api/src/ia/tutor.ts`). Para o modelo vão só códigos do perfil e contagens. O tutor com IA atende só o ensino médio e quem já terminou; do 6º ao 9º ano, o plano é automático, sem IA (item 5). Nunca dá nota nem pede dado pessoal.
+11. **Inteligência artificial fica para depois.** O primeiro módulo do aplicativo é o caderno inteligente digitado (`sistema/apps/web/src/caderno/`): o verificador SymPy roda no navegador e aponta o primeiro erro de conta ou de álgebra com uma dica pronta, sem modelo de linguagem e sem enviar nada para fora do aparelho.
 
 ## O desenho recomendado
 

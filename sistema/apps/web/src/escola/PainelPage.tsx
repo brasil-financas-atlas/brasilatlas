@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Faixa } from "./Faixa";
-import { ComentarioAluno, RetornoTurma } from "../assistente/Assistente";
-import { AvisoCedo, GruposDaTurma, PlanoDaAula, RecadosFamilias } from "../assistente/Sala";
+import { ComentarioAluno, RetornoTurma } from "../assistente/AssistenteTela";
+import { AvisoCedo, GruposDaTurma, PlanoDaAula, RecadosFamilias } from "../assistente/SalaTela";
 import Icone from "../caderno/Icone";
 import { DICAS_PRONTAS } from "../../../api/src/dicas-prontas";
 import {
@@ -41,8 +41,8 @@ function Celula({ situacao, tipoErro, dicas }: { situacao: SituacaoQuestao; tipo
     <span className={`painel-celula painel-celula--${situacao}`} title={titulo}>
       {situacao === "conferida" && <Icone nome="conferir" tamanho={14} />}
       {situacao === "travou" && <Icone nome="alerta" tamanho={14} />}
-      <span>{CURTO[situacao]}</span>
-      {situacao === "travou" && <small>{nomeErro(tipoErro)}</small>}
+      <span aria-hidden="true">{CURTO[situacao]}</span>
+      {situacao === "travou" && <small aria-hidden="true">{nomeErro(tipoErro)}</small>}
       <span className="visualmente-oculto">{titulo}</span>
     </span>
   );
@@ -93,7 +93,25 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
     }
   };
 
-  if (!id) return <main className="escola-pagina">Atividade não informada.</main>;
+  if (!id) {
+    return (
+      <main className="escola-pagina">
+        <a className="escola-voltar" href="#/escola">
+          <Icone nome="voltar" tamanho={16} />
+          Turmas
+        </a>
+        <h1>Painel da atividade</h1>
+        <p className="escola-erro" role="alert">
+          Atividade não informada.
+        </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/escola">
+            Voltar para a área da escola
+          </a>
+        </div>
+      </main>
+    );
+  }
 
   const alunos = painel?.alunos ?? [];
   const total = alunos.length * (painel?.questoes.length ?? 0);
@@ -199,7 +217,7 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
 
           <AvisoCedo painel={painel} hrefAluno={(pessoa) => `#/escola/painel?id=${id}&aluno=${pessoa}`} />
 
-          <RetornoTurma painel={painel} />
+          <RetornoTurma key={painel.atividade.id} painel={painel} />
 
           <PlanoDaAula painel={painel} />
 
@@ -209,21 +227,25 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
             <section className="escola-secao" aria-labelledby="erros-comuns">
               <h2 id="erros-comuns">Erros mais comuns</h2>
               <p className="escola-ajuda">Contados pelas dicas que os alunos receberam: cada aluno conta uma vez por erro.</p>
-              <ul className="painel-erros">
-                {painel.errosComuns.map((e, i) => (
-                  <li key={`${e.questaoId}-${e.tipoErro}`} className="surgir" style={{ ["--i" as string]: i }}>
-                    <div className="painel-erros__texto">
-                      <strong>{e.nome}</strong>
-                      <span>questão {e.ordem}</span>
-                    </div>
-                    <div className="painel-erros__barra" aria-hidden="true">
-                      <span style={{ width: `${(e.alunos / maiorErro) * 100}%` }} />
-                    </div>
-                    <span className="painel-erros__numero">
-                      {e.alunos} {e.alunos === 1 ? "aluno" : "alunos"}
-                    </span>
-                  </li>
-                ))}
+              <ul className="painel-erros" aria-label="Gráfico dos erros mais comuns da turma">
+                {painel.errosComuns.map((e, i) => {
+                  const pctTurma = Math.round((e.alunos / Math.max(1, alunos.length)) * 100);
+                  return (
+                    <li key={`${e.questaoId}-${e.tipoErro}`} className="surgir" style={{ ["--i" as string]: i }}>
+                      <div className="painel-erros__texto">
+                        <strong>{e.nome}</strong>
+                        <span>questão {e.ordem}</span>
+                      </div>
+                      <div className="painel-erros__barra" aria-hidden="true">
+                        <span style={{ width: `${(e.alunos / maiorErro) * 100}%` }} />
+                      </div>
+                      <span className="painel-erros__numero">
+                        {e.alunos} {e.alunos === 1 ? "aluno" : "alunos"}
+                        <span className="visualmente-oculto"> ({pctTurma}% da turma)</span>
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -241,23 +263,28 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
               </ul>
             </div>
             {alunos.length > 0 && (
-              <div className="painel-filtro" role="group" aria-label="Mostrar na tabela">
-                {(Object.keys(FILTROS) as Filtro[]).map((f) => {
-                  const quantos = alunos.filter(FILTROS[f].passa).length;
-                  return (
-                    <button
-                      key={f}
-                      type="button"
-                      aria-pressed={filtro === f}
-                      className={`painel-filtro__botao painel-filtro__botao--${f}`}
-                      onClick={() => setFiltro(f)}
-                    >
-                      {FILTROS[f].rotulo}
-                      <span className="painel-filtro__numero">{quantos}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <>
+                <div className="painel-filtro" role="group" aria-label="Mostrar na tabela">
+                  {(Object.keys(FILTROS) as Filtro[]).map((f) => {
+                    const quantos = alunos.filter(FILTROS[f].passa).length;
+                    return (
+                      <button
+                        key={f}
+                        type="button"
+                        aria-pressed={filtro === f}
+                        className={`painel-filtro__botao painel-filtro__botao--${f}`}
+                        onClick={() => setFiltro(f)}
+                      >
+                        {FILTROS[f].rotulo}
+                        <span className="painel-filtro__numero">{quantos}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="visualmente-oculto" role="status" aria-live="polite">
+                  Mostrando {visiveis.length} {visiveis.length === 1 ? "aluno" : "alunos"} ({FILTROS[filtro].rotulo.toLowerCase()}).
+                </p>
+              </>
             )}
             {alunos.length === 0 ? (
               <div className="escola-cartao">
@@ -267,16 +294,17 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
             ) : (
               <div className="escola-tabela-moldura painel-moldura surgir">
                 <table className="escola-tabela painel-tabela">
+                  <caption className="visualmente-oculto">Situação dos alunos em cada questão</caption>
                   <thead>
                     <tr>
-                      <th>Aluno</th>
+                      <th scope="col">Aluno</th>
                       {painel.questoes.map((q) => (
-                        <th key={q.id} title={q.enunciado}>
+                        <th key={q.id} scope="col" title={q.enunciado}>
                           <span className="painel-q">Questão {q.ordem}</span>
                           {q.tema && <span className="painel-tema">{q.tema}</span>}
                         </th>
                       ))}
-                      <th className="acao">
+                      <th scope="col" className="acao">
                         <span className="visualmente-oculto">Abrir</span>
                       </th>
                     </tr>
@@ -296,7 +324,7 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                       const dicas = a.questoes.reduce((n, q) => n + q.dicas, 0);
                       return (
                         <tr key={a.pessoaId} className={a.pessoaId === alunoId ? "painel-linha--aberta" : undefined}>
-                          <td>
+                          <th scope="row">
                             <a className="painel-aluno" href={`#/escola/painel?id=${id}&aluno=${a.pessoaId}`}>
                               {a.nome}
                             </a>
@@ -304,9 +332,10 @@ export default function PainelPage({ id, alunoId }: { id: string | null; alunoId
                               <span className="painel-dicas">
                                 <Icone nome="lampada" tamanho={13} />
                                 {dicas}
+                                <span className="visualmente-oculto">{dicas === 1 ? " dica vista" : " dicas vistas"}</span>
                               </span>
                             )}
-                          </td>
+                          </th>
                           {a.questoes.map((q) => (
                             <td key={q.questaoId}>
                               <Celula situacao={q.situacao} tipoErro={q.tipoErro} dicas={q.dicas} />
@@ -360,9 +389,26 @@ const FILTROS: Record<Filtro, { rotulo: string; passa: (a: LinhaPainel) => boole
 function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: string }) {
   const [dados, setDados] = useState<ResolucaoProfessor | null>(null);
   const [erro, setErro] = useState("");
+  const gavetaRef = useRef<HTMLElement>(null);
+  const botaoFecharRef = useRef<HTMLButtonElement>(null);
+  const focoAnterior = useRef<HTMLElement | null>(null);
+
   const fechar = useCallback(() => {
     window.location.hash = `#/escola/painel?id=${atividadeId}`;
   }, [atividadeId]);
+
+  useEffect(() => {
+    const ativo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    focoAnterior.current = ativo && !gavetaRef.current?.contains(ativo) ? ativo : null;
+    botaoFecharRef.current?.focus();
+    return () => {
+      const alvo =
+        focoAnterior.current && document.contains(focoAnterior.current)
+          ? focoAnterior.current
+          : document.querySelector<HTMLElement>(`a.painel-aluno[href="#/escola/painel?id=${atividadeId}&aluno=${alunoId}"]`);
+      if (alvo) requestAnimationFrame(() => alvo.focus());
+    };
+  }, [atividadeId, alunoId]);
 
   useEffect(() => {
     let vivo = true;
@@ -371,7 +417,27 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
       .resolucaoDoAluno(atividadeId, alunoId)
       .then((d) => vivo && setDados(d))
       .catch((falha: unknown) => vivo && setErro(mensagem(falha)));
-    const aoTeclar = (e: KeyboardEvent) => e.key === "Escape" && fechar();
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        fechar();
+        return;
+      }
+      if (e.key === "Tab" && gavetaRef.current) {
+        const focaveis = [...gavetaRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        )];
+        if (focaveis.length === 0) return;
+        const primeiro = focaveis[0]!;
+        const ultimo = focaveis[focaveis.length - 1]!;
+        if (e.shiftKey && document.activeElement === primeiro) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primeiro.focus();
+        }
+      }
+    };
     window.addEventListener("keydown", aoTeclar);
     return () => {
       vivo = false;
@@ -382,6 +448,7 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
   return (
     <div className="gaveta-fundo" onClick={fechar}>
       <aside
+        ref={gavetaRef}
         className="gaveta"
         role="dialog"
         aria-modal="true"
@@ -393,7 +460,7 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
             <p className="escola-sobretitulo">Resolução</p>
             <h2 id="gaveta-titulo">{dados?.aluno.nome ?? "Carregando..."}</h2>
           </div>
-          <button type="button" className="roteiro-icone" onClick={fechar} aria-label="Fechar" autoFocus>
+          <button ref={botaoFecharRef} type="button" className="roteiro-icone" onClick={fechar} aria-label="Fechar">
             <Icone nome="fechar" />
           </button>
         </div>
@@ -429,8 +496,9 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
                       <code>{l.texto || " "}</code>
                       {errada && <span className="tipo">{nomeErro(q.tipoErro)}</span>}
                       {!errada && l.estado === "ok" && (
-                        <span className="certa" aria-label="certa">
+                        <span className="certa">
                           <Icone nome="conferir" tamanho={14} />
+                          <span className="visualmente-oculto">Linha certa</span>
                         </span>
                       )}
                     </li>
@@ -451,8 +519,8 @@ function Resolucao({ atividadeId, alunoId }: { atividadeId: string; alunoId: str
                         {d.origem === "pronta"
                           ? "dica pronta"
                           : d.recusada
-                            ? "escrita pelo Claude e recusada pelo filtro (o aluno viu a dica pronta)"
-                            : "escrita pelo Claude"}
+                            ? "escrita por inteligência artificial e recusada pelo filtro (o aluno viu a dica pronta)"
+                            : "escrita por inteligência artificial"}
                       </span>
                       <span>{d.texto}</span>
                     </li>

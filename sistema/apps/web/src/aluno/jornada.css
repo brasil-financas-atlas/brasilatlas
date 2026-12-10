@@ -1,0 +1,115 @@
+/* Jornada (#/jornada): o plano do IAguará, a meta, o check-in e a conversa. */
+
+.jornada { display: grid; gap: 1.5rem; }
+.jornada .escola-faixa { margin-bottom: 0; }
+.jornada h2 { margin: 0; font-size: var(--t4); }
+.jornada-ajuda { margin: .35rem 0 0; font-size: var(--t1); line-height: 1.5; color: var(--folha-80); }
+
+/* O plano é a peça principal: o IAguará fala do alto de um cartão Folha. */
+.jornada-tutor {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border-radius: var(--raio-cartao);
+  background: var(--folha);
+  color: #fff;
+  box-shadow: 0 6px 0 var(--guara);
+}
+.jornada-tutor h2 { color: #fff; }
+.jornada-tutor__cabeca { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.jornada-tutor__avatar { flex: none; padding: 4px; border-radius: 50%; background: var(--guara-claro); }
+.jornada-origem {
+  display: inline-block;
+  margin-top: .3rem;
+  padding: .1rem .6rem;
+  border-radius: var(--raio-selo);
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  font-size: var(--t-1);
+  font-weight: 700;
+}
+.jornada-origem--ia { background: var(--capim); color: var(--folha); }
+.jornada-tutor__mensagem { margin: 0; max-width: 62ch; font-size: var(--t3); line-height: 1.5; }
+.jornada-tutor__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+.jornada-foco {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .35rem .8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  font-size: var(--t0);
+  font-weight: 700;
+}
+.jornada-proximo {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 48px;
+  padding: .6rem 1.3rem;
+  border-radius: 999px;
+  background: var(--guara);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--guara-escuro);
+}
+.jornada-proximo:hover { background: var(--guara-escuro); }
+.jornada-proximo:active { transform: translateY(4px); box-shadow: none; }
+.jornada-proximo:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }
+
+.jornada-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.jornada-cartao { padding: 1.25rem 1.35rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+
+/* Meta da semana: bolinhas de dias. */
+.jornada-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 .25rem; padding: 0; list-style: none; }
+.jornada-meta li { width: 32px; height: 32px; border: 2px solid var(--nevoa-forte); border-radius: 50%; background: var(--nevoa); }
+.jornada-meta li.feito { border-color: var(--guara); background: var(--guara); box-shadow: inset 0 0 0 4px var(--papel); }
+
+.jornada-checkin { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.jornada-checkin button {
+  min-height: 46px;
+  padding: .45rem 1.1rem;
+  border: 2px solid var(--folha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  font-weight: 700;
+  cursor: pointer;
+}
+.jornada-checkin button:hover { background: var(--capim-claro); }
+.jornada-checkin button[aria-pressed="true"] { background: var(--folha); color: #fff; }
+
+/* Conversa com o IAguará: aluno à direita em Folha, IAguará à esquerda em Névoa. */
+.jornada-trocas { display: grid; gap: .65rem; max-height: 28rem; margin: 1rem 0 .75rem; overflow-y: auto; }
+.jornada-troca { max-width: 88%; margin: 0; padding: .7rem 1rem; line-height: 1.55; white-space: pre-line; }
+.jornada-troca--aluno { justify-self: end; border-radius: 18px 18px 6px 18px; background: var(--folha); color: #fff; }
+.jornada-troca--tutor { justify-self: start; border-radius: 18px 18px 18px 6px; background: var(--nevoa); color: var(--folha); }
+.jornada-troca--pensando { color: var(--folha-80); font-style: italic; }
+.jornada-sugestoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.jornada-sugestoes button {
+  padding: .45rem .9rem;
+  border: 2px solid var(--nevoa-forte);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  font-size: var(--t0);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.jornada-sugestoes button:hover { border-color: var(--folha); }
+.jornada-form { display: flex; align-items: flex-end; gap: .6rem; }
+.jornada-form textarea { flex: 1; min-width: 0; resize: vertical; }
+
+.jornada-sabe dl { display: grid; gap: .5rem; margin: .9rem 0 0; }
+.jornada-sabe dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding-bottom: .5rem; border-bottom: 2px solid var(--linha); }
+.jornada-sabe dt { font-size: var(--t0); color: var(--folha-80); }
+.jornada-sabe dd { margin: 0; font-weight: 700; }
+.jornada-sabe .escola-link { margin-top: .75rem; }
+
+@media (max-width: 640px) {
+  .jornada-grade { grid-template-columns: 1fr; }
+  .jornada-proximo { width: 100%; justify-content: center; }
+  .jornada-form { flex-direction: column; align-items: stretch; }
+  .jornada-troca { max-width: 100%; }
+  .jornada-tutor__avatar { width: 52px; height: auto; }
+}

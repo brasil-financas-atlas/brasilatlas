@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Icone, { type NomeIcone } from "../caderno/Icone";
 
 /*
- * Faixa azul-escura do topo das telas da escola e do aluno: caminho de volta, nome da escola,
+ * Cabeçalho das telas da escola e do aluno: caminho de volta, nome da escola,
  * título, uma linha de detalhe, botões principais e uma fileira de atalhos para as partes da tela.
  */
 
@@ -13,7 +13,7 @@ export type Atalho = {
   href?: string;
   /** Id de uma parte desta tela: o atalho rola até ela. */
   alvo?: string;
-  /** Mostra o atalho em âmbar, como ação principal. */
+  /** Mostra o atalho em destaque, como ação principal. */
   destaque?: boolean;
   aoClicar?: () => void;
 };

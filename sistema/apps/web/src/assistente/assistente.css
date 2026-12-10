@@ -1,80 +1,97 @@
-/* Assistente: cronograma do aluno e retorno ao professor. Cores chapadas, sem degradê. */
+/* Assistente: cronograma do aluno e retorno ao professor. */
+
 .assist { position: relative; }
 .assist-selo {
-  display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem .2rem .45rem; border-radius: 999px;
-  background: var(--azul); color: #fff; font-size: .8rem; font-weight: 700; margin-bottom: .5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .5rem;
+  padding: .2rem .65rem .2rem .45rem;
+  border-radius: var(--raio-selo);
+  background: var(--capim);
+  color: var(--folha);
+  font-size: var(--t0);
+  font-weight: 700;
 }
-.assist-selo svg { color: var(--ambar); }
 .assist-cabeca { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
 .assist-cabeca h2 { margin: 0 0 .25rem; }
-.assist-resumo { margin: .25rem 0 0; font-size: 1.05rem; color: var(--tinta); }
-.assist-nota { margin: 1rem 0 0; font-size: .85rem; color: var(--cinza); }
+.assist-resumo { margin: .25rem 0 0; font-size: var(--t2); }
+.assist-nota { margin: 1rem 0 0; font-size: var(--t0); color: var(--folha-80); }
 
-.assist-tempo { display: inline-flex; flex-wrap: wrap; gap: .25rem; border: 1px solid var(--linha); border-radius: 10px; padding: .25rem; margin: 0; background: #fff; }
+/* Tempo por dia: pílula dupla com rádios. */
+.assist-tempo { display: inline-flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: .25rem; border: 0; border-radius: 999px; background: var(--nevoa); }
 .assist-tempo legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.assist-tempo label { position: relative; padding: .45rem .8rem; border-radius: 8px; font-weight: 700; font-size: .9rem; color: var(--cinza); cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; }
-.assist-tempo input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.assist-tempo label.ativo { background: var(--azul); color: #fff; }
-.assist-tempo label:has(input:focus-visible) { outline: 3px solid var(--ambar); outline-offset: 1px; }
+.assist-tempo label { position: relative; display: inline-flex; align-items: center; min-height: 42px; padding: .45rem 1rem; border-radius: 999px; font-size: var(--t0); font-weight: 700; color: var(--folha); cursor: pointer; }
+.assist-tempo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.assist-tempo label.ativo { background: var(--folha); color: #fff; }
+.assist-tempo label:has(input:focus-visible) { outline: 3px solid var(--guara); outline-offset: 2px; }
 
-.assist-dias { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
-.assist-dias > li { border: 1px solid var(--linha); border-radius: 12px; background: #fff; overflow: hidden; }
-.assist-dias > li.hoje { border-color: var(--azul); box-shadow: inset 0 3px 0 var(--azul); }
-.assist-dia { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; padding: .65rem .85rem; background: var(--fundo-claro); border-bottom: 1px solid var(--linha); }
-.assist-prazo { font-size: .78rem; font-weight: 700; color: #991B1B; }
-.assist-dias ul { list-style: none; margin: 0; padding: .4rem; display: grid; gap: .35rem; }
-.assist-item a { display: flex; gap: .6rem; justify-content: space-between; align-items: flex-start; padding: .55rem .6rem; border-radius: 8px; text-decoration: none; color: var(--tinta); border-left: 4px solid var(--azul); background: #F3F6FD; }
-.assist-item--praticar a { border-left-color: var(--ambar); background: #FFF8DC; }
-.assist-item a:hover { background: #E8EEFA; }
-.assist-item--praticar a:hover { background: #FBEFB8; }
+/* Dias da semana */
+.assist-dias { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .85rem; }
+.assist-dias > li { overflow: hidden; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+.assist-dias > li.hoje { border-color: var(--folha); box-shadow: 0 5px 0 var(--folha); }
+.assist-dia { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .5rem; padding: .7rem 1rem; background: var(--nevoa); font-weight: 700; }
+.assist-dias > li.hoje .assist-dia { background: var(--folha); color: #fff; }
+.assist-prazo { font-size: var(--t-1); font-weight: 700; color: var(--erro); }
+.assist-dias > li.hoje .assist-prazo { color: var(--capim); }
+.assist-dias ul { list-style: none; margin: 0; padding: .5rem; display: grid; gap: .4rem; }
+.assist-item a { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; padding: .6rem .7rem; border-radius: 14px; background: var(--nevoa); color: var(--folha); text-decoration: none; }
+.assist-item--praticar a { background: var(--capim-claro); }
+.assist-item a:hover { background: var(--nevoa-forte); }
+.assist-item--praticar a:hover { background: var(--capim); }
 .assist-item__texto { display: flex; flex-direction: column; min-width: 0; }
-.assist-item__texto b { font-size: .92rem; }
-.assist-item__texto span { font-size: .82rem; color: var(--cinza); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.assist-item__min { flex: none; font-size: .78rem; font-weight: 700; color: var(--azul); }
+.assist-item__texto b { font-size: var(--t1); }
+.assist-item__texto span { display: -webkit-box; overflow: hidden; font-size: var(--t0); color: var(--folha-80); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.assist-item__min { flex: none; font-size: var(--t-1); font-weight: 700; color: var(--guara-escuro); }
 
+/* Retorno ao professor */
 .assist-colunas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; margin-top: 1.25rem; }
-.assist-colunas h3 { font-size: 1rem; margin: 0 0 .6rem; }
-.assist-colunas h3:not(:first-child) { margin-top: 1.4rem; }
-.assist-pontos { margin: 0; padding: 0; list-style: none; counter-reset: ponto; display: grid; gap: .75rem; }
-.assist-pontos li { counter-increment: ponto; position: relative; padding: .8rem .9rem .85rem 2.9rem; border: 1px solid var(--linha); border-radius: 12px; background: #fff; }
+.assist-colunas h3 { margin: 0 0 .65rem; font-size: var(--t2); }
+.assist-colunas h3:not(:first-child) { margin-top: 1.5rem; }
+.assist-pontos { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; counter-reset: ponto; }
+.assist-pontos li { position: relative; padding: .85rem 1rem .9rem 3.1rem; border: 2px solid var(--linha); border-radius: 18px; background: var(--papel); counter-increment: ponto; }
 .assist-pontos li::before {
-  content: counter(ponto); position: absolute; left: .85rem; top: .8rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
-  display: grid; place-items: center; background: var(--azul); color: #fff; font-size: .8rem; font-weight: 700;
+  content: counter(ponto);
+  position: absolute;
+  top: .8rem;
+  left: .9rem;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: var(--folha);
+  color: #fff;
+  font-size: var(--t-1);
+  font-weight: 800;
 }
-.assist-pontos p { margin: .25rem 0 0; color: var(--cinza); }
-.assist-pontos .assist-conceito { color: var(--tinta); font-size: .92rem; }
-.assist-chamar { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
-.assist-chamar li { padding: .5rem .7rem; border-radius: 8px; background: #FEF2F2; color: #7F1D1D; font-size: .92rem; }
-.assist-chamar b { color: #991B1B; }
-.assist-mensagem { display: grid; gap: .35rem; }
-.assist textarea { width: 100%; font: inherit; font-size: .95rem; line-height: 1.5; padding: .7rem .8rem; border-radius: 10px; border: 1px solid #C9D3E3; resize: vertical; color: var(--tinta); }
-.assist textarea:focus-visible { outline: 3px solid var(--ambar); outline-offset: 1px; border-color: var(--azul); }
-.assist-acoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .6rem; }
-.escola-botao--texto { background: none; border: 0; color: var(--azul); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: .5rem .25rem; font: inherit; }
-
-.assist--gaveta { margin-top: 1.5rem; padding: 1rem; border-radius: 12px; border: 1px solid #C9D3E3; background: #F7F9FD; }
-.assist--gaveta h3 { margin: 0 0 .6rem; font-size: 1rem; }
-
-@media (max-width: 760px) {
-  .assist-colunas { grid-template-columns: 1fr; }
-}
+.assist-pontos p { margin: .25rem 0 0; color: var(--folha-80); }
+.assist-pontos .assist-conceito { font-size: var(--t1); color: var(--folha); }
+.assist-chamar { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.assist-chamar li { padding: .55rem .8rem; border-radius: 14px; background: var(--erro-claro); color: var(--folha); font-size: var(--t1); }
+.assist-chamar b { color: var(--erro); }
+.assist-mensagem { display: grid; gap: .4rem; }
+.assist textarea { width: 100%; line-height: 1.5; resize: vertical; }
+.assist-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .7rem; }
+.assist--gaveta { margin-top: 1.5rem; padding: 1.1rem; border-radius: 18px; background: var(--nevoa); }
+.assist--gaveta h3 { margin: 0 0 .6rem; font-size: var(--t2); }
+@media (max-width: 760px) { .assist-colunas { grid-template-columns: 1fr; } }
 
 /* Impressão de uma seção do assistente (retorno, plano de aula, recados): só ela vai para o papel. */
 .assist-so-papel { display: none; }
 @media print {
-  body.imprimir-secao .topo, body.imprimir-secao .faixa-demonstracao, body.imprimir-secao .roteiro,
-  body.imprimir-secao .roteiro-espaco { display: none !important; }
-  body.imprimir-secao .aluno-barra { display: none !important; }
+  body.imprimir-secao .topo, body.imprimir-secao .topo-links, body.imprimir-secao .rodape, body.imprimir-secao .faixa-demonstracao,
+  body.imprimir-secao .roteiro, body.imprimir-secao .roteiro-espaco, body.imprimir-secao .aluno-barra { display: none !important; }
   body.imprimir-secao :is(.escola-pagina, .aluno-pagina) > *:not(.assist-imprimindo) { display: none !important; }
   body.imprimir-secao :is(.escola-pagina, .aluno-pagina) > .assist-imprimindo { display: block !important; margin: 0; padding: 0; border: 0; }
-  body.imprimir-secao :is(.escola-pagina, .aluno-pagina) { padding: 0; max-width: none; }
+  body.imprimir-secao :is(.escola-pagina, .aluno-pagina) { max-width: none; padding: 0; }
   body.imprimir-secao .assist-acoes, body.imprimir-secao .assist textarea,
   body.imprimir-secao .assist-mensagem .escola-ajuda, body.imprimir-secao .assist-nota { display: none !important; }
   body.imprimir-secao .assist-so-papel { display: block; }
   body.imprimir-secao span.assist-so-papel { display: inline; }
   body.imprimir-secao .assist-papel__topo { margin: 0 0 .5rem; font-size: .95rem; }
-  body.imprimir-secao .assist-papel__mensagem { white-space: pre-wrap; border: 1px solid #9AA3AF; border-radius: 8px; padding: .6rem .8rem; }
+  body.imprimir-secao .assist-papel__mensagem { padding: .6rem .8rem; border: 1px solid #000; border-radius: 8px; white-space: pre-wrap; }
   body.imprimir-secao .assist-colunas { grid-template-columns: 1fr 1fr; }
   body.imprimir-secao .assist-pontos li, body.imprimir-secao .assist-chamar li { break-inside: avoid; }
-  body.imprimir-secao .conceito-termo { border: 0; padding: 0; font-weight: 700; }
+  body.imprimir-secao .conceito-termo { padding: 0; border: 0; font-weight: 700; }
 }

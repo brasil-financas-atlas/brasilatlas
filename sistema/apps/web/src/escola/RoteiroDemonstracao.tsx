@@ -21,13 +21,7 @@ const ir = (hash: string, papel?: "direcao" | "professor") => {
   window.location.hash = `${hash}${hash.includes("?") ? "&" : "?"}passo=${passoDoRoteiro() ?? 0}`;
 };
 
-const PASSOS: Passo[] = [
-  {
-    papel: null,
-    titulo: "Como os alunos entram no sistema",
-    texto:
-      "Em seis passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.",
-  },
+const PASSOS_GUIADOS: Passo[] = [
   {
     papel: "Direção",
     titulo: "A secretaria manda a planilha",
@@ -39,8 +33,8 @@ const PASSOS: Passo[] = [
     papel: "Direção",
     titulo: "Códigos para imprimir e recortar",
     texto:
-      'Na turma 7º A, toque em "Gerar códigos". Sai uma folha pronta para imprimir, um cartão por aluno. O sistema guarda só uma versão embaralhada de cada código.',
-    acao: { rotulo: "Abrir a turma 7º A", ir: () => ir("#/escola/turma?id=demo-t1", "direcao") },
+      'Na turma 9º B (que já tem alunos cadastrados), toque em "Gerar códigos". Sai uma folha pronta para imprimir, um cartão por aluno. O sistema guarda só uma versão embaralhada de cada código.',
+    acao: { rotulo: "Abrir a turma 9º B", ir: () => ir("#/escola/turma?id=demo-t2", "direcao") },
   },
   {
     papel: "Aluno",
@@ -67,8 +61,18 @@ const PASSOS: Passo[] = [
     papel: null,
     titulo: "O que vem a seguir",
     texto:
-      "A dica escrita pelo Claude, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
+      "A dica escrita por inteligência artificial, adaptada ao que o aluno escreveu, e a ligação com o Moodle e com o Google Sala de Aula (turmas, alunos e atividades vindos do sistema que a escola já usa).",
   },
+];
+
+export const PASSOS: Passo[] = [
+  {
+    papel: null,
+    titulo: "Como os alunos entram no sistema",
+    texto: `Em ${PASSOS_GUIADOS.length + 1} passos você faz o papel da direção, do professor e do aluno. Sem e-mail de aluno, sem senha para esquecer, e cada escola só enxerga os próprios dados.`,
+    acao: { rotulo: "Abrir a escola", ir: () => ir("#/escola", "direcao") },
+  },
+  ...PASSOS_GUIADOS,
 ];
 
 export default function RoteiroDemonstracao() {
@@ -123,7 +127,16 @@ export default function RoteiroDemonstracao() {
       </div>
       <div className="roteiro-acoes">
         {passo > 0 && (
-          <button type="button" className="escola-link" onClick={() => irParaPasso(passo - 1)}>
+          <button
+            type="button"
+            className="escola-link"
+            onClick={() => {
+              const anterior = passo - 1;
+              irParaPasso(anterior);
+              const acao = PASSOS[anterior]?.acao;
+              if (acao) agir(acao.ir);
+            }}
+          >
             Voltar
           </button>
         )}

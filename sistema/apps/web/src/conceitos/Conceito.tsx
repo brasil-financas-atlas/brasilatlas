@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { carregarKatex } from "../katex";
 import { acharConceitos, type Conceito as TipoConceito } from "./conceitos";
 import { Ouvir } from "../voz";
 import "./conceitos.css";
@@ -13,12 +12,25 @@ import "../assistente/sala.css";
  */
 
 function Formula({ latex }: { latex: string }) {
-  const html = katex.renderToString(latex, {
-    throwOnError: false,
-    trust: false,
-    strict: "ignore",
-    displayMode: true,
-  });
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let ativo = true;
+    void carregarKatex().then((katex) => {
+      if (!ativo) return;
+      setHtml(
+        katex.renderToString(latex, {
+          throwOnError: false,
+          trust: false,
+          strict: "ignore",
+          displayMode: true,
+        }),
+      );
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [latex]);
+  if (html === null) return <span className="conceito-formula">{latex}</span>;
   return <span className="conceito-formula" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

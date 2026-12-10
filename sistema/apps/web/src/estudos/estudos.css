@@ -1,0 +1,84 @@
+/* Estudos (#/estudos): uma trilha de etapas em ordem, com uma linha ligando os números. */
+
+.estudos-progresso { display: grid; gap: .5rem; margin: 0 0 2.5rem; font-size: var(--t1); color: var(--folha-80); }
+.estudos-progresso__barra { display: block; height: 12px; overflow: hidden; border-radius: 999px; background: var(--nevoa); }
+.estudos-progresso__barra > span { display: block; height: 100%; min-width: 0; border-radius: 999px; background: var(--guara); transition: width .4s cubic-bezier(.2, .7, .2, 1); }
+
+.estudos-etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.estudos-etapa { position: relative; display: grid; grid-template-columns: 3rem 1fr; gap: 1.1rem; }
+.estudos-etapa:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 3rem;
+  bottom: -1.5rem;
+  left: calc(1.5rem - 2px);
+  width: 4px;
+  border-radius: 999px;
+  background: var(--nevoa-forte);
+}
+.estudos-etapa--completa:not(:last-child)::before { background: var(--guara); }
+.estudos-etapa__numero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--folha);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--folha);
+  font-size: var(--t3);
+  font-weight: 800;
+  font-stretch: 85%;
+}
+.estudos-etapa--completa .estudos-etapa__numero { border-color: var(--guara); background: var(--guara); color: #fff; }
+.estudos-etapa__corpo { min-width: 0; padding: 1.3rem 1.4rem 1.2rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+.estudos-etapa__rotulo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .25rem; font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
+.estudos-selo { padding: .05rem .55rem; border-radius: var(--raio-selo); background: var(--certo-claro); color: var(--certo); font-weight: 700; }
+.estudos .estudos-etapa__corpo h2 { margin: 0 0 .45rem; font-size: var(--t5); }
+.estudos-etapa__porque { margin: 0 0 1rem; max-width: 62ch; line-height: 1.55; }
+.estudos-conceitos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 1.1rem; font-size: var(--t0); }
+.estudos-conceitos > span { font-weight: 600; color: var(--folha-80); }
+.estudos-conceitos a { padding: .2rem .7rem; border-radius: 999px; background: var(--capim-claro); color: var(--folha); font-weight: 700; text-decoration: none; }
+.estudos-conceitos a:hover { background: var(--capim); }
+
+.estudos-problemas { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.estudos-problema { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1.1rem; border-radius: 18px; background: var(--nevoa); }
+.estudos-problema > div { min-width: 0; }
+.estudos-problema__tema { display: flex; align-items: center; gap: .5rem; margin: 0 0 .15rem; font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
+.estudos-desafio { padding: .05rem .5rem; border-radius: var(--raio-selo); background: var(--capim); color: var(--folha); font-weight: 700; }
+.estudos-problema__enunciado { margin: 0; font-size: var(--t1); line-height: 1.5; }
+.estudos-resolver {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .4rem;
+  min-height: 46px;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  background: var(--guara);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--guara-escuro);
+}
+.estudos-resolver:hover { background: var(--guara-escuro); }
+.estudos-resolver:active { transform: translateY(4px); box-shadow: none; }
+.estudos-problema--feito .estudos-resolver { border: 2px solid var(--folha); background: var(--papel); color: var(--folha); box-shadow: 0 4px 0 var(--folha); }
+.estudos-problema--feito .estudos-resolver:hover { background: var(--capim-claro); }
+
+.estudos-depois { margin-top: 3rem; padding: 1.6rem; border-radius: var(--raio-cartao); background: var(--folha); color: #fff; }
+.estudos .estudos-depois h2 { margin: 0 0 .5rem; color: #fff; }
+.estudos-depois p { margin: 0 0 1rem; line-height: 1.55; color: rgba(255, 255, 255, .88); }
+.estudos-externo { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--capim); }
+.estudos-externo:hover { color: #fff; }
+
+@media (max-width: 560px) {
+  .estudos-etapa { grid-template-columns: 2.4rem 1fr; gap: .7rem; }
+  .estudos-etapa__numero { width: 2.4rem; height: 2.4rem; font-size: var(--t2); }
+  .estudos-etapa:not(:last-child)::before { top: 2.4rem; left: calc(1.2rem - 2px); }
+  .estudos-etapa__corpo { padding: 1rem 1rem .9rem; }
+  .estudos-problema { flex-direction: column; align-items: stretch; }
+  .estudos-resolver { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .estudos-progresso__barra > span { transition: none; } }

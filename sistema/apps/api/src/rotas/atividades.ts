@@ -999,11 +999,17 @@ export function rotasAtividades(banco: Banco, buscarSessao: BuscarSessao, ia: Se
       const g = await tx.selectFrom("privado.gabaritos").select("gabarito").where("questao_id", "=", id).executeTakeFirst();
       if (!g) return 404;
       const final = conferirFinal(resposta, g.gabarito);
-      await tx
+      const atualizado = await tx
         .updateTable("app.resolucoes")
-        .set({ final, final_em: new Date(), tentativas_final: res.tentativas_final + 1 })
+        .set((eb) => ({
+          final,
+          final_em: new Date(),
+          tentativas_final: eb("tentativas_final", "+", 1),
+        }))
         .where("id", "=", res.id)
-        .execute();
+        .where("tentativas_final", "<", LIMITE_TENTATIVAS_FINAL)
+        .executeTakeFirst();
+      if (!atualizado || atualizado.numUpdatedRows === 0n) return 429;
       return { final };
     });
     if (r === 404) return problema(c, 404, "Questão não encontrada");

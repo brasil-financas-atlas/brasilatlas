@@ -10,7 +10,7 @@ O que muda em relação ao protótipo, só aqui:
   /v1/provas/modelo do site), que devolve o texto do streaming; a leitura dos pedaços é a mesma do protótipo.
 - Configuração: a mesma do protótipo afinado (avaliacao/config_atual.json), com uma questão de cada vez.
 
-A pré-correção só SUGERE (Resolução CNE/CP 1/2026): o professor lê e decide cada item. Pontuação só se pedida.
+A pré-correção só aponta erros e dá dicas (Resolução CNE/CP 1/2026): o professor lê e decide cada item. Nunca sugere nota nem pontuação.
 """
 from __future__ import annotations
 
@@ -174,8 +174,61 @@ llm.LLM_KEY = "pela-rota-do-site"  # liga o campo "reasoning" do pedido; a chave
 llm.LLM_MODEL = ""  # quem escolhe o modelo é a rota do site
 
 
+_SISTEMA_RELEITURA = rx.REREAD_PROMPT.split("símbolo mal lido. ", 1)[1]
+_SISTEMA_EVIDENCIA = rx.EVIDENCE_PROMPT.split("{line}\n\n", 1)[1]
+_SISTEMA_MAPA = (
+    rx.MAP_PROMPT.split("{titles}\n\n", 1)[1].split("\n\n{pages}", 1)[0]
+    + "\n\n"
+    + rx.MAP_PROMPT.split("{pages}\n\n", 1)[1].replace("{{", "{").replace("}}", "}")
+)
+_PREFIXO_RELEITURA = rx.REREAD_PROMPT.split("{line}", 1)[0]
+_PREFIXO_EVIDENCIA = rx.EVIDENCE_PROMPT.split("{line}", 1)[0]
+_PREFIXO_MAPA = rx.MAP_PROMPT.split("{titles}", 1)[0]
+_MEIO_MAPA = _SISTEMA_MAPA.split("\n\n", 1)[0]
+
+
+def _sistema_para_chamada_sem_system(msgs: list) -> str | None:
+    """As 4 chamadas do protótipo enviadas só com mensagem `user` (transcrição, releitura,
+    evidência e mapa de páginas) recebem como `system` a instrução fixa do próprio protótipo,
+    mantendo a mensagem `user` intacta."""
+    if not msgs or not isinstance(msgs[0], dict) or msgs[0].get("role") != "user":
+        return None
+    conteudo = msgs[0].get("content")
+    textos: list[str] = []
+    if isinstance(conteudo, str):
+        textos.append(conteudo)
+    elif isinstance(conteudo, list):
+        for b in conteudo:
+            if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str):
+                textos.append(b["text"])
+    for t in textos:
+        if t == ge.TRANSCRIBE_PROMPT["key"]:
+            return ge.TRANSCRIBE_PROMPT["key"]
+        if t == ge.TRANSCRIBE_PROMPT["student"]:
+            return ge.TRANSCRIBE_PROMPT["student"]
+        if t.startswith(_PREFIXO_RELEITURA) and t.endswith(_SISTEMA_RELEITURA):
+            return _SISTEMA_RELEITURA
+        if t.startswith(_PREFIXO_EVIDENCIA) and t.endswith(_SISTEMA_EVIDENCIA):
+            return _SISTEMA_EVIDENCIA
+        if t.startswith(_PREFIXO_MAPA) and _MEIO_MAPA in t:
+            return _SISTEMA_MAPA
+    return None
+
+
+def preparar_pedido(body: dict) -> dict:
+    """Mantém o pedido do protótipo como ele é, apenas sem os campos que o servidor controla
+    (model, max_tokens, reasoning, temperature, stream, etc.)."""
+    msgs = list(body.get("messages") or [])
+    if msgs and isinstance(msgs[0], dict) and msgs[0].get("role") != "system":
+        sistema = _sistema_para_chamada_sem_system(msgs)
+        if sistema is not None:
+            msgs = [{"role": "system", "content": sistema}, *msgs]
+    return {"messages": msgs}
+
+
 def _stream(body: dict) -> dict:
-    texto = chamar_modelo(json.dumps(body))
+    payload = preparar_pedido(body)
+    texto = chamar_modelo(json.dumps(payload, ensure_ascii=False))
     content, reasoning, finish, usage = [], [], None, {}
     for line in str(texto).splitlines():
         if not line.startswith("data:"):
@@ -207,7 +260,7 @@ llm._stream = _stream
 
 
 def revisar(entrada_json: str, log, previa) -> str:
-    """entrada: {gabarito: [páginas], aluno: [páginas], pontuacao: bool, modo: hibrido|cascata}; página: {imagem, texto, largura, altura}.
+    """entrada: {gabarito: [páginas], aluno: [páginas], modo: hibrido|cascata}; página: {imagem, texto, largura, altura}.
     Devolve o JSON do protótipo: {results: {questão: [itens]}, specs, stats}."""
     e = json.loads(entrada_json)
     _DOCS.clear()
@@ -218,7 +271,7 @@ def revisar(entrada_json: str, log, previa) -> str:
         for f in saida.iterdir():
             f.unlink()
     modo = e.get("modo") if e.get("modo") in ("hibrido", "cascata") else "hibrido"
-    out = rx.run_review("gabarito", "aluno", saida, mode=modo, scores=bool(e.get("pontuacao")),
+    out = rx.run_review("gabarito", "aluno", saida, mode=modo, scores=False,
                         log=lambda m: log(str(m)),
                         preview=lambda q, estagio, itens: previa(json.dumps({"q": q, "estagio": estagio, "itens": itens},
                                                                             ensure_ascii=False, default=str)))

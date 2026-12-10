@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { carregarKatex } from "../katex";
 import { MAX_PAGINAS, prepararPaginas } from "./paginas";
-import type { ItemRevisado, MensagemTrabalhador, Modo, Pagina, ResultadoRevisao } from "./tipos";
+import { executarNoTrabalhador } from "./executarTrabalhador";
+import type { ItemRevisado, Modo, Pagina, ResultadoRevisao } from "./tipos";
 import "../escola/escola.css";
 import "./provas.css";
 
@@ -23,36 +23,124 @@ const CAS: Record<string, string> = {
   match: "confere",
   other_form: "equivalente, outra forma",
   shifted: "equivalente, outra origem",
+  limit_equivalent: "equivalente no limite",
   mismatch: "difere",
   missing: "ausente",
   unknown: "não decidido",
 };
+const ESTAGIOS: Record<string, string> = {
+  cas: "verificador matemático",
+  rapida: "leitura rápida",
+  final: "revisão final",
+};
+const TIPOS_ERRO: Record<string, string> = {
+  algebrico: "algébrico",
+  "algébrico": "algébrico",
+  logico: "lógico",
+  "lógico": "lógico",
+  conceitual: "conceitual",
+  montagem: "montagem",
+  aritmetico: "aritmético",
+  "aritmético": "aritmético",
+  calculo: "cálculo",
+  "cálculo": "cálculo",
+};
+const FONTES: Record<string, string> = {
+  cas: "verificador matemático",
+  ia: "inteligência artificial",
+  "ia rápida": "inteligência artificial (leitura rápida)",
+  "ia rápida (só o item)": "inteligência artificial (leitura rápida)",
+  "ia confirmada (raciocínio longo + imagem)": "inteligência artificial (revisão aprofundada)",
+  "ia confirmação (raciocínio longo + imagem)": "inteligência artificial (revisão aprofundada)",
+  "ia (1 chamada por questão, raciocínio longo)": "inteligência artificial (revisão aprofundada)",
+  "ia (resposta rápida, sem raciocínio)": "inteligência artificial (leitura rápida)",
+  "ia (segunda opinião sobre o trecho acusado)": "inteligência artificial (segunda opinião)",
+  "ia (resposta a partir do raciocínio cortado)": "inteligência artificial (revisão parcial)",
+  estrutura: "estrutura da prova",
+};
+
+export function simplificarTermosTecnicos(texto: string): string {
+  return texto
+    .replace(/\bde leitura \(OCR\)/gi, "de leitura automática")
+    .replace(/\bmodelo de OCR\b/gi, "leitor automático")
+    .replace(/\(OCR\)/gi, "(leitura automática)")
+    .replace(/\bse o OCR\b/g, "se a leitura automática")
+    .replace(/\bO OCR\b/g, "A leitura automática")
+    .replace(/\bo OCR\b/g, "a leitura automática")
+    .replace(/\bpelo OCR\b/gi, "pela leitura automática")
+    .replace(/\bdo OCR\b/gi, "da leitura automática")
+    .replace(/\bno OCR\b/gi, "na leitura automática")
+    .replace(/\bOCR\b/g, "leitura automática")
+    .replace(/\bCAS:\s*[A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)\b/g, "verificador matemático não conseguiu interpretar")
+    .replace(/^CAS:/, "Verificador matemático:")
+    .replace(/\bCAS:/g, "verificador matemático:")
+    .replace(/\bO CAS\b/g, "O verificador matemático")
+    .replace(/\bo CAS\b/g, "o verificador matemático")
+    .replace(/\bpelo CAS\b/gi, "pelo verificador matemático")
+    .replace(/\bdo CAS\b/gi, "do verificador matemático")
+    .replace(/\bno CAS\b/gi, "no verificador matemático")
+    .replace(/\bCAS\b/g, "verificador matemático");
+}
+
+export function nomeDoTipoErro(tipo?: string | null): string | null {
+  const limpo = (tipo ?? "").trim();
+  if (!limpo) return null;
+  const chave = limpo.toLowerCase();
+  if (chave === "nenhum") return null;
+  return TIPOS_ERRO[chave] ?? limpo;
+}
+
+export function nomeDaFonte(source?: string | null): string {
+  const limpo = (source ?? "").trim();
+  if (!limpo) return "inteligência artificial";
+  return FONTES[limpo.toLowerCase()] ?? simplificarTermosTecnicos(limpo);
+}
+
+export function nomeDoEstagio(estagio?: string | null): string {
+  const limpo = (estagio ?? "").trim();
+  if (!limpo) return "";
+  return ESTAGIOS[limpo.toLowerCase()] ?? simplificarTermosTecnicos(limpo);
+}
+
+export function textoVolumeIA(tokens: number): string {
+  if (!tokens || tokens <= 0) return "sem texto gerado pela IA";
+  const palavras = Math.max(1, Math.round(tokens * 0.75));
+  return `cerca de ${palavras.toLocaleString("pt-BR")} ${palavras === 1 ? "palavra gerada" : "palavras geradas"}`;
+}
+
 const CHAVE_SENHA = "atlas-provas:senha";
 
 function Tex({ fonte }: { fonte: string }) {
   const limpo = String(fonte).trim().replace(/^\$+|\$+$/g, "");
-  const html = katex.renderToString(limpo, { throwOnError: false, trust: false, strict: "ignore" });
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let ativo = true;
+    void carregarKatex().then((katex) => {
+      if (!ativo) return;
+      setHtml(katex.renderToString(limpo, { throwOnError: false, trust: false, strict: "ignore" }));
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [limpo]);
+  if (html === null) return <span className="provas-tex">{limpo}</span>;
   return <span className="provas-tex" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
+function CartaoItem({ r }: { r: ItemRevisado }) {
   const [rotulo0, classe] = STATUS[r.status] ?? [r.status, "neutro"];
   const rotulo =
     r.status === "verificar" && r.revisar
       ? ({ leitura: "verificar leitura", resposta: "verificar resposta final" } as Record<string, string>)[r.revisar] ?? "verificar raciocínio"
       : rotulo0;
+  const tipoErro = nomeDoTipoErro(r.error_type);
   const verificacoes = [...(r.cas ?? []), ...(r.rereads ?? []), ...(r.guards ?? [])];
   return (
     <article className={`provas-item provas-item--${classe}`}>
       <div className="provas-item__cabeca">
         <strong>({r.item})</strong>
         <span className={`provas-chip provas-chip--${classe}`}>{rotulo}</span>
-        <span className="provas-fonte">decidido por: {r.source || "IA"}</span>
-        {pontuacao && r.points_suggested != null && (
-          <span className="provas-pontos">
-            sugestão: {r.points_suggested} / {r.points_max}
-          </span>
-        )}
+        <span className="provas-fonte">decidido por: {nomeDaFonte(r.source)}</span>
       </div>
       {r.status !== "nao_feito" && (
         <>
@@ -72,13 +160,13 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
           </div>
           {r.first_error && r.status !== "sem_erros" && (
             <div className="provas-erro">
-              <span className="provas-rotulo">Primeiro erro{r.error_type && r.error_type !== "nenhum" ? ` (${r.error_type})` : ""}</span>
+              <span className="provas-rotulo">Primeiro erro{tipoErro ? ` (${tipoErro})` : ""}</span>
               <Tex fonte={r.first_error} />
             </div>
           )}
           {r.explanation && (
             <p className="provas-texto">
-              <strong>Para o professor:</strong> {r.explanation}
+              <strong>Para o professor:</strong> {simplificarTermosTecnicos(r.explanation)}
             </p>
           )}
           {r.hint && r.status !== "sem_erros" && (
@@ -88,7 +176,8 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
           )}
           {r.ia_remark?.explanation && (
             <p className="provas-texto">
-              <strong>Observação (a IA desconfiou, mas o verificador confirmou a resposta):</strong> {r.ia_remark.explanation}
+              <strong>Observação (a IA desconfiou, mas o verificador confirmou a resposta):</strong>{" "}
+              {simplificarTermosTecnicos(r.ia_remark.explanation)}
             </p>
           )}
           {verificacoes.length > 0 && (
@@ -98,7 +187,7 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
                 {(r.cas ?? []).map((c, i) => (
                   <li key={`c${i}`}>
                     Verificador {CAS[c.result] ?? c.result}: <Tex fonte={c.official} />
-                    {c.why ? ` (${c.why})` : ""}
+                    {c.why ? ` (${simplificarTermosTecnicos(c.why)})` : ""}
                   </li>
                 ))}
                 {(r.rereads ?? []).map((x, i) => (
@@ -107,7 +196,7 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
                   </li>
                 ))}
                 {(r.guards ?? []).map((g, i) => (
-                  <li key={`g${i}`}>Proteção: {g}</li>
+                  <li key={`g${i}`}>Proteção: {simplificarTermosTecnicos(g)}</li>
                 ))}
               </ul>
             </details>
@@ -118,7 +207,7 @@ function CartaoItem({ r, pontuacao }: { r: ItemRevisado; pontuacao: boolean }) {
   );
 }
 
-function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuacao: boolean; folhas: Pagina[] }) {
+function Resultado({ out, folhas }: { out: ResultadoRevisao; folhas: Pagina[] }) {
   const todos = Object.values(out.results).flat();
   if (!todos.length) return <div className="provas-painel">Nenhuma questão foi revista. Confira se os dois arquivos são da mesma prova.</div>;
   const conta = (s: string) => todos.filter((r) => r.status === s).length;
@@ -137,18 +226,12 @@ function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuaca
           )}
         </div>
         <p className="provas-custo">
-          {chamadas} chamadas ao modelo · {out.stats.completion_tokens} tokens gerados · {Math.round(out.stats.wall)} s no total
+          {chamadas} {chamadas === 1 ? "consulta" : "consultas"} à inteligência artificial · {textoVolumeIA(out.stats.completion_tokens)} · {Math.round(out.stats.wall)} s no total
         </p>
         <p className="provas-legal">
           "Sem erros encontrados" quer dizer que a resposta final e os passos principais foram conferidos, não que a resolução está garantida:
           um deslize num passo intermediário que não muda a resposta pode passar. "Com erros" é uma suspeita para o professor conferir na folha.
         </p>
-        {pontuacao && (
-          <p className="provas-legal">
-            Pontuações sugeridas são pré-correção sem efeito avaliativo: o professor lê a resolução inteira e decide cada item (Resolução CNE/CP
-            nº 1/2026, art. 40 §4).
-          </p>
-        )}
       </section>
       {Object.entries(out.results).map(([q, itens]) => (
         <section key={q} className="provas-painel">
@@ -157,7 +240,7 @@ function Resultado({ out, pontuacao, folhas }: { out: ResultadoRevisao; pontuaca
             {out.specs[q] && <small> · páginas do aluno {out.specs[q][1].join(", ")}</small>}
           </h2>
           {itens.map((r, i) => (
-            <CartaoItem key={i} r={r} pontuacao={pontuacao} />
+            <CartaoItem key={i} r={r} />
           ))}
           {(out.specs[q]?.[1] ?? []).map((n) =>
             folhas[n - 1] ? (
@@ -178,7 +261,6 @@ export default function ProvasPage() {
   const [gabarito, setGabarito] = useState<File[]>([]);
   const [aluno, setAluno] = useState<File[]>([]);
   const [modo, setModo] = useState<Modo>("hibrido");
-  const [pontuacao, setPontuacao] = useState(false);
   const [rodando, setRodando] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [previas, setPrevias] = useState<Record<string, { estagio: string; itens: ItemRevisado[] }>>({});
@@ -186,6 +268,7 @@ export default function ProvasPage() {
   // As páginas do aluno ficam só neste aparelho, para o professor conferir a folha ao lado do resultado.
   const [folhas, setFolhas] = useState<Pagina[]>([]);
   const [erro, setErro] = useState("");
+  const [erroCampo, setErroCampo] = useState<"senha" | "gabarito" | "aluno" | null>(null);
   const [inicio, setInicio] = useState<number | null>(null);
   const [agora, setAgora] = useState(Date.now());
   const trabalhador = useRef<Worker | null>(null);
@@ -201,11 +284,28 @@ export default function ProvasPage() {
     e.preventDefault();
     if (rodando) return;
     setErro("");
+    setErroCampo(null);
     setResultado(null);
     setPrevias({});
     setLog([]);
-    if (!senha.trim()) return setErro("Digite a senha da correção de provas.");
-    if (!gabarito.length || !aluno.length) return setErro("Escolha o gabarito e a resolução do aluno.");
+    if (!senha.trim()) {
+      setErro("Digite a senha da correção de provas.");
+      setErroCampo("senha");
+      requestAnimationFrame(() => document.getElementById("provas-senha")?.focus());
+      return;
+    }
+    if (!gabarito.length) {
+      setErro("Escolha o gabarito e a resolução do aluno.");
+      setErroCampo("gabarito");
+      requestAnimationFrame(() => document.getElementById("provas-gabarito")?.focus());
+      return;
+    }
+    if (!aluno.length) {
+      setErro("Escolha o gabarito e a resolução do aluno.");
+      setErroCampo("aluno");
+      requestAnimationFrame(() => document.getElementById("provas-aluno")?.focus());
+      return;
+    }
     sessionStorage.setItem(CHAVE_SENHA, senha.trim());
     setRodando(true);
     setInicio(Date.now());
@@ -216,20 +316,19 @@ export default function ProvasPage() {
       setLog((l) => [...l, `Gabarito: ${paginasGabarito.length} página(s). Aluno: ${paginasAluno.length} página(s).`]);
       trabalhador.current ??= new Worker(new URL("./provasWorker.ts", import.meta.url), { type: "module" });
       const w = trabalhador.current;
-      await new Promise<void>((ok) => {
-        w.onmessage = ({ data }: MessageEvent<MensagemTrabalhador>) => {
-          if (data.tipo === "log") setLog((l) => [...l, data.texto]);
-          else if (data.tipo === "previa") setPrevias((p) => ({ ...p, [data.q]: { estagio: data.estagio, itens: data.itens } }));
-          else if (data.tipo === "pronto") {
-            setResultado(data.resultado);
-            ok();
-          } else {
-            setErro(data.texto);
-            ok();
-          }
-        };
-        w.postMessage({ gabarito: paginasGabarito, aluno: paginasAluno, pontuacao, modo, senha: senha.trim() });
-      });
+      await executarNoTrabalhador(
+        w,
+        { gabarito: paginasGabarito, aluno: paginasAluno, modo, senha: senha.trim() },
+        {
+          aoLog: (texto) => setLog((l) => [...l, texto]),
+          aoPrevia: (q, estagio, itens) => setPrevias((p) => ({ ...p, [q]: { estagio, itens } })),
+          aoPronto: (res) => setResultado(res),
+          aoErro: (texto) => setErro(texto),
+          aoFalhaFatal: () => {
+            if (trabalhador.current === w) trabalhador.current = null;
+          },
+        },
+      );
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Não deu para preparar os arquivos.");
     } finally {
@@ -245,6 +344,7 @@ export default function ProvasPage() {
     setAluno([]);
     setFolhas([]);
     setErro("");
+    setErroCampo(null);
   };
 
   const segundos = inicio ? Math.round((agora - inicio) / 1000) : 0;
@@ -254,41 +354,56 @@ export default function ProvasPage() {
       <p className="provas-sobretitulo">Para professores</p>
       <h1>Pré-correção de provas</h1>
       <p className="provas-lead">
-        A IA lê a resolução manuscrita, aponta erros, falhas de lógica e trechos a verificar, com uma dica para o aluno. Ela não dá nota: a avaliação
+        A inteligência artificial (IA) lê a resolução manuscrita, aponta erros, falhas de lógica e trechos a verificar, com uma dica para o aluno. Ela não dá nota: a avaliação
         é sempre do professor.
       </p>
       <p className="provas-aviso">
-        Os arquivos são preparados neste aparelho e não ficam guardados em servidor. As páginas vão a um modelo de IA de fora (por um provedor que não
+        Os arquivos são preparados neste aparelho e não ficam guardados em servidor. As páginas vão a um modelo de inteligência artificial de fora (por um provedor que não
         guarda nem treina com os pedidos) para a leitura e a revisão.
       </p>
 
       <form className="provas-painel provas-form" onSubmit={enviar}>
         <label>
           Senha da correção de provas
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" disabled={rodando} />
+          <input
+            id="provas-senha"
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            disabled={rodando}
+            aria-invalid={erroCampo === "senha" ? true : undefined}
+            aria-describedby={erroCampo === "senha" ? "provas-erro" : undefined}
+          />
         </label>
         <div className="provas-arquivos">
           <label className="provas-arquivo">
             <span>Gabarito</span>
-            <small>PDF com enunciado e solução, ou fotos</small>
+            <small>Arquivo PDF com enunciado e solução, ou fotos</small>
             <input
+              id="provas-gabarito"
               type="file"
               accept="application/pdf,image/*"
               multiple
               disabled={rodando}
               onChange={(e) => setGabarito(Array.from(e.target.files ?? []))}
+              aria-invalid={erroCampo === "gabarito" ? true : undefined}
+              aria-describedby={erroCampo === "gabarito" ? "provas-erro" : undefined}
             />
             <em>{gabarito.length ? gabarito.map((f) => f.name).join(", ") : "nenhum arquivo"}</em>
           </label>
           <label className="provas-arquivo">
             <span>Resolução do aluno</span>
-            <small>PDF escaneado, ou fotos das páginas em ordem</small>
+            <small>Arquivo PDF escaneado, ou fotos das páginas em ordem</small>
             <input
+              id="provas-aluno"
               type="file"
               accept="application/pdf,image/*"
               multiple
               disabled={rodando}
               onChange={(e) => setAluno(Array.from(e.target.files ?? []))}
+              aria-invalid={erroCampo === "aluno" ? true : undefined}
+              aria-describedby={erroCampo === "aluno" ? "provas-erro" : undefined}
             />
             <em>{aluno.length ? aluno.map((f) => f.name).join(", ") : "nenhum arquivo"}</em>
           </label>
@@ -300,10 +415,6 @@ export default function ProvasPage() {
               <option value="hibrido">Olimpíada (raciocínio longo e proteções)</option>
               <option value="cascata">Matemática escolar (verificador primeiro)</option>
             </select>
-          </label>
-          <label className="provas-marcar">
-            <input type="checkbox" checked={pontuacao} onChange={(e) => setPontuacao(e.target.checked)} disabled={rodando} />
-            Sugerir pontuação ao professor (pré-correção, sem efeito avaliativo)
           </label>
         </div>
         <p className="provas-ajuda">Até {MAX_PAGINAS} páginas por arquivo. Uma prova leva cerca de um minuto por questão.</p>
@@ -318,7 +429,7 @@ export default function ProvasPage() {
           )}
         </div>
         {erro && (
-          <p className="provas-falha" role="alert">
+          <p id="provas-erro" className="provas-falha" role="alert">
             {erro}
           </p>
         )}
@@ -332,7 +443,7 @@ export default function ProvasPage() {
           </div>
           <ol className="provas-log">
             {log.map((l, i) => (
-              <li key={i}>{l}</li>
+              <li key={i}>{simplificarTermosTecnicos(l)}</li>
             ))}
           </ol>
         </section>
@@ -342,15 +453,15 @@ export default function ProvasPage() {
         Object.entries(previas).map(([q, p]) => (
           <section key={q} className="provas-painel provas-previa">
             <h2>
-              Questão {q} <small>· prévia ({p.estagio})</small>
+              Questão {q} <small>· prévia ({nomeDoEstagio(p.estagio)})</small>
             </h2>
             {p.itens.map((r, i) => (
-              <CartaoItem key={i} r={r} pontuacao={pontuacao} />
+              <CartaoItem key={i} r={r} />
             ))}
           </section>
         ))}
 
-      {resultado && <Resultado out={resultado} pontuacao={pontuacao} folhas={folhas} />}
+      {resultado && <Resultado out={resultado} folhas={folhas} />}
     </main>
   );
 }

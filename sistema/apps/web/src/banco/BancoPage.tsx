@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
 import { ComConceitos } from "../conceitos/Conceito";
 import { api, type Turma } from "../escola/api";
+import { COM_ESCOLAS, destinoEscola } from "../escola/acesso";
 import { Faixa } from "../escola/Faixa";
-import { MeuHistorico } from "../aluno/Historico";
+import { MeuHistorico } from "../aluno/HistoricoTela";
 import { PROBLEMAS } from "../problemas";
 import { useRevelar } from "../movimento";
 import { conceitosDe, filtrar, FILTRO_VAZIO, type Filtro } from "./filtro";
@@ -86,10 +87,18 @@ export default function BancoPage() {
                     <a className="escola-botao" href={`#/caderno?problema=${encodeURIComponent(p.id)}`}>
                       <Icone nome="caderno" />
                       Resolver
+                      <span className="visualmente-oculto">
+                        : {p.tema} — {p.enunciado}
+                      </span>
                     </a>
                     <label className="banco-escolher">
                       <input type="checkbox" checked={marcado} onChange={() => alternar(p.id)} />
-                      Escolher para atividade
+                      <span>
+                        Escolher para atividade
+                        <span className="visualmente-oculto">
+                          : {p.tema} — {p.enunciado}
+                        </span>
+                      </span>
                     </label>
                   </div>
                 </li>
@@ -104,9 +113,16 @@ export default function BancoPage() {
   );
 }
 
+export function motivoSemTurmaParaAtividade(turmas: readonly Pick<Turma, "leciona">[]): "so_professor" | "sem_turmas" | null {
+  const disponiveis = turmas.filter((x) => x.leciona !== false);
+  if (disponiveis.length > 0) return null;
+  return turmas.length > 0 ? "so_professor" : "sem_turmas";
+}
+
 /** Barra presa embaixo: escolher a turma e abrir o editor com os problemas já colocados. */
 function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar: () => void }) {
   const [turmas, setTurmas] = useState<Turma[] | null>(null);
+  const [motivoSemTurma, setMotivoSemTurma] = useState<"so_professor" | "sem_turmas" | null>(null);
   const [semAcesso, setSemAcesso] = useState(false);
   const [turma, setTurma] = useState("");
 
@@ -116,8 +132,10 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
       .turmas()
       .then(({ turmas: t }) => {
         if (!vivo) return;
-        setTurmas(t);
-        setTurma(t[0]?.id ?? "");
+        const disponiveis = t.filter((x) => x.leciona !== false);
+        setMotivoSemTurma(motivoSemTurmaParaAtividade(t));
+        setTurmas(disponiveis);
+        setTurma(disponiveis[0]?.id ?? "");
       })
       .catch(() => vivo && setSemAcesso(true));
     return () => {
@@ -129,17 +147,40 @@ function MontarAtividade({ escolhidos, limpar }: { escolhidos: string[]; limpar:
 
   return (
     <div className="banco-montar" role="region" aria-label="Montar atividade">
-      <strong>{escolhidos.length === 1 ? "1 problema escolhido" : `${escolhidos.length} problemas escolhidos`}</strong>
+      <strong role="status" aria-live="polite">
+        {escolhidos.length === 1 ? "1 problema escolhido" : `${escolhidos.length} problemas escolhidos`}
+      </strong>
       {semAcesso ? (
         <span className="banco-montar__aviso">
-          Para passar à turma, <a href="#/escola">entre na área da escola</a> ou abra a{" "}
-          <a href="#/demonstracao">demonstração</a>.
+          {COM_ESCOLAS ? (
+            <>
+              Para passar à turma, <a href={destinoEscola()}>entre na área da escola</a> ou abra a{" "}
+              <a href="#/demonstracao">demonstração</a>.
+            </>
+          ) : (
+            <>
+              Para passar à turma, <a href={destinoEscola()}>abra a demonstração da escola</a>.
+            </>
+          )}
         </span>
       ) : turmas === null ? (
         <span className="banco-montar__aviso">Procurando suas turmas...</span>
       ) : turmas.length === 0 ? (
         <span className="banco-montar__aviso">
-          Crie uma turma na <a href="#/escola">área da escola</a> primeiro.
+          {motivoSemTurma === "so_professor" ? (
+            <>
+              Só o professor da turma cria atividades.{" "}
+              <a href={destinoEscola()}>{COM_ESCOLAS ? "Voltar à área da escola" : "Entrar como professor na demonstração"}</a>.
+            </>
+          ) : COM_ESCOLAS ? (
+            <>
+              Crie uma turma na <a href={destinoEscola()}>área da escola</a> primeiro.
+            </>
+          ) : (
+            <>
+              Crie uma turma na <a href={destinoEscola()}>demonstração da escola</a> primeiro.
+            </>
+          )}
         </span>
       ) : (
         <>

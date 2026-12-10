@@ -1,0 +1,7 @@
+# Dependências Python dos testes automatizados (verificador simbólico, ponte de provas e trabalhadores).
+# Versões fixadas para reproduzir o mesmo ambiente localmente e no CI.
+# SymPy 1.14.0 é a mesma versão carregada pelo Pyodide no navegador.
+sympy==1.14.0
+pytest==9.2.0
+hypothesis==6.170.35
+pymupdf==2.2

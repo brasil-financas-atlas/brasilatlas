@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Cronograma } from "../assistente/Assistente";
+import { Cronograma } from "../assistente/AssistenteTela";
 import Icone from "../caderno/Icone";
 import { api, ErroServidor, limparAparelho, type AlunoEu, type ResumoAtividadeAluno } from "../escola/api";
 import { prazo } from "../escola/atividades";
 import { Faixa } from "../escola/Faixa";
-import { MeuHistorico } from "./Historico";
+import { MeuHistorico } from "./HistoricoTela";
+import { lerHistorico } from "./historico";
 import { RecadoParaCasa } from "./Revisoes";
 import { enviarPendentes } from "../caderno/guardar";
 import { enviarPerguntasPendentes } from "./perguntas";
@@ -20,6 +21,7 @@ export default function AlunoPage() {
   const [eu, setEu] = useState<AlunoEu | null>(null);
   const [erro, setErro] = useState("");
   const [atividades, setAtividades] = useState<ResumoAtividadeAluno[] | null>(null);
+  const [historico, setHistorico] = useState(lerHistorico);
 
   useEffect(() => {
     void enviarPerguntasPendentes();
@@ -52,9 +54,18 @@ export default function AlunoPage() {
   if (erro) {
     return (
       <main className="aluno-pagina">
+        <h1>Área do aluno</h1>
         <p className="escola-erro" role="alert">
           {erro}
         </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/demonstracao">
+            Ver demonstração
+          </a>
+          <a className="escola-botao escola-botao--secundario" href="#/">
+            Voltar ao início
+          </a>
+        </div>
       </main>
     );
   }
@@ -113,8 +124,8 @@ export default function AlunoPage() {
         <Andamento atividades={atividades} />
         <ParaFazer atividades={atividades} />
         <Cronograma atividades={atividades} />
-        <MeuHistorico />
-        <RecadoParaCasa nome={eu.nome} />
+        <MeuHistorico lista={historico} aoApagar={() => setHistorico([])} />
+        <RecadoParaCasa nome={eu.nome} lista={historico} />
 
         <section className="escola-secao" aria-labelledby="praticar">
           <h2 id="praticar">Praticar por conta própria</h2>
@@ -159,7 +170,7 @@ function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
     .sort((a, b) => (a.fechaEm ?? "").localeCompare(b.fechaEm ?? ""));
   const proxima = comPrazo[0];
   return (
-    <div className="escola-numeros surgir" aria-label="Seu andamento">
+    <section className="escola-numeros surgir" aria-label="Seu andamento">
       <div className="escola-numero escola-numero--destaque">
         <strong>
           {feitas}
@@ -175,7 +186,7 @@ function Andamento({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
         <strong style={{ fontSize: "1.05rem", paddingTop: ".35rem" }}>{proxima ? prazo(proxima.fechaEm) : "Nenhuma"}</strong>
         <span>{proxima ? `próxima entrega: ${proxima.titulo}` : "entrega com prazo"}</span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -206,7 +217,7 @@ function ParaFazer({ atividades }: { atividades: ResumoAtividadeAluno[] | null }
                     )}
                   </span>
                   <strong>{a.titulo}</strong>
-                  <span className="aluno-progresso" aria-label={`${a.conferidas} de ${a.questoes} questões conferidas`}>
+                  <span className="aluno-progresso" aria-hidden="true">
                     {Array.from({ length: a.questoes }, (_, k) => (
                       <span key={k} className={k < a.conferidas ? "ok" : k < a.comecadas ? "comecou" : undefined} />
                     ))}

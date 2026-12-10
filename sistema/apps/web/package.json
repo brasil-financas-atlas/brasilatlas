@@ -7,17 +7,21 @@
     "construir": "tsc --noEmit && vite build",
     "tipos": "tsc --noEmit",
     "previa": "vite preview",
-    "testar": "vitest run"
+    "testar": "vitest run",
+    "testar:e2e": "tsc --noEmit && vite build && playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "katex": "^0.19.1",
+    "pdfjs-dist": "4.10.38",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "pyodide": "314.0.8",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

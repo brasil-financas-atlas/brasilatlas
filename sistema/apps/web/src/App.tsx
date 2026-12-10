@@ -1,34 +1,73 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
+import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
-import InicioPage from "./inicio/InicioPage";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
-import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/demonstracao";
+import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
+import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
+import Icone, { type NomeIcone } from "./caderno/Icone";
+import IAguara from "./design/IAguara";
+
+const MENU: { href: string; rota: string; rotulo: string; icone: NomeIcone }[] = [
+  { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
+  { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
+  { href: "#/problemas", rota: "/problemas", rotulo: "Problemas", icone: "grade" },
+  { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
+  { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
+  { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
+];
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
-const CadernoPage = lazy(() => import("./caderno/CadernoPage"));
-const EntrarPage = lazy(() => import("./escola/EntrarPage"));
-const EscolaPage = lazy(() => import("./escola/EscolaPage"));
-const DemonstracaoPage = lazy(() => import("./escola/DemonstracaoPage"));
-const TurmaPage = lazy(() => import("./escola/TurmaPage"));
-const ImportarPage = lazy(() => import("./escola/ImportarPage"));
-const EntrarAlunoPage = lazy(() => import("./aluno/EntrarAlunoPage"));
-const AlunoPage = lazy(() => import("./aluno/AlunoPage"));
-const PerguntasPage = lazy(() => import("./aluno/PerguntasPage"));
-const AtividadePage = lazy(() => import("./escola/AtividadePage"));
-const PainelPage = lazy(() => import("./escola/PainelPage"));
-const AtividadeAlunoPage = lazy(() => import("./aluno/AtividadeAlunoPage"));
-const BancoPage = lazy(() => import("./banco/BancoPage"));
-const ConceitosPage = lazy(() => import("./banco/ConceitosPage"));
-const HabilidadesPage = lazy(() => import("./escola/HabilidadesPage"));
-const RoteiroDemonstracao = lazy(() => import("./escola/RoteiroDemonstracao"));
-const ProvasPage = lazy(() => import("./provas/ProvasPage"));
-
-// O acesso das escolas precisa do servidor. Sem ele (a vitrine publicada só com o caderno),
-// o link leva à demonstração com dados fictícios.
-const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
+// Criados numa função para permitir tentar de novo se o carregamento falhar sem internet.
+function criarPaginas() {
+  return {
+    InicioPage: lazy(() => import("./inicio/InicioPage")),
+    CadernoPage: lazy(() => import("./caderno/CadernoPage")),
+    EntrarPage: lazy(() => import("./escola/EntrarPage")),
+    EscolaPage: lazy(() => import("./escola/EscolaPage")),
+    DemonstracaoPage: lazy(() => import("./escola/DemonstracaoPage")),
+    TurmaPage: lazy(() => import("./escola/TurmaPage")),
+    ImportarPage: lazy(() => import("./escola/ImportarPage")),
+    EntrarAlunoPage: lazy(() => import("./aluno/EntrarAlunoPage")),
+    AlunoPage: lazy(() => import("./aluno/AlunoPage")),
+    PerguntasPage: lazy(() => import("./aluno/PerguntasPage")),
+    AtividadePage: lazy(() => import("./escola/AtividadePage")),
+    PainelPage: lazy(() => import("./escola/PainelPage")),
+    AtividadeAlunoPage: lazy(() => import("./aluno/AtividadeAlunoPage")),
+    BancoPage: lazy(() => import("./banco/BancoPage")),
+    ConceitosPage: lazy(() => import("./banco/ConceitosPage")),
+    HabilidadesPage: lazy(() => import("./escola/HabilidadesPage")),
+    RoteiroDemonstracao: lazy(() => import("./escola/RoteiroDemonstracao")),
+    ProvasPage: lazy(() => import("./provas/ProvasPage")),
+    EstudosPage: lazy(() => import("./estudos/EstudosPage")),
+    JornadaPage: lazy(() => import("./aluno/JornadaPage")),
+  };
+}
 
 export default function App() {
   const { caminho, parametros } = useRota();
+  const [tentativa, setTentativa] = useState(0);
+  const {
+    InicioPage,
+    CadernoPage,
+    EntrarPage,
+    EscolaPage,
+    DemonstracaoPage,
+    TurmaPage,
+    ImportarPage,
+    EntrarAlunoPage,
+    AlunoPage,
+    PerguntasPage,
+    AtividadePage,
+    PainelPage,
+    AtividadeAlunoPage,
+    BancoPage,
+    ConceitosPage,
+    HabilidadesPage,
+    RoteiroDemonstracao,
+    ProvasPage,
+    EstudosPage,
+    JornadaPage,
+  } = useMemo(() => criarPaginas(), [tentativa]);
   const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
   const emAtividade = caminho === "/caderno" && parametros.has("atividade");
   const areaDoAluno = caminho.startsWith("/aluno") || emAtividade;
@@ -38,29 +77,44 @@ export default function App() {
     if (primeiraVisita) window.location.hash = "#/comecar";
   }, [primeiraVisita]);
 
+  const pularParaConteudo = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const principal = document.querySelector<HTMLElement>("main");
+    if (!principal) return;
+    if (!principal.hasAttribute("tabindex")) principal.setAttribute("tabindex", "-1");
+    principal.focus();
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    principal.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+  };
+
   return (
     <>
+      <a className="pular-conteudo" href="#conteudo-principal" onClick={pularParaConteudo}>
+        Pular para o conteúdo
+      </a>
       <header className="topo">
-        <a href="#/" onClick={marcarBoasVindas}>
-          <img src="/simbolo.svg" alt="" width="28" height="28" />
+        <a className="topo-marca" href="#/" onClick={marcarBoasVindas}>
+          <IAguara tamanho={34} />
           Brasil Atlas
         </a>
         <nav className="topo-links" aria-label="Principal">
-          <a href="#/comecar" aria-current={caminho === "/comecar" || primeiraVisita ? "page" : undefined}>
-            Começar
-          </a>
-          <a href="#/problemas" aria-current={caminho === "/problemas" ? "page" : undefined}>
-            Problemas
-          </a>
-          <a href="#/conceitos" aria-current={caminho === "/conceitos" ? "page" : undefined}>
-            Conceitos
-          </a>
-          <a href="#/provas" aria-current={caminho === "/provas" ? "page" : undefined}>
-            Provas
-          </a>
+          {MENU.map((m) => (
+            <a
+              key={m.rota}
+              href={m.href}
+              aria-current={caminho === m.rota || (m.rota === "/comecar" && primeiraVisita) ? "page" : undefined}
+            >
+              <Icone nome={m.icone} tamanho={20} />
+              {m.rotulo}
+            </a>
+          ))}
         </nav>
         {!areaDoAluno && (
-          <a className="topo-escola" href={COM_ESCOLAS ? "#/escola" : "#/demonstracao"}>
+          <a
+            className="topo-escola"
+            href={destinoEscola()}
+            aria-current={caminho.startsWith("/escola") || caminho === "/demonstracao" ? "page" : undefined}
+          >
             Área da escola
             {!COM_ESCOLAS && <span className="topo-escola-demo"> (demonstração)</span>}
           </a>
@@ -80,59 +134,79 @@ export default function App() {
           </button>
         </div>
       )}
-      <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
-        {caminho === "/caderno" ? (
-          <CadernoPage
-            key={parametros.toString()}
-            problemaId={parametros.get("problema")}
-            atividadeId={parametros.get("atividade")}
-            questaoId={parametros.get("questao")}
-          />
-        ) : caminho === "/entrar" ? (
-          <EntrarPage />
-        ) : caminho === "/escola" ? (
-          <EscolaPage key={parametros.toString()} />
-        ) : caminho === "/escola/turma" ? (
-          <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
-        ) : caminho === "/escola/atividade" ? (
-          <AtividadePage
-            key={parametros.toString()}
-            id={parametros.get("id")}
-            turmaId={parametros.get("turma")}
-            problemas={parametros.get("problemas")}
-          />
-        ) : caminho === "/escola/painel" ? (
-          <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
-        ) : caminho === "/escola/habilidades" ? (
-          <HabilidadesPage key={parametros.toString()} turma={parametros.get("turma")} />
-        ) : caminho === "/escola/importar" ? (
-          <ImportarPage key={parametros.toString()} />
-        ) : caminho === "/aluno/entrar" ? (
-          <EntrarAlunoPage key={parametros.toString()} />
-        ) : caminho === "/aluno/atividade" ? (
-          <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
-        ) : caminho === "/aluno" ? (
-          <AlunoPage />
-        ) : caminho === "/comecar" || primeiraVisita ? (
-          <PerguntasPage />
-        ) : caminho === "/problemas" ? (
-          <BancoPage />
-        ) : caminho === "/conceitos" ? (
-          <ConceitosPage />
-        ) : caminho === "/provas" ? (
-          <ProvasPage />
-        ) : caminho === "/demonstracao" ? (
-          <DemonstracaoPage />
-        ) : (
-          <InicioPage />
-        )}
-        {comRoteiro && (
-          <>
-            <div className="roteiro-espaco" aria-hidden="true" />
-            <RoteiroDemonstracao />
-          </>
-        )}
-      </Suspense>
+      <ErroRota chave={`${caminho}?${parametros.toString()}`} aoTentarDeNovo={() => setTentativa((n) => n + 1)}>
+        <Suspense fallback={<p className="carregando">Abrindo...</p>}>
+          {caminho === "/caderno" ? (
+            <CadernoPage
+              key={parametros.toString()}
+              problemaId={parametros.get("problema")}
+              atividadeId={parametros.get("atividade")}
+              questaoId={parametros.get("questao")}
+            />
+          ) : caminho === "/entrar" ? (
+            <EntrarPage />
+          ) : caminho === "/escola" ? (
+            <EscolaPage key={parametros.toString()} />
+          ) : caminho === "/escola/turma" ? (
+            <TurmaPage key={parametros.toString()} turmaId={parametros.get("id")} />
+          ) : caminho === "/escola/atividade" ? (
+            <AtividadePage
+              key={parametros.toString()}
+              id={parametros.get("id")}
+              turmaId={parametros.get("turma")}
+              problemas={parametros.get("problemas")}
+            />
+          ) : caminho === "/escola/painel" ? (
+            <PainelPage id={parametros.get("id")} alunoId={parametros.get("aluno")} />
+          ) : caminho === "/escola/habilidades" ? (
+            <HabilidadesPage key={parametros.toString()} turma={parametros.get("turma")} />
+          ) : caminho === "/escola/importar" ? (
+            <ImportarPage key={parametros.toString()} />
+          ) : caminho === "/aluno/entrar" ? (
+            <EntrarAlunoPage key={parametros.toString()} />
+          ) : caminho === "/aluno/atividade" ? (
+            <AtividadeAlunoPage key={parametros.toString()} id={parametros.get("id")} />
+          ) : caminho === "/aluno" ? (
+            <AlunoPage />
+          ) : caminho === "/comecar" || primeiraVisita ? (
+            <PerguntasPage />
+          ) : caminho === "/problemas" ? (
+            <BancoPage />
+          ) : caminho === "/conceitos" ? (
+            <ConceitosPage />
+          ) : caminho === "/provas" ? (
+            <ProvasPage />
+          ) : caminho === "/estudos" ? (
+            <EstudosPage />
+          ) : caminho === "/jornada" ? (
+            <JornadaPage />
+          ) : caminho === "/demonstracao" ? (
+            <DemonstracaoPage />
+          ) : (
+            <InicioPage />
+          )}
+          {comRoteiro && (
+            <>
+              <div className="roteiro-espaco" aria-hidden="true" />
+              <RoteiroDemonstracao />
+            </>
+          )}
+        </Suspense>
+      </ErroRota>
+      {!emAtividade && (
+        <footer className="rodape">
+          <div className="rodape__dentro">
+            <span className="rodape__marca">
+              <IAguara tamanho={30} />
+              Brasil Atlas
+            </span>
+            <p>
+              Matemática e matemática financeira com um caderno que confere cada linha. Gratuito para escolas públicas.
+              Nada aqui dá nota ao aluno.
+            </p>
+          </div>
+        </footer>
+      )}
     </>
   );
 }

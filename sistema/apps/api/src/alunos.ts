@@ -36,7 +36,7 @@ export async function criarAluno(tx: Tx, a: NovoAluno): Promise<{ pessoaId: stri
   return { pessoaId, usuarioId };
 }
 
-/** Anula o código que o aluno tiver e cria outro. Devolve o código para mostrar uma única vez. */
+/** Anula o código e as sessões ativas do aluno, e cria um código novo. Devolve o código para mostrar uma única vez. */
 export async function novoCodigoAluno(tx: Tx, usuarioId: string, escolaId: string, pimenta: string): Promise<string> {
   await tx
     .updateTable("auth.codigo_aluno")
@@ -44,6 +44,7 @@ export async function novoCodigoAluno(tx: Tx, usuarioId: string, escolaId: strin
     .where("usuario_id", "=", usuarioId)
     .where("revogado_em", "is", null)
     .execute();
+  await tx.deleteFrom("auth.sessao").where("usuario_id", "=", usuarioId).execute();
   // O seletor (4 primeiros caracteres) precisa ser único entre os códigos que valem.
   // "on conflict do nothing" sem alvo cobre o índice parcial; se colidir, sorteia outro.
   for (let tentativa = 0; tentativa < 8; tentativa++) {

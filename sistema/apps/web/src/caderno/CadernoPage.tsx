@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import IAguara from "../design/IAguara";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Icone from "./Icone";
@@ -14,20 +15,37 @@ import {
   tracosPorLinha,
   type Traco,
 } from "./caneta/tinta";
-import { fotoDisponivel, iaDeTeste, leitorDeLetra, lerFotoDaPagina, ligarLeituraDoServidor } from "./ia/leitura";
+import {
+  fotoDisponivel,
+  iaDeTeste,
+  leitorDeLetra,
+  leituraSuspeita,
+  lerFotoDaPagina,
+  ligarLeituraDoServidor,
+} from "./ia/leitura";
+import {
+  ATRASO_CONFIRMACAO_MS,
+  erroOcultoPorConfirmacao,
+  estadoVisivelDaLinha,
+  linhaComErroPendente,
+  precisaConfirmarLeitura,
+  type LeituraCaneta,
+} from "./confirmacaoLeitura";
 import MarcaLinha, { type EstadoMarca } from "./MarcaLinha";
 import CartaoDica from "./CartaoDica";
 import { Ouvir } from "../voz";
 import { mensagemFinal } from "./dicas";
 import { DICA_SEM_ERRO } from "../../../api/src/dicas-prontas";
 import { api, ErroServidor } from "../escola/api";
-import { emDemonstracao } from "../escola/demonstracao";
+import { emDemonstracao } from "../escola/estadoDemonstracao";
 import { LIMITE_CARACTERES, LIMITE_LINHAS, paraGuardar, resultadoGuardado, useQuestaoGuardada, type Envio } from "./guardar";
-import { prepararVerificador, verificarLinhas } from "./cas/casCliente";
-import type { Resultado } from "./cas/tipos";
+import { observarProgressoVerificador, prepararVerificador, verificarLinhas } from "./cas/casCliente";
+import { textoProgressoVerificador } from "./cas/progresso";
+import type { ProgressoVerificador, Resultado } from "./cas/tipos";
 import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
 import { registrar } from "../aluno/historico";
+import { instrucaoCaneta } from "./textos";
 import "./caderno.css";
 
 /* ==========================================================================
@@ -120,6 +138,10 @@ function marcarLinhasComTinta(tracos: Traco[]): boolean[] {
   return com;
 }
 
+function linhasIguais(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((l, i) => l === b[i]);
+}
+
 function notaDaLinha(r: Resultado["linhas"][number] | undefined): string | null {
   if (!r) return null;
   if (r.motivo) return r.motivo;
@@ -167,10 +189,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [enunciado, setEnunciado] = useState("");
   const [linhas, setLinhas] = useState<string[]>(LINHAS_INICIAIS);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // Conferência ao vivo (teclado): a cada Enter, as linhas prontas são conferidas sem o veredito final.
+  const [parcial, setParcial] = useState<{ linhas: string[]; resultado: Resultado } | null>(null);
+  const geracaoParcialRef = useRef(0);
   const [situacao, setSituacao] = useState<Situacao>("carregando");
+  const [progressoVerificador, setProgressoVerificador] = useState<ProgressoVerificador | null>(null);
   const [mensagemErro, setMensagemErro] = useState("");
   const campos = useRef<(HTMLInputElement | null)[]>([]);
+  const botoesLinha = useRef<(HTMLButtonElement | null)[]>([]);
   const focoPendente = useRef<number | null>(null);
+  const focoBotaoPendente = useRef<number | null>(null);
   // Modo atividade: resposta final conferida no servidor e dica que veio de lá.
   const [finalServidor, setFinalServidor] = useState<"confere" | "nao_confere" | null>(null);
   const [dicaServidor, setDicaServidor] = useState<{ linha: number; texto: string; ajuda: boolean } | null>(null);
@@ -196,14 +224,25 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     vez: 0,
   });
   const [linhasComTinta, setLinhasComTinta] = useState<boolean[]>([]);
+  const [leiturasCaneta, setLeiturasCaneta] = useState<(LeituraCaneta | undefined)[]>([]);
+  const leiturasCanetaRef = useRef(leiturasCaneta);
+  leiturasCanetaRef.current = leiturasCaneta;
+  const [interacaoCaneta, setInteracaoCaneta] = useState(0);
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
+  const geracaoConferenciaRef = useRef(0);
+  const linhasDoResultadoRef = useRef<string[] | null>(null);
 
   const guardada = useQuestaoGuardada(atividadeId, questaoId, (salvas, situacao) => {
-    setLinhas(salvas.length ? salvas.map((l) => l.texto) : [""]);
-    setResultado(resultadoGuardado(salvas));
+    const textos = salvas.length ? salvas.map((l) => l.texto) : [""];
+    const guardado = resultadoGuardado(salvas);
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = guardado ? textos.slice() : null;
+    setLinhas(textos);
+    setResultado(guardado);
     setFinalServidor(situacao === "conferida" ? "confere" : situacao === "nao_confere" ? "nao_confere" : null);
     setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   });
   const somenteLeitura = modoAtividade && (guardada.envio === "fechada" || !!guardada.conflito || guardada.carregando);
 
@@ -220,9 +259,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (modoAtividade) return;
     const salvo = lerRascunho(problemaId);
     conferirAoAbrir.current = !!salvo;
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setLinhas(salvo ? salvo.linhas : [""]);
     setEnunciado(salvo?.enunciado ?? "");
     setResultado(null);
+    setParcial(null);
+    setLeiturasCaneta([]);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   }, [problemaId, modoAtividade]);
 
   // Guarda o rascunho a cada mudança (modo livre).
@@ -237,16 +281,25 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     }
   }, [linhas, enunciado, problemaId, modoAtividade]);
 
-  // Liga o verificador assim que a página abre (a primeira vez baixa alguns megabytes).
+  // Liga o verificador em segundo plano assim que o caderno abre, com progresso em texto.
+  const iniciarVerificador = useCallback(() => {
+    setSituacao("carregando");
+    setProgressoVerificador(null);
+    return prepararVerificador();
+  }, []);
   useEffect(() => {
     let vivo = true;
-    prepararVerificador()
+    const parar = observarProgressoVerificador((p) => {
+      if (vivo) setProgressoVerificador(p);
+    });
+    iniciarVerificador()
       .then(() => vivo && setSituacao("pronto"))
       .catch(() => vivo && setSituacao("falhou"));
     return () => {
       vivo = false;
+      parar();
     };
-  }, []);
+  }, [iniciarVerificador]);
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
   const [iaLigada, setIaLigada] = useState(false);
@@ -265,6 +318,38 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     };
   }, []);
 
+  const guardarTinta = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tintaPendente = useRef<{ chave: string; tracos: Traco[] } | null>(null);
+  const gravarTintaAgora = useCallback(() => {
+    if (guardarTinta.current) {
+      clearTimeout(guardarTinta.current);
+      guardarTinta.current = null;
+    }
+    const pendente = tintaPendente.current;
+    if (!pendente) return;
+    tintaPendente.current = null;
+    try {
+      if (pendente.tracos.length) localStorage.setItem(pendente.chave, JSON.stringify(paraGuardarTinta(pendente.tracos)));
+      else localStorage.removeItem(pendente.chave);
+    } catch {
+      /* armazenamento cheio: a tinta vale só nesta visita */
+    }
+  }, []);
+
+  // Grava tinta pendente antes de sair da página, trocar de problema ou desmontar.
+  useEffect(() => {
+    const aoOcultar = () => {
+      if (document.visibilityState === "hidden") gravarTintaAgora();
+    };
+    window.addEventListener("pagehide", gravarTintaAgora);
+    document.addEventListener("visibilitychange", aoOcultar);
+    return () => {
+      window.removeEventListener("pagehide", gravarTintaAgora);
+      document.removeEventListener("visibilitychange", aoOcultar);
+      gravarTintaAgora();
+    };
+  }, [chaveDaTinta, gravarTintaAgora]);
+
   // Tinta guardada neste aparelho para este problema ou questão.
   useEffect(() => {
     const tracos = lerTinta(chaveDaTinta);
@@ -273,22 +358,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setLinhasComTinta(marcarLinhasComTinta(tracos));
   }, [chaveDaTinta]);
 
-  const guardarTinta = useRef<ReturnType<typeof setTimeout> | null>(null);
   const salvarTinta = useCallback(
     (tracos: Traco[]) => {
       tinta.current = tracos;
       setLinhasComTinta(marcarLinhasComTinta(tracos));
+      tintaPendente.current = { chave: chaveDaTinta, tracos };
       if (guardarTinta.current) clearTimeout(guardarTinta.current);
-      guardarTinta.current = setTimeout(() => {
-        try {
-          if (tracos.length) localStorage.setItem(chaveDaTinta, JSON.stringify(paraGuardarTinta(tracos)));
-          else localStorage.removeItem(chaveDaTinta);
-        } catch {
-          /* armazenamento cheio: a tinta vale só nesta visita */
-        }
-      }, 500);
+      guardarTinta.current = setTimeout(gravarTintaAgora, 500);
     },
-    [chaveDaTinta],
+    [chaveDaTinta, gravarTintaAgora],
   );
 
   const enunciadoAtual = (problema?.enunciado ?? guardada.questao?.enunciado ?? enunciado) || null;
@@ -332,16 +410,37 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     const altura = controle.alturaLinha();
     const porLinha = tracosPorLinha(controle.tracos(), Math.max(60, linhasRef.current.length));
     const ativa = controle.linhaAtiva();
+    const linhasAtuais = linhasRef.current.slice();
     for (let r = 0; r < porLinha.length; r++) {
       const tracos = porLinha[r]!;
       const sig = assinatura(tracos);
       const antes = lidas.current[r];
       if (r === ativa || (antes ? antes.assinatura === sig : !tracos.length)) continue;
       const imagem = await imagemDaLinha(tracos, altura);
+      const anteriores = linhasAtuais.slice(0, r).filter((l) => l.trim()).slice(-6);
       let texto: string;
+      let suspeita = false;
       try {
         setLendoLinha(r + 1);
-        texto = imagem ? await leitor.lerLinha({ linha: r, imagem, tracos: tracos.length }, new AbortController().signal) : "";
+        if (imagem) {
+          const pedido = {
+            linha: r,
+            imagem,
+            tracos: tracos.length,
+            ...(enunciadoRef.current ? { enunciado: enunciadoRef.current } : {}),
+            ...(anteriores.length ? { linhasAnteriores: anteriores } : {}),
+          };
+          if (leitor.lerLinhaDetalhada) {
+            const det = await leitor.lerLinhaDetalhada(pedido, new AbortController().signal);
+            texto = det.latex;
+            suspeita = det.suspeita || leituraSuspeita(texto, tracos.length);
+          } else {
+            texto = await leitor.lerLinha(pedido, new AbortController().signal);
+            suspeita = leituraSuspeita(texto, tracos.length);
+          }
+        } else {
+          texto = "";
+        }
         setFalhaLeitura(false);
       } catch {
         setFalhaLeitura(true);
@@ -354,6 +453,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         continue;
       }
       lidas.current[r] = { assinatura: sig, texto };
+      while (linhasAtuais.length <= r) linhasAtuais.push("");
+      const aplicar = !antes || linhasAtuais[r] === antes.texto || !linhasAtuais[r];
+      const mudouTexto = aplicar && linhasAtuais[r] !== texto;
+      if (aplicar) linhasAtuais[r] = texto;
       setLinhas((atual) => {
         const novo = [...atual];
         while (novo.length <= r) novo.push("");
@@ -361,6 +464,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         if (!antes || novo[r] === antes.texto || !novo[r]) novo[r] = texto;
         return novo;
       });
+      if (mudouTexto) {
+        geracaoConferenciaRef.current += 1;
+        linhasDoResultadoRef.current = null;
+        setResultado(null);
+      }
+      if (aplicar) {
+        setLeiturasCaneta((atual) => {
+          const novo = [...atual];
+          while (novo.length <= r) novo.push(undefined);
+          novo[r] = texto.trim() ? { texto, suspeita, confirmada: false } : undefined;
+          return novo;
+        });
+      }
     }
     setLendoLinha(null);
   };
@@ -385,10 +501,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       await new Promise((ok) => setTimeout(ok, 0)); // deixa o texto lido chegar ao estado
       const pedido = linhasRef.current.slice();
       if (!pedido.some((l) => l.trim())) return;
+      const geracao = geracaoConferenciaRef.current;
       const novo = await verificarLinhas(pedido, gabarito, enunciadoRef.current);
       await folha.current?.esperarCanetaSubir();
       // Se o texto mudou enquanto conferia, esta conferência já é velha: a mudança agendou outra.
-      if (pedido.length === linhasRef.current.length && pedido.every((l, i) => l === linhasRef.current[i])) {
+      if (geracaoConferenciaRef.current === geracao && linhasIguais(pedido, linhasRef.current)) {
+        linhasDoResultadoRef.current = pedido;
         setResultado(novo);
       }
     } catch {
@@ -427,6 +545,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const aoMudarTinta = useCallback(
     (tracos: Traco[], motivo: MotivoMudanca) => {
       salvarTinta(tracos);
+      setInteracaoCaneta((n) => n + 1);
       // Escrever numa linha além do texto cria as linhas de texto até ela.
       const ultima = tracos.reduce((m, t) => Math.max(m, linhaDoTraco(t)), -1);
       if (ultima >= linhasRef.current.length) {
@@ -459,10 +578,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       const novoEnunciado = !problema && !modoAtividade && pagina.enunciado && !enunciado.trim() ? pagina.enunciado : null;
       if (novoEnunciado) setEnunciado(novoEnunciado);
       const novas = pagina.linhas.slice(0, LIMITE_LINHAS).map((l) => l.slice(0, LIMITE_CARACTERES));
+      const geracao = ++geracaoConferenciaRef.current;
+      linhasDoResultadoRef.current = null;
       setLinhas(novas);
+      setLeiturasCaneta([]);
       trocarModo("teclado");
       setAvisoFoto(`Li ${novas.length} ${novas.length === 1 ? "linha" : "linhas"} da foto. Confira se está tudo certo e corrija o que precisar.`);
-      setResultado(await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual));
+      const novo = await verificarLinhas(novas, gabarito, novoEnunciado ?? enunciadoAtual);
+      if (geracaoConferenciaRef.current === geracao && linhasIguais(novas, linhasRef.current)) {
+        linhasDoResultadoRef.current = novas;
+        setResultado(novo);
+      }
     } catch (falha) {
       setAvisoFoto(falha instanceof Error ? falha.message : "Não deu para ler a foto agora.");
     } finally {
@@ -471,6 +597,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const trocarModo = (novo: Modo) => {
+    if (novo === "teclado") {
+      gravarTintaAgora();
+    } else {
+      setTintaInicial((t) => (t.chave === chaveDaTinta ? { ...t, tracos: tinta.current.slice() } : t));
+    }
     setModo(novo);
     setEditando(null);
     gravarPreferencia(CHAVE_MODO, novo);
@@ -502,13 +633,20 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       campos.current[focoPendente.current]?.focus();
       focoPendente.current = null;
     }
+    if (focoBotaoPendente.current !== null) {
+      botoesLinha.current[focoBotaoPendente.current]?.focus();
+      focoBotaoPendente.current = null;
+    }
   });
 
   /** O resultado antigo não vale mais para o texto novo. */
   const invalidar = () => {
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setResultado(null);
     setFinalServidor(null);
     setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   };
 
   const mudarLinha = (i: number, valor: string) => {
@@ -518,14 +656,36 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       novo[i] = valor;
       return novo;
     });
+    // Linha editada/digitada pelo aluno não pede confirmação de leitura.
+    setLeiturasCaneta((atual) => {
+      if (!atual[i]) return atual;
+      const novo = [...atual];
+      novo[i] = undefined;
+      return novo;
+    });
     invalidar();
     if (modo === "caneta") agendarAoVivo(PAUSA_DIGITACAO_MS);
+  };
+
+  const confirmarLeitura = useCallback((i: number) => {
+    setLeiturasCaneta((atual) => {
+      const item = atual[i];
+      if (!item || item.confirmada) return atual;
+      const novo = [...atual];
+      novo[i] = { ...item, confirmada: true };
+      return novo;
+    });
+  }, []);
+
+  const corrigirLeitura = (i: number) => {
+    setEditando(i);
   };
 
   // No teclado, criar ou apagar uma linha leva a tinta junto, para cada linha continuar com a sua escrita.
   const inserirDepois = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => [...atual.slice(0, i + 1), "", ...atual.slice(i + 1)]);
+    setLeiturasCaneta((atual) => (atual.length > i ? [...atual.slice(0, i + 1), undefined, ...atual.slice(i + 1)] : atual));
     if (tinta.current.length) salvarTinta(inserirLinhaDepois(tinta.current, i));
     invalidar();
     focoPendente.current = i + 1;
@@ -534,6 +694,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const removerLinha = (i: number) => {
     if (somenteLeitura) return;
     setLinhas((atual) => (atual.length === 1 ? [""] : atual.filter((_, k) => k !== i)));
+    setLeiturasCaneta((atual) => atual.filter((_, k) => k !== i));
     if (tinta.current.length) salvarTinta(removerLinhaDaTinta(tinta.current, i));
     invalidar();
     focoPendente.current = Math.max(0, i - 1);
@@ -543,6 +704,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (evento.key === "Enter") {
       evento.preventDefault();
       inserirDepois(i);
+      void conferirAoVivo(i);
     } else if (evento.key === "Backspace" && linhas[i] === "" && linhas.length > 1) {
       evento.preventDefault();
       removerLinha(i);
@@ -557,23 +719,50 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   const temTexto = linhas.some((l) => l.trim());
 
+  /** Confere as linhas 1..ate+1 sem gabarito: marca as contas na hora, o veredito final fica para o botão. */
+  const conferirAoVivo = async (ate: number) => {
+    if (somenteLeitura) return;
+    const pedido = linhasRef.current.slice(0, ate + 1);
+    if (!pedido[ate]?.trim()) return;
+    const geracao = ++geracaoParcialRef.current;
+    try {
+      const novo = await verificarLinhas(pedido, null, enunciadoRef.current);
+      if (geracao === geracaoParcialRef.current) setParcial({ linhas: pedido, resultado: novo });
+    } catch {
+      /* sem marca ao vivo; o botão Conferir continua valendo */
+    }
+  };
+
   /** Pede a dica ao servidor (que registra o que o aluno viu); sem resposta, fica a dica pronta deste aparelho. */
-  const buscarDica = async (linha: number, tipo: Resultado["tipo_erro"], ajuda: boolean) => {
+  const buscarDica = async (
+    linha: number,
+    tipo: Resultado["tipo_erro"],
+    ajuda: boolean,
+    geracao = geracaoConferenciaRef.current,
+  ) => {
     if (!questaoId) return;
     try {
       const { texto } = await api.pedirDica(questaoId, linha, tipo);
+      if (geracaoConferenciaRef.current !== geracao) return;
       setDicaServidor({ linha, texto, ajuda });
     } catch {
+      if (geracaoConferenciaRef.current !== geracao) return;
       if (ajuda) setDicaServidor({ linha, texto: DICA_SEM_ERRO, ajuda });
     }
   };
 
   const conferir = async (): Promise<Resultado | null> => {
-    if (!temTexto) return null;
+    const pedido = linhasRef.current.slice();
+    if (!pedido.some((l) => l.trim())) return null;
+    const geracao = ++geracaoConferenciaRef.current;
+    const aindaAtual = () =>
+      geracaoConferenciaRef.current === geracao && linhasIguais(pedido, linhasRef.current);
     setSituacao("conferindo");
     setMensagemErro("");
     try {
-      const novo = await verificarLinhas(linhas, gabarito, enunciadoAtual);
+      const novo = await verificarLinhas(pedido, gabarito, enunciadoRef.current);
+      if (!aindaAtual()) return null;
+      linhasDoResultadoRef.current = pedido;
       setResultado(novo);
       registrar({
         problemaId: problema?.id ?? null,
@@ -583,20 +772,28 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       });
       setDicaServidor(null);
       if (modoAtividade) {
-        // Guarda já (com o resultado das linhas) e, se houver erro, pede a dica.
-        const chegou = await guardada.salvarAgora(paraGuardar(linhas, novo));
-        if (chegou && novo.primeiro_erro) await buscarDica(novo.primeiro_erro, novo.tipo_erro, false);
+        // Guarda já (com o resultado das linhas) e, se houver erro confirmado/digitado, pede a dica.
+        const chegou = await guardada.salvarAgora(paraGuardar(pedido, novo));
+        if (!aindaAtual()) return null;
+        const pendente = linhaComErroPendente(novo, leiturasCanetaRef.current);
+        if (chegou && novo.primeiro_erro && pendente === null) {
+          await buscarDica(novo.primeiro_erro, novo.tipo_erro, false, geracao);
+        }
       }
-      return novo;
+      return aindaAtual() ? novo : null;
     } catch (erro) {
-      setMensagemErro(
-        erro instanceof Error && erro.message === "demorou"
-          ? "A conferência demorou demais. Tente dividir a conta em passos menores."
-          : "Não foi possível conferir agora. Verifique a conexão e tente de novo.",
-      );
+      if (aindaAtual()) {
+        setMensagemErro(
+          erro instanceof Error && erro.message === "demorou"
+            ? "A conferência demorou demais. Tente dividir a conta em passos menores."
+            : "Não foi possível conferir agora. Verifique a conexão e tente de novo.",
+        );
+      }
       return null;
     } finally {
-      setSituacao("pronto");
+      if (geracaoConferenciaRef.current === geracao) {
+        setSituacao("pronto");
+      }
     }
   };
 
@@ -604,8 +801,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     const guardadas = paraGuardar(linhas, resultado);
     if (!guardadas.length) return;
     setMensagemErro("");
+    const geracao = geracaoConferenciaRef.current;
     const chegou = await guardada.salvarAgora(guardadas);
-    if (chegou) await buscarDica(guardadas.length, null, true);
+    if (geracaoConferenciaRef.current !== geracao) return;
+    if (chegou) await buscarDica(guardadas.length, null, true, geracao);
     else setDicaServidor({ linha: guardadas.length, texto: DICA_SEM_ERRO, ajuda: true });
   };
 
@@ -615,21 +814,33 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setTerminando(true);
     setMensagemErro("");
     try {
-      const r = resultado ?? (await conferir());
-      if (!r) return;
+      const pedido = linhasRef.current.slice();
+      const resultadoAtual =
+        resultado && linhasDoResultadoRef.current && linhasIguais(linhasDoResultadoRef.current, pedido)
+          ? resultado
+          : null;
+      const r = resultadoAtual ?? (await conferir());
+      if (!r || !linhasIguais(pedido, linhasRef.current)) return;
       if (r.primeiro_erro) {
         setMensagemErro(`Antes de terminar, confira a linha ${r.primeiro_erro}.`);
         return;
       }
-      const ultima = [...linhas].reverse().find((l) => l.trim());
+      const ultima = [...pedido].reverse().find((l) => l.trim());
       if (!ultima) return;
-      const chegou = await guardada.salvarAgora(paraGuardar(linhas, r));
+      const geracao = geracaoConferenciaRef.current;
+      const chegou = await guardada.salvarAgora(paraGuardar(pedido, r));
+      if (geracaoConferenciaRef.current !== geracao || !linhasIguais(pedido, linhasRef.current)) return;
       if (!chegou) {
         setMensagemErro("A resolução ainda não chegou ao servidor. A resposta final é conferida quando a conexão voltar.");
         return;
       }
       const { final } = await api.terminar(questaoId, ultima.trim());
+      if (geracaoConferenciaRef.current !== geracao || !linhasIguais(pedido, linhasRef.current)) return;
       setFinalServidor(final);
+      if (final === "nao_confere") {
+        const ultimaLinha = Math.max(1, pedido.findLastIndex((l) => l.trim()) + 1);
+        await buscarDica(ultimaLinha, "interpretacao", false, geracao);
+      }
     } catch (falha) {
       setMensagemErro(falha instanceof ErroServidor ? falha.message : "Não foi possível conferir a resposta final.");
     } finally {
@@ -638,8 +849,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const recomecar = () => {
+    geracaoConferenciaRef.current += 1;
+    linhasDoResultadoRef.current = null;
     setLinhas([""]);
     setResultado(null);
+    setParcial(null);
+    geracaoParcialRef.current += 1;
+    setFinalServidor(null);
+    setDicaServidor(null);
+    setSituacao((s) => (s === "conferindo" ? "pronto" : s));
+    setLeiturasCaneta([]);
     lidas.current = [];
     salvarTinta([]);
     setTintaInicial((t) => ({ chave: chaveDaTinta, tracos: [], vez: t.vez + 1 }));
@@ -647,19 +866,34 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     focoPendente.current = modo === "teclado" ? 0 : null;
   };
 
-  const primeiroErro = resultado?.primeiro_erro ?? null;
+  // O resultado do botão vale sobre o ao vivo; o ao vivo só vale enquanto as linhas conferidas não mudaram.
+  const parcialValido =
+    !resultado && parcial && parcial.linhas.every((l, k) => (linhas[k] ?? "") === l) ? parcial.resultado : null;
+  const visto = resultado ?? parcialValido;
+  const primeiroErro = visto?.primeiro_erro ?? null;
+  const erroPendenteIdx = useMemo(() => linhaComErroPendente(visto, leiturasCaneta), [visto, leiturasCaneta]);
+  const primeiroErroVisivel = erroPendenteIdx !== null ? null : primeiroErro;
+
+  // Se o aluno não clicar em Sim nem Corrigir em alguns segundos, o erro pendente aparece sozinho.
+  useEffect(() => {
+    if (erroPendenteIdx === null || editando !== null) return;
+    const t = setTimeout(() => confirmarLeitura(erroPendenteIdx), ATRASO_CONFIRMACAO_MS);
+    return () => clearTimeout(t);
+  }, [erroPendenteIdx, editando, interacaoCaneta, confirmarLeitura]);
+
   const estadoDaLinha = (i: number): EstadoMarca | null => {
-    const r = resultado?.linhas[i];
+    const r = visto?.linhas[i];
     if (!r) return null;
-    if (r.estado === "erro" && r.linha !== primeiroErro) return "erro_depois";
-    return r.estado;
+    const bruto: EstadoMarca = r.estado === "erro" && r.linha !== primeiroErro ? "erro_depois" : r.estado;
+    return estadoVisivelDaLinha(bruto, leiturasCaneta[i], r.estado);
   };
   const marcas = useMemo(
     () =>
-      (resultado?.linhas ?? []).map((r): EstadoMarca | null =>
-        r.estado === "erro" && r.linha !== resultado?.primeiro_erro ? "erro_depois" : r.estado,
-      ),
-    [resultado],
+      (visto?.linhas ?? []).map((r, i): EstadoMarca | null => {
+        if (erroOcultoPorConfirmacao(leiturasCaneta[i], r.estado)) return null;
+        return r.estado === "erro" && r.linha !== visto?.primeiro_erro ? "erro_depois" : r.estado;
+      }),
+    [visto, leiturasCaneta],
   );
   // No modo caneta, a lista mostra só as linhas com tinta ou texto.
   const linhasVisiveis = Array.from(
@@ -668,22 +902,35 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   ).filter(({ texto, i }) => texto.trim() || linhasComTinta[i] || editando === i);
 
   let resumo: string | null = null;
-  if (resultado) {
-    if (primeiroErro) {
-      resumo = `Há um erro na linha ${primeiroErro}.`;
-    } else {
+  let resumoAtencao = false;
+  if (visto) {
+    if (primeiroErroVisivel) {
+      resumo = `Há um erro na linha ${primeiroErroVisivel}.`;
+    } else if (resultado && erroPendenteIdx === null) {
       const naoConferidas = resultado.linhas.filter((l) => l.estado === "indeciso" || l.estado === "ilegivel").length;
-      resumo = "Nenhum erro encontrado nas linhas que deu para conferir.";
+      const finalErrado = modoAtividade ? finalServidor === "nao_confere" : resultado.final === "nao_confere";
+      // Um veredito só: com a resposta final errada, não aparece o "nenhum erro" verde ao lado do aviso.
+      resumo = finalErrado
+        ? "As contas estão certas, mas a resposta final não responde ao enunciado."
+        : "Nenhum erro encontrado nas linhas que deu para conferir.";
       if (naoConferidas) resumo += ` ${naoConferidas} linha(s) não puderam ser conferidas.`;
+      resumoAtencao = finalErrado;
     }
   }
-  const aviso = !primeiroErro ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
+  const aviso = !primeiroErroVisivel && erroPendenteIdx === null ? visto?.linhas.find((l) => l.estado === "aviso") : undefined;
 
   // Só com o servidor de teste da IA (desenvolvimento): no caderno livre, a dica do erro vem do modelo.
-  const tipoDoErro = resultado?.tipo_erro ?? null;
-  const notaDoErro = primeiroErro ? resultado?.linhas[primeiroErro - 1]?.nota : undefined;
+  const tipoDoErro = visto?.tipo_erro ?? null;
+  const notaDoErro = primeiroErroVisivel ? visto?.linhas[primeiroErroVisivel - 1]?.nota : undefined;
+  const erroInterpretacao =
+    !primeiroErroVisivel &&
+    erroPendenteIdx === null &&
+    (modoAtividade ? finalServidor === "nao_confere" : resultado?.final === "nao_confere");
+  const ultimaLinhaPreenchida = Math.max(1, linhas.findLastIndex((l) => l.trim()) + 1);
+  const linhaDicaIA = primeiroErroVisivel ?? (erroInterpretacao ? ultimaLinhaPreenchida : null);
+  const tipoDicaIA = primeiroErroVisivel ? tipoDoErro : erroInterpretacao ? "interpretacao" : null;
   useEffect(() => {
-    if (modoAtividade || !primeiroErro || notaDoErro === "enunciado" || !iaDeTeste()) return;
+    if (modoAtividade || !linhaDicaIA || notaDoErro === "enunciado" || !iaDeTeste()) return;
     const controle = new AbortController();
     fetch("/v1/caderno/dica-teste", {
       method: "POST",
@@ -692,19 +939,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       body: JSON.stringify({
         enunciado: enunciadoRef.current ?? "",
         linhas: linhasRef.current.slice(0, 60).map((l) => l.slice(0, 300)),
-        linha: primeiroErro,
-        tipoErro: tipoDoErro,
+        linha: linhaDicaIA,
+        tipoErro: tipoDicaIA,
       }),
     })
       .then((r) => (r.ok ? (r.json() as Promise<{ texto: string; origem: string }>) : null))
       .then((d) => {
-        if (d?.origem === "gerada") setDicaServidor({ linha: primeiroErro, texto: d.texto, ajuda: false });
+        if (d?.origem === "gerada") setDicaServidor({ linha: linhaDicaIA, texto: d.texto, ajuda: false });
       })
       .catch(() => {
         /* fica a dica pronta */
       });
     return () => controle.abort();
-  }, [modoAtividade, primeiroErro, tipoDoErro, notaDoErro]);
+  }, [modoAtividade, linhaDicaIA, tipoDicaIA, notaDoErro]);
   const textoFinal = modoAtividade
     ? finalServidor === "confere"
       ? "Resposta final confere. Questão conferida."
@@ -727,6 +974,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   if (modoAtividade && guardada.erro) {
     return (
       <main className="caderno-pagina">
+        <h1>Atividade</h1>
         <p className="caderno-resumo caderno-resumo--erro" role="alert">
           {guardada.erro}
         </p>
@@ -757,11 +1005,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
         <h1>Resolva passo a passo</h1>
         {modo === "caneta" ? (
-          <p className="caderno-instrucao">
-            Escreva com a caneta, uma conta por linha da pauta. Cada linha é conferida quando você passa para a próxima
-            ou para de escrever por um instante. Toque na linha, embaixo da folha, para digitar o que escreveu: por
-            enquanto o caderno ainda não lê a letra.
-          </p>
+          <p className="caderno-instrucao">{instrucaoCaneta(iaLigada)}</p>
         ) : (
           <p className="caderno-instrucao">
             Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
@@ -797,7 +1041,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
               <ComConceitos texto={problema.enunciado} />
             </p>
             <Ouvir texto={problema.enunciado} rotulo="Ouvir o enunciado" />
-            <a className="caderno-link" href="#/">
+            <a className="caderno-link" href="#/problemas">
               Escolher outro problema
             </a>
           </>
@@ -851,23 +1095,37 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             Teclado
           </button>
         </div>
-        {iaLigada && fotoDisponivel() && !somenteLeitura && (
-          <label className={`caderno-ferramenta caderno-foto${lendoFoto ? " caderno-foto--lendo" : ""}`} title="Tirar ou enviar uma foto da resolução no papel">
-            <Icone nome="camera" />
-            {lendoFoto ? "Lendo a foto..." : "Foto"}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="visualmente-oculto"
-              disabled={lendoFoto}
-              onChange={(e) => {
-                void aoEscolherFoto(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
+        {!somenteLeitura &&
+          (iaLigada && fotoDisponivel() ? (
+            <label className={`caderno-ferramenta caderno-foto${lendoFoto ? " caderno-foto--lendo" : ""}`} title="Tirar ou enviar uma foto da resolução no papel">
+              <Icone nome="camera" />
+              {lendoFoto ? "Lendo a foto..." : "Foto do caderno"}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="visualmente-oculto"
+                disabled={lendoFoto}
+                onChange={(e) => {
+                  void aoEscolherFoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ) : (
+            <button
+              type="button"
+              className="caderno-ferramenta caderno-foto caderno-foto--desligada"
+              onClick={() =>
+                setAvisoFoto(
+                  "A leitura de foto ainda não está ligada neste endereço. Por enquanto, escreva com a caneta ou com o teclado.",
+                )
+              }
+            >
+              <Icone nome="camera" />
+              Foto do caderno
+            </button>
+          ))}
         {modo === "caneta" && (
           <div className="caderno-ferramentas" role="toolbar" aria-label="Ferramentas da caneta">
             <button
@@ -935,7 +1193,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             <h2>O que está escrito em cada linha</h2>
             <p>
               {iaLigada
-                ? "A IA lê cada linha quando você passa para a próxima. Toque numa linha para corrigir o que ela leu."
+                ? "A inteligência artificial lê cada linha quando você passa para a próxima. Toque numa linha para corrigir o que ela leu."
                 : "Toque numa linha para digitar ou corrigir. A conferência usa este texto."}
             </p>
             {lendoLinha !== null && (
@@ -945,17 +1203,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             )}
             {lendoLinha === null && falhaLeitura && (
               <p className="caderno-ia-status caderno-ia-status--falha" role="status">
-                A IA não conseguiu ler uma linha agora. Toque nela para digitar.
+                A inteligência artificial não conseguiu ler uma linha agora. Toque nela para digitar.
               </p>
             )}
             {linhasVisiveis.length > 0 && (
               <ol className="caderno-linhas caderno-folha">
                 {linhasVisiveis.map(({ texto, i }) => {
-                  const r = resultado?.linhas[i];
+                  const r = visto?.linhas[i];
                   const estado = estadoDaLinha(i);
                   const nota = notaDaLinha(r);
                   return (
-                    <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
+                    <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : estado === "aviso" ? " caderno-linha--aviso" : ""}`}>
                       <span className="caderno-numero" aria-hidden="true">
                         {i + 1}
                       </span>
@@ -966,9 +1224,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             className="caderno-entrada"
                             value={texto}
                             onChange={(e) => mudarLinha(i, e.target.value)}
-                            onBlur={() => setEditando(null)}
+                            onBlur={() => {
+                              setEditando(null);
+                              void conferirAoVivo(linhasRef.current.findLastIndex((l) => l.trim()));
+                            }}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === "Escape") (e.target as HTMLInputElement).blur();
+                              if (e.key === "Enter" || e.key === "Escape") {
+                                focoBotaoPendente.current = i;
+                                setEditando(null);
+                                if (e.key === "Enter") void conferirAoVivo(linhasRef.current.findLastIndex((l) => l.trim()));
+                              }
                             }}
                             readOnly={somenteLeitura}
                             maxLength={modoAtividade ? LIMITE_CARACTERES : undefined}
@@ -980,6 +1245,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                           />
                         ) : (
                           <button
+                            ref={(el) => {
+                              botoesLinha.current[i] = el;
+                            }}
                             type="button"
                             className="caderno-tocar"
                             onClick={() => !somenteLeitura && setEditando(i)}
@@ -992,7 +1260,30 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             )}
                           </button>
                         )}
-                        {nota && <span className="caderno-nota">{nota}</span>}
+                        {nota && estado !== null && <span className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>{nota}</span>}
+                        {editando !== i && precisaConfirmarLeitura(leiturasCaneta[i], r?.estado) && (
+                          <div className="caderno-confirmacao" role="status">
+                            <span className="caderno-confirmacao__texto">
+                              Li: <strong>{texto}</strong>. Está certo?
+                            </span>
+                            <div className="caderno-confirmacao__acoes">
+                              <button
+                                type="button"
+                                className="caderno-confirmacao__botao caderno-confirmacao__botao--sim"
+                                onClick={() => confirmarLeitura(i)}
+                              >
+                                Sim
+                              </button>
+                              <button
+                                type="button"
+                                className="caderno-confirmacao__botao caderno-confirmacao__botao--corrigir"
+                                onClick={() => corrigirLeitura(i)}
+                              >
+                                Corrigir
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <MarcaLinha estado={estado} />
                       <span aria-hidden="true" />
@@ -1015,11 +1306,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       <section className="caderno-folha" aria-label="Sua resolução">
         <ol className="caderno-linhas">
           {linhas.map((texto, i) => {
-            const r = resultado?.linhas[i];
+            const r = visto?.linhas[i];
             const estado = estadoDaLinha(i);
             const nota = notaDaLinha(r);
             return (
-              <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : ""}`}>
+              <li key={i} className={`caderno-linha${estado === "erro" ? " caderno-linha--erro" : estado === "aviso" ? " caderno-linha--aviso" : ""}`}>
                 <span className="caderno-numero" aria-hidden="true">
                   {i + 1}
                 </span>
@@ -1035,13 +1326,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                     readOnly={somenteLeitura}
                     maxLength={modoAtividade ? LIMITE_CARACTERES : undefined}
                     aria-label={`Linha ${i + 1}`}
-                    placeholder={i === 0 && linhas.length === 1 ? "ex.: M = 2000(1 + 0,1)^2" : ""}
+                    aria-invalid={estado === "erro" || undefined}
+                    aria-describedby={nota ? `caderno-nota-${i}` : undefined}
+                    placeholder={i === 0 && linhas.length === 1 ? "Escreva aqui a primeira conta" : ""}
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
                   />
                   {r?.latex && <Formula latex={r.latex} texto={texto} />}
-                  {nota && <span className="caderno-nota">{nota}</span>}
+                  {nota && (
+                    <span id={`caderno-nota-${i}`} className={`caderno-nota${estado === "aviso" ? " caderno-nota--aviso" : ""}`}>
+                      {nota}
+                    </span>
+                  )}
                 </div>
                 <MarcaLinha estado={estado} />
                 <button
@@ -1069,6 +1366,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       </section>
       )}
 
+      {modo === "caneta" && !temTexto && linhasComTinta.some(Boolean) && !leitorDeLetra() && (
+        <p className="caderno-caneta-aviso" role="note">
+          Para conferir, toque em cada linha que você escreveu e digite a conta. Cada linha digitada é conferida na hora.
+        </p>
+      )}
       <div className="caderno-acoes">
         <button
           type="button"
@@ -1104,41 +1406,82 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             Começar de novo
           </button>
         )}
-        <span className="caderno-situacao" role="status">
-          {situacao === "carregando" && "Preparando o verificador (demora só na primeira vez)..."}
-          {situacao === "falhou" && "Não foi possível carregar o verificador. Confira a internet e recarregue a página."}
+        <span className="caderno-situacao" role="status" aria-live="polite">
+          {situacao === "carregando" && textoProgressoVerificador(progressoVerificador)}
+          {situacao === "conferindo" && "Conferindo resolução..."}
+          {situacao === "falhou" && (
+            <>
+              Não foi possível carregar o verificador. Confira a internet e{" "}
+              <button
+                type="button"
+                className="caderno-link"
+                onClick={() => {
+                  iniciarVerificador()
+                    .then(() => setSituacao("pronto"))
+                    .catch(() => setSituacao("falhou"));
+                }}
+              >
+                tente de novo
+              </button>
+              .
+            </>
+          )}
           {mensagemErro}
         </span>
         {modoAtividade && !guardada.carregando && guardada.envio !== "fechada" && (
-          <span className={`caderno-envio caderno-envio--${guardada.envio}`} title={guardada.mensagemEnvio || undefined}>
+          <span className={`caderno-envio caderno-envio--${guardada.envio}`} role="status" aria-live="polite" title={guardada.mensagemEnvio || undefined}>
             <Icone nome={guardada.envio === "guardado" ? "conferir" : guardada.envio === "guardando" ? "nuvem" : "alerta"} tamanho={14} />
             {AVISO_ENVIO[guardada.envio]}
           </span>
         )}
       </div>
 
-      <section aria-live="polite" className="caderno-resultado">
-        {resumo && <p className={`caderno-resumo${primeiroErro ? " caderno-resumo--erro" : ""}`}>{resumo}</p>}
-        {primeiroErro && resultado && (
+      <section aria-live="polite" aria-label="Resultado da conferência" className="caderno-resultado">
+        {resumo && (
+          <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : resumoAtencao ? " caderno-resumo--atencao" : ""}`}>{resumo}</p>
+        )}
+        {primeiroErroVisivel && visto && (
           <CartaoDica
-            key={`${primeiroErro}-${resultado.tipo_erro}`}
-            linha={primeiroErro}
-            tipo={resultado.tipo_erro}
+            key={`${primeiroErroVisivel}-${visto.tipo_erro}`}
+            linha={primeiroErroVisivel}
+            tipo={visto.tipo_erro}
+            contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
             texto={
-              dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErro
+              dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErroVisivel
                 ? dicaServidor.texto
-                : resultado.linhas[primeiroErro - 1]?.nota === "enunciado"
+                : visto.linhas[primeiroErroVisivel - 1]?.nota === "enunciado"
                   ? DICA_COPIA
                   : undefined
             }
           />
         )}
-        {!primeiroErro && dicaServidor?.ajuda && (
+        {!primeiroErroVisivel && erroPendenteIdx === null && dicaServidor?.ajuda && (
           <CartaoDica linha={dicaServidor.linha} tipo={null} texto={dicaServidor.texto} titulo="Dica" />
         )}
-        {aviso && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
-        {textoFinal && !primeiroErro && (modoAtividade || resultado) && (
-          <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>{textoFinal}</p>
+        {aviso && aviso.tipo && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
+        {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
+          <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>
+            {finalOk && <IAguara expressao="comemorando" tamanho={44} />}
+            <span>{textoFinal}</span>
+          </p>
+        )}
+        {erroInterpretacao && (
+          <CartaoDica
+            key={`interpretacao-${ultimaLinhaPreenchida}`}
+            linha={ultimaLinhaPreenchida}
+            tipo="interpretacao"
+            titulo="Dica sobre o enunciado"
+            contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
+            texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined}
+          />
+        )}
+        {!modoAtividade && problema && resultado?.final === "confere" && (
+          <p className="caderno-seguir">
+            <a className="caderno-botao" href="#/jornada">
+              Ver o próximo passo com o tutor
+              <Icone nome="seta" />
+            </a>
+          </p>
         )}
         {modoAtividade && finalServidor === "confere" && (
           <p className="caderno-seguir">

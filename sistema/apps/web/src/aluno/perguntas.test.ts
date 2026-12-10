@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { corrigirDiagnostico, limparPerfil } from "../../../api/src/perguntas-iniciais";
+import { resumoQualitativo } from "./PerguntasPage";
 import {
   guardarRespostasLocais,
   jaViuBoasVindas,
@@ -79,5 +80,19 @@ describe("perguntas iniciais", () => {
     expect(salvo.acertos).toBe(1);
     expect(salvo.enviada).toBe(false);
     expect(lerRespostasLocais()?.acertos).toBe(1);
+  });
+
+  it("resumoQualitativo não mostra placar numérico de acertos (CNE/CP 1/2026)", () => {
+    const casos = [
+      [{ confere: true }, { confere: true }, { confere: true }],
+      [{ confere: true }, { confere: false }, { confere: false }],
+      [{ confere: false }, { confere: false }],
+    ];
+    for (const c of casos) {
+      const r = resumoQualitativo(c);
+      expect(r.titulo).not.toMatch(/\d/);
+      expect(r.titulo).not.toMatch(/acertou/i);
+      expect(r.texto).not.toMatch(/\d/);
+    }
   });
 });

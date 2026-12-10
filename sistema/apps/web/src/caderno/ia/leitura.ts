@@ -15,11 +15,34 @@ export interface PedidoLeitura {
   linha: number;
   imagem: Blob;
   tracos: number;
+  /** Contexto opcional para desfazer ambiguidade na leitura (enunciado e até 6 linhas anteriores). */
+  enunciado?: string;
+  linhasAnteriores?: string[];
+}
+
+export interface ResultadoLeituraLinha {
+  latex: string;
+  suspeita: boolean;
 }
 
 export interface LeitorDeLetra {
   /** LaTeX da linha. Deve respeitar o sinal para cancelar leituras que ficaram velhas. */
   lerLinha(pedido: PedidoLeitura, sinal: AbortSignal): Promise<string>;
+  /** Versão que devolve também o sinal de dúvida (releitura por poucos traços). */
+  lerLinhaDetalhada?(pedido: PedidoLeitura, sinal: AbortSignal): Promise<ResultadoLeituraLinha>;
+}
+
+/** Quantos símbolos escritos a leitura afirma (espelha ia.py e apps/api/src/ia/leitura.ts). */
+export function simbolosDaTinta(latex: string): number {
+  let s = latex.replace(/\\text\{[^}]*\}/g, "");
+  s = s.replace(/\\d?frac/g, "/");
+  s = s.replace(/\\[A-Za-z]+/g, "#");
+  return (s.match(/[0-9A-Za-z#+\-*/=<>^().,]/g) ?? []).length;
+}
+
+/** Uma linha com poucos traços não pode virar uma conta longa: entra como sinal de dúvida. */
+export function leituraSuspeita(latex: string, tracos: number): boolean {
+  return tracos > 0 && simbolosDaTinta(latex) > 2 * tracos + 2;
 }
 
 let leitor: LeitorDeLetra | null = null;
@@ -58,31 +81,70 @@ export interface RevisaoLogica {
   steps: { line: number; ok: boolean; note: string }[];
 }
 
+async function blobParaBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
+}
+
 /** Leitor que manda a imagem da linha ao nosso servidor. Precisa de sessão (aluno ou adulto da escola). */
 export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
+  const lerLinhaDetalhada = async (
+    { imagem, tracos, enunciado, linhasAnteriores }: PedidoLeitura,
+    sinal: AbortSignal,
+  ): Promise<ResultadoLeituraLinha> => {
+    const anteriores = (linhasAnteriores ?? []).filter((l) => l.trim()).slice(-6);
+    const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
+    const r = await buscar(
+      `/v1/caderno/leitura?tracos=${tracos}`,
+      temContexto
+        ? {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              imagem: await blobParaBase64(imagem),
+              ...(enunciado?.trim() ? { enunciado: enunciado.trim().slice(0, 1000) } : {}),
+              ...(anteriores.length > 0 ? { linhasAnteriores: anteriores.map((l) => l.slice(0, 300)) } : {}),
+            }),
+            signal: sinal,
+          }
+        : {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "image/png" },
+            body: imagem,
+            signal: sinal,
+          },
+    );
+    // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
+    if (r.status === 401 || r.status === 503) registrarLeitor(null);
+    if (!r.ok) throw new Error(`leitura: ${r.status}`);
+    const { latex, suspeita } = (await r.json()) as { latex: string; suspeita?: boolean };
+    return { latex, suspeita: suspeita === true || leituraSuspeita(latex, tracos) };
+  };
   return {
-    async lerLinha({ imagem, tracos }, sinal) {
-      const r = await buscar(`/v1/caderno/leitura?tracos=${tracos}`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "content-type": "image/png" },
-        body: imagem,
-        signal: sinal,
-      });
-      // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
-      if (r.status === 401 || r.status === 503) registrarLeitor(null);
-      if (!r.ok) throw new Error(`leitura: ${r.status}`);
-      const { latex } = (await r.json()) as { latex: string };
-      return latex;
+    lerLinhaDetalhada,
+    async lerLinha(pedido, sinal) {
+      return (await lerLinhaDetalhada(pedido, sinal)).latex;
     },
   };
 }
 
-/** Liga o leitor do servidor se ele disser que a leitura está ligada. Sem servidor, fica desligado. */
-export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Promise<boolean> {
+let tentativaServidor: Promise<boolean> | null = null;
+
+/** Limpa a memória da tentativa anterior de consulta ao servidor (usado em testes). */
+export function limparTentativaServidor() {
+  tentativaServidor = null;
+}
+
+async function consultarLeituraDoServidor(buscar: typeof fetch): Promise<boolean> {
   try {
     const r = await buscar("/v1/caderno/ia", { credentials: "same-origin" });
     if (!r.ok) return false;
+    const tipo = r.headers.get("content-type") ?? "";
+    if (tipo.includes("html")) return false;
     const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean };
     teste = estado.teste === true;
     foto = estado.foto === true;
@@ -92,6 +154,15 @@ export async function ligarLeituraDoServidor(buscar: typeof fetch = fetch): Prom
   } catch {
     return false;
   }
+}
+
+/** Liga o leitor do servidor se ele disser que a leitura está ligada. Sem servidor, tenta uma vez e falha silenciosamente. */
+export async function ligarLeituraDoServidor(buscar?: typeof fetch): Promise<boolean> {
+  if (buscar) return consultarLeituraDoServidor(buscar);
+  if (!tentativaServidor) {
+    tentativaServidor = consultarLeituraDoServidor(fetch);
+  }
+  return tentativaServidor;
 }
 
 /** O que a foto de uma página trouxe: o enunciado (se estava na foto) e as linhas, em LaTeX. */

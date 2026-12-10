@@ -10,6 +10,7 @@ import {
 } from "../../../api/src/perguntas-iniciais";
 import { api, ErroServidor, type PerguntasEntrada } from "../escola/api";
 import { PROBLEMAS, type Problema } from "../problemas";
+import { COM_ESCOLAS } from "../escola/acesso";
 
 /*
  * Estado local das perguntas da primeira visita.
@@ -92,6 +93,8 @@ export type SituacaoEnvio = "enviado" | "sem_sessao" | "nada" | "erro";
 export async function enviarPerguntasPendentes(): Promise<SituacaoEnvio> {
   const local = lerRespostasLocais();
   if (!local || local.enviada) return "nada";
+  // Site publicado sem a área da escola: não há conta para onde mandar (evita um 503 no console).
+  if (!COM_ESCOLAS) return "sem_sessao";
   try {
     await api.gravarPerguntas(local.entrada);
     const atualizado: RespostasLocais = { ...local, enviada: true };

@@ -1,4 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { bodyLimit } from "hono/body-limit";
+import { HTTPException } from "hono/http-exception";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import type { Logger } from "pino";
@@ -46,8 +48,24 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
     },
   });
 
+  const limitarCorpoPadrao = bodyLimit({
+    maxSize: 2 * 1024 * 1024,
+    onError: (c) => problema(c, 413, "Pedido grande demais"),
+  });
+
   app.use(requestId({ limitLength: 64 }));
   app.use(secureHeaders());
+  app.use(async (c, next) => {
+    await next();
+    if (!c.res.headers.has("cache-control")) {
+      c.res.headers.set("cache-control", "no-store");
+    }
+  });
+  app.use("*", async (c, next) => {
+    // /v1/caderno/leitura usa leitura limitada própria em MAX_IMAGEM_BYTES (400 KB) sem encher a RAM antes.
+    if (c.req.path === "/v1/caderno/leitura") return next();
+    return limitarCorpoPadrao(c, next);
+  });
   if (segredoRepasse) app.use(exigirRepasse(segredoRepasse));
   app.use(async (c, next) => {
     const inicio = performance.now();
@@ -80,6 +98,9 @@ export function criarApp({ banco, registro, buscarConta, enviarEmail, urlAplicat
 
   app.notFound((c) => problema(c, 404, "Não encontrado"));
   app.onError((erro, c) => {
+    if (erro instanceof SyntaxError || (erro instanceof HTTPException && erro.status === 400)) {
+      return problema(c, 400, "Pedido inválido");
+    }
     (c.get("registro") ?? registro).error({ err: erro }, "erro não tratado");
     return problema(c, 500, "Erro interno");
   });

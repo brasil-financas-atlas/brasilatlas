@@ -5,16 +5,30 @@
 const PUBLICOS = new Set(["/", "/index.html", "/obrigado", "/obrigado.html", "/estilo.css", "/script.js"]);
 const PREFIXOS_PUBLICOS = ["/img/", "/fontes/", "/api/"];
 
+/**
+ * @param {string} url
+ * @returns {string | null}
+ */
 function caminhoNormalizado(url) {
   let caminho = new URL(url).pathname;
-  try {
-    caminho = decodeURIComponent(caminho);
-  } catch {
-    return null;
+  for (let i = 0; i < 3; i++) {
+    let decodificado;
+    try {
+      decodificado = decodeURIComponent(caminho);
+    } catch {
+      return null;
+    }
+    if (decodificado === caminho) break;
+    caminho = decodificado;
   }
-  return caminho.replace(/\/{2,}/g, "/");
+  if (caminho.includes("%")) return null;
+  return caminho.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
 }
 
+/**
+ * @param {{ request: Request; next: () => Promise<Response> }} contexto
+ * @returns {Promise<Response>}
+ */
 export async function onRequest({ request, next }) {
   const caminho = caminhoNormalizado(request.url);
   const publico =
@@ -24,7 +38,12 @@ export async function onRequest({ request, next }) {
   if (!publico) {
     return new Response("Não encontrado", {
       status: 404,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" },
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+        "x-robots-tag": "noindex",
+        "x-content-type-options": "nosniff",
+      },
     });
   }
   return next();

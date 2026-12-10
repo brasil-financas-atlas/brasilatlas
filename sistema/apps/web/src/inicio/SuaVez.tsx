@@ -1,4 +1,5 @@
 import { useState } from "react";
+import IAguara from "../design/IAguara";
 import { DICAS_PRONTAS, type TipoErro } from "../../../api/src/dicas-prontas";
 
 /*
@@ -99,7 +100,7 @@ export default function SuaVez() {
               {i + 2}
             </span>
             <span className="cena-escrita">{l}</span>
-            <span className="cena-marca" aria-label="linha certa">
+            <span className="cena-marca" role="img" aria-label="linha certa">
               <Marca certa />
             </span>
           </li>
@@ -110,7 +111,7 @@ export default function SuaVez() {
               {passo + 2}
             </span>
             <span className="cena-escrita">{errada.texto}</span>
-            <span className="cena-marca" aria-label="linha com erro">
+            <span className="cena-marca" role="img" aria-label="linha com erro">
               <Marca certa={false} />
             </span>
           </li>
@@ -120,6 +121,7 @@ export default function SuaVez() {
       <div aria-live="polite">
         {errada?.erro && (
           <div className="cena-dica" key={errada.texto} role="note">
+            <IAguara expressao="pensando" tamanho={48} />
             <span className="cena-dica-rotulo">
               {DICAS_PRONTAS[errada.erro].nome}
             </span>
@@ -128,17 +130,7 @@ export default function SuaVez() {
         )}
         {terminou && (
           <div className="cena-final" role="status">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="currentColor" />
-              <path
-                d="M7 12.5l3.5 3.5L17 9"
-                stroke="#fff"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </svg>
+            <IAguara expressao="comemorando" tamanho={40} />
             {tentativas === PASSOS.length
               ? "Resolvido sem tropeçar: x = 5."
               : `Resolvido: x = 5. Você achou ${tentativas - PASSOS.length === 1 ? "o erro" : "os erros"} sem ninguém dar a resposta.`}

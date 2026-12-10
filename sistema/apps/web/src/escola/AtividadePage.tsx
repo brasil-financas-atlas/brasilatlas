@@ -47,6 +47,8 @@ export default function AtividadePage({
   problemas?: string | null;
 }) {
   const [atividade, setAtividade] = useState<AtividadeProfessor | null>(null);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [turmaEscolhida, setTurmaEscolhida] = useState(turmaId ?? "");
   const [turma, setTurma] = useState<Turma | null>(null);
   const [titulo, setTitulo] = useState("");
   const [abreEm, setAbreEm] = useState("");
@@ -61,10 +63,12 @@ export default function AtividadePage({
   );
   const [filtro, setFiltro] = useState<Filtro>(FILTRO_VAZIO);
   const [erro, setErro] = useState("");
+  const [erroCampo, setErroCampo] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
 
-  const idTurma = atividade?.turmaId ?? turmaId;
+  const idTurma = atividade?.turmaId ?? (turmaId || turmaEscolhida || null);
+  const turmaAtual = turma ?? turmas.find((t) => t.id === idTurma) ?? null;
   const editavel = !atividade || atividade.situacao === "rascunho";
 
   useEffect(() => {
@@ -72,8 +76,10 @@ export default function AtividadePage({
     (async () => {
       try {
         const a = id ? await api.atividade(id) : null;
-        const { turmas } = await api.turmas();
+        const { turmas: lista } = await api.turmas();
         if (!vivo) return;
+        const disponiveis = lista.filter((t) => t.leciona !== false);
+        setTurmas(disponiveis);
         if (a) {
           setAtividade(a);
           setTitulo(a.titulo);
@@ -90,7 +96,7 @@ export default function AtividadePage({
             })),
           );
         }
-        setTurma(turmas.find((t) => t.id === (a?.turmaId ?? turmaId)) ?? null);
+        setTurma(lista.find((t) => t.id === (a?.turmaId ?? turmaId)) ?? null);
       } catch (falha) {
         if (falha instanceof ErroServidor && falha.status === 401) window.location.hash = "#/escola";
         else if (vivo) setErro(mensagem(falha));
@@ -129,15 +135,29 @@ export default function AtividadePage({
       return nova;
     });
 
+  const indicarErro = (texto: string, campo: string | null = null, elementoId?: string) => {
+    setErro(texto);
+    setErroCampo(campo);
+    if (elementoId) requestAnimationFrame(() => document.getElementById(elementoId)?.focus());
+  };
+
   const guardar = async (publicar: boolean) => {
     setErro("");
+    setErroCampo(null);
     const prontas = questoes.filter((q) => q.enunciado.trim() || q.gabarito.trim());
-    if (!titulo.trim()) return setErro("Dê um título à atividade.");
-    if (prontas.length === 0) return setErro("Inclua pelo menos uma questão.");
+    if (!idTurma) return indicarErro("Escolha uma turma.", "turma", "atividade-turma");
+    if (!titulo.trim()) return indicarErro("Dê um título à atividade.", "titulo", "atividade-titulo");
+    if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) {
+      return indicarErro("O prazo precisa ser depois da abertura.", "prazo", "atividade-prazo");
+    }
+    if (prontas.length === 0) return indicarErro("Inclua pelo menos uma questão.", "questoes", "questoes");
     const incompleta = prontas.findIndex((q) => !q.enunciado.trim() || !q.gabarito.trim());
-    if (incompleta >= 0) return setErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`);
-    if (abreEm && fechaEm && new Date(fechaEm) <= new Date(abreEm)) return setErro("O prazo precisa ser depois da abertura.");
-    if (!idTurma) return;
+    if (incompleta >= 0) {
+      const q = prontas[incompleta]!;
+      const faltaEnunciado = !q.enunciado.trim();
+      const campo = faltaEnunciado ? `enunciado-${q.chave}` : `gabarito-${q.chave}`;
+      return indicarErro(`A questão ${incompleta + 1} precisa de enunciado e de resposta certa.`, campo, `atividade-${campo}`);
+    }
     const corpo = {
       titulo: titulo.trim(),
       abreEm: paraIso(abreEm),
@@ -145,14 +165,14 @@ export default function AtividadePage({
       questoes: prontas.map((q) => ({ tema: q.tema?.trim() || null, enunciado: q.enunciado.trim(), gabarito: q.gabarito.trim() })),
       publicar,
       // Anos iniciais (1º ao 5º ano) recebem só a dica pronta, sempre.
-      dicaGerada: turma?.etapa === "anos_iniciais" ? false : dicaGerada,
+      dicaGerada: turmaAtual?.etapa === "anos_iniciais" ? false : dicaGerada,
     };
     setOcupado(true);
     try {
       const salva = atividade ? await api.editarAtividade(atividade.id, corpo) : await api.criarAtividade(idTurma, corpo);
       window.location.hash = publicar ? `#/escola/painel?id=${salva.id}` : `#/escola/turma?id=${idTurma}`;
     } catch (falha) {
-      setErro(mensagem(falha));
+      indicarErro(mensagem(falha));
     } finally {
       setOcupado(false);
     }
@@ -190,9 +210,9 @@ export default function AtividadePage({
   return (
     <main className="escola-pagina">
       <Faixa
-        voltar={idTurma ? { href: `#/escola/turma?id=${idTurma}`, rotulo: turma ? turma.nome : "Turma" } : undefined}
+        voltar={idTurma ? { href: `#/escola/turma?id=${idTurma}`, rotulo: turmaAtual ? turmaAtual.nome : "Turma" } : { href: "#/escola", rotulo: "Turmas" }}
         sobretitulo={atividade ? NOMES_SITUACAO_ATIVIDADE[atividade.situacao] : "Nova atividade"}
-        titulo={atividade ? atividade.titulo : `Atividade para ${turma?.nome ?? "a turma"}`}
+        titulo={atividade ? atividade.titulo : `Atividade para ${turmaAtual?.nome ?? "a turma"}`}
         detalhe={<span>Escolha questões prontas ou escreva as suas; o gabarito fica só com você.</span>}
         atalhos={[
           { rotulo: "Questões", icone: "grade", alvo: "questoes", destaque: true },
@@ -216,9 +236,37 @@ export default function AtividadePage({
       <form className="atividade-form" onSubmit={enviar}>
         <fieldset disabled={!editavel || ocupado}>
           <div className="escola-form">
+            {!atividade && !turmaId && (
+              <label>
+                Turma
+                <select
+                  id="atividade-turma"
+                  value={turmaEscolhida}
+                  onChange={(e) => setTurmaEscolhida(e.target.value)}
+                  aria-invalid={erroCampo === "turma" ? true : undefined}
+                  aria-describedby={erroCampo === "turma" ? "atividade-erro" : undefined}
+                >
+                  <option value="">Escolha uma turma</option>
+                  {turmas.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nome} ({t.serie})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Título
-              <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={120} placeholder="ex.: Juros compostos, lista 2" required />
+              <input
+                id="atividade-titulo"
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+                maxLength={120}
+                placeholder="ex.: Juros compostos, lista 2"
+                required
+                aria-invalid={erroCampo === "titulo" ? true : undefined}
+                aria-describedby={erroCampo === "titulo" ? "atividade-erro" : undefined}
+              />
             </label>
             <div className="atividade-datas">
               <label>
@@ -231,18 +279,25 @@ export default function AtividadePage({
                 <span>
                   Prazo <span className="opcional">(vazio: sem prazo)</span>
                 </span>
-                <input type="datetime-local" value={fechaEm} onChange={(e) => setFechaEm(e.target.value)} />
+                <input
+                  id="atividade-prazo"
+                  type="datetime-local"
+                  value={fechaEm}
+                  onChange={(e) => setFechaEm(e.target.value)}
+                  aria-invalid={erroCampo === "prazo" ? true : undefined}
+                  aria-describedby={erroCampo === "prazo" ? "atividade-erro" : undefined}
+                />
               </label>
             </div>
-            {turma && turma.etapa !== "anos_iniciais" && (
+            {turmaAtual && turmaAtual.etapa !== "anos_iniciais" && (
               <label className="atividade-opcao">
                 <input type="checkbox" checked={dicaGerada} onChange={(e) => setDicaGerada(e.target.checked)} />
                 <span>
-                  Dica escrita pela IA
+                  Dica escrita por inteligência artificial
                   <span className="opcional">
-                    Quando o aluno erra, o Claude escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
+                    Quando o aluno erra, a inteligência artificial escreve uma pergunta sobre o que ele escreveu. A álgebra continua decidindo o que está
                     certo, e a dica que entregaria a resposta é trocada pela pronta. Você vê no painel cada dica que o aluno viu. Só
-                    funciona quando a escola tiver a IA ligada; sem ela, vale a dica pronta.
+                    funciona quando a escola tiver a inteligência artificial ligada; sem ela, vale a dica pronta.
                   </span>
                 </span>
               </label>
@@ -250,7 +305,9 @@ export default function AtividadePage({
           </div>
 
           <section className="escola-secao" aria-labelledby="questoes">
-            <h2 id="questoes">Questões</h2>
+            <h2 id="questoes" tabIndex={-1}>
+              Questões
+            </h2>
             {editavel && (
               <>
                 <p className="escola-ajuda">Escolha problemas prontos ou escreva os seus. A resposta certa nunca aparece para o aluno.</p>
@@ -319,18 +376,32 @@ export default function AtividadePage({
                     )}
                   </div>
                   <label className="atividade-campo">
-                    <span>Enunciado</span>
-                    <textarea rows={2} value={q.enunciado} onChange={(e) => mudar(q.chave, "enunciado", e.target.value)} maxLength={1000} />
+                    <span>
+                      Enunciado<span className="visualmente-oculto"> da questão {i + 1}</span>
+                    </span>
+                    <textarea
+                      id={`atividade-enunciado-${q.chave}`}
+                      rows={2}
+                      value={q.enunciado}
+                      onChange={(e) => mudar(q.chave, "enunciado", e.target.value)}
+                      maxLength={1000}
+                      aria-invalid={erroCampo === `enunciado-${q.chave}` ? true : undefined}
+                      aria-describedby={erroCampo === `enunciado-${q.chave}` ? "atividade-erro" : undefined}
+                    />
                   </label>
                   <label className="atividade-campo atividade-campo--gabarito">
                     <span>
                       <Icone nome="cadeado" tamanho={14} /> Resposta certa (só você vê)
+                      <span className="visualmente-oculto"> da questão {i + 1}</span>
                     </span>
                     <input
+                      id={`atividade-gabarito-${q.chave}`}
                       value={q.gabarito}
                       onChange={(e) => mudar(q.chave, "gabarito", e.target.value)}
                       maxLength={200}
                       placeholder="ex.: R$ 2.420,00 · x = 5 · x = 2 ou x = -3"
+                      aria-invalid={erroCampo === `gabarito-${q.chave}` ? true : undefined}
+                      aria-describedby={erroCampo === `gabarito-${q.chave}` ? "atividade-erro" : undefined}
                     />
                   </label>
                 </li>
@@ -343,14 +414,15 @@ export default function AtividadePage({
               </button>
             )}
             <p className="escola-ajuda" style={{ marginTop: ".75rem" }}>
-              A resposta final do aluno é conferida no servidor, com tolerância de centavos e aceitando as soluções de uma
-              equação em qualquer ordem. O aluno recebe só "confere" ou "não confere".
+              A resposta final do aluno é conferida no servidor: para valores em R$, aceita diferença de até 1 centavo por
+              arredondamento, e aceita as soluções de uma equação em qualquer ordem. O aluno recebe só "confere" ou "não
+              confere".
             </p>
           </section>
         </fieldset>
 
         {erro && (
-          <p className="escola-erro" role="alert">
+          <p id="atividade-erro" className="escola-erro" role="alert">
             {erro}
           </p>
         )}

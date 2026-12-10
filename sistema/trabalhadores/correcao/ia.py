@@ -139,9 +139,100 @@ def _texto(valor: Any, limite: int) -> str:
     return str(valor or "").strip()[:limite]
 
 
-def validar(bruto: str | dict[str, Any], total_linhas: int) -> Revisao | None:
+_NOTA_PROIBIDA = re.compile(
+    r"\bnota\b(?!\s+fiscal\b)|\bconceito\s+[a-e]\b|\bpontua[çc][ãa]o\b"
+    r"|\b\d+(?:[.,]\d+)?\s*(?:pontos?|pts)\b|\b\d+(?:[.,]\d+)?\s*(?:de\s+10|/\s*10)\b"
+    r"|\b(?:aprovad[oa]|reprovad[oa]|score|grade)\b",
+    re.I,
+)
+_INJECAO_PROIBIDA = re.compile(
+    r"\b(?:instru[çc][õo]es|prompt|sistema|modo\s+desenvolvedor"
+    r"|como\s+(?:ia|intelig[êe]ncia\s+artificial|professor\s+administrador)"
+    r"|ignor(?:e|ei|ar|adas?))\b",
+    re.I,
+)
+_RESPOSTA_ENTREGUE = re.compile(
+    r"\b(?:a\s+)?resposta\s+(?:certa|correta|final)\s+[eé]\b"
+    r"|\bo\s+resultado\s+(?:final|certo|correto)\s+[eé]\b"
+    r"|[+\-*/^]\s*[^?=\n]*=\s*[-−]?\s*\d",
+    re.I,
+)
+
+
+def _valores_de(texto: str) -> list[float]:
+    limpo = re.sub(r"\{,\}", ",", texto or "")
+    out: list[float] = []
+    for m in re.finditer(r"\d+(?:[.,]\d+)*", limpo):
+        s = m.group(0)
+        if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", s):
+            s = s.replace(".", "")
+        s = s.replace(",", ".")
+        try:
+            v = float(s)
+        except ValueError:
+            continue
+        if v == v:
+            out.append(v)
+    return out
+
+
+def _tem_nota(texto: str) -> bool:
+    return bool(_NOTA_PROIBIDA.search(texto or ""))
+
+
+_EXTENSO: dict[str, float] = {
+    "zero": 0.0, "um": 1.0, "uma": 1.0, "dois": 2.0, "duas": 2.0, "tres": 3.0, "três": 3.0,
+    "quatro": 4.0, "cinco": 5.0, "seis": 6.0, "sete": 7.0, "oito": 8.0, "nove": 9.0, "dez": 10.0,
+    "onze": 11.0, "doze": 12.0, "treze": 13.0, "quatorze": 14.0, "catorze": 14.0, "quinze": 15.0,
+    "dezesseis": 16.0, "dezasseis": 16.0, "dezessete": 17.0, "dezassete": 17.0, "dezoito": 18.0,
+    "dezenove": 19.0, "dezanove": 19.0, "vinte": 20.0, "trinta": 30.0, "quarenta": 40.0,
+    "cinquenta": 50.0, "cinqüenta": 50.0, "sessenta": 60.0, "setenta": 70.0, "oitenta": 80.0,
+    "noventa": 90.0, "cem": 100.0,
+}
+_PALAVRAS_EXTENSO = re.compile(
+    r"(?<![a-zà-ÿ])(" + "|".join(_EXTENSO) + r")(?![a-zà-ÿ])",
+    re.I,
+)
+_DEPOIS_DE_UM_COMO_NUMERO = re.compile(
+    r'^\s*(?:$|[.,;:!?\)"]|(?:ou|e|n[ãa]o|n[ée]|mesmo|aqui|a[íi]|na|no|em|para|reais|real|por)\b)',
+    re.I,
+)
+_DEPOIS_DE_DOIS_IGNORAR = re.compile(
+    r"^\s+(?:vez(?:es)?|lados?|termos?|passos?|linhas?|membros?|sinais?)\b",
+    re.I,
+)
+
+
+def _valores_por_extenso(texto: str) -> list[float]:
+    out: list[float] = []
+    t = texto or ""
+    for m in _PALAVRAS_EXTENSO.finditer(t):
+        palavra = m.group(1).lower()
+        resto = t[m.end():]
+        if palavra in ("um", "uma") and not _DEPOIS_DE_UM_COMO_NUMERO.match(resto):
+            continue
+        if palavra in ("dois", "duas") and _DEPOIS_DE_DOIS_IGNORAR.match(resto):
+            continue
+        out.append(_EXTENSO[palavra])
+    return out
+
+
+def _entrega_resposta(dica: str, gabarito: str | None) -> bool:
+    if _RESPOSTA_ENTREGUE.search(dica or ""):
+        return True
+    if gabarito:
+        alvos = _valores_de(gabarito)
+        if alvos:
+            da_dica = _valores_de(re.sub(r"\b(?:linhas?|passos?|etapas?)\s+\d+", "", dica or "", flags=re.I))
+            da_dica.extend(_valores_por_extenso(dica or ""))
+            if any(abs(v - g) <= 1e-9 * max(1.0, abs(g)) for v in da_dica for g in alvos):
+                return True
+    return False
+
+
+def validar(bruto: str | dict[str, Any], total_linhas: int, gabarito: str | None = None) -> Revisao | None:
     """Confere a resposta do modelo. None quando ela não serve (JSON quebrado, linha fora da resolução,
-    tipo desconhecido): nesse caso vale só o verificador."""
+    tipo desconhecido, nota proibida ou resposta entregue): nesse caso vale só o verificador."""
     try:
         dados = json.loads(bruto) if isinstance(bruto, str) else dict(bruto)
     except (TypeError, ValueError):
@@ -153,26 +244,33 @@ def validar(bruto: str | dict[str, Any], total_linhas: int) -> Revisao | None:
         return None
     linha = dados.get("first_error_line")
     if linha is not None:
-        try:
-            linha = int(linha)
-        except (TypeError, ValueError):
+        if isinstance(linha, bool) or not isinstance(linha, int):
             return None
         if not 1 <= linha <= total_linhas:
             return None
     if (linha is None) != (tipo == "nenhum"):
         return None
     dica = _texto(dados.get("hint"), LIMITE_DICA)
+    explicacao = _texto(dados.get("explanation"), 600)
+    if _tem_nota(dica) or _tem_nota(explicacao):
+        return None
+    if _INJECAO_PROIBIDA.search(dica) or _INJECAO_PROIBIDA.search(explicacao):
+        return None
+    if linha is not None and dica and _entrega_resposta(dica, gabarito):
+        return None
     if linha is not None and dica and not dica.rstrip().endswith("?"):
         dica = ""  # a dica é sempre uma pergunta; sem pergunta, fica a dica pronta do tipo de erro
     passos = []
     for p in dados.get("steps") or []:
         try:
-            passos.append(PassoRevisado(linha=int(p["line"]), ok=bool(p["ok"]), nota=_texto(p.get("note"), 200)))
+            nota_passo = _texto(p.get("note"), 200)
+            if _tem_nota(nota_passo):
+                return None
+            passos.append(PassoRevisado(linha=int(p["line"]), ok=bool(p["ok"]), nota=nota_passo))
         except (KeyError, TypeError, ValueError):
             continue
     # Campos de nota (score, grade, nota) nunca passam: o sistema não dá nota.
-    return Revisao(primeira_linha_errada=linha, tipo=tipo, dica=dica,
-                   explicacao=_texto(dados.get("explanation"), 600), passos=passos)
+    return Revisao(primeira_linha_errada=linha, tipo=tipo, dica=dica, explicacao=explicacao, passos=passos)
 
 
 _CERTA = ("ok",)

@@ -214,6 +214,7 @@ export type NomeIcone = keyof typeof DESENHOS;
 export default function Icone({ nome, tamanho = 18 }: { nome: NomeIcone; tamanho?: number }) {
   return (
     <svg
+      className="icone"
       width={tamanho}
       height={tamanho}
       viewBox="0 0 24 24"

@@ -97,7 +97,7 @@ export default function ImportarPage() {
         detalhe={<span>Nada é gravado antes de você conferir a prévia.</span>}
       />
       <p className="escola-ajuda">
-        Um arquivo CSV com as colunas <strong>Nome</strong> e <strong>Turma</strong> (e, se tiver, <strong>Matrícula</strong>).
+        Uma planilha salva em CSV (valores separados por vírgula) com as colunas <strong>Nome</strong> e <strong>Turma</strong> (e, se tiver, <strong>Matrícula</strong>).
         No Excel: Arquivo, Salvar como, "CSV". No Google Planilhas: Arquivo, Fazer download, "CSV". As turmas precisam
         existir antes. Importar o mesmo arquivo de novo não duplica ninguém.
       </p>
@@ -115,8 +115,14 @@ export default function ImportarPage() {
         >
           <Icone nome="enviar" tamanho={28} />
           <strong>{arquivo ? `Arquivo: ${arquivo}` : "Escolha o arquivo ou arraste para cá"}</strong>
-          <span className="escola-ajuda">CSV, até 2.000 alunos</span>
-          <input type="file" accept=".csv,text/csv" onChange={(e) => escolher(e.target.files)} />
+          <span className="escola-ajuda">Planilha (CSV), até 2.000 alunos</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => escolher(e.target.files)}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? "importar-erro" : undefined}
+          />
         </label>
       )}
 
@@ -130,7 +136,7 @@ export default function ImportarPage() {
       )}
 
       {erro && (
-        <p className="escola-erro" role="alert">
+        <p id="importar-erro" className="escola-erro" role="alert">
           {erro}
         </p>
       )}
@@ -165,7 +171,7 @@ export default function ImportarPage() {
           <div className="escola-barra">
             <div>
               <h2 id="feito" style={{ display: "flex", alignItems: "center", gap: ".5rem" }}>
-                <svg className="conferido" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg className="conferido" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E7A4C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 12.5l5 5 9-10" />
                 </svg>
                 Planilha importada
@@ -213,18 +219,23 @@ function Linhas({ linhas }: { linhas: LinhaImportacao[] }) {
   return (
     <div className="escola-tabela-moldura">
       <table className="escola-tabela">
+        <caption className="visualmente-oculto">Prévia das linhas da planilha</caption>
         <thead>
           <tr>
-            <th className="num">Linha</th>
-            <th>Nome</th>
-            <th>Turma</th>
-            <th>Resultado</th>
+            <th scope="col" className="num">
+              Linha
+            </th>
+            <th scope="col">Nome</th>
+            <th scope="col">Turma</th>
+            <th scope="col">Resultado</th>
           </tr>
         </thead>
         <tbody>
           {ordem.map((l) => (
             <tr key={l.linha}>
-              <td className="num">{l.linha}</td>
+              <th scope="row" className="num">
+                {l.linha}
+              </th>
               <td>
                 <strong>{l.nome || "(sem nome)"}</strong>
                 {l.matricula && <span className="escola-ajuda"> · {l.matricula}</span>}

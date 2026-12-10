@@ -40,7 +40,17 @@ import type {
 } from "./api";
 import { ErroServidor } from "./api";
 
-const CHAVE = "atlas-demonstracao";
+import {
+  CHAVE_DEMONSTRACAO,
+  CHAVE_ROTEIRO,
+  emDemonstracao,
+  encerrarDemonstracao,
+  irParaPasso,
+  passoDoRoteiro,
+} from "./estadoDemonstracao";
+export { emDemonstracao, encerrarDemonstracao, irParaPasso, passoDoRoteiro };
+
+const CHAVE = CHAVE_DEMONSTRACAO;
 const ESCOLA = { id: "demo-escola", nome: "Escola Demonstração (fictícia)" };
 
 interface AlunoDemo {
@@ -285,17 +295,8 @@ function gravar(e: Estado) {
   sessionStorage.setItem(CHAVE, JSON.stringify(e));
 }
 
-export function emDemonstracao(): boolean {
-  return ler() !== null;
-}
-
 export function comecarDemonstracao(papel: Estado["papel"]) {
   gravar(estadoInicial(papel));
-}
-
-export function encerrarDemonstracao() {
-  sessionStorage.removeItem(CHAVE);
-  sessionStorage.removeItem(CHAVE_ROTEIRO);
 }
 
 /** Começa o roteiro guiado: direção já dentro da escola, no passo 1. */
@@ -334,18 +335,6 @@ export function codigoDeExemplo(): { nome: string; codigo: string } | null {
 export function codigoTurmaDeExemplo(): string | null {
   const c = Object.values(ler()?.codigosTurma ?? {}).find((x) => x.ativo);
   return c?.codigo ?? null;
-}
-
-// Passo do roteiro guiado (RoteiroDemonstracao.tsx), também só nesta aba.
-const CHAVE_ROTEIRO = "atlas-roteiro";
-export function passoDoRoteiro(): number | null {
-  const v = sessionStorage.getItem(CHAVE_ROTEIRO);
-  return v === null ? null : Number(v);
-}
-export function irParaPasso(passo: number | null) {
-  if (passo === null) sessionStorage.removeItem(CHAVE_ROTEIRO);
-  else sessionStorage.setItem(CHAVE_ROTEIRO, String(passo));
-  window.dispatchEvent(new Event("atlas-roteiro"));
 }
 
 /** Um pouco de espera, para a tela se comportar como com o servidor de verdade. */
@@ -402,14 +391,14 @@ export const demonstracao = {
     comEstado((e) => ({
       turmas: e.turmas
         .filter((t) => e.papel === "direcao" || t.professores.includes("demo-eu"))
-        .map(({ professores: _p, ...t }) => t),
+        .map(({ professores, ...t }) => ({ ...t, leciona: professores.includes("demo-eu") })),
     })),
-  criarTurma: (t: Omit<Turma, "id">) =>
+  criarTurma: (t: Omit<Turma, "id" | "leciona">) =>
     comEstado((e) => {
       const nova = { ...t, id: `demo-t${++e.contador + 10}`, professores: e.papel === "professor" ? ["demo-eu"] : [] };
       e.turmas.push(nova);
-      const { professores: _p, ...turma } = nova;
-      return turma as Turma;
+      const { professores, ...turma } = nova;
+      return { ...turma, leciona: professores.includes("demo-eu") } as Turma;
     }),
   porProfessor: (turmaId: string, pessoaId: string) =>
     comEstado((e) => {

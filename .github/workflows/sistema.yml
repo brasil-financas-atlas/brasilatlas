@@ -1,13 +1,13 @@
-# Automação do sistema (pasta sistema/). Roda a cada mudança nessa pasta.
+# Automação do sistema (pasta sistema/ e funções da Cloudflare na raiz).
 # Ações fixadas por commit (não por etiqueta) para ninguém trocar o código delas por baixo.
 name: sistema
 
 on:
   push:
     branches: [main]
-    paths: ["sistema/**", ".github/workflows/sistema.yml"]
+    paths: ["sistema/**", "functions/**", "_headers", "index.html", "obrigado.html", ".github/workflows/sistema.yml"]
   pull_request:
-    paths: ["sistema/**", ".github/workflows/sistema.yml"]
+    paths: ["sistema/**", "functions/**", "_headers", "index.html", "obrigado.html", ".github/workflows/sistema.yml"]
 
 permissions:
   contents: read
@@ -21,7 +21,189 @@ defaults:
     working-directory: sistema
 
 jobs:
-  verificar:
+  verificador:
+    # Verificador simbólico do caderno (Pyodide/SymPy), ponte de provas (PyMuPDF) e trabalhadores.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      # test_ponte.py valida os pedidos da ponte contra provas-pages.ts via tsx.
+      - name: Instalar dependências Node (para validação cruzada da ponte)
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: sistema/requirements-testes.txt
+
+      - name: Instalar dependências Python (versões fixas)
+        run: pip install -r requirements-testes.txt
+
+      - name: Conferir sincronia dos prompts das provas
+        run: python scripts/gerar-prompts-provas.py --verificar
+
+      - name: Testes Python (CAS com rodadas adversariais 2 a 4, ponte de provas e trabalhadores)
+        run: python -m pytest -q -m "not estresse" apps/web/src/caderno/cas apps/web/src/provas/py/test_ponte.py trabalhadores/correcao
+
+      - name: Testes Python de estresse (-m estresse)
+        run: python -m pytest -q -m estresse apps/web/src/caderno/cas apps/web/src/provas/py/test_ponte.py trabalhadores/correcao
+
+  api-ia:
+    # Testes da API que não precisam de Postgres nem Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar tipos da API
+        run: pnpm --filter @atlas/api tipos
+
+      - name: Testes da API sem banco (IA, segurança, provas, repasse)
+        run: pnpm --filter @atlas/api testar:ia
+
+  web:
+    # Aplicativo web: tipos, testes, build e checagens de dist/ (sem .map, CSP com hashes, sem CDN).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar tipos do aplicativo web
+        run: pnpm --filter @atlas/web tipos
+
+      - name: Testes do aplicativo web
+        run: pnpm --filter @atlas/web testar
+
+      - name: Construir o aplicativo web
+        run: pnpm --filter @atlas/web construir
+
+      - name: Conferir que dist não publica arquivos .map
+        run: pnpm verificar:dist:map
+
+      - name: Conferir que dist/_headers tem CSP com hashes do script e do style embutidos
+        run: pnpm verificar:dist:csp
+
+      - name: Conferir que dist não referencia CDN fora de dist/pyodide
+        run: pnpm verificar:dist:cdn
+
+  e2e:
+    # Testes de ponta a ponta (app, modo avião, acessibilidade e cabeçalhos CSP) com Chromium em cache.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Ler versão do Playwright
+        id: playwright-versao
+        run: echo "versao=$(node scripts/versao-playwright.mjs)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache do navegador Chromium (Playwright)
+        id: cache-playwright
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-versao.outputs.versao }}
+
+      - name: Instalar Chromium e dependências do sistema (Playwright)
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        run: pnpm --filter @atlas/web exec playwright install --with-deps chromium
+
+      - name: Instalar dependências do sistema para o Chromium em cache
+        if: steps.cache-playwright.outputs.cache-hit == 'true'
+        run: pnpm --filter @atlas/web exec playwright install-deps chromium
+
+      - name: Testes e2e completos (app, modo avião, acessibilidade e cabeçalhos CSP)
+        run: pnpm testar:e2e
+
+  funcoes:
+    # Funções da Cloudflare Pages (functions/ na raiz e sistema/functions/).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sistema/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: sistema/pnpm-lock.yaml
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Verificar tipos das funções Cloudflare
+        run: pnpm tipos:funcoes
+
+      - name: Testar funções Cloudflare (contato e middleware)
+        run: pnpm testar:funcoes
+
+  api-banco:
+    # Testes completos da API com Postgres (Testcontainers), migrações, auditoria e imagem Docker.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,11 +224,8 @@ jobs:
       - name: Instalar dependências (exatamente as do arquivo de travamento)
         run: pnpm install --frozen-lockfile
 
-      - name: Verificar tipos
-        run: pnpm tipos
-
-      - name: Testes (isolamento entre escolas, catálogo de segurança, rotas, OpenAPI atualizado)
-        run: pnpm testar
+      - name: Testes da API com Postgres (isolamento entre escolas, catálogo de segurança, rotas, OpenAPI)
+        run: pnpm --filter @atlas/api testar
 
       - name: Migrações sobem, descem e sobem de novo
         run: |
@@ -65,23 +244,5 @@ jobs:
       - name: Auditoria de dependências
         run: pnpm audit --audit-level high
 
-      - name: Construir o aplicativo web
-        run: pnpm --filter @atlas/web construir
-
       - name: Construir a imagem do servidor
         run: docker build -f infra/docker/api.Dockerfile -t atlas-api:ci .
-
-  verificador:
-    # Verificador simbólico do caderno (Python, SymPy). No navegador ele roda pelo Pyodide.
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      # A mesma versão do SymPy que o Pyodide 314.0.8 carrega no navegador.
-      - run: pip install sympy==1.14.0 pytest==9.*
-      - run: python -m pytest -q apps/web/src/caderno/cas

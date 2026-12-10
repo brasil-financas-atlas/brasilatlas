@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Icone from "../caderno/Icone";
 import { Faixa } from "./Faixa";
 import { api, ErroServidor } from "./api";
-import { emDemonstracao } from "./demonstracao";
+import { emDemonstracao } from "./estadoDemonstracao";
 import { carregarTurnstile, CHAVE_TURNSTILE } from "./turnstile";
 import "./escola.css";
 
@@ -101,6 +101,8 @@ export default function EntrarPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nome@escola.br"
+              aria-invalid={erro ? true : undefined}
+              aria-describedby={erro ? "entrar-erro" : undefined}
             />
           </label>
           {chaveVerificacao && <div ref={caixaVerificacao} className="escola-verificacao" />}
@@ -109,7 +111,7 @@ export default function EntrarPage() {
             {enviando ? "Enviando..." : "Receber link de entrada"}
           </button>
           {erro && (
-            <p className="escola-erro" role="alert">
+            <p id="entrar-erro" className="escola-erro" role="alert">
               {erro}
             </p>
           )}

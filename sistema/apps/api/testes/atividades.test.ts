@@ -368,6 +368,30 @@ describe("resolução no caderno", () => {
     expect(status[20]).toBe(429);
   });
 
+  it("tentativas simultâneas em /terminar respeitam o limite de 20 com incremento atômico (item 24)", async () => {
+    const criada = await profA.json(`/v1/escola/turmas/${turmaA}/atividades`, {
+      method: "POST",
+      body: novaAtividade({ titulo: "Concorrência terminar", publicar: true }),
+    });
+    const qConcorrente = criada.corpo.questoes[0].id as string;
+    await colegaA.json(`/v1/aluno/questoes/${qConcorrente}/resolucao`, {
+      method: "PUT",
+      body: { versao: 0, linhas: [certa("x = 1")] },
+    });
+    const respostas = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        colegaA.json(`/v1/aluno/questoes/${qConcorrente}/terminar`, {
+          method: "POST",
+          body: { resposta: `x = ${i}` },
+        }),
+      ),
+    );
+    const ok = respostas.filter((r) => r.status === 200).length;
+    const bloqueadas = respostas.filter((r) => r.status === 429).length;
+    expect(ok).toBe(20);
+    expect(bloqueadas).toBe(5);
+  });
+
   it("o professor vê a resolução linha por linha, com as dicas; outro professor não", async () => {
     const r = await profA.json(`/v1/escola/atividades/${atividade}/alunos/${pessoaAlunoA}`);
     expect(r.status).toBe(200);

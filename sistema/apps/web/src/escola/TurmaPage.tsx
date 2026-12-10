@@ -37,6 +37,7 @@ export const enderecoEntradaAluno = () => `${window.location.origin}/#/aluno/ent
 export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
   const [turma, setTurma] = useState<Turma | null>(null);
   const [escola, setEscola] = useState("");
+  const [ehProfessor, setEhProfessor] = useState(false);
   const [dados, setDados] = useState<AlunosDaTurma | null>(null);
   const [erro, setErro] = useState("");
   const [folha, setFolha] = useState<CodigoGerado[] | null>(null);
@@ -46,7 +47,9 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
     if (!turmaId) return;
     try {
       const [eu, { turmas }, alunos] = await Promise.all([api.eu(), api.turmas(), api.alunos(turmaId)]);
-      setEscola(eu.escolas.find((e) => e.id === eu.escolaAtual)?.nome ?? "");
+      const escolaAtual = eu.escolas.find((e) => e.id === eu.escolaAtual);
+      setEscola(escolaAtual?.nome ?? "");
+      setEhProfessor(escolaAtual?.papeis.includes("professor") ?? false);
       setTurma(turmas.find((t) => t.id === turmaId) ?? null);
       setDados(alunos);
       setErro("");
@@ -67,7 +70,13 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
       const { codigos } = await api.gerarCodigos(turmaId, pessoaIds);
       setFolha(codigos);
       await carregar();
-      requestAnimationFrame(() => document.getElementById("folha")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      requestAnimationFrame(() => {
+        const folhaEl = document.getElementById("folha");
+        const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        folhaEl?.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+        const tituloFolha = document.getElementById("folha-titulo");
+        if (tituloFolha instanceof HTMLElement) tituloFolha.focus({ preventScroll: true });
+      });
     } catch (falha) {
       setErro(mensagem(falha));
     } finally {
@@ -75,9 +84,28 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
     }
   };
 
-  if (!turmaId) return <main className="escola-pagina">Turma não informada.</main>;
+  if (!turmaId) {
+    return (
+      <main className="escola-pagina">
+        <a className="escola-voltar" href="#/escola">
+          <Icone nome="voltar" tamanho={16} />
+          Turmas
+        </a>
+        <h1>Turma</h1>
+        <p className="escola-erro" role="alert">
+          Turma não informada.
+        </p>
+        <div className="escola-acoes">
+          <a className="escola-botao" href="#/escola">
+            Voltar para a área da escola
+          </a>
+        </div>
+      </main>
+    );
+  }
 
   const semCodigo = dados?.alunos.filter((a) => a.codigo !== "ativo").length ?? 0;
+  const podeCriarAtividade = turma ? (turma.leciona ?? ehProfessor) : false;
 
   return (
     <main className="escola-pagina">
@@ -87,10 +115,12 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
         titulo={turma ? turma.nome : "Turma"}
         detalhe={turma && <span>{turma.serie} · ano letivo {turma.anoLetivo}</span>}
         acoes={
-          <a className="escola-botao" href={`#/escola/atividade?turma=${encodeURIComponent(turmaId)}`}>
-            <Icone nome="mais" />
-            Nova atividade
-          </a>
+          podeCriarAtividade ? (
+            <a className="escola-botao" href={`#/escola/atividade?turma=${encodeURIComponent(turmaId)}`}>
+              <Icone nome="mais" />
+              Nova atividade
+            </a>
+          ) : undefined
         }
         atalhos={[
           { rotulo: "Atividades", icone: "grade", alvo: "atividades" },
@@ -132,7 +162,7 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
             </div>
           </div>
 
-          <AtividadesDaTurma turmaId={turmaId} />
+          <AtividadesDaTurma turmaId={turmaId} podeCriar={podeCriarAtividade} />
 
           <section className="escola-secao" aria-labelledby="alunos">
             <div className="escola-barra">
@@ -163,12 +193,13 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
             ) : (
               <div className="escola-tabela-moldura surgir">
                 <table className="escola-tabela">
+                  <caption className="visualmente-oculto">Alunos da turma e situação dos códigos</caption>
                   <thead>
                     <tr>
-                      <th>Nome</th>
-                      <th>Matrícula</th>
-                      <th>Código</th>
-                      <th className="acao">
+                      <th scope="col">Nome</th>
+                      <th scope="col">Matrícula</th>
+                      <th scope="col">Código</th>
+                      <th scope="col" className="acao">
                         <span className="visualmente-oculto">Ações</span>
                       </th>
                     </tr>
@@ -176,9 +207,9 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
                   <tbody>
                     {dados.alunos.map((a) => (
                       <tr key={a.pessoaId}>
-                        <td>
+                        <th scope="row">
                           <strong>{a.nome}</strong>
-                        </td>
+                        </th>
                         <td className="num">{a.matricula ?? "—"}</td>
                         <td>
                           <span className={`escola-selo escola-selo--${a.codigo}`}>{SITUACAO[a.codigo]}</span>
@@ -187,6 +218,7 @@ export default function TurmaPage({ turmaId }: { turmaId: string | null }) {
                           {a.codigo !== "sem_codigo" && (
                             <button type="button" className="escola-link" disabled={ocupado} onClick={() => gerar([a.pessoaId])}>
                               Novo código
+                              <span className="visualmente-oculto"> para {a.nome}</span>
                             </button>
                           )}
                         </td>
@@ -224,11 +256,25 @@ function FolhaDeCodigos({
   aoFechar: () => void;
 }) {
   const endereco = enderecoEntradaAluno().replace(/^https?:\/\//, "");
+  useEffect(() => () => document.body.classList.remove("imprimir-folha"), []);
+
+  const imprimirFolha = () => {
+    document.body.classList.add("imprimir-folha");
+    const limpar = () => {
+      document.body.classList.remove("imprimir-folha");
+      window.removeEventListener("afterprint", limpar);
+    };
+    window.addEventListener("afterprint", limpar);
+    window.print();
+  };
+
   return (
     <section id="folha" className="escola-secao folha surgir" aria-labelledby="folha-titulo">
       <div className="folha-cabecalho nao-imprimir">
         <div>
-          <h2 id="folha-titulo">Folha de códigos</h2>
+          <h2 id="folha-titulo" tabIndex={-1}>
+            Folha de códigos
+          </h2>
           <p className="escola-ajuda">
             {codigos.length === 0
               ? "Nenhum código novo."
@@ -237,7 +283,7 @@ function FolhaDeCodigos({
         </div>
         <div className="escola-acoes">
           {codigos.length > 0 && (
-            <button type="button" className="escola-botao" onClick={() => window.print()}>
+            <button type="button" className="escola-botao" onClick={imprimirFolha}>
               <Icone nome="imprimir" />
               Imprimir
             </button>
@@ -253,9 +299,9 @@ function FolhaDeCodigos({
             <Icone nome="alerta" />
             <p>Estes códigos aparecem só agora. Imprima ou anote antes de sair desta tela.</p>
           </div>
-          <div className="folha-grade" style={{ marginTop: ".75rem" }}>
+          <ul className="folha-grade" style={{ marginTop: ".75rem", listStyle: "none", padding: 0 }}>
             {codigos.map((c) => (
-              <div key={c.pessoaId} className="folha-cartao">
+              <li key={c.pessoaId} className="folha-cartao">
                 <span className="folha-escola">
                   {escola}
                   {turma && ` · ${turma}`}
@@ -265,9 +311,9 @@ function FolhaDeCodigos({
                 <span className="folha-instrucao">
                   Entre em <strong>{endereco}</strong> e digite este código. Ele é só seu: não mostre a ninguém.
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </>
       )}
     </section>
@@ -299,7 +345,13 @@ function CodigoDaTurma({ turmaId, dados, aoMudar }: { turmaId: string; dados: Al
       <h2 id="codigo-turma">Código da turma</h2>
       <div className={`escola-painel${ligado ? " escola-painel--destaque" : ""}`}>
         <label className="interruptor">
-          <input type="checkbox" checked={ligado} onChange={(e) => mudar(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={ligado}
+            onChange={(e) => mudar(e.target.checked)}
+            aria-invalid={erro ? true : undefined}
+            aria-describedby={erro ? "codigo-turma-erro" : undefined}
+          />
           {ligado ? "Ligado: alunos podem pedir entrada" : "Desligado"}
         </label>
         <p className="escola-ajuda">
@@ -308,8 +360,9 @@ function CodigoDaTurma({ turmaId, dados, aoMudar }: { turmaId: string; dados: Al
         </p>
         {ligado && codigo?.ativo && (
           <div className="surgir">
-            <span className="codigo-grande" aria-label={`Código da turma: ${codigo.codigo.split("").join(" ")}`}>
-              {codigo.codigo}
+            <span className="codigo-grande">
+              <span aria-hidden="true">{codigo.codigo}</span>
+              <span className="visualmente-oculto">Código da turma: {codigo.codigo.split("").join(" ")}</span>
             </span>
             <div className="escola-acoes" style={{ marginTop: ".5rem" }}>
               <button type="button" className="escola-link" onClick={() => mudar(true, true)}>
@@ -320,7 +373,7 @@ function CodigoDaTurma({ turmaId, dados, aoMudar }: { turmaId: string; dados: Al
           </div>
         )}
         {erro && (
-          <p className="escola-erro" role="alert">
+          <p id="codigo-turma-erro" className="escola-erro" role="alert">
             {erro}
           </p>
         )}
@@ -390,9 +443,11 @@ function Pedidos({ turmaId, quantos, aoMudar }: { turmaId: string; quantos: numb
               <div className="escola-acoes">
                 <button type="button" className="escola-botao" onClick={() => responder(p, true)}>
                   Aprovar
+                  <span className="visualmente-oculto"> entrada de {p.nome}</span>
                 </button>
                 <button type="button" className="escola-botao escola-botao--secundario" onClick={() => responder(p, false)}>
                   Recusar
+                  <span className="visualmente-oculto"> entrada de {p.nome}</span>
                 </button>
               </div>
             </li>
@@ -408,7 +463,7 @@ function Pedidos({ turmaId, quantos, aoMudar }: { turmaId: string; quantos: numb
   );
 }
 
-function AtividadesDaTurma({ turmaId }: { turmaId: string }) {
+function AtividadesDaTurma({ turmaId, podeCriar }: { turmaId: string; podeCriar: boolean }) {
   const [atividades, setAtividades] = useState<ResumoAtividade[] | null>(null);
   const [erro, setErro] = useState("");
 
@@ -423,10 +478,12 @@ function AtividadesDaTurma({ turmaId }: { turmaId: string }) {
     <section className="escola-secao" aria-labelledby="atividades">
       <div className="escola-barra">
         <h2 id="atividades">Atividades</h2>
-        <a className="escola-botao" href={`#/escola/atividade?turma=${turmaId}`}>
-          <Icone nome="mais" />
-          Nova atividade
-        </a>
+        {podeCriar && (
+          <a className="escola-botao" href={`#/escola/atividade?turma=${encodeURIComponent(turmaId)}`}>
+            <Icone nome="mais" />
+            Nova atividade
+          </a>
+        )}
       </div>
       {erro && (
         <p className="escola-erro" role="alert">
@@ -439,7 +496,9 @@ function AtividadesDaTurma({ turmaId }: { turmaId: string }) {
           <p>
             <strong>Nenhuma atividade ainda.</strong>
             <br />
-            Crie uma com problemas prontos ou escritos por você. Os alunos resolvem no caderno e você acompanha pelo painel.
+            {podeCriar
+              ? "Crie uma com problemas prontos ou escritos por você. Os alunos resolvem no caderno e você acompanha pelo painel."
+              : "Quando o professor criar uma atividade para esta turma, ela aparece aqui."}
           </p>
         </div>
       )}
@@ -469,8 +528,11 @@ function AtividadesDaTurma({ turmaId }: { turmaId: string }) {
                       <span className="atividade-progresso__barra" aria-hidden="true">
                         <span style={{ width: `${Math.round((a.conferidas / total) * 100)}%` }} />
                       </span>
-                      <span className="atividade-progresso__texto">
+                      <span className="atividade-progresso__texto" aria-hidden="true">
                         {a.conferidas}/{total}
+                      </span>
+                      <span className="visualmente-oculto">
+                        {a.conferidas} de {total} respostas conferidas ({Math.round((a.conferidas / total) * 100)}%)
                       </span>
                     </span>
                   )}

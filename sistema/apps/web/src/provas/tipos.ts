@@ -13,7 +13,6 @@ export type Modo = "hibrido" | "cascata";
 export interface PedidoRevisao {
   gabarito: Pagina[];
   aluno: Pagina[];
-  pontuacao: boolean;
   modo: Modo;
   senha: string;
 }
@@ -30,8 +29,6 @@ export interface ItemRevisado {
   error_type?: string | null;
   explanation?: string | null;
   hint?: string | null;
-  points_suggested?: number | null;
-  points_max?: number | null;
   ia_remark?: { explanation?: string } | null;
   cas?: { result: string; official: string; why?: string }[];
   rereads?: { antes: string; depois: string }[];

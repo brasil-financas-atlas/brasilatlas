@@ -11,12 +11,19 @@ import dims from "./py/dims.py?raw";
 import limits from "./py/limits.py?raw";
 import ocrGuards from "./py/ocr_guards.py?raw";
 import steps from "./py/steps.py?raw";
+import {
+  criarPreparador,
+  extrairMensagemErroTrabalhador,
+  MENSAGEM_PROVAS_INDISPONIVEL,
+  mensagemErroModelo,
+} from "./executarTrabalhador";
+import { urlPyodide } from "../pyodide";
 import type { MensagemTrabalhador, PedidoRevisao } from "./tipos";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-// A mesma versão do Pyodide do caderno (SymPy 1.14).
-const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// A mesma versão do Pyodide do caderno (SymPy 1.14 + ANTLR 4.11.1), servida do próprio site.
+const PYODIDE = urlPyodide(self.location.origin);
 const PASTA = "/home/pyodide/provas";
 const ARQUIVOS: Record<string, string> = {
   "ponte.py": ponte,
@@ -38,7 +45,7 @@ interface Pyodide {
   globals: { set(nome: string, valor: unknown): void };
 }
 
-let pronto: Promise<Pyodide> | null = null;
+const obterPyodide = criarPreparador(preparar);
 let senha = "";
 
 const enviar = (m: MensagemTrabalhador) => self.postMessage(m);
@@ -49,15 +56,13 @@ function chamarModelo(corpo: string): string {
   x.open("POST", "/v1/provas/modelo", false);
   x.setRequestHeader("content-type", "application/json");
   x.setRequestHeader("x-senha", senha);
-  x.send(corpo);
+  try {
+    x.send(corpo);
+  } catch {
+    throw new Error(MENSAGEM_PROVAS_INDISPONIVEL);
+  }
   if (x.status !== 200) {
-    let titulo = `erro ${x.status}`;
-    try {
-      titulo = (JSON.parse(x.responseText) as { title?: string }).title ?? titulo;
-    } catch {
-      /* corpo sem JSON */
-    }
-    throw new Error(titulo);
+    throw new Error(mensagemErroModelo(x.status, x.responseText));
   }
   return x.responseText;
 }
@@ -68,9 +73,8 @@ async function preparar(): Promise<Pyodide> {
     loadPyodide(opcoes: { indexURL: string }): Promise<Pyodide>;
   };
   const pyodide = await modulo.loadPyodide({ indexURL: PYODIDE });
-  await pyodide.loadPackage(["sympy", "micropip"]);
-  // O leitor de LaTeX do SymPy (parse_latex) usa o ANTLR 4.11, como no protótipo.
-  await pyodide.runPythonAsync('import micropip\nawait micropip.install("antlr4-python3-runtime==4.11.1")');
+  // O leitor de LaTeX do SymPy (parse_latex) usa o ANTLR 4.11.1, empacotado junto em /pyodide/<versao>/.
+  await pyodide.loadPackage(["sympy", "antlr4-python3-runtime"]);
   pyodide.FS.mkdirTree(PASTA);
   for (const [nome, codigo] of Object.entries(ARQUIVOS)) pyodide.FS.writeFile(`${PASTA}/${nome}`, codigo);
   pyodide.globals.set("chamar_js", chamarModelo);
@@ -85,8 +89,7 @@ async function preparar(): Promise<Pyodide> {
 
 self.onmessage = async ({ data }: MessageEvent<PedidoRevisao>) => {
   try {
-    pronto = pronto ?? preparar();
-    const pyodide = await pronto;
+    const pyodide = await obterPyodide();
     senha = data.senha;
     const { senha: _s, ...entrada } = data;
     pyodide.globals.set("entrada_json", JSON.stringify(entrada));
@@ -94,8 +97,6 @@ self.onmessage = async ({ data }: MessageEvent<PedidoRevisao>) => {
     enviar({ tipo: "pronto", resultado: JSON.parse(String(saida)) });
   } catch (erro) {
     const texto = erro instanceof Error ? erro.message : String(erro);
-    // A última linha do erro do Python é a que interessa ao professor.
-    const linhas = texto.trim().split("\n");
-    enviar({ tipo: "erro", texto: (linhas[linhas.length - 1] ?? texto).slice(0, 300) });
+    enviar({ tipo: "erro", texto: extrairMensagemErroTrabalhador(texto) });
   }
 };

@@ -16,6 +16,7 @@ export const TIPOS_ERRO = [
   "ganhou_solucoes",
   "raiz_falsa",
   "faltou_solucao",
+  "interpretacao",
 ] as const;
 
 export type TipoErro = (typeof TIPOS_ERRO)[number];
@@ -42,7 +43,7 @@ export const DICAS_PRONTAS: Record<TipoErro, DicaPronta> = {
   virgula: {
     nome: "Vírgula fora do lugar",
     dica: "Olhe a posição da vírgula: o resultado tem o tamanho que você esperava?",
-    explicacao: "O resultado difere do certo por um fator de 10, 100 ou 1000: vírgula decimal deslocada.",
+    explicacao: "O resultado difere do certo por um fator de 10 ou 1000: vírgula decimal deslocada.",
   },
   arredondamento: {
     nome: "Arredondou cedo demais",
@@ -80,6 +81,11 @@ export const DICAS_PRONTAS: Record<TipoErro, DicaPronta> = {
     nome: "Ganhou solução",
     dica: "Elevar ao quadrado pode criar respostas que não servem. Lembre de conferir no final.",
     explicacao: "Passo legítimo que pode criar soluções a mais; vira erro só se elas ficarem na resposta.",
+  },
+  interpretacao: {
+    nome: "Interpretação do enunciado",
+    dica: "Releia o enunciado: cada número entrou na conta do jeito que ele pede?",
+    explicacao: "Todas as contas estão certas, mas a resposta não é a que o enunciado pede.",
   },
 };
 

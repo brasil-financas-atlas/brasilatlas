@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
-import { DIAGNOSTICO, PERFIL } from "../../../api/src/perguntas-iniciais";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { DIAGNOSTICO, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import Icone from "../caderno/Icone";
-import { emDemonstracao } from "../escola/demonstracao";
+import IAguara from "../design/IAguara";
+import BalaoIAguara from "../design/BalaoIAguara";
+import { emDemonstracao } from "../escola/estadoDemonstracao";
 import {
   enviarPerguntasPendentes,
   guardarRespostasLocais,
@@ -19,6 +21,26 @@ const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === 
 
 type Etapa = "inicio" | "perfil" | "diagnostico" | "resultado";
 
+/** Retorno qualitativo do diagnóstico, sem placar numérico (Resolução CNE/CP 1/2026). */
+export function resumoQualitativo(resultado: readonly { confere: boolean }[]): { titulo: string; texto: string } {
+  if (resultado.length > 0 && resultado.every((r) => r.confere)) {
+    return {
+      titulo: "Você já domina bem a base",
+      texto: "Os temas básicos já estão firmes. Veja alguns problemas para ir além no caderno.",
+    };
+  }
+  if (resultado.every((r) => !r.confere)) {
+    return {
+      titulo: "Veja por onde começar",
+      texto: "Cada tema abaixo tem problemas passo a passo no caderno para você praticar no seu ritmo.",
+    };
+  }
+  return {
+    titulo: "Veja por onde começar",
+    texto: "Você já tem uma boa base em alguns temas e outros valem treinar passo a passo no caderno.",
+  };
+}
+
 export default function PerguntasPage() {
   const anterior = lerRespostasLocais();
   const [etapa, setEtapa] = useState<Etapa>(anterior ? "resultado" : "inicio");
@@ -31,14 +53,15 @@ export default function PerguntasPage() {
   const [salvo, setSalvo] = useState<RespostasLocais | null>(anterior);
   const [envio, setEnvio] = useState<SituacaoEnvio>(anterior?.enviada ? "enviado" : "sem_sessao");
   const [enviando, setEnviando] = useState(false);
+  const [puladosPerfil, setPuladosPerfil] = useState<Set<string>>(() => new Set());
+  const [puladosDiag, setPuladosDiag] = useState<Set<string>>(() => new Set());
 
   const irParaInicioDoSite = () => {
     marcarBoasVindas();
     window.location.hash = "#/";
   };
 
-  const concluirDiagnostico = async (e: FormEvent) => {
-    e.preventDefault();
+  const concluirDiagnostico = async () => {
     setEnviando(true);
     const lista = DIAGNOSTICO.map((q) => ({ id: q.id, resposta: respostas[q.id] ?? "" }));
     const local = guardarRespostasLocais(perfil, lista, false);
@@ -50,162 +73,139 @@ export default function PerguntasPage() {
   };
 
   const refazer = () => {
+    setPerfil({});
+    setRespostas({});
+    setPuladosPerfil(new Set());
+    setPuladosDiag(new Set());
     setEtapa("perfil");
   };
 
   if (etapa === "inicio") {
     return (
-      <main className="perg-pagina">
-        <p className="escola-sobretitulo">Brasil Atlas</p>
-        <h1>Você é aluno?</h1>
-        <p className="perg-lead">
-          Se você veio estudar, responde 4 perguntas rápidas e 5 continhas para saber por onde começar. Leva menos de 3 minutos.
-        </p>
-        <div className="perg-escolhas">
-          <button
-            type="button"
-            className="perg-escolha perg-escolha--destaque"
-            onClick={() => setEtapa("perfil")}
-          >
-            <strong>Sou aluno</strong>
-            <span>Responder às perguntas e ver por onde começar</span>
-          </button>
-          <button type="button" className="perg-escolha" onClick={irParaInicioDoSite}>
-            <strong>Sou professor ou escola</strong>
-            <span>Ir direto para a página inicial do Brasil Atlas</span>
-          </button>
+      <main className="conv-entrada">
+        <div className="conv-entrada__guara">
+          <IAguara expressao="atento" tamanho={220} />
         </div>
-        <p className="perg-pular">
-          <button type="button" className="escola-link" onClick={irParaInicioDoSite}>
+        <div className="conv-entrada__texto">
+          <h1>Oi, eu sou o IAguará.</h1>
+          <p className="conv-entrada__lead">
+            Vou te fazer umas perguntas rápidas e cinco continhas para montar o seu caminho. Sem nome, sem idade e sem nota.
+            Leva uns três minutos.
+          </p>
+          <div className="conv-entrada__escolhas">
+            <button type="button" className="bt" onClick={() => setEtapa("perfil")}>
+              Sou aluno, vamos lá
+            </button>
+            <button type="button" className="bt bt--secundario" onClick={irParaInicioDoSite}>
+              Sou professor ou da escola
+            </button>
+          </div>
+          <button type="button" className="bt bt--quieto conv-entrada__pular" onClick={irParaInicioDoSite}>
             Pular e ver o site
           </button>
-        </p>
+        </div>
       </main>
     );
   }
 
   if (etapa === "perfil") {
+    const aplicaveis = (PERFIL as readonly PerguntaPerfil[]).filter((p) => perguntaSeAplica(p, perfil));
+    const atual = aplicaveis.find((p) => !(p.id in perfil) && !puladosPerfil.has(p.id));
+    const feitas = aplicaveis.filter((p) => p !== atual && (p.id in perfil || puladosPerfil.has(p.id)));
+    const mudar = (id: string) => {
+      setPerfil(({ [id]: _, ...resto }) => resto);
+      setPuladosPerfil((s) => new Set([...s].filter((x) => x !== id)));
+    };
     return (
-      <main className="perg-pagina">
-        <div className="perg-passos">
-          <span className="perg-passo-texto">Parte 1 de 2 · Perfil</span>
-          <span className="perg-barra" aria-hidden="true">
-            <span className="ativo" />
-            <span />
-          </span>
-        </div>
-        <h1>Um pouco sobre você</h1>
-        <p className="perg-lead">Não pedimos nome nem idade. Escolha o que mais combina com você.</p>
-        <form
-          className="aluno-cartao perg-bloco"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setEtapa("diagnostico");
-          }}
-        >
-          {PERFIL.map((p) => (
-            <fieldset key={p.id} className="perg-grupo">
-              <legend>{p.texto}</legend>
-              <div className="perg-opcoes">
-                {p.opcoes.map((o) => {
-                  const selecionado = perfil[p.id] === o.valor;
-                  return (
-                    <button
-                      key={o.valor}
-                      type="button"
-                      className="perg-opcao"
-                      aria-pressed={selecionado}
-                      onClick={() => setPerfil((atual) => ({ ...atual, [p.id]: o.valor }))}
-                    >
-                      {o.rotulo}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          ))}
-          <div className="perg-rodape">
-            <button type="button" className="escola-link" onClick={irParaInicioDoSite}>
-              Pular
+      <Conversa
+        parte="Parte 1 de 2: sobre você"
+        feitas={feitas.length}
+        total={feitas.length + (atual ? 1 : 0) + DIAGNOSTICO.length}
+        historico={feitas.map((p) => ({
+          id: p.id,
+          pergunta: p.texto,
+          resposta: p.id in perfil ? (p.opcoes.find((o) => o.valor === perfil[p.id])?.rotulo ?? perfil[p.id]!) : null,
+          mudar: () => mudar(p.id),
+        }))}
+        atual={
+          atual ? (
+            <PerguntaAtual
+              chave={atual.id}
+              texto={atual.texto}
+              ajuda={atual.ajuda}
+              opcoes={atual.opcoes}
+              escolher={(v) => setPerfil((x) => ({ ...x, [atual.id]: v }))}
+              pular={() => setPuladosPerfil((s) => new Set(s).add(atual.id))}
+            />
+          ) : (
+            <BalaoIAguara expressao="comemorando" vivo>
+              <p>Valeu! Agora cinco continhas rápidas. Não vale nota, e pode pular a que não souber.</p>
+            </BalaoIAguara>
+          )
+        }
+        rodape={
+          <>
+            <button type="button" className="bt bt--quieto" onClick={irParaInicioDoSite}>
+              Sair
             </button>
-            <button type="submit" className="aluno-botao">
+            <button type="button" className={atual ? "bt bt--secundario" : "bt"} onClick={() => setEtapa("diagnostico")}>
               Ir para as continhas
               <Icone nome="seta" />
             </button>
-          </div>
-        </form>
-      </main>
+          </>
+        }
+      />
     );
   }
 
   if (etapa === "diagnostico") {
+    const atual = DIAGNOSTICO.find((q) => !(q.id in respostas) && !puladosDiag.has(q.id));
+    const feitas = DIAGNOSTICO.filter((q) => q !== atual && (q.id in respostas || puladosDiag.has(q.id)));
+    const n = atual ? DIAGNOSTICO.indexOf(atual) + 1 : DIAGNOSTICO.length;
+    const mudar = (id: string) => {
+      setRespostas(({ [id]: _, ...resto }) => resto);
+      setPuladosDiag((s) => new Set([...s].filter((x) => x !== id)));
+    };
     return (
-      <main className="perg-pagina">
-        <div className="perg-passos">
-          <span className="perg-passo-texto">Parte 2 de 2 · Diagnóstico</span>
-          <span className="perg-barra" aria-hidden="true">
-            <span className="ativo" />
-            <span className="ativo" />
-          </span>
-        </div>
-        <h1>Cinco contas rápidas</h1>
-        <p className="perg-lead">Não vale nota. Se não souber alguma, pode deixar em branco.</p>
-        <form className="perg-bloco" onSubmit={concluirDiagnostico}>
-          {DIAGNOSTICO.map((q, i) => (
-            <div key={q.id} className="perg-questao">
-              <div className="perg-questao__topo">
-                <span className="perg-questao__tema">{q.nome}</span>
-                <span className="perg-questao__num">
-                  {i + 1} de {DIAGNOSTICO.length}
-                </span>
-              </div>
-              {q.tipo === "numero" ? (
-                <>
-                  <label htmlFor={`perg-${q.id}`}>{q.enunciado}</label>
-                  <input
-                    id={`perg-${q.id}`}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="Ex.: 12 ou R$ 12,00"
-                    value={respostas[q.id] ?? ""}
-                    onChange={(e) => setRespostas((atual) => ({ ...atual, [q.id]: e.target.value }))}
-                  />
-                </>
-              ) : (
-                <fieldset className="perg-grupo">
-                  <legend>{q.enunciado}</legend>
-                  <div className="perg-opcoes">
-                    {q.opcoes.map((o) => {
-                      const selecionado = respostas[q.id] === o.valor;
-                      return (
-                        <button
-                          key={o.valor}
-                          type="button"
-                          className="perg-opcao"
-                          aria-pressed={selecionado}
-                          onClick={() => setRespostas((atual) => ({ ...atual, [q.id]: o.valor }))}
-                        >
-                          {o.rotulo}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              )}
-            </div>
-          ))}
-          <div className="perg-rodape">
-            <button type="button" className="escola-link" onClick={() => setEtapa("perfil")}>
+      <Conversa
+        parte="Parte 2 de 2: continhas"
+        feitas={feitas.length + 5}
+        total={DIAGNOSTICO.length + 5}
+        historico={feitas.map((q) => ({
+          id: q.id,
+          pergunta: q.enunciado,
+          resposta: q.id in respostas ? rotuloResposta(q, respostas[q.id]!) : null,
+          mudar: () => mudar(q.id),
+        }))}
+        atual={
+          atual ? (
+            <PerguntaAtual
+              chave={atual.id}
+              rotulo={`Conta ${n} de ${DIAGNOSTICO.length}: ${atual.nome}`}
+              texto={atual.enunciado}
+              opcoes={atual.tipo === "escolha" ? atual.opcoes : undefined}
+              numero={atual.tipo === "numero"}
+              escolher={(v) => setRespostas((x) => ({ ...x, [atual.id]: v }))}
+              pular={() => setPuladosDiag((s) => new Set(s).add(atual.id))}
+            />
+          ) : (
+            <BalaoIAguara expressao="comemorando" vivo>
+              <p>Prontinho. Vamos ver por onde você começa?</p>
+            </BalaoIAguara>
+          )
+        }
+        rodape={
+          <>
+            <button type="button" className="bt bt--quieto" onClick={() => setEtapa("perfil")}>
               Voltar ao perfil
             </button>
-            <button type="submit" className="aluno-botao" disabled={enviando}>
+            <button type="button" className={atual ? "bt bt--secundario" : "bt"} disabled={enviando} onClick={concluirDiagnostico}>
               {enviando ? "Conferindo..." : "Ver resultado"}
               {!enviando && <Icone nome="seta" />}
             </button>
-          </div>
-        </form>
-      </main>
+          </>
+        }
+      />
     );
   }
 
@@ -214,18 +214,29 @@ export default function PerguntasPage() {
   const porId = new Map(DIAGNOSTICO.map((q) => [q.id, q]));
   const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
   const podeEntrar = COM_ESCOLAS || emDemonstracao();
+  const sintese = resumoQualitativo(atual.resultado);
 
   return (
     <main className="perg-pagina">
-      <p className="escola-sobretitulo">Resultado</p>
-      <h1>
-        Você acertou {atual.acertos} de {atual.total}
-      </h1>
-      <p className="perg-lead">
-        {atual.acertos === atual.total
-          ? "Você já manda bem nas contas básicas. Veja alguns problemas para ir além."
-          : "Aqui está o que já foi bem e o que vale treinar no caderno."}
-      </p>
+      <div className="perg-resultado__topo">
+        <IAguara expressao="comemorando" tamanho={120} />
+        <div>
+          <p className="perg-resultado__sobre">Seu ponto de partida</p>
+          <h1>{sintese.titulo}</h1>
+          <p className="perg-lead">{sintese.texto}</p>
+        </div>
+      </div>
+
+      <a className="perg-jornada" href="#/jornada">
+        <span className="perg-jornada__icone" aria-hidden="true">
+          <Icone nome="mapa" tamanho={22} />
+        </span>
+        <span className="perg-jornada__texto">
+          <strong>Seu plano com o tutor está pronto</strong>
+          <span>Foco da semana, próximo problema e um tutor para tirar dúvidas.</span>
+        </span>
+        <Icone nome="seta" />
+      </a>
 
       <ul className="perg-resumo" aria-label="Resultado por habilidade">
         {atual.resultado.map((r) => {
@@ -239,7 +250,7 @@ export default function PerguntasPage() {
                 </div>
               </div>
               <span className={`perg-selo ${r.confere ? "perg-selo--ok" : "perg-selo--treinar"}`}>
-                {r.confere ? "Acertou" : "Vale treinar"}
+                {r.confere ? "Foi bem" : "Vale treinar"}
               </span>
             </li>
           );
@@ -312,4 +323,128 @@ function rotuloResposta(q: (typeof DIAGNOSTICO)[number] | undefined, valor: stri
     return q.opcoes.find((o) => o.valor === valor)?.rotulo ?? valor;
   }
   return valor;
+}
+
+/* Conversa com o IAguará: o que já foi respondido em cima, a pergunta da vez embaixo. */
+function Conversa({
+  parte,
+  feitas,
+  total,
+  historico,
+  atual,
+  rodape,
+}: {
+  parte: string;
+  feitas: number;
+  total: number;
+  historico: { id: string; pergunta: string; resposta: string | null; mudar: () => void }[];
+  atual: ReactNode;
+  rodape: ReactNode;
+}) {
+  return (
+    <main className="conv">
+      <div className="conv__topo">
+        <h1 className="conv__parte">{parte}</h1>
+        <div
+          className="conv__barra"
+          role="progressbar"
+          aria-label="Andamento"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={feitas}
+        >
+          <span style={{ width: `${Math.round((feitas / Math.max(total, 1)) * 100)}%` }} />
+        </div>
+      </div>
+      <ol className="conv__historico" aria-label="O que você já respondeu">
+        {historico.map((h) => (
+          <li key={h.id}>
+            <p className="conv__pergunta-feita">{h.pergunta}</p>
+            <p className={`conv__resposta${h.resposta === null ? " conv__resposta--pulada" : ""}`}>
+              <span className="visualmente-oculto">Sua resposta: </span>
+              {h.resposta ?? "Pulei"}
+              <button type="button" className="conv__mudar" onClick={h.mudar}>
+                Mudar<span className="visualmente-oculto"> a resposta de: {h.pergunta}</span>
+              </button>
+            </p>
+          </li>
+        ))}
+      </ol>
+      <div className="conv__atual">{atual}</div>
+      <div className="conv__rodape">{rodape}</div>
+    </main>
+  );
+}
+
+function PerguntaAtual({
+  chave,
+  rotulo,
+  texto,
+  ajuda,
+  opcoes,
+  numero,
+  escolher,
+  pular,
+}: {
+  chave: string;
+  rotulo?: string;
+  texto: string;
+  ajuda?: string;
+  opcoes?: readonly { valor: string; rotulo: string }[];
+  numero?: boolean;
+  escolher: (valor: string) => void;
+  pular: () => void;
+}) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [valor, setValor] = useState("");
+  // A cada pergunta nova, o foco vai para ela: quem usa teclado ou leitor de tela segue a conversa.
+  useEffect(() => {
+    setValor("");
+    titulo.current?.focus({ preventScroll: false });
+  }, [chave]);
+  const responder = (e: FormEvent) => {
+    e.preventDefault();
+    if (valor.trim()) escolher(valor.trim());
+  };
+  return (
+    <div className="conv__pergunta">
+      <BalaoIAguara expressao="atento" tamanho={72}>
+        {rotulo && <p className="conv__rotulo">{rotulo}</p>}
+        <h2 ref={titulo} tabIndex={-1} className="conv__texto">
+          {texto}
+        </h2>
+        {ajuda && <p className="conv__ajuda">{ajuda}</p>}
+      </BalaoIAguara>
+      {opcoes ? (
+        <div className="conv__opcoes" role="group" aria-label={texto}>
+          {opcoes.map((o) => (
+            <button key={o.valor} type="button" className="conv__opcao" onClick={() => escolher(o.valor)}>
+              {o.rotulo}
+            </button>
+          ))}
+        </div>
+      ) : numero ? (
+        <form className="conv__numero" onSubmit={responder}>
+          <label className="visualmente-oculto" htmlFor={`conv-${chave}`}>
+            Sua resposta
+          </label>
+          <input
+            id={`conv-${chave}`}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Ex.: 12 ou R$ 12,00"
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+          />
+          <button type="submit" className="bt" disabled={!valor.trim()}>
+            Responder
+          </button>
+        </form>
+      ) : null}
+      <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
+        Pular esta
+      </button>
+    </div>
+  );
 }

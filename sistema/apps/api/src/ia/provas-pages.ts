@@ -15,7 +15,20 @@
  * e a resposta volta no streaming que o pipeline já lê (delta.content e delta.reasoning).
  */
 
-export interface AmbienteProvas {
+import { TOKENS_IMAGEM_ESTIMADOS } from "./leitura.js";
+import { PROMPTS_PROVAS, type PromptProvaPermitido } from "./prompts-provas.gerado.js";
+import {
+  exigirSessao,
+  lerJsonLimitado,
+  MODELO_PROIBIDO,
+  registrarChamadaIA,
+  somarGastoDiario,
+  verificarCotaETeto,
+  verificarOrigem,
+  type AmbienteSegurancaPages,
+} from "./seguranca-pages.js";
+
+export interface AmbienteProvas extends AmbienteSegurancaPages {
   OPENROUTER_KEY?: string;
   SENHA_PROVAS?: string;
   PROVAS_MODELO?: string;
@@ -28,6 +41,7 @@ export interface AmbienteProvas {
 const MODELO_CLAUDE = "claude-haiku-5-5";
 const FOLGA_PENSAMENTO = 16_000; // o pensamento conta em max_tokens: espaço para ele e para a resposta
 const MAX_TOKENS_CLAUDE = 32_000;
+const ERRO_STREAM_GENERICO = "O modelo não conseguiu responder. Tente de novo em instantes.";
 
 type Bloco = Record<string, unknown>;
 type Mensagem = { role: string; content: unknown };
@@ -82,68 +96,143 @@ export function pedidoProvasClaude(corpo: Record<string, unknown>, modelo: strin
 const FIM: Record<string, string> = { end_turn: "stop", max_tokens: "length", refusal: "refusal", stop_sequence: "stop" };
 
 /** Streaming da Anthropic -> streaming no formato da OpenAI que `ponte._stream` lê (exportado para o teste). */
-export function traduzirStreamingClaude(entrada: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+export function traduzirStreamingClaude(
+  entrada: ReadableStream<Uint8Array>,
+  aoUsar?: (uso: { entrada: number; saida: number; estimado?: boolean }) => Promise<void> | void,
+  estimativaEntrada = 0,
+): ReadableStream<Uint8Array> {
   const de = new TextDecoder();
   const para = new TextEncoder();
+  const leitor = entrada.getReader();
   let resto = "";
   let entrou = 0;
+  let saiuReal: number | null = null;
+  let charsSaida = 0;
+  let contabilizado = false;
   const linha = (obj: unknown) => para.encode(`data: ${JSON.stringify(obj)}\n\n`);
   const delta = (d: Record<string, unknown>, fim: string | null = null) => ({ choices: [{ index: 0, delta: d, finish_reason: fim }] });
-  return entrada.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(pedaco, saida) {
-        resto += de.decode(pedaco, { stream: true });
+
+  const contabilizar = async () => {
+    if (contabilizado || !aoUsar) return;
+    contabilizado = true;
+    if (saiuReal !== null) {
+      await aoUsar({ entrada: entrou || estimativaEntrada, saida: saiuReal, estimado: false });
+    } else if (entrou > 0 || estimativaEntrada > 0 || charsSaida > 0) {
+      await aoUsar({ entrada: entrou || estimativaEntrada, saida: Math.ceil(charsSaida / 3), estimado: true });
+    }
+  };
+
+  const processarLinhas = (linhas: string[], controller: ReadableStreamDefaultController<Uint8Array>): number => {
+    let enfileirados = 0;
+    for (const l of linhas) {
+      if (!l.startsWith("data:")) continue;
+      let ev: Record<string, any>;
+      try {
+        ev = JSON.parse(l.slice(5).trim());
+      } catch {
+        continue;
+      }
+      if (ev.type === "message_start") {
+        const u = ev.message?.usage ?? {};
+        entrou = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+      } else if (ev.type === "content_block_delta") {
+        if (ev.delta?.type === "text_delta") {
+          if (typeof ev.delta.text === "string") charsSaida += ev.delta.text.length;
+          controller.enqueue(linha(delta({ content: ev.delta.text })));
+          enfileirados++;
+        } else if (ev.delta?.type === "thinking_delta") {
+          if (typeof ev.delta.thinking === "string") charsSaida += ev.delta.thinking.length;
+          controller.enqueue(linha(delta({ reasoning: ev.delta.thinking })));
+          enfileirados++;
+        }
+      } else if (ev.type === "message_delta") {
+        const saiu = ev.usage?.output_tokens ?? 0;
+        saiuReal = saiu;
+        const fim = FIM[ev.delta?.stop_reason] ?? ev.delta?.stop_reason ?? null;
+        controller.enqueue(linha({ ...delta({}, fim), usage: { prompt_tokens: entrou, completion_tokens: saiu, total_tokens: entrou + saiu } }));
+        enfileirados++;
+      } else if (ev.type === "error") {
+        controller.enqueue(linha({ error: { message: ERRO_STREAM_GENERICO } }));
+        enfileirados++;
+      }
+    }
+    return enfileirados;
+  };
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      while (true) {
+        const { done, value } = await leitor.read();
+        if (done) {
+          resto += de.decode();
+          if (resto) processarLinhas([resto], controller);
+          await contabilizar();
+          controller.enqueue(para.encode("data: [DONE]\n\n"));
+          controller.close();
+          return;
+        }
+        resto += de.decode(value, { stream: true });
         const linhas = resto.split("\n");
         resto = linhas.pop() ?? "";
-        for (const l of linhas) {
-          if (!l.startsWith("data:")) continue;
-          let ev: Record<string, any>;
-          try {
-            ev = JSON.parse(l.slice(5).trim());
-          } catch {
-            continue;
-          }
-          if (ev.type === "message_start") {
-            const u = ev.message?.usage ?? {};
-            entrou = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
-          } else if (ev.type === "content_block_delta") {
-            if (ev.delta?.type === "text_delta") saida.enqueue(linha(delta({ content: ev.delta.text })));
-            else if (ev.delta?.type === "thinking_delta") saida.enqueue(linha(delta({ reasoning: ev.delta.thinking })));
-          } else if (ev.type === "message_delta") {
-            const saiu = ev.usage?.output_tokens ?? 0;
-            const fim = FIM[ev.delta?.stop_reason] ?? ev.delta?.stop_reason ?? null;
-            saida.enqueue(linha({ ...delta({}, fim), usage: { prompt_tokens: entrou, completion_tokens: saiu, total_tokens: entrou + saiu } }));
-          } else if (ev.type === "error") {
-            saida.enqueue(linha({ error: { message: String(ev.error?.message ?? "erro do Claude") } }));
-          }
-        }
-      },
-      flush(saida) {
-        saida.enqueue(para.encode("data: [DONE]\n\n"));
-      },
-    }),
-  );
+        if (processarLinhas(linhas, controller) > 0) return;
+      }
+    },
+    async cancel(motivo) {
+      await leitor.cancel(motivo).catch(() => {});
+      await contabilizar();
+    },
+  });
 }
 
-async function chamarClaude(corpo: Record<string, unknown>, env: AmbienteProvas): Promise<Response | null> {
+async function chamarClaude(
+  corpo: Record<string, unknown>,
+  env: AmbienteProvas,
+  estimativaEntrada: number,
+): Promise<Response | null> {
+  const modeloBruto = env.PROVAS_CLAUDE_MODELO?.trim();
+  const modelo = modeloBruto && !MODELO_PROIBIDO.test(modeloBruto) ? modeloBruto : MODELO_CLAUDE;
+  const inicio = performance.now();
   const resposta = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify(pedidoProvasClaude(corpo, env.PROVAS_CLAUDE_MODELO || MODELO_CLAUDE)),
-  }).catch((erro: unknown) => {
-    console.log("provas: Claude não respondeu", erro instanceof Error ? erro.message : String(erro));
-    return null;
-  });
-  if (!resposta) return null;
-  if (!resposta.ok || !resposta.body) {
-    const detalhe = await resposta.text().catch(() => "");
-    console.log("provas: Claude respondeu", resposta.status, detalhe.slice(0, 200));
+    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY!.trim(), "anthropic-version": "2023-06-01" },
+    body: JSON.stringify(pedidoProvasClaude(corpo, modelo)),
+  }).catch(() => null);
+  if (!resposta) {
+    registrarChamadaIA({ rota: "provas", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return null;
   }
-  return new Response(traduzirStreamingClaude(resposta.body), {
-    status: 200,
-    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
-  });
+  if (!resposta.ok || !resposta.body) {
+    await resposta.body?.cancel().catch(() => {});
+    registrarChamadaIA({ rota: "provas", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: resposta.status });
+    return null;
+  }
+  return new Response(
+    traduzirStreamingClaude(
+      resposta.body,
+      async ({ entrada, saida, estimado }) => {
+        const custo = await somarGastoDiario(env, modelo, entrada, saida);
+        registrarChamadaIA({
+          rota: "provas",
+          motor: modelo,
+          ms: performance.now() - inicio,
+          tokensEntrada: entrada,
+          tokensSaida: saida,
+          custoUsd: custo,
+          status: 200,
+          ...(estimado ? { estimado: true } : {}),
+        });
+      },
+      estimativaEntrada,
+    ),
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    },
+  );
 }
 
 const MAX_CORPO_BYTES = 12_000_000;
@@ -152,7 +241,11 @@ const MAX_TOKENS = 16_000;
 const problema = (status: number, title: string) =>
   new Response(JSON.stringify({ title, status }), {
     status,
-    headers: { "content-type": "application/problem+json; charset=utf-8", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/problem+json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
   });
 
 /** Comparação sem atalho de tempo. */
@@ -167,36 +260,299 @@ function iguais(a: string, b: string): boolean {
 export function pedidoProvas(corpo: Record<string, unknown>, modelo: string): Record<string, unknown> {
   const { chat_template_kwargs: _ignorado, model: _modelo, provider: _provedor, ...resto } = corpo;
   const max = typeof resto.max_tokens === "number" ? Math.min(resto.max_tokens, MAX_TOKENS) : 4000;
-  return { ...resto, model: modelo, max_tokens: max, stream: true, provider: { data_collection: "deny" } };
+  return {
+    ...resto,
+    model: modelo,
+    max_tokens: max,
+    stream: true,
+    usage: { include: true },
+    provider: { data_collection: "deny" },
+  };
+}
+
+/** Repassa o streaming da OpenRouter e contabiliza usage real ou estimativa (inclusive ao cancelar antes do fim). */
+export function acompanharStreamingOpenRouter(
+  entrada: ReadableStream<Uint8Array>,
+  estimativaEntrada: number,
+  aoFinalizar: (uso: { entrada: number; saida: number; estimado: boolean }) => Promise<void> | void,
+): ReadableStream<Uint8Array> {
+  const de = new TextDecoder();
+  const para = new TextEncoder();
+  const leitor = entrada.getReader();
+  let resto = "";
+  let charsSaida = 0;
+  let usoReal: { entrada: number; saida: number } | null = null;
+  let finalizado = false;
+
+  const finalizar = async () => {
+    if (finalizado) return;
+    finalizado = true;
+    if (usoReal) {
+      await aoFinalizar({ entrada: usoReal.entrada, saida: usoReal.saida, estimado: false });
+    } else {
+      await aoFinalizar({ entrada: estimativaEntrada, saida: Math.ceil(charsSaida / 3), estimado: true });
+    }
+  };
+
+  const processarLinha = (l: string): string => {
+    if (!l.startsWith("data:")) return l;
+    const dado = l.slice(5).trim();
+    if (!dado || dado === "[DONE]") return l;
+    let ev: Record<string, unknown>;
+    try {
+      ev = JSON.parse(dado) as Record<string, unknown>;
+    } catch {
+      return l;
+    }
+    if (ev.error) {
+      return `data: ${JSON.stringify({ error: { message: ERRO_STREAM_GENERICO } })}`;
+    }
+    const escolhas = Array.isArray(ev.choices) ? (ev.choices as Record<string, unknown>[]) : [];
+    for (const ch of escolhas) {
+      const d = ch.delta as Record<string, unknown> | undefined;
+      if (!d) continue;
+      if (typeof d.content === "string") charsSaida += d.content.length;
+      if (typeof d.reasoning === "string") charsSaida += d.reasoning.length;
+      if (typeof d.reasoning_content === "string") charsSaida += d.reasoning_content.length;
+    }
+    const u = ev.usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined;
+    if (
+      u &&
+      typeof u.prompt_tokens === "number" &&
+      typeof u.completion_tokens === "number" &&
+      (u.prompt_tokens > 0 || u.completion_tokens > 0)
+    ) {
+      usoReal = { entrada: u.prompt_tokens, saida: u.completion_tokens };
+    }
+    return l;
+  };
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      while (true) {
+        const { done, value } = await leitor.read();
+        if (done) {
+          resto += de.decode();
+          if (resto) controller.enqueue(para.encode(processarLinha(resto)));
+          await finalizar();
+          controller.close();
+          return;
+        }
+        resto += de.decode(value, { stream: true });
+        const linhas = resto.split("\n");
+        resto = linhas.pop() ?? "";
+        if (linhas.length > 0) {
+          for (const l of linhas) {
+            controller.enqueue(para.encode(`${processarLinha(l)}\n`));
+          }
+          return;
+        }
+      }
+    },
+    async cancel(motivo) {
+      await leitor.cancel(motivo).catch(() => {});
+      await finalizar();
+    },
+  });
+}
+
+export type BlocoProva =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+export type MensagemProva =
+  | { role: "system"; content: string }
+  | { role: "user"; content: string | BlocoProva[] };
+
+export interface PedidoProvaValidado {
+  messages: MensagemProva[];
+  etapa: PromptProvaPermitido;
+  totalTextoEntrada: number;
+  totalImagens: number;
+}
+
+const MAX_MENSAGENS_PROVAS = 20;
+const MAX_TEXTO_PROVAS = 64_000;
+const MAX_IMAGENS_PROVAS = 4;
+const MAX_IMAGEM_CHARS = 4_000_000;
+const DATA_URL_IMAGEM = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=\s]+)$/;
+const ASSINATURA_BASE64: Record<string, string> = {
+  png: "iVBOR",
+  jpeg: "/9j/",
+  webp: "UklGR",
+};
+
+function ehDataUrlImagemReal(url: string): boolean {
+  const m = DATA_URL_IMAGEM.exec(url);
+  if (!m) return false;
+  const tipo = m[1]!;
+  const dados = m[2]!.replace(/\s+/g, "");
+  const prefixo = ASSINATURA_BASE64[tipo];
+  if (!prefixo || !dados.startsWith(prefixo)) return false;
+  try {
+    const amostra = dados.slice(0, 16);
+    const pad = amostra.length % 4 === 0 ? amostra : amostra + "=".repeat(4 - (amostra.length % 4));
+    const bin = atob(pad);
+    if (tipo === "webp" && bin.length >= 12 && bin.slice(8, 12) !== "WEBP") return false;
+    return bin.length >= 3;
+  } catch {
+    return false;
+  }
+}
+
+function objetoPlano(valor: unknown): valor is Record<string, unknown> {
+  return Boolean(valor) && typeof valor === "object" && !Array.isArray(valor);
+}
+
+function somenteChaves(obj: Record<string, unknown>, permitidas: readonly string[]): boolean {
+  for (const chave of Object.keys(obj)) {
+    if (!permitidas.includes(chave)) return false;
+  }
+  return true;
+}
+
+async function sha256Hex(texto: string): Promise<string> {
+  const digesto = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(digesto), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Validação pura de /v1/provas/modelo:
+ * - aceita apenas `{ messages }` (proíbe model, max_tokens, reasoning, tools, provider ou extras);
+ * - exige exatamente uma mensagem `system` no início cujo SHA-256 esteja na lista branca do protótipo;
+ * - as demais mensagens só podem ser `user`/`assistant`, com blocos `text` ou `image_url` PNG/JPEG;
+ * - aplica limites de tamanho total de texto e quantidade/tamanho de imagens.
+ */
+export async function validarPedidoProva(bruto: unknown): Promise<PedidoProvaValidado | null> {
+  if (!objetoPlano(bruto) || !somenteChaves(bruto, ["messages"])) return null;
+  if (!Array.isArray(bruto.messages)) return null;
+  const lista = bruto.messages;
+  if (lista.length < 2 || lista.length > MAX_MENSAGENS_PROVAS) return null;
+
+  const primeira = lista[0];
+  if (!objetoPlano(primeira) || !somenteChaves(primeira, ["role", "content"])) return null;
+  if (primeira.role !== "system" || typeof primeira.content !== "string") return null;
+
+  const resumo = await sha256Hex(primeira.content);
+  const etapa = PROMPTS_PROVAS[resumo];
+  if (!etapa) return null;
+
+  const messages: MensagemProva[] = [{ role: "system", content: primeira.content }];
+  let totalTexto = 0;
+  let totalImagens = 0;
+
+  for (let i = 1; i < lista.length; i++) {
+    const m = lista[i];
+    if (!objetoPlano(m) || !somenteChaves(m, ["role", "content"])) return null;
+    if (m.role !== "user") return null;
+
+    if (typeof m.content === "string") {
+      totalTexto += m.content.length;
+      if (totalTexto > MAX_TEXTO_PROVAS) return null;
+      messages.push({ role: "user", content: m.content });
+      continue;
+    }
+
+    if (!Array.isArray(m.content) || m.content.length === 0) return null;
+    const blocos: BlocoProva[] = [];
+    for (const b of m.content) {
+      if (!objetoPlano(b)) return null;
+      if (b.type === "text") {
+        if (!somenteChaves(b, ["type", "text"]) || typeof b.text !== "string") return null;
+        totalTexto += b.text.length;
+        if (totalTexto > MAX_TEXTO_PROVAS) return null;
+        blocos.push({ type: "text", text: b.text });
+      } else if (b.type === "image_url") {
+        if (!somenteChaves(b, ["type", "image_url"]) || !objetoPlano(b.image_url) || !somenteChaves(b.image_url, ["url"])) {
+          return null;
+        }
+        const url = b.image_url.url;
+        if (typeof url !== "string" || url.length > MAX_IMAGEM_CHARS || !ehDataUrlImagemReal(url)) return null;
+        totalImagens += 1;
+        if (totalImagens > MAX_IMAGENS_PROVAS) return null;
+        blocos.push({ type: "image_url", image_url: { url } });
+      } else {
+        return null;
+      }
+    }
+    messages.push({ role: "user", content: blocos });
+  }
+
+  if (totalTexto === 0 && totalImagens === 0) return null;
+  return {
+    messages,
+    etapa,
+    totalTextoEntrada: totalTexto + primeira.content.length,
+    totalImagens,
+  };
 }
 
 export async function modeloProvas(request: Request, env: AmbienteProvas): Promise<Response> {
-  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || !env.SENHA_PROVAS || env.IA_IMAGENS !== "ligado") return problema(503, "A correção de provas ainda não foi ligada neste site.");
-  if (!iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
-  const tamanho = Number(request.headers.get("content-length") ?? "0");
-  if (tamanho > MAX_CORPO_BYTES) return problema(413, "Pedido grande demais.");
-  const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!corpo || !Array.isArray(corpo.messages)) return problema(400, "Pedido inválido.");
+  const erroOrigem = verificarOrigem(request, env);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["professor", "direcao"]);
+  if ("resposta" in auth) return auth.resposta;
+  if (!(env.OPENROUTER_KEY || env.ANTHROPIC_API_KEY) || env.IA_IMAGENS !== "ligado") return problema(503, "A correção de provas ainda não foi ligada neste site.");
+  if (env.SENHA_PROVAS && !iguais(request.headers.get("x-senha") ?? "", env.SENHA_PROVAS)) return problema(401, "Senha errada.");
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "provas");
+  if (bloqueio) return bloqueio;
+  const lido = await lerJsonLimitado(request, MAX_CORPO_BYTES);
+  if (!lido.ok) return problema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido.");
+  const validado = await validarPedidoProva(lido.dados);
+  if (!validado) return problema(400, "Pedido inválido.");
+  const corpo = {
+    messages: validado.messages,
+    max_tokens: validado.etapa.maxTokens,
+    reasoning: { enabled: validado.etapa.pensar },
+  };
 
-  if (env.ANTHROPIC_API_KEY) {
-    const doClaude = await chamarClaude(corpo, env);
+  const estimativaEntrada = validado.totalImagens * TOKENS_IMAGEM_ESTIMADOS + Math.ceil(validado.totalTextoEntrada / 3);
+
+  if (env.ANTHROPIC_API_KEY?.trim()) {
+    const doClaude = await chamarClaude(corpo, env, estimativaEntrada);
     if (doClaude) return doClaude;
-    if (!env.OPENROUTER_KEY) return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
+    if (!env.OPENROUTER_KEY?.trim()) return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
 
+  const modeloBruto = env.PROVAS_MODELO?.trim();
+  const modeloOR = modeloBruto && !MODELO_PROIBIDO.test(modeloBruto) ? modeloBruto : "qwen/qwen3.6-35b-a3b";
+  const inicioOR = performance.now();
   const resposta = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENROUTER_KEY}` },
-    body: JSON.stringify(pedidoProvas(corpo, env.PROVAS_MODELO || "qwen/qwen3.6-35b-a3b")),
-  });
-  if (!resposta.ok || !resposta.body) {
-    const detalhe = await resposta.text().catch(() => "");
-    console.log("provas: modelo respondeu", resposta.status, detalhe.slice(0, 200));
-    if (resposta.status === 402) return problema(402, "A conta do modelo está sem crédito. Avise quem cuida do site.");
+    headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENROUTER_KEY!.trim()}` },
+    body: JSON.stringify(pedidoProvas(corpo, modeloOR)),
+  }).catch(() => null);
+  if (!resposta) {
+    registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502 });
     return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
   }
-  return new Response(resposta.body, {
-    status: 200,
-    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
-  });
+  if (!resposta.ok || !resposta.body) {
+    await resposta.body?.cancel().catch(() => {});
+    registrarChamadaIA({ rota: "provas", motor: modeloOR, ms: performance.now() - inicioOR, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: resposta.status });
+    if (resposta.status === 402) return problema(402, "A correção de provas está indisponível agora.");
+    return problema(502, "O modelo não respondeu. Tente de novo em instantes.");
+  }
+  return new Response(
+    acompanharStreamingOpenRouter(resposta.body, estimativaEntrada, async ({ entrada, saida, estimado }) => {
+      const custo = await somarGastoDiario(env, modeloOR, entrada, saida);
+      registrarChamadaIA({
+        rota: "provas",
+        motor: modeloOR,
+        ms: performance.now() - inicioOR,
+        tokensEntrada: entrada,
+        tokensSaida: saida,
+        custoUsd: custo,
+        status: 200,
+        ...(estimado ? { estimado: true } : {}),
+      });
+    }),
+    {
+      status: 200,
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    },
+  );
 }

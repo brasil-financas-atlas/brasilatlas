@@ -12,9 +12,10 @@ export type TipoErro =
   | "perdeu_solucoes"
   | "ganhou_solucoes"
   | "raiz_falsa"
-  | "faltou_solucao";
+  | "faltou_solucao"
+  | "interpretacao";
 
-export type Final = "confere" | "nao_confere" | "raiz_falsa" | "faltou_solucao" | "sem_valor" | "sem_gabarito";
+export type Final = "confere" | "nao_confere" | "raiz_falsa" | "faltou_solucao" | "sem_valor" | "sem_gabarito" | "indeciso";
 
 export interface ResultadoLinha {
   linha: number;
@@ -36,10 +37,16 @@ export interface Resultado {
   final: Final;
 }
 
+export interface ProgressoVerificador {
+  porcentagem: number;
+  etapa: "motor" | "pacotes" | "iniciando";
+}
+
 export type Pedido =
   | { id: number; tipo: "preparar" }
   | { id: number; tipo: "verificar"; linhas: string[]; gabarito: string | null; enunciado: string | null };
 
 export type Resposta =
   | { id: number; ok: true; resultado?: Resultado }
-  | { id: number; ok: false; erro: string };
+  | { id: number; ok: false; erro: string }
+  | { tipo: "progresso"; progresso: ProgressoVerificador };
