@@ -120,6 +120,28 @@ test("caderno (#/caderno?problema=desconto-sucessivo) no modo teclado sem CDN: c
   expect(pageErrors).toEqual([]);
 });
 
+test("caderno: contas certas com resposta final errada mostram um veredito só (teste de 08/12)", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+  });
+  await page.goto("/#/caderno?problema=desconto-sucessivo");
+  const botaoTeclado = page.getByRole("button", { name: "Teclado" });
+  if ((await botaoTeclado.getAttribute("aria-pressed")) !== "true") await botaoTeclado.click();
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", { timeout: 120_000 });
+
+  // Para no primeiro desconto: a conta está certa, mas não responde ao enunciado.
+  const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
+  await linha1.fill("250 - 10% de 250 = 225");
+  await linha1.press("Enter");
+  await page.getByRole("textbox", { name: "Linha 2", exact: true }).fill("R$ 225");
+  await page.getByRole("button", { name: "Conferir resolução" }).click();
+
+  const resumo = page.locator(".caderno-resumo");
+  await expect(resumo).toContainText("resposta final", { timeout: 30_000 });
+  await expect(resumo).toHaveClass(/caderno-resumo--atencao/);
+  await expect(page.getByText("Nenhum erro encontrado")).toHaveCount(0);
+});
+
 test("caderno (#/caderno?problema=parcela-price): arredondamento intermediário mostra aviso na última linha sem parecer erro", async ({
   page,
 }) => {

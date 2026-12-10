@@ -876,13 +876,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   ).filter(({ texto, i }) => texto.trim() || linhasComTinta[i] || editando === i);
 
   let resumo: string | null = null;
+  let resumoAtencao = false;
   if (resultado) {
     if (primeiroErroVisivel) {
       resumo = `Há um erro na linha ${primeiroErroVisivel}.`;
     } else if (erroPendenteIdx === null) {
       const naoConferidas = resultado.linhas.filter((l) => l.estado === "indeciso" || l.estado === "ilegivel").length;
-      resumo = "Nenhum erro encontrado nas linhas que deu para conferir.";
+      const finalErrado = modoAtividade ? finalServidor === "nao_confere" : resultado.final === "nao_confere";
+      // Um veredito só: com a resposta final errada, não aparece o "nenhum erro" verde ao lado do aviso.
+      resumo = finalErrado
+        ? "As contas estão certas, mas a resposta final não responde ao enunciado."
+        : "Nenhum erro encontrado nas linhas que deu para conferir.";
       if (naoConferidas) resumo += ` ${naoConferidas} linha(s) não puderam ser conferidas.`;
+      resumoAtencao = finalErrado;
     }
   }
   const aviso = !primeiroErroVisivel && erroPendenteIdx === null ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
@@ -1396,7 +1402,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       </div>
 
       <section aria-live="polite" aria-label="Resultado da conferência" className="caderno-resultado">
-        {resumo && <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : ""}`}>{resumo}</p>}
+        {resumo && (
+          <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : resumoAtencao ? " caderno-resumo--atencao" : ""}`}>{resumo}</p>
+        )}
         {primeiroErroVisivel && resultado && (
           <CartaoDica
             key={`${primeiroErroVisivel}-${resultado.tipo_erro}`}
