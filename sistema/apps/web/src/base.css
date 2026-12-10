@@ -168,7 +168,7 @@ main[tabindex="-1"]:focus { outline: none; }
   .topo .topo-links a { padding: .35rem .45rem; }
 }
 /* Tela muito estreita: as cinco abas em duas linhas (3 + 2), sem cortar nenhuma. */
-@media (max-width: 374px) {
+@media (max-width: 600px) {
   .topo-links { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
   .topo .topo-links a { justify-content: center; }
 }

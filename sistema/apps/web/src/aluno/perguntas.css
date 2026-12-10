@@ -173,3 +173,19 @@
 @media (prefers-reduced-motion: reduce) {
   .perg-escolha__seta, .perg-escolha { transition: none; }
 }
+
+.perg-ajuda { margin: -.2rem 0 .1rem; font-size: .88rem; color: var(--cinza); }
+.perg-grupo--seguimento { padding-left: .9rem; border-left: 3px solid var(--ambar); }
+
+/* Atalho do resultado para a jornada com o tutor. */
+.perg-jornada {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; margin: 0 0 1.25rem;
+  padding: 1rem 1.15rem; border-radius: var(--raio); background: var(--azul-escuro); color: #fff; text-decoration: none;
+  border-bottom: 4px solid var(--ambar);
+}
+.perg-jornada:hover { background: var(--azul); }
+.perg-jornada:focus-visible { outline: 3px solid var(--ambar); outline-offset: 3px; }
+.perg-jornada__icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ambar); color: var(--azul-escuro); }
+.perg-jornada__texto { display: grid; gap: .15rem; }
+.perg-jornada__texto strong { font-size: 1.05rem; }
+.perg-jornada__texto span { color: #D5DEF5; font-size: .92rem; }

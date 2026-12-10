@@ -1421,6 +1421,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined}
           />
         )}
+        {!modoAtividade && problema && resultado?.final === "confere" && (
+          <p className="caderno-seguir">
+            <a className="caderno-botao" href="#/jornada">
+              Ver o próximo passo com o tutor
+              <Icone nome="seta" />
+            </a>
+          </p>
+        )}
         {modoAtividade && finalServidor === "confere" && (
           <p className="caderno-seguir">
             {proxima ? (
