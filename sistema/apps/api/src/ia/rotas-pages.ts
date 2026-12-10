@@ -14,6 +14,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
+import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
+import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
@@ -222,7 +224,7 @@ const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY?.trim() || env.OPEN
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
   const sim = ligada(env);
-  return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim });
+  return json({ leitura: sim, dicaGerada: sim, teste: sim, foto: sim, tutor: !!env.ANTHROPIC_API_KEY?.trim() });
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
@@ -460,5 +462,97 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
       ...(lista.length > 1 ? { tentativas: lista.length } : {}),
     });
     return comFalha(json({ title: "Não deu para ler a foto. Tente com mais luz e a folha inteira no enquadramento." }, 503), principal);
+  }
+}
+
+const MAX_TUTOR_BYTES = 16_000;
+
+function lerConversa(d: unknown): TrocaTutor[] | null {
+  if (d === undefined) return [];
+  if (!Array.isArray(d) || d.length > 8) return null;
+  const lista: TrocaTutor[] = [];
+  for (const item of d) {
+    const t = item as Record<string, unknown>;
+    if ((t?.de !== "aluno" && t?.de !== "tutor") || typeof t.texto !== "string" || t.texto.length > 900) return null;
+    lista.push({ de: t.de, texto: t.texto });
+  }
+  return lista;
+}
+
+/**
+ * POST /v1/caderno/tutor: o tutor da jornada.
+ * Corpo: { tipo: "plano", resumo } ou { tipo: "pergunta", resumo, pergunta, conversa? }.
+ * Sem chave do Claude, fora do ensino médio ou com falha, o plano volta automático (origem "base")
+ * e a pergunta volta com resposta null: o aplicativo mostra o plano e o guia de conceitos.
+ */
+export async function tutorPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, MAX_TUTOR_BYTES);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const corpo = (lido.dados ?? {}) as Record<string, unknown>;
+  const resumo = lerResumo(corpo.resumo);
+  if (!resumo || (corpo.tipo !== "plano" && corpo.tipo !== "pergunta")) return json({ title: "Pedido inválido" }, 400);
+  const base = planoBase(resumo);
+
+  let pergunta = "";
+  let conversa: TrocaTutor[] = [];
+  if (corpo.tipo === "pergunta") {
+    const lidaConversa = lerConversa(corpo.conversa);
+    if (typeof corpo.pergunta !== "string" || !corpo.pergunta.trim() || corpo.pergunta.length > LIMITE_PERGUNTA || !lidaConversa) {
+      return json({ title: "Pedido inválido" }, 400);
+    }
+    pergunta = corpo.pergunta.trim();
+    conversa = lidaConversa;
+  }
+  const semIA = (motivo: string) =>
+    corpo.tipo === "plano" ? json({ plano: base, motivo }) : json({ resposta: null, motivo });
+
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return semIA("desligada");
+  // Resolução CNE/CP 1/2026: do 6º ao 9º ano, IA só em atividade aberta pelo professor.
+  if (!tutorIAPermitido(resumo.perfil)) return semIA("ano");
+
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "tutor", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? semIA("limite") : bloqueio;
+
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const cliente = new Anthropic({ apiKey: chave, maxRetries: 0 });
+  const inicio = performance.now();
+  try {
+    const r =
+      corpo.tipo === "plano"
+        ? await planoClaude(cliente, modelo, resumo, request.signal)
+        : await respostaClaude(cliente, modelo, resumo, pergunta, conversa, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "tutor",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: r.recusa } : {}),
+    });
+    if ("plano" in r) return json(r.plano ? { plano: r.plano } : { plano: base, motivo: r.recusa ?? "sem_resposta" });
+    return json(r.resposta ? { resposta: r.resposta } : { resposta: null, motivo: r.recusa ?? "sem_resposta" });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({
+      rota: "tutor",
+      motor: modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: 0,
+      tokensSaida: 0,
+      custoUsd: 0,
+      status: 502,
+      recusa: "falhou",
+      falhas: [`${modelo}=${f}`],
+    });
+    return comFalha(semIA("falhou"), f);
   }
 }

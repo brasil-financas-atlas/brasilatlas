@@ -28,6 +28,7 @@ function criarPaginas() {
     RoteiroDemonstracao: lazy(() => import("./escola/RoteiroDemonstracao")),
     ProvasPage: lazy(() => import("./provas/ProvasPage")),
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
+    JornadaPage: lazy(() => import("./aluno/JornadaPage")),
   };
 }
 
@@ -54,6 +55,7 @@ export default function App() {
     RoteiroDemonstracao,
     ProvasPage,
     EstudosPage,
+    JornadaPage,
   } = useMemo(() => criarPaginas(), [tentativa]);
   const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
   const emAtividade = caminho === "/caderno" && parametros.has("atividade");
@@ -87,6 +89,9 @@ export default function App() {
         <nav className="topo-links" aria-label="Principal">
           <a href="#/comecar" aria-current={caminho === "/comecar" || primeiraVisita ? "page" : undefined}>
             Começar
+          </a>
+          <a href="#/jornada" aria-current={caminho === "/jornada" ? "page" : undefined}>
+            Jornada
           </a>
           <a href="#/problemas" aria-current={caminho === "/problemas" ? "page" : undefined}>
             Problemas
@@ -170,6 +175,8 @@ export default function App() {
             <ProvasPage />
           ) : caminho === "/estudos" ? (
             <EstudosPage />
+          ) : caminho === "/jornada" ? (
+            <JornadaPage />
           ) : caminho === "/demonstracao" ? (
             <DemonstracaoPage />
           ) : (

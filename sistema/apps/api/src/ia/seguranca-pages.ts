@@ -7,7 +7,7 @@
 import { custoUsd } from "./claude.js";
 
 export type PapelIA = "aluno" | "professor" | "direcao";
-export type RotaIA = "leitura" | "pagina" | "dica" | "provas";
+export type RotaIA = "leitura" | "pagina" | "dica" | "provas" | "tutor";
 
 export interface ArmazenamentoKV {
   get(chave: string): Promise<string | null>;
@@ -38,9 +38,11 @@ export interface AmbienteSegurancaPages {
   COTA_PAGINA?: string;
   COTA_DICA?: string;
   COTA_PROVAS?: string;
+  COTA_TUTOR?: string;
   COTA_ANONIMA_LEITURA?: string;
   COTA_ANONIMA_PAGINA?: string;
   COTA_ANONIMA_DICA?: string;
+  COTA_ANONIMA_TUTOR?: string;
   TETO_DIARIO_USD?: string;
   /** Lista opcional de origens extras separadas por vírgula; sem ela, vale só a mesma origem do site. */
   ORIGENS_PERMITIDAS?: string;
@@ -351,8 +353,8 @@ export async function lerJsonLimitado(
 
 // ------------------------------------------------------------------ Cotas por usuário e teto diário global (KV)
 
-const COTAS_PADRAO: Record<RotaIA, number> = { leitura: 300, pagina: 20, dica: 60, provas: 30 };
-const COTAS_ANONIMAS_PADRAO: Record<RotaIA, number> = { leitura: 120, pagina: 8, dica: 30, provas: 0 };
+const COTAS_PADRAO: Record<RotaIA, number> = { leitura: 300, pagina: 20, dica: 60, provas: 30, tutor: 40 };
+const COTAS_ANONIMAS_PADRAO: Record<RotaIA, number> = { leitura: 120, pagina: 8, dica: 30, provas: 0, tutor: 20 };
 const TTL_COTA_S = 172_800; // 48 horas
 
 export function armazenamentoEmMemoria(): ArmazenamentoKV {
@@ -386,6 +388,7 @@ function limiteRota(env: AmbienteSegurancaPages, rota: RotaIA, anonimo = false):
       pagina: env.COTA_ANONIMA_PAGINA,
       dica: env.COTA_ANONIMA_DICA,
       provas: "0",
+      tutor: env.COTA_ANONIMA_TUTOR,
     };
     return Math.floor(numeroPositivo(mapaAnon[rota], COTAS_ANONIMAS_PADRAO[rota]));
   }
@@ -394,6 +397,7 @@ function limiteRota(env: AmbienteSegurancaPages, rota: RotaIA, anonimo = false):
     pagina: env.COTA_PAGINA,
     dica: env.COTA_DICA,
     provas: env.COTA_PROVAS,
+    tutor: env.COTA_TUTOR,
   };
   return Math.floor(numeroPositivo(mapa[rota], COTAS_PADRAO[rota]));
 }

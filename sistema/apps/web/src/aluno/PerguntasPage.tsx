@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { DIAGNOSTICO, PERFIL } from "../../../api/src/perguntas-iniciais";
+import { DIAGNOSTICO, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import Icone from "../caderno/Icone";
 import { emDemonstracao } from "../escola/estadoDemonstracao";
 import {
@@ -82,7 +82,7 @@ export default function PerguntasPage() {
               <p className="perg-entrada__sobretitulo">Brasil Atlas</p>
               <h1>Você é aluno?</h1>
               <p className="perg-entrada__lead">
-                Se você veio estudar, responde 4 perguntas rápidas e 5 continhas para saber por onde começar. Leva menos de 3 minutos.
+                Se você veio estudar, responda algumas perguntas rápidas e 5 continhas. O tutor monta um plano para você. Leva uns 3 minutos.
               </p>
               <div className="perg-escolhas">
                 <button
@@ -146,8 +146,8 @@ export default function PerguntasPage() {
         <section className="perg-entrada__passos" aria-label="Como funciona">
           <div>
             <span className="perg-entrada__num">1</span>
-            <strong>Quatro perguntas</strong>
-            <span>Sobre como você estuda. Sem nome e sem idade.</span>
+            <strong>Perguntas sobre você</strong>
+            <span>Objetivo, onde você trava e como aprende. Sem nome e sem idade.</span>
           </div>
           <div>
             <span className="perg-entrada__num">2</span>
@@ -156,8 +156,8 @@ export default function PerguntasPage() {
           </div>
           <div>
             <span className="perg-entrada__num">3</span>
-            <strong>Por onde começar</strong>
-            <span>Problemas escolhidos para você resolver no caderno.</span>
+            <strong>Seu plano com o tutor</strong>
+            <span>O tutor acompanha o que você resolve e ajusta o próximo passo.</span>
           </div>
         </section>
       </main>
@@ -175,7 +175,9 @@ export default function PerguntasPage() {
           </span>
         </div>
         <h1>Um pouco sobre você</h1>
-        <p className="perg-lead">Não pedimos nome nem idade. Escolha o que mais combina com você.</p>
+        <p className="perg-lead">
+          Não pedimos nome nem idade. Com estas respostas, o tutor monta um plano do seu jeito. Pule o que não quiser responder.
+        </p>
         <form
           className="aluno-cartao perg-bloco"
           onSubmit={(e) => {
@@ -183,9 +185,12 @@ export default function PerguntasPage() {
             setEtapa("diagnostico");
           }}
         >
-          {PERFIL.map((p) => (
-            <fieldset key={p.id} className="perg-grupo">
+          {(PERFIL as readonly PerguntaPerfil[])
+            .filter((p) => perguntaSeAplica(p, perfil))
+            .map((p) => (
+            <fieldset key={p.id} className={`perg-grupo${p.quando ? " perg-grupo--seguimento" : ""}`}>
               <legend>{p.texto}</legend>
+              {p.ajuda && <p className="perg-ajuda">{p.ajuda}</p>}
               <div className="perg-opcoes">
                 {p.opcoes.map((o) => {
                   const selecionado = perfil[p.id] === o.valor;
@@ -301,6 +306,17 @@ export default function PerguntasPage() {
       <p className="escola-sobretitulo">Seu ponto de partida</p>
       <h1>{sintese.titulo}</h1>
       <p className="perg-lead">{sintese.texto}</p>
+
+      <a className="perg-jornada" href="#/jornada">
+        <span className="perg-jornada__icone" aria-hidden="true">
+          <Icone nome="mapa" tamanho={22} />
+        </span>
+        <span className="perg-jornada__texto">
+          <strong>Seu plano com o tutor está pronto</strong>
+          <span>Foco da semana, próximo problema e um tutor para tirar dúvidas.</span>
+        </span>
+        <Icone nome="seta" />
+      </a>
 
       <ul className="perg-resumo" aria-label="Resultado por habilidade">
         {atual.resultado.map((r) => {

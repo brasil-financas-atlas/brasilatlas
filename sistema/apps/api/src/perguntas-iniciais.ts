@@ -10,14 +10,22 @@ import { conferirFinal } from "./conferencia.js";
  * O gabarito do diagnóstico fica no aparelho de propósito: é uma sondagem, não vale nota.
  */
 
-export const VERSAO_PERGUNTAS = 1;
+export const VERSAO_PERGUNTAS = 2;
 
 export interface PerguntaPerfil {
   id: string;
   texto: string;
+  /** Explicação curta embaixo da pergunta. */
+  ajuda?: string;
   opcoes: readonly { valor: string; rotulo: string }[];
+  /** Só aparece quando outra resposta tem este valor (pergunta de acompanhamento). */
+  quando?: { id: string; valor: string };
 }
 
+/*
+ * Versão 2: perguntas que servem para personalizar o plano e o tutor (objetivo, onde trava,
+ * como aprende, quanto tempo tem). Continua sem nome, idade exata, escola ou texto livre.
+ */
 export const PERFIL = [
   {
     id: "ano",
@@ -30,7 +38,30 @@ export const PERFIL = [
       { valor: "1em", rotulo: "1ª série do médio" },
       { valor: "2em", rotulo: "2ª série do médio" },
       { valor: "3em", rotulo: "3ª série do médio" },
+      { valor: "facul", rotulo: "Já terminei o médio" },
       { valor: "outro", rotulo: "Outro" },
+    ],
+  },
+  {
+    id: "objetivo",
+    texto: "Para que você quer aprender isso?",
+    ajuda: "O plano muda conforme o objetivo.",
+    opcoes: [
+      { valor: "competicao", rotulo: "Competição, como a BRHSIC" },
+      { valor: "vestibular", rotulo: "Vestibular ou ENEM" },
+      { valor: "escola", rotulo: "Ir melhor nas aulas" },
+      { valor: "vida", rotulo: "Cuidar do meu dinheiro" },
+      { valor: "curiosidade", rotulo: "Curiosidade" },
+    ],
+  },
+  {
+    id: "competicao",
+    texto: "Você já participou de alguma competição assim?",
+    quando: { id: "objetivo", valor: "competicao" },
+    opcoes: [
+      { valor: "primeira", rotulo: "Vai ser a primeira" },
+      { valor: "ja", rotulo: "Já participei" },
+      { valor: "longe", rotulo: "Já participei e quero ir longe" },
     ],
   },
   {
@@ -40,6 +71,37 @@ export const PERFIL = [
       { valor: "gosto", rotulo: "Gosto" },
       { valor: "tanto_faz", rotulo: "Tanto faz" },
       { valor: "dificuldade", rotulo: "Tenho dificuldade" },
+    ],
+  },
+  {
+    id: "trava",
+    texto: "Quando um problema trava, o que costuma acontecer?",
+    opcoes: [
+      { valor: "comeco", rotulo: "Não sei por onde começar" },
+      { valor: "enunciado", rotulo: "Não entendo o que ele pede" },
+      { valor: "conta", rotulo: "Erro uma conta no meio" },
+      { valor: "formula", rotulo: "Esqueço a fórmula" },
+      { valor: "nao_trava", rotulo: "Quase nunca travo" },
+    ],
+  },
+  {
+    id: "estilo",
+    texto: "Como você aprende melhor?",
+    opcoes: [
+      { valor: "exemplo", rotulo: "Vendo um exemplo resolvido" },
+      { valor: "pista", rotulo: "Com uma pista, tentando sozinho" },
+      { valor: "explicacao", rotulo: "Lendo a explicação com calma" },
+      { valor: "desafio", rotulo: "Indo direto para o desafio" },
+    ],
+  },
+  {
+    id: "tempo",
+    texto: "Quanto tempo por semana você quer estudar aqui?",
+    opcoes: [
+      { valor: "15", rotulo: "15 minutos" },
+      { valor: "30", rotulo: "30 minutos" },
+      { valor: "60", rotulo: "1 hora" },
+      { valor: "120", rotulo: "Mais de 1 hora" },
     ],
   },
   {
@@ -62,6 +124,11 @@ export const PERFIL = [
     ],
   },
 ] as const satisfies readonly PerguntaPerfil[];
+
+/** A pergunta vale para estas respostas (as de acompanhamento só aparecem depois da que as liga). */
+export function perguntaSeAplica(p: PerguntaPerfil, respostas: Record<string, string | undefined>): boolean {
+  return !p.quando || respostas[p.quando.id] === p.quando.valor;
+}
 
 export type Habilidade = "porcentagem" | "desconto" | "juros_simples" | "juros_compostos" | "comparar_precos";
 
@@ -141,7 +208,8 @@ export interface ResultadoQuestao extends RespostaDiagnostico {
 /** Fica só o que é uma opção válida: o perfil gravado nunca guarda texto livre. */
 export function limparPerfil(bruto: Record<string, string | undefined>): RespostasPerfil {
   const limpo: Record<string, string> = {};
-  for (const p of PERFIL) {
+  for (const p of PERFIL as readonly PerguntaPerfil[]) {
+    if (!perguntaSeAplica(p, bruto)) continue;
     const v = bruto[p.id];
     if (v && p.opcoes.some((o) => o.valor === v)) limpo[p.id] = v;
   }

@@ -1,0 +1,80 @@
+/* Minha jornada (#/jornada): plano do tutor, meta, check-in e conversa. Cores chapadas, sem degradê. */
+
+.jornada { display: grid; gap: 1.25rem; }
+.jornada .escola-faixa { margin-bottom: .5rem; }
+.jornada h2 { font-size: 1.2rem; margin: 0; }
+.jornada-ajuda { margin: .35rem 0 0; color: var(--cinza); font-size: .94rem; line-height: 1.5; }
+
+.jornada-tutor {
+  padding: 1.35rem 1.4rem; border-radius: var(--raio); background: var(--fundo);
+  border: 2px solid var(--azul); box-shadow: 0 12px 28px rgba(1, 30, 102, .1);
+}
+.jornada-tutor__cabeca { display: flex; align-items: center; gap: .85rem; margin-bottom: .9rem; }
+.jornada-tutor__avatar {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--azul-escuro); color: var(--ambar);
+}
+.jornada-origem {
+  display: inline-block; margin-top: .2rem; padding: .1rem .55rem; border-radius: 999px;
+  background: var(--fundo-claro); color: var(--cinza); font-size: .76rem; font-weight: 800;
+}
+.jornada-origem--ia { background: #FFF3C4; color: #6B5200; }
+.jornada-tutor__mensagem { margin: 0; font-size: 1.08rem; line-height: 1.65; color: var(--tinta); }
+.jornada-tutor__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.1rem; }
+.jornada-foco {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 999px;
+  background: #EEF2FC; color: var(--azul-escuro); font-weight: 700; font-size: .92rem;
+}
+.jornada-proximo {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .55rem 1.1rem; border-radius: 999px;
+  background: var(--azul); color: #fff; font-weight: 700; text-decoration: none;
+}
+.jornada-proximo:hover { background: var(--azul-escuro); }
+.jornada-proximo:focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+
+.jornada-grade { display: grid; gap: 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.jornada-cartao { padding: 1.2rem 1.3rem; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo); }
+
+.jornada-meta { display: flex; flex-wrap: wrap; gap: .45rem; margin: .8rem 0 .2rem; padding: 0; list-style: none; }
+.jornada-meta li { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--linha); background: var(--fundo-claro); }
+.jornada-meta li.feito { border-color: var(--azul); background: var(--azul); box-shadow: inset 0 0 0 4px var(--fundo); }
+
+.jornada-checkin { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.jornada-checkin button {
+  min-height: 44px; padding: .4rem 1rem; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--fundo);
+  color: var(--tinta); font: inherit; font-weight: 700; cursor: pointer;
+}
+.jornada-checkin button:hover { border-color: var(--azul); }
+.jornada-checkin button[aria-pressed="true"] { background: var(--azul); border-color: var(--azul); color: #fff; }
+
+.jornada-trocas { display: grid; gap: .6rem; margin: 1rem 0 .75rem; max-height: 26rem; overflow-y: auto; }
+.jornada-troca { margin: 0; padding: .7rem .9rem; border-radius: 14px; line-height: 1.55; white-space: pre-line; max-width: 88%; }
+.jornada-troca--aluno { justify-self: end; background: var(--azul); color: #fff; border-bottom-right-radius: 4px; }
+.jornada-troca--tutor { justify-self: start; background: var(--fundo-claro); color: var(--tinta); border-bottom-left-radius: 4px; border-left: 3px solid var(--ambar); }
+.jornada-troca--pensando { color: var(--cinza); font-style: italic; }
+.jornada-sugestoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.jornada-sugestoes button {
+  padding: .45rem .85rem; border: 1.5px dashed var(--azul); border-radius: 999px; background: var(--fundo);
+  color: var(--azul); font: inherit; font-size: .9rem; font-weight: 600; text-align: left; cursor: pointer;
+}
+.jornada-sugestoes button:hover { background: #EEF2FC; }
+.jornada-form { display: flex; gap: .6rem; align-items: flex-end; }
+.jornada-form textarea {
+  flex: 1; min-width: 0; padding: .65rem .8rem; border: 2px solid var(--linha); border-radius: 12px; font: inherit;
+  color: var(--tinta); background: var(--fundo); resize: vertical;
+}
+.jornada-form textarea:focus { border-color: var(--azul); outline: none; box-shadow: 0 0 0 3px rgba(2, 45, 148, .12); }
+
+.jornada-sabe dl { display: grid; gap: .5rem; margin: .8rem 0 0; }
+.jornada-sabe dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding-bottom: .45rem; border-bottom: 1px solid var(--linha); }
+.jornada-sabe dt { color: var(--cinza); font-size: .92rem; }
+.jornada-sabe dd { margin: 0; font-weight: 700; }
+.jornada-sabe .escola-link { display: inline-block; margin-top: .75rem; }
+
+@media (max-width: 640px) {
+  .jornada-grade { grid-template-columns: 1fr; }
+  .jornada-tutor { padding: 1.1rem; }
+  .jornada-proximo { width: 100%; justify-content: center; }
+  .jornada-form { flex-direction: column; align-items: stretch; }
+  .jornada-troca { max-width: 100%; }
+}
