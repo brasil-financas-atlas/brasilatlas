@@ -1117,7 +1117,8 @@ class Linha:
 
 
 def _latex(expr: sp.Expr) -> str:
-    texto = re.sub(r"(\d)\.(\d)", r"\1{,}\2", sp.latex(expr, symbol_names=_LATEX_UNIDADES))
+    # order="none": a tela mostra os termos na ordem em que o aluno escreveu (o padrão do SymPy reordena).
+    texto = re.sub(r"(\d)\.(\d)", r"\1{,}\2", sp.latex(expr, symbol_names=_LATEX_UNIDADES, order="none"))
     texto = texto.replace("_{oo}", r"_{\infty}")
     # O SymPy junta "5000" e "{1,08}^{3}" só com espaço, o que na tela vira "50001,08³": põe o ponto de vezes.
     return re.sub(r"(\d\}?)\s+(\{?\d)", r"\1 \\cdot \2", texto)

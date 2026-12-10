@@ -1574,3 +1574,9 @@ def test_casos_adversariais_5_regra_de_ouro(caso):
         assert r["primeiro_erro"] == esp, r
         assert sts[esp - 1] == "erro", r
         assert r["final"] != "confere", r
+
+
+def test_previa_mantem_a_ordem_do_aluno():
+    # Teste de 08/12: a prévia reordenava os termos e o aluno não reconhecia a própria linha.
+    r = verificar(["3 + x^2 - 2x"])
+    assert r["linhas"][0]["latex"].startswith("3 + x^{2} - 2 x"), r["linhas"][0]["latex"]
