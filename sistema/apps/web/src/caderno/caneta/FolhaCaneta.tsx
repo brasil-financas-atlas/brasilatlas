@@ -54,10 +54,10 @@ interface Props {
 }
 
 const CORES_MARCA: Partial<Record<EstadoMarca, string>> = {
-  ok: "#047857",
-  erro: "#B91C1C",
-  erro_depois: "#B91C1C",
-  aviso: "#B45309",
+  ok: "#1E7A4C",
+  erro: "#B42318",
+  erro_depois: "#B42318",
+  aviso: "#8A5300",
 };
 
 interface Cores {
@@ -73,11 +73,11 @@ function lerCores(el: Element): Cores {
   const css = getComputedStyle(el);
   const v = (nome: string, padrao: string) => css.getPropertyValue(nome).trim() || padrao;
   return {
-    papel: v("--caderno-papel", "#FFFDF8"),
-    pauta: v("--caderno-pauta", "#D9E3EF"),
-    margem: v("--caderno-margem", "#F1B8B8"),
-    numero: v("--caderno-numero", "#8A96A6"),
-    tinta: v("--caderno-tinta-caneta", "#1B2A4A"),
+    papel: v("--caderno-papel", "#FFFFFF"),
+    pauta: v("--caderno-pauta", "#DDE5D7"),
+    margem: v("--caderno-margem", "#F2B9A8"),
+    numero: v("--caderno-numero", "#5C7369"),
+    tinta: v("--caderno-tinta-caneta", "#123A2C"),
     erroFundo: v("--caderno-erro-fundo", "rgba(194, 55, 47, 0.08)"),
   };
 }

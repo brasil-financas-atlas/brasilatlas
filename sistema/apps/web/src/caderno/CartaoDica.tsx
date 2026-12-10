@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
+import IAguara from "../design/IAguara";
 import { respostaPronta, type IntencaoConversa } from "../../../api/src/conversa-pronta";
 import { ehVisual, visualPara, type Visual } from "../../../api/src/visuais";
 import Relembre from "./Relembre";
-import Icone from "./Icone";
 import { Ouvir } from "../voz";
 import { dicaPara } from "./dicas";
 import type { TipoErro } from "./cas/tipos";
@@ -32,7 +32,8 @@ export default function CartaoDica({
   return (
     <aside className="caderno-dica" aria-label="Dica">
       <div className="caderno-dica__titulo">
-        <Icone nome="lampada" /> {titulo ?? `Dica para a linha ${linha}`}
+        <IAguara expressao="pensando" tamanho={52} />
+        <span>{titulo ?? `Dica para a linha ${linha}`}</span>
       </div>
       <p className="caderno-dica__texto">{dica}</p>
       <Ouvir texto={dica} rotulo="Ouvir a dica" />

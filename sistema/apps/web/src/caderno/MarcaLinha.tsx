@@ -14,13 +14,13 @@ const ROTULOS: Record<Exclude<EstadoMarca, 'vazia'>, string> = {
 };
 
 const CORES: Record<Exclude<EstadoMarca, 'vazia'>, string> = {
-  ok: '#047857',
-  erro: '#B91C1C',
-  erro_depois: '#B91C1C',
-  aviso: '#B45309',
-  indeciso: '#64748B',
-  ilegivel: '#64748B',
-  inicio: '#64748B',
+  ok: '#1E7A4C',
+  erro: '#B42318',
+  erro_depois: '#B42318',
+  aviso: '#8A5300',
+  indeciso: '#5C7369',
+  ilegivel: '#5C7369',
+  inicio: '#5C7369',
 };
 
 function Desenho({ estado }: { estado: EstadoMarca }) {

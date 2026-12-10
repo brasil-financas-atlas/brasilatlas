@@ -34,15 +34,15 @@ interface Ficha {
   desenho: ReactNode;
 }
 
-const AZUL = "#022D94";
-const TINTA = "#1B2430";
+const AZUL = "#123A2C";
+const TINTA = "#123A2C";
 
 function Pitagoras() {
   return (
     <svg viewBox="50 -12 240 248" role="img" aria-label="Triângulo retângulo com um quadrado em cada lado">
-      <polygon className="r-area" points="70,80 130,80 130,140 70,140" fill="#FCE9A8" stroke="#B8930A" strokeWidth="2" />
-      <polygon className="r-area r-a2" points="130,140 210,140 210,220 130,220" fill="#DCE5FB" stroke={AZUL} strokeWidth="2" />
-      <polygon className="r-area r-a3" points="130,80 210,140 270,60 190,0" fill="#DDF3E6" stroke="#1E7A4C" strokeWidth="2" />
+      <polygon className="r-area" points="70,80 130,80 130,140 70,140" fill="#F8E29A" stroke="#A27B0E" strokeWidth="2" />
+      <polygon className="r-area r-a2" points="130,140 210,140 210,220 130,220" fill="#E3ECDF" stroke={AZUL} strokeWidth="2" />
+      <polygon className="r-area r-a3" points="130,80 210,140 270,60 190,0" fill="#E3F3E9" stroke="#1E7A4C" strokeWidth="2" />
       <polygon className="r-traco" points="130,80 130,140 210,140" fill="#fff" stroke={TINTA} strokeWidth="3" strokeLinejoin="round" />
       <polyline points="130,128 142,128 142,140" fill="none" stroke={TINTA} strokeWidth="2" />
       <text x="98" y="117" className="r-rotulo" textAnchor="middle">a²</text>
@@ -69,7 +69,7 @@ function Porcentagem({ p }: { p: number }) {
           rx="3"
           className={i < cheias ? "r-cheio" : undefined}
           style={i < cheias ? { animationDelay: `${i * 12}ms` } : undefined}
-          fill={i < cheias ? "#D6AE0C" : "#EEF2FC"}
+          fill={i < cheias ? "#C99A12" : "#EEF2EA"}
         />
       ))}
     </svg>
@@ -85,7 +85,7 @@ function Barras({ alturas, rotulos, setas }: { alturas: number[]; rotulos: strin
         const x = 14 + i * larg;
         return (
           <g key={i}>
-            <rect className="r-barra" style={{ animationDelay: `${i * 140}ms` }} x={x} y={170 - h} width={larg - 22} height={h} rx="4" fill={i === 0 ? "#DCE5FB" : AZUL} />
+            <rect className="r-barra" style={{ animationDelay: `${i * 140}ms` }} x={x} y={170 - h} width={larg - 22} height={h} rx="4" fill={i === 0 ? "#E3ECDF" : AZUL} />
             <text x={x + (larg - 22) / 2} y="190" className="r-pequeno" textAnchor="middle">
               {rotulos[i]}
             </text>
@@ -110,7 +110,7 @@ function Desconto() {
         [81, "81"],
       ].map(([v, t], i) => (
         <g key={i}>
-          <rect className="r-barra" style={{ animationDelay: `${i * 160}ms` }} x={20 + i * 105} y={140 - Number(v)} width="70" height={Number(v)} rx="4" fill={i === 0 ? "#DCE5FB" : AZUL} />
+          <rect className="r-barra" style={{ animationDelay: `${i * 160}ms` }} x={20 + i * 105} y={140 - Number(v)} width="70" height={Number(v)} rx="4" fill={i === 0 ? "#E3ECDF" : AZUL} />
           <text x={55 + i * 105} y="160" className="r-pequeno" textAnchor="middle">
             R$ {t}
           </text>
@@ -126,17 +126,17 @@ function Balanca({ esquerda, direita }: { esquerda: string; direita: string }) {
   const corta = (t: string) => (t.length > 14 ? `${t.slice(0, 13)}…` : t);
   return (
     <svg viewBox="0 0 320 190" role="img" aria-label={`Balança em equilíbrio: ${esquerda} de um lado, ${direita} do outro`}>
-      <polygon points="160,60 145,170 175,170" fill="#DDE2E9" />
+      <polygon points="160,60 145,170 175,170" fill="#DDE5D7" />
       <rect x="110" y="168" width="100" height="8" rx="4" fill={TINTA} />
       <g className="r-balanco">
         <line x1="40" y1="60" x2="280" y2="60" stroke={TINTA} strokeWidth="5" strokeLinecap="round" />
-        <circle cx="160" cy="60" r="7" fill="#D6AE0C" />
+        <circle cx="160" cy="60" r="7" fill="#C99A12" />
         <line x1="60" y1="60" x2="40" y2="110" stroke={TINTA} strokeWidth="2" />
         <line x1="60" y1="60" x2="100" y2="110" stroke={TINTA} strokeWidth="2" />
         <line x1="260" y1="60" x2="220" y2="110" stroke={TINTA} strokeWidth="2" />
         <line x1="260" y1="60" x2="300" y2="110" stroke={TINTA} strokeWidth="2" />
-        <path d="M24 110 h92 a46 20 0 0 1 -92 0z" fill="#DCE5FB" stroke={AZUL} strokeWidth="2" />
-        <path d="M204 110 h92 a46 20 0 0 1 -92 0z" fill="#DCE5FB" stroke={AZUL} strokeWidth="2" />
+        <path d="M24 110 h92 a46 20 0 0 1 -92 0z" fill="#E3ECDF" stroke={AZUL} strokeWidth="2" />
+        <path d="M204 110 h92 a46 20 0 0 1 -92 0z" fill="#E3ECDF" stroke={AZUL} strokeWidth="2" />
         <text x="70" y="100" className="r-conta" textAnchor="middle">{corta(esquerda)}</text>
         <text x="250" y="100" className="r-conta" textAnchor="middle">{corta(direita)}</text>
       </g>
@@ -148,10 +148,10 @@ function Parabola() {
   return (
     <svg viewBox="0 0 320 190" role="img" aria-label="Parábola cortando o eixo em dois pontos, x1 e x2">
       <line x1="10" y1="120" x2="310" y2="120" stroke={TINTA} strokeWidth="2" />
-      <line x1="160" y1="10" x2="160" y2="180" stroke="#B9C2CF" strokeWidth="1.5" />
+      <line x1="160" y1="10" x2="160" y2="180" stroke="#B7C4BC" strokeWidth="1.5" />
       <path className="r-traco" d="M60 20 Q160 220 260 20" fill="none" stroke={AZUL} strokeWidth="4" />
-      <circle cx="96" cy="120" r="7" fill="#D6AE0C" stroke={TINTA} strokeWidth="2" />
-      <circle cx="224" cy="120" r="7" fill="#D6AE0C" stroke={TINTA} strokeWidth="2" />
+      <circle cx="96" cy="120" r="7" fill="#C99A12" stroke={TINTA} strokeWidth="2" />
+      <circle cx="224" cy="120" r="7" fill="#C99A12" stroke={TINTA} strokeWidth="2" />
       <text x="96" y="146" className="r-lado" textAnchor="middle">x₁</text>
       <text x="224" y="146" className="r-lado" textAnchor="middle">x₂</text>
     </svg>
@@ -164,7 +164,7 @@ function Posicional() {
     <svg viewBox="0 0 320 170" role="img" aria-label="Quadro de valor posicional: multiplicar por 10 anda a vírgula uma casa">
       {casas.map((c, i) => (
         <g key={c + i}>
-          <rect x={16 + i * 48} y="20" width="44" height="40" rx="6" fill={c === "," ? "#FFF3C4" : "#EEF2FC"} stroke="#B9C2CF" />
+          <rect x={16 + i * 48} y="20" width="44" height="40" rx="6" fill={c === "," ? "#FDF3D1" : "#EEF2EA"} stroke="#B7C4BC" />
           <text x={38 + i * 48} y="46" className="r-pequeno" textAnchor="middle">{c === "," ? "vírgula" : c}</text>
         </g>
       ))}
@@ -187,8 +187,8 @@ function DivisaoZero() {
           <text x={40 + i * 40} y="92" className="r-pequeno" textAnchor="middle">{n}</text>
         </g>
       ))}
-      <circle cx="160" cy="60" r="14" fill="#FDECEC" stroke="#C2372F" strokeWidth="3" />
-      <path d="M152 52 L168 68 M168 52 L152 68" stroke="#C2372F" strokeWidth="3" />
+      <circle cx="160" cy="60" r="14" fill="#FCE7DF" stroke="#D63E1E" strokeWidth="3" />
+      <path d="M152 52 L168 68 M168 52 L152 68" stroke="#D63E1E" strokeWidth="3" />
       <text x="160" y="28" className="r-seta" textAnchor="middle">x = 0 sumiu?</text>
     </svg>
   );

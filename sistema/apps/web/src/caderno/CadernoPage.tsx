@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import IAguara from "../design/IAguara";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Icone from "./Icone";
@@ -1425,7 +1426,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
         {aviso && aviso.tipo && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
         {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
-          <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>{textoFinal}</p>
+          <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>
+            {finalOk && <IAguara expressao="comemorando" tamanho={44} />}
+            <span>{textoFinal}</span>
+          </p>
         )}
         {erroInterpretacao && (
           <CartaoDica

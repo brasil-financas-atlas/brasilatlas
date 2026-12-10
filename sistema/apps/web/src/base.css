@@ -482,3 +482,21 @@ main[tabindex="-1"]:focus { outline: none; }
 .erro-rota__acoes { display: flex; flex-wrap: wrap; gap: .75rem; }
 
 .carregando { padding: 4rem var(--margem); text-align: center; color: var(--folha-60); }
+
+/* Botão "Ouvir" (leitura em voz alta), usado em várias telas. */
+.ouvir {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 40px;
+  padding: .35rem .85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--nevoa);
+  color: var(--folha);
+  font-size: var(--t0);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ouvir:hover { background: var(--nevoa-forte); }
+.ouvir--lendo { background: var(--folha); color: #fff; }
