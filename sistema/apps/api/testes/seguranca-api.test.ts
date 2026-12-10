@@ -516,14 +516,14 @@ describe("seguranca-pages.ts: autenticação, JWT, cotas, teto e PII no KV", () 
 describe("rotas-pages.ts e provas-pages.ts: modelos gratuitos, allowlist e contabilização de custo", () => {
   it("CORRIGIDO (achado 9): MODELO_PROIBIDO bloqueia 'openrouter/free', 'x:free:nitro' e ':free:nitro'", () => {
     const lista = motores({
-      OPENROUTER_KEY: "k",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "k",
       IA_MODELO: "openrouter/free",
       IA_MODELO_RESERVA: "x:free:nitro",
     }).map((m) => m.nome);
     expect(lista).toEqual(["qwen/qwen3.6-35b-a3b"]);
 
     const lista2 = motores({
-      OPENROUTER_KEY: "k",
+      IA_IMAGENS: "ligado", OPENROUTER_KEY: "k",
       IA_MODELO: "meta-llama/modelo:free:nitro",
       IA_MODELO_RESERVA: "free",
     }).map((m) => m.nome);
@@ -598,7 +598,7 @@ describe("rotas-pages.ts e provas-pages.ts: modelos gratuitos, allowlist e conta
           ],
         }),
       }),
-      { OPENROUTER_KEY: "or-k", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor },
+      { IA_IMAGENS: "ligado", OPENROUTER_KEY: "or-k", SENHA_PROVAS: "certa", IA_COTAS: kv, verificarSessao: sessaoProfessor },
     );
     expect(r.status).toBe(200);
     expect(r.headers.get("x-content-type-options")).toBe("nosniff");
@@ -635,7 +635,7 @@ describe("rotas-pages.ts e provas-pages.ts: modelos gratuitos, allowlist e conta
           ],
         }),
       }),
-      { ANTHROPIC_API_KEY: "cl-k", SENHA_PROVAS: "certa", IA_COTAS: kvClaude, verificarSessao: sessaoProfessor },
+      { IA_IMAGENS: "ligado", ANTHROPIC_API_KEY: "cl-k", SENHA_PROVAS: "certa", IA_COTAS: kvClaude, verificarSessao: sessaoProfessor },
     );
     expect(rClaude.status).toBe(200);
     expect(rClaude.headers.get("x-content-type-options")).toBe("nosniff");
@@ -671,7 +671,7 @@ describe("rotas-pages.ts e provas-pages.ts: modelos gratuitos, allowlist e conta
 
     const r = await lerPaginaPages(
       new Request("https://brasilatlas.org/v1/caderno/pagina", { method: "POST", body: PNG_MIN }),
-      { OPENROUTER_KEY: "k", IA_MODELO_RESERVA: "openai/gpt-4o-mini", IA_COTAS: kv, verificarSessao: sessaoAluno },
+      { IA_IMAGENS: "ligado", OPENROUTER_KEY: "k", IA_MODELO_RESERVA: "openai/gpt-4o-mini", IA_COTAS: kv, verificarSessao: sessaoAluno },
     );
     expect(r.status).toBe(200);
     const hoje = new Date().toISOString().slice(0, 10);
