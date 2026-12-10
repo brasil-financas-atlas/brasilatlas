@@ -142,6 +142,37 @@ test("caderno: contas certas com resposta final errada mostram um veredito só (
   await expect(page.getByText("Nenhum erro encontrado")).toHaveCount(0);
 });
 
+test("caderno confere ao vivo: Enter marca a linha certa e a errada sem apertar Conferir", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  await page.goto("/#/caderno?problema=desconto-sucessivo");
+  await expect(page.locator(".caderno-situacao")).not.toContainText("Preparando o verificador", { timeout: 120_000 });
+
+  const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
+  await linha1.fill("250 - 10% de 250 = 225");
+  await linha1.press("Enter");
+  const linha2 = page.getByRole("textbox", { name: "Linha 2", exact: true });
+  await linha2.fill("225 - 5% = 220");
+  await linha2.press("Enter");
+
+  await expect(page.locator(".caderno-linha").nth(1)).toHaveClass(/caderno-linha--erro/, { timeout: 30_000 });
+  await expect(page.locator(".caderno-linha").nth(0)).not.toHaveClass(/caderno-linha--erro/);
+  await expect(page.locator(".caderno-dica")).toContainText("Dica para a linha 2");
+  // Sem o botão, não há veredito final.
+  await expect(page.locator(".caderno-final")).toHaveCount(0);
+
+  // Corrigir a linha 2 tira a marca dela; o Enter confere de novo.
+  await linha2.fill("225 - 5% de 225 = 213,75");
+  await expect(page.locator(".caderno-linha").nth(1)).not.toHaveClass(/caderno-linha--erro/);
+  await linha2.press("Enter");
+  await expect(page.locator(".caderno-dica")).toHaveCount(0, { timeout: 30_000 });
+  expect(pageErrors).toEqual([]);
+});
+
 test("caderno (#/caderno?problema=parcela-price): arredondamento intermediário mostra aviso na última linha sem parecer erro", async ({
   page,
 }) => {

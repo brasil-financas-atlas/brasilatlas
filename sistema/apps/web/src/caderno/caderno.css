@@ -336,3 +336,6 @@
   .caderno-nova-linha { margin-left: 2.6rem; }
   .caderno-ferramentas { margin-left: 0; }
 }
+
+/* Caneta sem leitura de letra: diz o que falta para o botão Conferir funcionar. */
+.caderno-caneta-aviso { margin: 1rem 0 0; padding: .8rem 1rem; border-radius: 18px; background: var(--capim-claro); font-size: var(--t1); }

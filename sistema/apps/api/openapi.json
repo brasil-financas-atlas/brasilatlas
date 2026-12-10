@@ -274,6 +274,9 @@
           },
           "anoLetivo": {
             "type": "integer"
+          },
+          "leciona": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -777,6 +780,7 @@
                           "ganhou_solucoes",
                           "raiz_falsa",
                           "faltou_solucao",
+                          "interpretacao",
                           null
                         ]
                       },
@@ -824,7 +828,8 @@
                     "perdeu_solucoes",
                     "ganhou_solucoes",
                     "raiz_falsa",
-                    "faltou_solucao"
+                    "faltou_solucao",
+                    "interpretacao"
                   ]
                 },
                 "nome": {
@@ -932,6 +937,7 @@
                           "ganhou_solucoes",
                           "raiz_falsa",
                           "faltou_solucao",
+                          "interpretacao",
                           null
                         ]
                       }
@@ -965,6 +971,7 @@
                     "ganhou_solucoes",
                     "raiz_falsa",
                     "faltou_solucao",
+                    "interpretacao",
                     null
                   ]
                 },
@@ -1185,6 +1192,7 @@
                           "ganhou_solucoes",
                           "raiz_falsa",
                           "faltou_solucao",
+                          "interpretacao",
                           null
                         ]
                       }
@@ -1264,6 +1272,7 @@
                     "ganhou_solucoes",
                     "raiz_falsa",
                     "faltou_solucao",
+                    "interpretacao",
                     null
                   ]
                 }
@@ -3468,6 +3477,7 @@
                               "ganhou_solucoes",
                               "raiz_falsa",
                               "faltou_solucao",
+                              "interpretacao",
                               null
                             ]
                           }
@@ -3649,6 +3659,7 @@
                       "ganhou_solucoes",
                       "raiz_falsa",
                       "faltou_solucao",
+                      "interpretacao",
                       null
                     ]
                   }
@@ -3795,6 +3806,9 @@
                   "properties": {
                     "latex": {
                       "type": "string"
+                    },
+                    "suspeita": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -3805,7 +3819,7 @@
             }
           },
           "400": {
-            "description": "Imagem ausente, grande demais ou fora do formato PNG",
+            "description": "Imagem ausente ou fora do formato PNG",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3816,6 +3830,16 @@
           },
           "401": {
             "description": "Entre para usar a leitura de letra",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Imagem grande demais",
             "content": {
               "application/problem+json": {
                 "schema": {

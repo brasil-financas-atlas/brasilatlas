@@ -189,6 +189,9 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const [enunciado, setEnunciado] = useState("");
   const [linhas, setLinhas] = useState<string[]>(LINHAS_INICIAIS);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  // Conferência ao vivo (teclado): a cada Enter, as linhas prontas são conferidas sem o veredito final.
+  const [parcial, setParcial] = useState<{ linhas: string[]; resultado: Resultado } | null>(null);
+  const geracaoParcialRef = useRef(0);
   const [situacao, setSituacao] = useState<Situacao>("carregando");
   const [progressoVerificador, setProgressoVerificador] = useState<ProgressoVerificador | null>(null);
   const [mensagemErro, setMensagemErro] = useState("");
@@ -261,6 +264,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setLinhas(salvo ? salvo.linhas : [""]);
     setEnunciado(salvo?.enunciado ?? "");
     setResultado(null);
+    setParcial(null);
     setLeiturasCaneta([]);
     setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   }, [problemaId, modoAtividade]);
@@ -700,6 +704,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     if (evento.key === "Enter") {
       evento.preventDefault();
       inserirDepois(i);
+      void conferirAoVivo(i);
     } else if (evento.key === "Backspace" && linhas[i] === "" && linhas.length > 1) {
       evento.preventDefault();
       removerLinha(i);
@@ -713,6 +718,20 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   };
 
   const temTexto = linhas.some((l) => l.trim());
+
+  /** Confere as linhas 1..ate+1 sem gabarito: marca as contas na hora, o veredito final fica para o botão. */
+  const conferirAoVivo = async (ate: number) => {
+    if (somenteLeitura) return;
+    const pedido = linhasRef.current.slice(0, ate + 1);
+    if (!pedido[ate]?.trim()) return;
+    const geracao = ++geracaoParcialRef.current;
+    try {
+      const novo = await verificarLinhas(pedido, null, enunciadoRef.current);
+      if (geracao === geracaoParcialRef.current) setParcial({ linhas: pedido, resultado: novo });
+    } catch {
+      /* sem marca ao vivo; o botão Conferir continua valendo */
+    }
+  };
 
   /** Pede a dica ao servidor (que registra o que o aluno viu); sem resposta, fica a dica pronta deste aparelho. */
   const buscarDica = async (
@@ -834,6 +853,8 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     linhasDoResultadoRef.current = null;
     setLinhas([""]);
     setResultado(null);
+    setParcial(null);
+    geracaoParcialRef.current += 1;
     setFinalServidor(null);
     setDicaServidor(null);
     setSituacao((s) => (s === "conferindo" ? "pronto" : s));
@@ -845,8 +866,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     focoPendente.current = modo === "teclado" ? 0 : null;
   };
 
-  const primeiroErro = resultado?.primeiro_erro ?? null;
-  const erroPendenteIdx = useMemo(() => linhaComErroPendente(resultado, leiturasCaneta), [resultado, leiturasCaneta]);
+  // O resultado do botão vale sobre o ao vivo; o ao vivo só vale enquanto as linhas conferidas não mudaram.
+  const parcialValido =
+    !resultado && parcial && parcial.linhas.every((l, k) => (linhas[k] ?? "") === l) ? parcial.resultado : null;
+  const visto = resultado ?? parcialValido;
+  const primeiroErro = visto?.primeiro_erro ?? null;
+  const erroPendenteIdx = useMemo(() => linhaComErroPendente(visto, leiturasCaneta), [visto, leiturasCaneta]);
   const primeiroErroVisivel = erroPendenteIdx !== null ? null : primeiroErro;
 
   // Se o aluno não clicar em Sim nem Corrigir em alguns segundos, o erro pendente aparece sozinho.
@@ -857,18 +882,18 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   }, [erroPendenteIdx, editando, interacaoCaneta, confirmarLeitura]);
 
   const estadoDaLinha = (i: number): EstadoMarca | null => {
-    const r = resultado?.linhas[i];
+    const r = visto?.linhas[i];
     if (!r) return null;
     const bruto: EstadoMarca = r.estado === "erro" && r.linha !== primeiroErro ? "erro_depois" : r.estado;
     return estadoVisivelDaLinha(bruto, leiturasCaneta[i], r.estado);
   };
   const marcas = useMemo(
     () =>
-      (resultado?.linhas ?? []).map((r, i): EstadoMarca | null => {
+      (visto?.linhas ?? []).map((r, i): EstadoMarca | null => {
         if (erroOcultoPorConfirmacao(leiturasCaneta[i], r.estado)) return null;
-        return r.estado === "erro" && r.linha !== resultado?.primeiro_erro ? "erro_depois" : r.estado;
+        return r.estado === "erro" && r.linha !== visto?.primeiro_erro ? "erro_depois" : r.estado;
       }),
-    [resultado, leiturasCaneta],
+    [visto, leiturasCaneta],
   );
   // No modo caneta, a lista mostra só as linhas com tinta ou texto.
   const linhasVisiveis = Array.from(
@@ -878,10 +903,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   let resumo: string | null = null;
   let resumoAtencao = false;
-  if (resultado) {
+  if (visto) {
     if (primeiroErroVisivel) {
       resumo = `Há um erro na linha ${primeiroErroVisivel}.`;
-    } else if (erroPendenteIdx === null) {
+    } else if (resultado && erroPendenteIdx === null) {
       const naoConferidas = resultado.linhas.filter((l) => l.estado === "indeciso" || l.estado === "ilegivel").length;
       const finalErrado = modoAtividade ? finalServidor === "nao_confere" : resultado.final === "nao_confere";
       // Um veredito só: com a resposta final errada, não aparece o "nenhum erro" verde ao lado do aviso.
@@ -892,11 +917,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       resumoAtencao = finalErrado;
     }
   }
-  const aviso = !primeiroErroVisivel && erroPendenteIdx === null ? resultado?.linhas.find((l) => l.estado === "aviso") : undefined;
+  const aviso = !primeiroErroVisivel && erroPendenteIdx === null ? visto?.linhas.find((l) => l.estado === "aviso") : undefined;
 
   // Só com o servidor de teste da IA (desenvolvimento): no caderno livre, a dica do erro vem do modelo.
-  const tipoDoErro = resultado?.tipo_erro ?? null;
-  const notaDoErro = primeiroErroVisivel ? resultado?.linhas[primeiroErroVisivel - 1]?.nota : undefined;
+  const tipoDoErro = visto?.tipo_erro ?? null;
+  const notaDoErro = primeiroErroVisivel ? visto?.linhas[primeiroErroVisivel - 1]?.nota : undefined;
   const erroInterpretacao =
     !primeiroErroVisivel &&
     erroPendenteIdx === null &&
@@ -1184,7 +1209,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             {linhasVisiveis.length > 0 && (
               <ol className="caderno-linhas caderno-folha">
                 {linhasVisiveis.map(({ texto, i }) => {
-                  const r = resultado?.linhas[i];
+                  const r = visto?.linhas[i];
                   const estado = estadoDaLinha(i);
                   const nota = notaDaLinha(r);
                   return (
@@ -1199,11 +1224,15 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                             className="caderno-entrada"
                             value={texto}
                             onChange={(e) => mudarLinha(i, e.target.value)}
-                            onBlur={() => setEditando(null)}
+                            onBlur={() => {
+                              setEditando(null);
+                              void conferirAoVivo(linhasRef.current.findLastIndex((l) => l.trim()));
+                            }}
                             onKeyDown={(e) => {
                               if (e.key === "Enter" || e.key === "Escape") {
                                 focoBotaoPendente.current = i;
                                 setEditando(null);
+                                if (e.key === "Enter") void conferirAoVivo(linhasRef.current.findLastIndex((l) => l.trim()));
                               }
                             }}
                             readOnly={somenteLeitura}
@@ -1277,7 +1306,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       <section className="caderno-folha" aria-label="Sua resolução">
         <ol className="caderno-linhas">
           {linhas.map((texto, i) => {
-            const r = resultado?.linhas[i];
+            const r = visto?.linhas[i];
             const estado = estadoDaLinha(i);
             const nota = notaDaLinha(r);
             return (
@@ -1337,6 +1366,11 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
       </section>
       )}
 
+      {modo === "caneta" && !temTexto && linhasComTinta.some(Boolean) && !leitorDeLetra() && (
+        <p className="caderno-caneta-aviso" role="note">
+          Para conferir, toque em cada linha que você escreveu e digite a conta. Cada linha digitada é conferida na hora.
+        </p>
+      )}
       <div className="caderno-acoes">
         <button
           type="button"
@@ -1406,16 +1440,16 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         {resumo && (
           <p className={`caderno-resumo${primeiroErroVisivel ? " caderno-resumo--erro" : resumoAtencao ? " caderno-resumo--atencao" : ""}`}>{resumo}</p>
         )}
-        {primeiroErroVisivel && resultado && (
+        {primeiroErroVisivel && visto && (
           <CartaoDica
-            key={`${primeiroErroVisivel}-${resultado.tipo_erro}`}
+            key={`${primeiroErroVisivel}-${visto.tipo_erro}`}
             linha={primeiroErroVisivel}
-            tipo={resultado.tipo_erro}
+            tipo={visto.tipo_erro}
             contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
             texto={
               dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === primeiroErroVisivel
                 ? dicaServidor.texto
-                : resultado.linhas[primeiroErroVisivel - 1]?.nota === "enunciado"
+                : visto.linhas[primeiroErroVisivel - 1]?.nota === "enunciado"
                   ? DICA_COPIA
                   : undefined
             }
