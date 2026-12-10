@@ -4,6 +4,17 @@ import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
 import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
+import Icone, { type NomeIcone } from "./caderno/Icone";
+import IAguara from "./design/IAguara";
+
+const MENU: { href: string; rota: string; rotulo: string; icone: NomeIcone }[] = [
+  { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
+  { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
+  { href: "#/problemas", rota: "/problemas", rotulo: "Problemas", icone: "grade" },
+  { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
+  { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
+  { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
+];
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
 // Criados numa função para permitir tentar de novo se o carregamento falhar sem internet.
@@ -82,29 +93,21 @@ export default function App() {
         Pular para o conteúdo
       </a>
       <header className="topo">
-        <a href="#/" onClick={marcarBoasVindas}>
-          <img src="/simbolo.svg" alt="" width="28" height="28" />
+        <a className="topo-marca" href="#/" onClick={marcarBoasVindas}>
+          <IAguara tamanho={34} />
           Brasil Atlas
         </a>
         <nav className="topo-links" aria-label="Principal">
-          <a href="#/comecar" aria-current={caminho === "/comecar" || primeiraVisita ? "page" : undefined}>
-            Começar
-          </a>
-          <a href="#/jornada" aria-current={caminho === "/jornada" ? "page" : undefined}>
-            Jornada
-          </a>
-          <a href="#/problemas" aria-current={caminho === "/problemas" ? "page" : undefined}>
-            Problemas
-          </a>
-          <a href="#/conceitos" aria-current={caminho === "/conceitos" ? "page" : undefined}>
-            Conceitos
-          </a>
-          <a href="#/provas" aria-current={caminho === "/provas" ? "page" : undefined}>
-            Provas
-          </a>
-          <a href="#/estudos" aria-current={caminho === "/estudos" ? "page" : undefined}>
-            Estudos
-          </a>
+          {MENU.map((m) => (
+            <a
+              key={m.rota}
+              href={m.href}
+              aria-current={caminho === m.rota || (m.rota === "/comecar" && primeiraVisita) ? "page" : undefined}
+            >
+              <Icone nome={m.icone} tamanho={20} />
+              {m.rotulo}
+            </a>
+          ))}
         </nav>
         {!areaDoAluno && (
           <a
@@ -132,7 +135,7 @@ export default function App() {
         </div>
       )}
       <ErroRota chave={`${caminho}?${parametros.toString()}`} aoTentarDeNovo={() => setTentativa((n) => n + 1)}>
-        <Suspense fallback={<p style={{ padding: "3rem 1.25rem", textAlign: "center" }}>Abrindo...</p>}>
+        <Suspense fallback={<p className="carregando">Abrindo...</p>}>
           {caminho === "/caderno" ? (
             <CadernoPage
               key={parametros.toString()}
@@ -190,6 +193,20 @@ export default function App() {
           )}
         </Suspense>
       </ErroRota>
+      {!emAtividade && (
+        <footer className="rodape">
+          <div className="rodape__dentro">
+            <span className="rodape__marca">
+              <IAguara tamanho={30} />
+              Brasil Atlas
+            </span>
+            <p>
+              Matemática e matemática financeira com um caderno que confere cada linha. Gratuito para escolas públicas.
+              Nada aqui dá nota ao aluno.
+            </p>
+          </div>
+        </footer>
+      )}
     </>
   );
 }

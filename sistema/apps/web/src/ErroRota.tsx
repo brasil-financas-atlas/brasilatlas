@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import IAguara from "./design/IAguara";
 
 export function ehErroConexao(erro: unknown, online = typeof navigator === "undefined" ? true : navigator.onLine): boolean {
   if (!online) return true;
@@ -53,6 +54,7 @@ export default class ErroRota extends Component<Props, Estado> {
     const semConexao = ehErroConexao(this.state.erro);
     return (
       <main className="erro-rota" role="alert">
+        <IAguara expressao="orelhas_baixas" tamanho={88} />
         <p className="erro-rota__sobretitulo">{semConexao ? "Sem conexão" : "Algo deu errado"}</p>
         <h1>{semConexao ? "Sem conexão para abrir esta tela" : "Não foi possível abrir esta tela"}</h1>
         <p className="erro-rota__texto">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import SuaVez from "./SuaVez";
+import IAguara from "../design/IAguara";
 
 /*
  * Cena encenada da abertura: o aluno escreve linha por linha, o caderno confere cada uma,
@@ -350,21 +351,8 @@ export default function CadernoEmAcao() {
 
           {dicaAberta && (
             <div className="cena-dica" key={dicaAberta.alvo} role="note">
+              <IAguara expressao="pensando" tamanho={48} />
               <span className="cena-dica-rotulo">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
                 {dicaAberta.detecta}
               </span>
               <p>{dicaAberta.texto}</p>
@@ -373,22 +361,7 @@ export default function CadernoEmAcao() {
 
           {final && final.tipo === "final" && (
             <div className="cena-final" role="status">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" fill="currentColor" />
-                <path
-                  d="M7 12.5l3.5 3.5L17 9"
-                  stroke="#fff"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </svg>
+              <IAguara expressao="comemorando" tamanho={40} />
               {final.texto}
             </div>
           )}

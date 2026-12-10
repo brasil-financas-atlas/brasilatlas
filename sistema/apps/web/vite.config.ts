@@ -396,8 +396,8 @@ function otimizarHtmlInicial(): Plugin {
         };
         percorrer(raiz.fileName);
         if (js.size || css.size) {
-          // Na tela de apresentação (#/), o <h1> (LCP) usa Playfair Display 700 e compete com Caveat/Kalam.
-          const fontes = rota === "/" ? ["fontes/playfair-display-700.woff2"] : undefined;
+          // A fonte única (Bricolage Grotesque) desenha o <h1> (LCP) da apresentação.
+          const fontes = rota === "/" ? ["fontes/bricolage-grotesque.woff2"] : undefined;
           mapaRotas[rota] = fontes ? [Array.from(js), Array.from(css), fontes] : [Array.from(js), Array.from(css)];
         }
       }
