@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PERFIL, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import type { Checkin, PlanoTutor } from "../../../api/src/jornada";
 import Icone from "../caderno/Icone";
+import IAguara from "../design/IAguara";
 import { Faixa } from "../escola/Faixa";
 import { PROBLEMAS } from "../problemas";
 import { lerHistorico } from "./historico";
@@ -99,9 +100,7 @@ export default function JornadaPage() {
 
       <section className="jornada-tutor" aria-labelledby="plano-titulo" aria-busy={plano === null}>
         <div className="jornada-tutor__cabeca">
-          <span className="jornada-tutor__avatar" aria-hidden="true">
-            <Icone nome="mapa" tamanho={24} />
-          </span>
+          <IAguara expressao="atento" tamanho={64} className="jornada-tutor__avatar" />
           <div>
             <h2 id="plano-titulo">Plano da semana</h2>
             {plano && (
