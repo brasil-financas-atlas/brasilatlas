@@ -351,7 +351,8 @@ function otimizarHtmlInicial(): Plugin {
         const cssAsset = bundle[cssFile];
         if (cssAsset && cssAsset.type === "asset" && typeof cssAsset.source === "string") {
           html = html.replace(matchCss[0], `<style>${cssAsset.source}</style>`);
-          delete bundle[cssFile];
+          // O arquivo fica no build: chunks que importam componentes da entrada (o IAguará, por exemplo)
+          // listam este CSS no pré-carregamento. Apagado, a Cloudflare devolve HTML no lugar e a tela quebra.
         }
       }
 

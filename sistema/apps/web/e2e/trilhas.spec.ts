@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 
 /*
@@ -143,4 +146,16 @@ test("aula OBECON sem IA (ano sem IA): explicação pronta da equipe e nenhum pe
   await expect(q1).toContainText("quem vende absorve parte do imposto");
   await expect(page.getByText(/Do 6º ao 9º ano, a conversa com a IA/)).toBeVisible();
   expect(chamadas).toBe(0);
+});
+
+test("build: todo CSS que um chunk pré-carrega existe em dist (a Cloudflare devolve HTML no lugar de arquivo que falta)", () => {
+  const assets = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/assets");
+  const arquivos = new Set(fs.readdirSync(assets));
+  const faltando: string[] = [];
+  for (const nome of arquivos) {
+    if (!nome.endsWith(".js")) continue;
+    const codigo = fs.readFileSync(path.join(assets, nome), "utf8");
+    for (const m of codigo.matchAll(/"assets\/([^"]+\.css)"/g)) if (!arquivos.has(m[1]!)) faltando.push(`${nome} -> ${m[1]}`);
+  }
+  expect(faltando).toEqual([]);
 });
