@@ -1,4 +1,5 @@
 import {
+  aulaDoFoco,
   lerResumo,
   perfilValido,
   planoBase,
@@ -11,6 +12,7 @@ import {
 import type { TipoErro } from "../caderno/cas/tipos";
 import { TRILHA_BRHSIC } from "../estudos/trilha";
 import { PROBLEMAS } from "../problemas";
+import { aulaPorId } from "../trilhas/trilhas";
 import { lerHistorico, problemasQueTreinam, type Registro } from "./historico";
 import { lerRespostasLocais, sugerirProblemas } from "./perguntas";
 
@@ -86,6 +88,9 @@ export function montarResumo(
 
   return { perfil, diagnostico, erros, resolvidos: resolvidos.size, temas, diasAtivos7, checkin, candidatos };
 }
+
+/** A aula da trilha BRHSIC que o IAguará sugere para o foco de agora (regra fixa, sem IA). */
+export const aulaSugerida = (r: ResumoJornada) => aulaPorId(aulaDoFoco(r));
 
 /** Pode haver tutor escrito por IA para este perfil (a IA também precisa estar ligada no servidor). */
 export const podeTutorIA = (r: ResumoJornada) => tutorIAPermitido(r.perfil);
@@ -169,12 +174,15 @@ export function guardarConversa(lista: Troca[]): void {
   }
 }
 
-/** Pergunta ao tutor. null quando não deu (o aplicativo sugere o guia de conceitos). */
+/**
+ * Pergunta ao tutor. null quando não deu (o aplicativo sugere o guia de conceitos).
+ * Com "aula" (id da trilha), o servidor manda junto o texto da aula.
+ */
 export async function perguntarTutor(
   r: ResumoJornada,
   pergunta: string,
   conversa: Troca[],
-  buscar: typeof fetch = fetch,
+  { aula, buscar = fetch }: { aula?: string; buscar?: typeof fetch } = {},
 ): Promise<string | null> {
   try {
     const resp = await buscar("/v1/caderno/tutor", {
@@ -186,6 +194,7 @@ export async function perguntarTutor(
         resumo: r,
         pergunta: pergunta.slice(0, 300),
         conversa: conversa.slice(-4).map((t) => ({ de: t.de, texto: t.texto.slice(0, 900) })),
+        ...(aula ? { aula } : {}),
       }),
     });
     if (!resp.ok) return null;

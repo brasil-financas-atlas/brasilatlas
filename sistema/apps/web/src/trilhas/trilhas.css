@@ -17,6 +17,13 @@
 .trilha-brhsic p { margin: 0 0 .6rem; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
 .trilha-brhsic__link { font-weight: 800; color: var(--guara-escuro); }
 
+/* Sugestão do IAguará */
+.trilha-sugestao { display: flex; align-items: flex-start; gap: .6rem; margin: 0 0 1.5rem; padding: .9rem 1.1rem; border-radius: var(--raio-campo); background: var(--nevoa); line-height: 1.5; color: var(--folha); }
+.trilha-sugestao > svg { flex: none; margin-top: .2rem; color: var(--guara); }
+.trilha-sugestao a { font-weight: 800; color: var(--guara-escuro); }
+.trilha-sugestao--aula { background: var(--guara-claro); }
+.trilha-selo--iaguara { background: var(--guara); color: #fff; }
+
 /* Abas de matéria */
 .trilha-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: 0 0 1.5rem; padding: .35rem; border-radius: 22px; background: var(--nevoa); }
 .trilha-aba {
