@@ -39,6 +39,8 @@ describe("texto publicado", () => {
       expect(html).not.toMatch(/javascript:/i);
       // As fórmulas viram TeX para o KaTeX do site desenhar; não sobra HTML do KaTeX antigo.
       expect(html).not.toContain('class="katex');
+      // A página da aula já tem o h1; o texto começa abaixo dele.
+      expect(html).not.toMatch(/<h1\b/i);
     });
   }
 });

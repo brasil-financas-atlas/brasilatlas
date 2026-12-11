@@ -110,6 +110,15 @@ export function limpar(html) {
     .trim();
 }
 
+/** Tira o título repetido do começo do texto e rebaixa h1 para h2 (a página da aula já tem o seu h1). */
+export function arrumarTitulos(blocos, titulo) {
+  const normal = (s) => s.replace(/<[^>]+>/g, "").replace(/^\s*(Unidade|Aula)\s+\d+\s*[:.–-]\s*/i, "").trim().toLowerCase();
+  const saida = [...blocos];
+  const primeiro = /^\s*<(h[12])\b[^>]*>([\s\S]*?)<\/\1>\s*$/i.exec(saida[0] ?? "");
+  if (primeiro && normal(primeiro[2]) === normal(titulo)) saida.shift();
+  return saida.map((b) => b.replace(/<(\/?)h1\b/gi, "<$1h2"));
+}
+
 function contarPalavras(html) {
   const texto = html.replace(/<span class="atlas-tex"[^>]*>[\s\S]*?<\/span>/g, " x ").replace(/<[^>]+>/g, " ");
   return texto.split(/\s+/).filter(Boolean).length;
@@ -165,7 +174,7 @@ for (const { materia, sigla, dados } of MATERIAS) {
       if (temVideo) item.video = { ...(mp4 ? { mp4 } : {}), ...(youtube ? { youtube } : {}) };
 
       if (pronta) {
-        const blocos = captura.blocos.map((b) => limpar(trocarKatex(b))).filter(Boolean);
+        const blocos = arrumarTitulos(captura.blocos.map((b) => limpar(trocarKatex(b))).filter(Boolean), item.titulo);
         const palavras = blocos.reduce((n, b) => n + contarPalavras(b), 0);
         item.minutosLeitura = Math.max(1, Math.round(palavras / PALAVRAS_POR_MINUTO));
         fs.writeFileSync(
