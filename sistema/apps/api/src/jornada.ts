@@ -21,13 +21,25 @@ export function tutorIAPermitido(perfil: Record<string, string | undefined>): bo
   return ANOS_COM_TUTOR_IA.includes(perfil.ano ?? "");
 }
 
-const HABILIDADES: readonly Habilidade[] = ["porcentagem", "desconto", "juros_simples", "juros_compostos", "comparar_precos"];
+const HABILIDADES: readonly Habilidade[] = [
+  "porcentagem",
+  "desconto",
+  "juros_simples",
+  "juros_compostos",
+  "comparar_precos",
+  "oferta_demanda",
+  "custo_oportunidade",
+  "politica_monetaria",
+];
 export const NOME_HABILIDADE: Record<Habilidade, string> = {
   porcentagem: "porcentagem",
   desconto: "descontos",
   juros_simples: "juros simples",
   juros_compostos: "juros compostos",
   comparar_precos: "comparar preços",
+  oferta_demanda: "oferta e demanda",
+  custo_oportunidade: "custo de oportunidade",
+  politica_monetaria: "juros e inflação",
 };
 
 export type Checkin = "facil" | "ok" | "dificil";

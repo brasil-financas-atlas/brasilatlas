@@ -1,6 +1,5 @@
 import {
   corrigirDiagnostico,
-  DIAGNOSTICO,
   limparPerfil,
   VERSAO_PERGUNTAS,
   type Habilidade,
@@ -65,7 +64,7 @@ export function guardarRespostasLocais(
   enviada = false,
 ): RespostasLocais {
   const perfil = limparPerfil(perfilBruto);
-  const resultado = corrigirDiagnostico(diagnosticoBruto);
+  const resultado = corrigirDiagnostico(diagnosticoBruto, perfil);
   const entrada: PerguntasEntrada = {
     versao: VERSAO_PERGUNTAS,
     perfil,
@@ -75,7 +74,7 @@ export function guardarRespostasLocais(
     entrada,
     resultado,
     acertos: resultado.filter((r) => r.confere).length,
-    total: DIAGNOSTICO.length,
+    total: resultado.length,
     enviada,
   };
   try {
@@ -118,6 +117,10 @@ const POR_HABILIDADE: Record<Habilidade, string[]> = {
   juros_simples: ["simples-ou-compostos"],
   juros_compostos: ["juros-compostos-1", "juros-compostos-2"],
   comparar_precos: ["parcelado-no-cartao", "desconto-sucessivo"],
+  // Economia não tem problema de conta no banco: o que ela muda é a trilha (trilhas/minha.ts).
+  oferta_demanda: [],
+  custo_oportunidade: [],
+  politica_monetaria: [],
 };
 
 const POR_INTERESSE: Record<string, string[]> = {

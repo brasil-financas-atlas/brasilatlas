@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { DIAGNOSTICO, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
+import { DIAGNOSTICO, diagnosticoAplicavel, HABILIDADES_ECONOMIA, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import BalaoIAguara from "../design/BalaoIAguara";
@@ -55,6 +55,38 @@ export default function PerguntasPage() {
   const [enviando, setEnviando] = useState(false);
   const [puladosPerfil, setPuladosPerfil] = useState<Set<string>>(() => new Set());
   const [puladosDiag, setPuladosDiag] = useState<Set<string>>(() => new Set());
+  const [textoLivre, setTextoLivre] = useState("");
+  const [minha, setMinha] = useState<{ fala: string; ajustando: boolean } | null>(null);
+
+  // Trilha pessoal: a regra monta na hora; a IA (se puder) ajusta depois. O módulo é carregado só aqui.
+  const montarTrilha = async (salvoAgora: RespostasLocais, texto: string) => {
+    const m = await import("../trilhas/minha");
+    const perfilLimpo = salvoAgora.entrada.perfil;
+    const regra = m.montarPorRegra(perfilLimpo, salvoAgora.resultado);
+    m.guardarMinhaTrilha(regra);
+    const podeIA = (await import("../../../api/src/jornada")).tutorIAPermitido(perfilLimpo);
+    setMinha({ fala: regra.fala, ajustando: podeIA });
+    if (!podeIA) return;
+    const escolha = await m.pedirEscolhaIA(perfilLimpo, salvoAgora.resultado, texto);
+    if (escolha) {
+      const ajustada = m.aplicarEscolha(perfilLimpo, salvoAgora.resultado, escolha);
+      m.guardarMinhaTrilha(ajustada);
+      setMinha({ fala: ajustada.fala, ajustando: false });
+    } else {
+      setMinha({ fala: regra.fala, ajustando: false });
+    }
+  };
+
+  // Quem volta para o resultado vê a trilha que já estava guardada (ou ganha uma pela regra).
+  useEffect(() => {
+    if (etapa !== "resultado" || minha || !salvo) return;
+    void import("../trilhas/minha").then((m) => {
+      const guardada = m.lerMinhaTrilha();
+      if (guardada) setMinha({ fala: guardada.fala, ajustando: false });
+      else void montarTrilha(salvo, "");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapa, salvo]);
 
   const irParaInicioDoSite = () => {
     marcarBoasVindas();
@@ -63,8 +95,10 @@ export default function PerguntasPage() {
 
   const concluirDiagnostico = async () => {
     setEnviando(true);
-    const lista = DIAGNOSTICO.map((q) => ({ id: q.id, resposta: respostas[q.id] ?? "" }));
+    const lista = diagnosticoAplicavel(perfil).map((q) => ({ id: q.id, resposta: respostas[q.id] ?? "" }));
     const local = guardarRespostasLocais(perfil, lista, false);
+    setMinha(null);
+    void montarTrilha(local, textoLivre);
     const situacao = await enviarPerguntasPendentes();
     setSalvo(lerRespostasLocais() ?? local);
     setEnvio(situacao);
@@ -89,7 +123,7 @@ export default function PerguntasPage() {
         <div className="conv-entrada__texto">
           <h1>Oi, eu sou o IAguará.</h1>
           <p className="conv-entrada__lead">
-            Vou te fazer umas perguntas rápidas e cinco continhas para montar o seu caminho. Sem nome, sem idade e sem nota.
+            Vou te fazer umas perguntas rápidas e algumas continhas para montar a sua trilha. Sem nome, sem idade e sem nota.
             Leva uns três minutos.
           </p>
           <div className="conv-entrada__escolhas">
@@ -120,7 +154,7 @@ export default function PerguntasPage() {
       <Conversa
         parte="Parte 1 de 2: sobre você"
         feitas={feitas.length}
-        total={feitas.length + (atual ? 1 : 0) + DIAGNOSTICO.length}
+        total={feitas.length + (atual ? 1 : 0) + diagnosticoAplicavel(perfil).length}
         historico={feitas.map((p) => ({
           id: p.id,
           pergunta: p.texto,
@@ -139,7 +173,18 @@ export default function PerguntasPage() {
             />
           ) : (
             <BalaoIAguara expressao="comemorando" vivo>
-              <p>Valeu! Agora cinco continhas rápidas. Não vale nota, e pode pular a que não souber.</p>
+              <p>Valeu! Se quiser, me conte em uma frase o que você quer aprender ou onde quer chegar. É opcional.</p>
+              <label className="perg-livre">
+                <span className="visualmente-oculto">O que você quer aprender (opcional)</span>
+                <textarea
+                  value={textoLivre}
+                  maxLength={300}
+                  rows={2}
+                  onChange={(e) => setTextoLivre(e.target.value)}
+                  placeholder="Ex.: quero ir bem na OBECON e entender por que tudo fica mais caro"
+                />
+                <span className="perg-livre__nota">Não escreva seu nome, escola ou contato. Depois vêm {diagnosticoAplicavel(perfil).length > 5 ? "cinco continhas e três perguntas de economia" : "cinco continhas rápidas"}, sem nota.</span>
+              </label>
             </BalaoIAguara>
           )
         }
@@ -159,9 +204,10 @@ export default function PerguntasPage() {
   }
 
   if (etapa === "diagnostico") {
-    const atual = DIAGNOSTICO.find((q) => !(q.id in respostas) && !puladosDiag.has(q.id));
-    const feitas = DIAGNOSTICO.filter((q) => q !== atual && (q.id in respostas || puladosDiag.has(q.id)));
-    const n = atual ? DIAGNOSTICO.indexOf(atual) + 1 : DIAGNOSTICO.length;
+    const diag = diagnosticoAplicavel(perfil);
+    const atual = diag.find((q) => !(q.id in respostas) && !puladosDiag.has(q.id));
+    const feitas = diag.filter((q) => q !== atual && (q.id in respostas || puladosDiag.has(q.id)));
+    const n = atual ? diag.indexOf(atual) + 1 : diag.length;
     const mudar = (id: string) => {
       setRespostas(({ [id]: _, ...resto }) => resto);
       setPuladosDiag((s) => new Set([...s].filter((x) => x !== id)));
@@ -170,7 +216,7 @@ export default function PerguntasPage() {
       <Conversa
         parte="Parte 2 de 2: continhas"
         feitas={feitas.length + 5}
-        total={DIAGNOSTICO.length + 5}
+        total={diag.length + 5}
         historico={feitas.map((q) => ({
           id: q.id,
           pergunta: q.enunciado,
@@ -181,7 +227,7 @@ export default function PerguntasPage() {
           atual ? (
             <PerguntaAtual
               chave={atual.id}
-              rotulo={`Conta ${n} de ${DIAGNOSTICO.length}: ${atual.nome}`}
+              rotulo={`${HABILIDADES_ECONOMIA.includes(atual.habilidade) ? "Pergunta" : "Conta"} ${n} de ${diag.length}: ${atual.nome}`}
               texto={atual.enunciado}
               opcoes={atual.tipo === "escolha" ? atual.opcoes : undefined}
               numero={atual.tipo === "numero"}
@@ -227,12 +273,23 @@ export default function PerguntasPage() {
         </div>
       </div>
 
+      <a className="perg-jornada perg-jornada--trilha" href="#/trilhas/minha" aria-busy={minha?.ajustando ?? true}>
+        <span className="perg-jornada__icone" aria-hidden="true">
+          <Icone nome="caderno" tamanho={22} />
+        </span>
+        <span className="perg-jornada__texto" aria-live="polite">
+          <strong>{minha?.ajustando ? "O IAguará está ajustando a sua trilha..." : "Sua trilha está pronta"}</strong>
+          <span>{minha?.fala ?? "Montando a trilha com as suas respostas..."}</span>
+        </span>
+        <Icone nome="seta" />
+      </a>
+
       <a className="perg-jornada" href="#/jornada">
         <span className="perg-jornada__icone" aria-hidden="true">
           <Icone nome="mapa" tamanho={22} />
         </span>
         <span className="perg-jornada__texto">
-          <strong>Seu plano com o tutor está pronto</strong>
+          <strong>Seu plano com o tutor</strong>
           <span>Foco da semana, próximo problema e um tutor para tirar dúvidas.</span>
         </span>
         <Icone nome="seta" />

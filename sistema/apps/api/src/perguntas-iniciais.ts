@@ -10,7 +10,7 @@ import { conferirFinal } from "./conferencia.js";
  * O gabarito do diagnóstico fica no aparelho de propósito: é uma sondagem, não vale nota.
  */
 
-export const VERSAO_PERGUNTAS = 2;
+export const VERSAO_PERGUNTAS = 3;
 
 export interface PerguntaPerfil {
   id: string;
@@ -47,11 +47,23 @@ export const PERFIL = [
     texto: "Para que você quer aprender isso?",
     ajuda: "O plano muda conforme o objetivo.",
     opcoes: [
-      { valor: "competicao", rotulo: "Competição, como a BRHSIC" },
+      { valor: "competicao", rotulo: "Competição, como BRHSIC ou OBECON" },
       { valor: "vestibular", rotulo: "Vestibular ou ENEM" },
       { valor: "escola", rotulo: "Ir melhor nas aulas" },
       { valor: "vida", rotulo: "Cuidar do meu dinheiro" },
       { valor: "curiosidade", rotulo: "Curiosidade" },
+    ],
+  },
+  {
+    id: "alvo",
+    texto: "Qual competição?",
+    ajuda: "A trilha junta aulas da competição escolhida.",
+    quando: { id: "objetivo", valor: "competicao" },
+    opcoes: [
+      { valor: "obecon", rotulo: "OBECON, a olimpíada de economia" },
+      { valor: "brhsic", rotulo: "BRHSIC, a de investimentos" },
+      { valor: "as_duas", rotulo: "As duas" },
+      { valor: "nao_sei", rotulo: "Ainda não sei" },
     ],
   },
   {
@@ -130,7 +142,18 @@ export function perguntaSeAplica(p: PerguntaPerfil, respostas: Record<string, st
   return !p.quando || respostas[p.quando.id] === p.quando.valor;
 }
 
-export type Habilidade = "porcentagem" | "desconto" | "juros_simples" | "juros_compostos" | "comparar_precos";
+export type Habilidade =
+  | "porcentagem"
+  | "desconto"
+  | "juros_simples"
+  | "juros_compostos"
+  | "comparar_precos"
+  | "oferta_demanda"
+  | "custo_oportunidade"
+  | "politica_monetaria";
+
+/** Habilidades das 3 questões de economia, que só aparecem para quem vai fazer a OBECON (ou ainda não sabe). */
+export const HABILIDADES_ECONOMIA: readonly Habilidade[] = ["oferta_demanda", "custo_oportunidade", "politica_monetaria"];
 
 export type QuestaoDiagnostico =
   | { id: string; habilidade: Habilidade; nome: string; enunciado: string; tipo: "numero"; gabarito: string }
@@ -142,6 +165,8 @@ export type QuestaoDiagnostico =
       tipo: "escolha";
       opcoes: readonly { valor: string; rotulo: string }[];
       gabarito: string;
+      /** Só aparece para quem vai fazer a OBECON ou ainda não escolheu a competição. */
+      economia?: true;
     };
 
 export const DIAGNOSTICO: readonly QuestaoDiagnostico[] = [
@@ -190,7 +215,60 @@ export const DIAGNOSTICO: readonly QuestaoDiagnostico[] = [
     ],
     gabarito: "cinco",
   },
+  {
+    id: "e1",
+    habilidade: "oferta_demanda",
+    nome: "Oferta e demanda",
+    enunciado: "Uma geada destrói parte da safra de café e nada mais muda. O que acontece com o preço do café?",
+    tipo: "escolha",
+    opcoes: [
+      { valor: "sobe", rotulo: "Sobe" },
+      { valor: "cai", rotulo: "Cai" },
+      { valor: "igual", rotulo: "Não muda" },
+    ],
+    gabarito: "sobe",
+    economia: true,
+  },
+  {
+    id: "e2",
+    habilidade: "custo_oportunidade",
+    nome: "Custo de oportunidade",
+    enunciado:
+      "No sábado você pode trabalhar numa feira e ganhar R$ 120, ou ir a um show que custa R$ 50. Contando tudo, quanto custa ir ao show?",
+    tipo: "escolha",
+    opcoes: [
+      { valor: "50", rotulo: "R$ 50" },
+      { valor: "120", rotulo: "R$ 120" },
+      { valor: "170", rotulo: "R$ 170" },
+    ],
+    gabarito: "170",
+    economia: true,
+  },
+  {
+    id: "e3",
+    habilidade: "politica_monetaria",
+    nome: "Juros e inflação",
+    enunciado: "Para segurar uma inflação alta, o que o Banco Central costuma fazer com a taxa Selic?",
+    tipo: "escolha",
+    opcoes: [
+      { valor: "sobe", rotulo: "Sobe a Selic" },
+      { valor: "desce", rotulo: "Baixa a Selic" },
+      { valor: "igual", rotulo: "Deixa igual e imprime mais dinheiro" },
+    ],
+    gabarito: "sobe",
+    economia: true,
+  },
 ];
+
+/** Vai fazer a OBECON ou ainda não sabe: entra o diagnóstico de economia. */
+export const querEconomia = (perfil: Record<string, string | undefined>) =>
+  perfil.objetivo === "competicao" && (perfil.alvo === "obecon" || perfil.alvo === "as_duas" || perfil.alvo === "nao_sei");
+
+/** Questões do diagnóstico que valem para este perfil, na ordem. */
+export function diagnosticoAplicavel(perfil: Record<string, string | undefined>): readonly QuestaoDiagnostico[] {
+  const economia = querEconomia(perfil);
+  return DIAGNOSTICO.filter((q) => !("economia" in q && q.economia) || economia);
+}
 
 export type RespostasPerfil = Partial<Record<(typeof PERFIL)[number]["id"], string>>;
 
@@ -216,10 +294,17 @@ export function limparPerfil(bruto: Record<string, string | undefined>): Respost
   return limpo as RespostasPerfil;
 }
 
-/** Confere o diagnóstico. Questões desconhecidas são ignoradas; as que faltam contam como puladas. */
-export function corrigirDiagnostico(respostas: readonly RespostaDiagnostico[]): ResultadoQuestao[] {
+/**
+ * Confere o diagnóstico. Questões desconhecidas são ignoradas; as que faltam contam como puladas.
+ * Com o perfil, só entram as questões que valem para ele (as de economia dependem da competição).
+ */
+export function corrigirDiagnostico(
+  respostas: readonly RespostaDiagnostico[],
+  perfil?: Record<string, string | undefined>,
+): ResultadoQuestao[] {
   const porId = new Map(respostas.map((r) => [r.id, r.resposta.trim().slice(0, 60)]));
-  return DIAGNOSTICO.map((q) => {
+  const questoes = perfil ? diagnosticoAplicavel(perfil) : DIAGNOSTICO;
+  return questoes.map((q) => {
     const resposta = porId.get(q.id) ?? "";
     let confere = false;
     if (resposta) {

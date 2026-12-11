@@ -3,12 +3,12 @@ import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
 import { lerEstudadas } from "./progresso";
-import { aulasAbertas, modulosDaTrilha, NOME_MATERIA, rotaAula, ROTULO_ESTADO, temPagina, TRILHA_BRHSIC_COMPLETA } from "./trilhas";
+import { aulasAbertas, modulosDaTrilha, NOME_MATERIA, rotaAula, ROTA_TRILHAS, ROTULO_ESTADO, temPagina, TRILHA_BRHSIC_COMPLETA, trilhaPorId } from "./trilhas";
 import type { AulaCatalogo } from "./tipos";
 import "../escola/escola.css";
 import "./trilhas.css";
 
-/* Aba "Trilha BRHSIC completa": todas as aulas, módulo a módulo, para quem quer ir além da trilha sugerida. */
+/* Uma trilha inteira (BRHSIC ou OBECON): todas as aulas, módulo a módulo. */
 
 function Selos({ aula }: { aula: AulaCatalogo }) {
   return (
@@ -30,9 +30,9 @@ function Selos({ aula }: { aula: AulaCatalogo }) {
   );
 }
 
-export default function TrilhaPage() {
+export default function TrilhaPage({ trilhaId }: { trilhaId?: string }) {
   const raiz = useRevelar<HTMLElement>();
-  const trilha = TRILHA_BRHSIC_COMPLETA;
+  const trilha = trilhaPorId(trilhaId) ?? TRILHA_BRHSIC_COMPLETA;
   const modulos = modulosDaTrilha(trilha);
   const abertas = aulasAbertas(trilha);
   const estudadas = useMemo(() => lerEstudadas(), []);
@@ -44,19 +44,20 @@ export default function TrilhaPage() {
   return (
     <main className="escola-pagina trilha" ref={raiz}>
       <Faixa
+        voltar={{ href: ROTA_TRILHAS, rotulo: "Trilhas" }}
         sobretitulo="Trilhas"
         titulo={trilha.titulo}
         detalhe={
           <span>
-            {trilha.descricao} Hoje são {abertas.length} aulas abertas ({comVideo} com vídeo) de {total} planejadas. As
+            {trilha.descricao} Hoje são {abertas.length} aulas abertas{comVideo ? ` (${comVideo} com vídeo)` : ""} de {total} planejadas. As
             outras aparecem aqui assim que a equipe terminar.
           </span>
         }
         atalhos={[
           ...(proxima
-            ? [{ rotulo: feitas ? "Continuar de onde parei" : "Começar pela primeira aula", icone: "seta" as const, href: rotaAula(proxima.id), destaque: true }]
+            ? [{ rotulo: feitas ? "Continuar de onde parei" : "Começar pela primeira aula", icone: "seta" as const, href: rotaAula(proxima.id, trilha), destaque: true }]
             : []),
-          { rotulo: "Trilha sugerida pelo IAguará", icone: "mapa", href: "#/jornada" },
+          { rotulo: "Minha trilha, montada pelo IAguará", icone: "mapa", href: "#/trilhas/minha" },
         ]}
       />
 
@@ -112,7 +113,7 @@ export default function TrilhaPage() {
                     return (
                       <li key={aula.id} className={`trilha-aula trilha-aula--${aula.estado}${estudada ? " trilha-aula--estudada" : ""}`}>
                         {temPagina(aula) ? (
-                          <a className="trilha-aula__link" href={rotaAula(aula.id)}>
+                          <a className="trilha-aula__link" href={rotaAula(aula.id, trilha)}>
                             {conteudo}
                             <Icone nome="seta" tamanho={18} />
                           </a>

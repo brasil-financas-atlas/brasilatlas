@@ -1,0 +1,426 @@
+/* Aula OBECON. Mesma leitura do texto das aulas BRHSIC, com quadros, passos, exercícios e as ajudas do IAguará. */
+
+.rica {
+  max-width: 50rem;
+  font-size: 1.04rem;
+  line-height: 1.65;
+}
+
+.rica-chamada {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding-left: 1rem;
+  border-left: 5px solid var(--guara);
+  margin: 1.5rem 0;
+}
+
+.rica-sumario {
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  padding: 0.8rem 1.1rem;
+  margin-bottom: 1.5rem;
+  background: var(--nevoa);
+}
+
+.rica-sumario > p {
+  margin: 0 0 0.3rem;
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rica-sumario ol {
+  margin: 0;
+  padding-left: 1.3rem;
+  columns: 2 16rem;
+}
+
+.rica-sumario a {
+  color: var(--folha);
+  font-weight: 600;
+}
+
+.rica-secao {
+  scroll-margin-top: 5rem;
+  margin-top: 2.4rem;
+}
+
+.rica-secao h2,
+.rica-dia h2,
+.rica-duvida h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0 0 0.8rem;
+}
+
+.rica-tex--bloco {
+  display: block;
+  overflow-x: auto;
+  padding: 0.3rem 0;
+}
+
+.rica-quadro {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--raio-cartao);
+  border: 2px solid var(--folha);
+  background: var(--papel);
+}
+
+.rica-quadro p {
+  margin: 0.35rem 0;
+}
+
+.rica-quadro__tipo {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rica-quadro__titulo {
+  font-weight: 800;
+  font-size: 1.08rem;
+}
+
+.rica-quadro--ideia {
+  background: var(--capim-claro);
+  border-color: var(--capim);
+}
+
+.rica-quadro--exemplo {
+  background: var(--nevoa);
+  border-color: var(--folha);
+}
+
+.rica-quadro--cuidado {
+  background: var(--erro-claro);
+  border-color: var(--erro);
+}
+
+.rica-quadro--obecon {
+  background: var(--guara-claro);
+  border-color: var(--guara);
+}
+
+.rica-quadro--historia {
+  background: var(--certo-claro);
+  border-color: var(--certo);
+}
+
+.rica-formula {
+  margin: 1.2rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: var(--raio-campo);
+  background: var(--nevoa);
+  text-align: center;
+}
+
+.rica-formula__legenda {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+}
+
+.rica-tabela {
+  overflow-x: auto;
+  margin: 1.2rem 0;
+}
+
+.rica-tabela table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: 0.95rem;
+}
+
+.rica-tabela caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.rica-tabela th,
+.rica-tabela td {
+  border-bottom: 1px solid var(--linha);
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rica-tabela thead th {
+  border-bottom: 2px solid var(--folha);
+}
+
+.rica-passos {
+  margin: 1.4rem 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--raio-cartao);
+  border: 2px dashed var(--folha);
+}
+
+.rica-passos__titulo {
+  font-weight: 800;
+  margin: 0 0 0.4rem;
+}
+
+.rica-passos ol {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.rica-passos li {
+  margin: 0.35rem 0;
+}
+
+/* Exercícios */
+.rica-exercicios {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.4rem;
+}
+
+.rica-exercicio {
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sola) var(--sola) 0 var(--folha);
+  background: var(--papel);
+}
+
+.rica-exercicio__numero {
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--guara-escuro);
+  margin: 0;
+}
+
+.rica-alternativas {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.8rem 0;
+}
+
+.rica-alternativa {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  text-align: left;
+  font: inherit;
+  font-size: 0.98rem;
+  padding: 0.6rem 0.7rem;
+  min-height: 44px;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+  color: var(--folha);
+  cursor: pointer;
+}
+
+.rica-alternativa:hover:not(:disabled) {
+  border-color: var(--folha);
+}
+
+.rica-alternativa:disabled {
+  cursor: default;
+}
+
+.rica-alternativa__letra {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid var(--folha);
+  font-weight: 800;
+}
+
+.rica-alternativa--certa {
+  border-color: var(--certo);
+  background: var(--certo-claro);
+}
+
+.rica-alternativa--certa .rica-alternativa__letra {
+  background: var(--certo);
+  border-color: var(--certo);
+  color: var(--papel);
+}
+
+.rica-alternativa--errada {
+  border-color: var(--erro);
+  background: var(--erro-claro);
+}
+
+.rica-retorno {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--raio-campo);
+  margin: 0.4rem 0;
+}
+
+.rica-retorno p {
+  margin: 0.3rem 0;
+}
+
+.rica-retorno--certo {
+  background: var(--certo-claro);
+}
+
+.rica-retorno--errado {
+  background: var(--nevoa);
+}
+
+.rica-explicar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.rica-explicar label {
+  flex: 1 1 18rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.rica-explicar input,
+.rica-dia__form textarea {
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.55rem 0.7rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+  color: var(--folha);
+}
+
+.rica-resolucao {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--raio-campo);
+  background: var(--capim-claro);
+}
+
+.rica-resolucao summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+/* Falas do IAguará */
+.rica-fala {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  margin: 0.8rem 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--raio-cartao);
+  border: 2px solid var(--folha);
+  background: var(--papel);
+}
+
+.rica-fala p {
+  margin: 0;
+}
+
+.rica-fala__nota {
+  font-size: 0.8rem;
+  margin-top: 0.4rem !important;
+  opacity: 0.8;
+}
+
+.rica-aviso-ia {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--raio-campo);
+  background: var(--nevoa);
+  font-size: 0.92rem;
+}
+
+.rica-dia,
+.rica-duvida {
+  margin-top: 2.6rem;
+  padding: 1.2rem;
+  border-radius: var(--raio-cartao);
+  border: 2px solid var(--folha);
+  background: var(--capim-claro);
+}
+
+.rica-duvida {
+  background: var(--nevoa);
+}
+
+.rica-dia__topo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.rica-dia__topo p {
+  margin: 0;
+}
+
+.rica-dia__form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: stretch;
+  margin-top: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.rica-dia__form textarea {
+  flex: 1 1 18rem;
+  resize: vertical;
+  min-height: 3rem;
+}
+
+.rica-dia__exemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.rica-chip {
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 0.35rem 0.8rem;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid var(--folha);
+  background: var(--papel);
+  color: var(--folha);
+  cursor: pointer;
+}
+
+.rica-conversa {
+  list-style: none;
+  padding: 0;
+  margin: 0.8rem 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rica-conversa__fala {
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--raio-campo);
+  max-width: 85%;
+}
+
+.rica-conversa__fala--aluno {
+  justify-self: end;
+  background: var(--folha);
+  color: var(--papel);
+}
+
+.rica-conversa__fala--iaguara {
+  background: var(--papel);
+  border: 2px solid var(--folha);
+}
