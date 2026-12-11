@@ -15,7 +15,7 @@ const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone:
   { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
   { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
   { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
-  { href: "#/trilha-brhsic", rota: "/trilha-brhsic", rotulo: "Trilha BRHSIC", curto: "BRHSIC", icone: "pauta" },
+  { href: "#/trilha-brhsic", rota: "/trilha-brhsic", rotulo: "Trilha BRHSIC", curto: "BRHSIC", icone: "caderno" },
 ];
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
