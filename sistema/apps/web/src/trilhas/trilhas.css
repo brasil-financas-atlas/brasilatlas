@@ -1,5 +1,22 @@
 /* Trilha (#/trilha-brhsic) e moldura da página de aula. O texto da aula fica em aula-texto.css. */
 
+/* Quem é a BRHSIC */
+.trilha-brhsic {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+  align-items: center;
+  margin: 0 0 1.75rem;
+  padding: 1.4rem 1.6rem;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+}
+.trilha-brhsic__logo { display: block; width: 100%; max-width: 13rem; height: auto; }
+.trilha .trilha-brhsic h2 { margin: 0 0 .5rem; font-size: var(--t4); }
+.trilha-brhsic p { margin: 0 0 .6rem; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
+.trilha-brhsic__link { font-weight: 800; color: var(--guara-escuro); }
+
 /* Abas de matéria */
 .trilha-abas { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0 0 1.5rem; padding: .35rem; border-radius: 22px; background: var(--nevoa); }
 .trilha-aba {
@@ -205,6 +222,8 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 }
 
 @media (max-width: 560px) {
+  .trilha-brhsic { grid-template-columns: 1fr; padding: 1.1rem; }
+  .trilha-brhsic__logo { max-width: 10rem; }
   .trilha-modulo { padding: 1rem; }
   .trilha-aba { font-size: var(--t2); }
   .aula-vizinhas { grid-template-columns: 1fr; }

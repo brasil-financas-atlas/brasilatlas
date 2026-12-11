@@ -24,6 +24,32 @@ import "./trilhas.css";
  * matéria, módulo a módulo, para quem quer ir além da trilha sugerida pelo IAguará.
  */
 
+/** Quem é a BRHSIC: logo e texto do site antigo (BRHSIC Academy Online), para o aluno saber para que é a trilha. */
+function SobreBrhsic() {
+  return (
+    <section className="trilha-brhsic revelar" aria-labelledby="brhsic-titulo">
+      <img className="trilha-brhsic__logo" src="/marcas/brhsic.png" alt="BRHSIC" width={445} height={120} />
+      <div>
+        <h2 id="brhsic-titulo">Quem é a BRHSIC</h2>
+        <p>
+          A BRHSIC (Brazilian High School Investment Competition) é uma organização de estudantes que faz a maior
+          competição de investimentos do ensino médio da América Latina. Na competição, cada equipe analisa empresas, monta
+          uma carteira e escreve um relatório de análise, como fazem os analistas do mercado.
+        </p>
+        <p>
+          Para se preparar, existe a BRHSIC Academy, gratuita e conduzida pelos próprios alunos. As aulas desta trilha vêm
+          da BRHSIC Academy Online, a plataforma de estudo que a equipe do Brasil Atlas fez para a Academy.
+        </p>
+        <a className="trilha-brhsic__link" href="https://brhsic.com" target="_blank" rel="noreferrer">
+          Conheça a BRHSIC
+          <span aria-hidden="true"> ↗</span>
+          <span className="visualmente-oculto"> (abre em outra aba)</span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function Selos({ aula }: { aula: AulaCatalogo }) {
   return (
     <span className="trilha-selos">
@@ -81,6 +107,8 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
           { rotulo: "Trilha sugerida pelo IAguará", icone: "mapa", href: "#/jornada" },
         ]}
       />
+
+      <SobreBrhsic />
 
       <nav className="trilha-abas" aria-label="Matéria">
         {MATERIAS.map((m) => (
