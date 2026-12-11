@@ -210,6 +210,19 @@ describe("minha trilha", () => {
     expect(t.fala).toBe("Começamos pelos jogos.");
   });
 
+  it("questão pulada não vira tropeço; na OBECON o tropeço de economia vem antes do de matemática", () => {
+    const pulou = (h: ResultadoQuestao["habilidade"]): ResultadoQuestao => ({ id: h, habilidade: h, resposta: "", confere: false });
+    const t = montarPorRegra(
+      { objetivo: "competicao", alvo: "obecon" },
+      [pulou("juros_simples"), pulou("juros_compostos"), r("oferta_demanda", false)],
+      agora,
+    );
+    expect(t.modulos[0]).toEqual({ id: "eco-2", modo: "estudar", motivo: "diagnostico" });
+    expect(t.modulos.find((m) => m.id === "mat-2")?.motivo).toBe("competicao");
+    const duas = montarPorRegra({ objetivo: "competicao", alvo: "as_duas" }, [r("juros_compostos", false), r("oferta_demanda", false)], agora);
+    expect(duas.modulos.slice(0, 2).map((m) => m.id)).toEqual(["eco-2", "mat-1"]);
+  });
+
   it("mesma entrada, mesma trilha", () => {
     const a = montarPorRegra({ objetivo: "curiosidade" }, [r("porcentagem", false)], agora);
     const b = montarPorRegra({ objetivo: "curiosidade" }, [r("porcentagem", false)], agora);

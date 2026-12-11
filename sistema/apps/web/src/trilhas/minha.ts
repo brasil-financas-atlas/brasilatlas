@@ -70,21 +70,29 @@ export function competicoesDoPerfil(perfil: Record<string, string | undefined>):
   return ["brhsic", "obecon"];
 }
 
-/** Ordem com prioridade, sem furar pré-requisito: pega sempre o primeiro da fila de prioridade que já pode entrar. */
+/**
+ * Ordem com prioridade, sem furar pré-requisito: segue a fila de prioridade e, quando um módulo depende de outro
+ * que ainda não entrou, coloca o pré-requisito logo antes dele.
+ */
 export function ordenar(ids: string[], prioridade: string[]): string[] {
   const conjunto = new Set(ids);
   const fila = [...new Set([...prioridade.filter((id) => conjunto.has(id)), ...ids])];
   const feitos: string[] = [];
-  while (fila.length) {
-    const i = fila.findIndex((id) => (PRE_REQUISITOS[id] ?? []).every((p) => !conjunto.has(p) || feitos.includes(p)));
-    const [escolhido] = fila.splice(i === -1 ? 0 : i, 1);
-    feitos.push(escolhido!);
-  }
+  const visitando = new Set<string>();
+  const colocar = (id: string) => {
+    if (feitos.includes(id) || visitando.has(id)) return;
+    visitando.add(id);
+    for (const p of PRE_REQUISITOS[id] ?? []) if (conjunto.has(p)) colocar(p);
+    visitando.delete(id);
+    feitos.push(id);
+  };
+  for (const id of fila) colocar(id);
   return feitos;
 }
 
+/** Respondeu e errou. Questão pulada não conta como tropeço (não sabemos o motivo do pulo). */
 const errou = (resultado: readonly ResultadoQuestao[], ...habilidades: string[]) =>
-  resultado.some((r) => habilidades.includes(r.habilidade) && !r.confere);
+  resultado.some((r) => habilidades.includes(r.habilidade) && r.resposta.trim() !== "" && !r.confere);
 const acertouTudo = (resultado: readonly ResultadoQuestao[], ...habilidades: string[]) => {
   const daqui = resultado.filter((r) => habilidades.includes(r.habilidade));
   return daqui.length > 0 && daqui.every((r) => r.confere);
@@ -111,16 +119,22 @@ function montar(a: Ajustes): ModuloMinha[] {
 function ajustesDaRegra(perfil: Record<string, string | undefined>, resultado: readonly ResultadoQuestao[]): Ajustes {
   const enfase = new Map<string, Motivo>();
   const revisar = new Set<string>();
-  if (errou(resultado, "porcentagem", "desconto", "comparar_precos")) enfase.set("mat-1", "diagnostico");
-  if (errou(resultado, "juros_simples", "juros_compostos")) enfase.set("mat-2", "diagnostico");
-  if (errou(resultado, "custo_oportunidade")) enfase.set("eco-1", "diagnostico");
-  if (errou(resultado, "oferta_demanda")) enfase.set("eco-2", "diagnostico");
-  if (errou(resultado, "politica_monetaria")) enfase.set("eco-7", "diagnostico");
+  const competicoes = competicoesDoPerfil(perfil);
+  const tropecosMatematica: string[] = [];
+  const tropecosEconomia: string[] = [];
+  if (errou(resultado, "porcentagem", "desconto", "comparar_precos")) tropecosMatematica.push("mat-1");
+  if (errou(resultado, "juros_simples", "juros_compostos")) tropecosMatematica.push("mat-2");
+  if (errou(resultado, "custo_oportunidade")) tropecosEconomia.push("eco-1");
+  if (errou(resultado, "oferta_demanda")) tropecosEconomia.push("eco-2");
+  if (errou(resultado, "politica_monetaria")) tropecosEconomia.push("eco-7");
+  // Na trilha que começa pela OBECON, o tropeço de economia vem antes do de matemática.
+  const tropecos = competicoes[0] === "obecon" ? [...tropecosEconomia, ...tropecosMatematica] : [...tropecosMatematica, ...tropecosEconomia];
+  for (const id of tropecos) enfase.set(id, "diagnostico");
   if (perfil.interesse === "juros" || perfil.interesse === "cartao") if (!enfase.has("mat-2")) enfase.set("mat-2", "enfase");
   if (perfil.interesse === "poupar" && !enfase.has("fin-1")) enfase.set("fin-1", "enfase");
   if (acertouTudo(resultado, "porcentagem", "desconto", "comparar_precos")) revisar.add("mat-1");
   if (acertouTudo(resultado, "juros_simples", "juros_compostos")) revisar.add("mat-2");
-  return { competicoes: competicoesDoPerfil(perfil), primeiro: null, enfase, revisar };
+  return { competicoes, primeiro: null, enfase, revisar };
 }
 
 const nomeModulo = (id: string) => moduloPorId(id)?.titulo ?? id;
