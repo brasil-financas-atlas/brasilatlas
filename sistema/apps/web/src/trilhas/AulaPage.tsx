@@ -111,7 +111,7 @@ export default function AulaPage({ id }: { id: string | null }) {
         <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
       )}
 
-      <DuvidaAula titulo={aula.titulo} />
+      <DuvidaAula id={aula.id} titulo={aula.titulo} />
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

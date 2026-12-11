@@ -151,6 +151,47 @@ export function focoDe(r: ResumoJornada): string {
   return interesse[r.perfil.interesse ?? ""] ?? "juros compostos";
 }
 
+/*
+ * Aula da trilha BRHSIC para o foco, pela mesma ordem de focoDe: erro que se repete, diagnóstico,
+ * interesse. Só ids (o título fica no catálogo do aplicativo e em ia/aulas.gerado.ts); o teste do
+ * aplicativo confere que cada id existe e tem página.
+ */
+export const AULA_POR_ERRO: Partial<Record<TipoErro, string>> = {
+  sinal: "mat-1-01",
+  conta: "mat-1-01",
+  virgula: "mat-1-02",
+  arredondamento: "mat-1-02",
+  porcentagem: "mat-1-03",
+  algebra: "mat-1-07",
+  perdeu_solucoes: "mat-1-07",
+  ganhou_solucoes: "mat-1-07",
+  raiz_falsa: "mat-1-07",
+  faltou_solucao: "mat-1-07",
+};
+export const AULA_POR_HABILIDADE: Record<Habilidade, string> = {
+  porcentagem: "mat-1-03",
+  desconto: "mat-2-01",
+  juros_simples: "mat-2-02",
+  juros_compostos: "mat-2-02",
+  comparar_precos: "mat-1-04",
+};
+export const AULA_POR_INTERESSE: Record<string, string> = {
+  porcentagem: "mat-1-03",
+  juros: "mat-2-02",
+  cartao: "mat-2-02",
+  poupar: "fin-1-04",
+};
+export const AULA_PADRAO = "mat-2-02";
+
+export function aulaDoFoco(r: ResumoJornada): string {
+  const erro = r.erros[0];
+  const pelaFalha = erro && erro.vezes >= 2 ? AULA_POR_ERRO[erro.tipo] : undefined;
+  if (pelaFalha) return pelaFalha;
+  const fraca = r.diagnostico.find((d) => !d.confere);
+  if (fraca) return AULA_POR_HABILIDADE[fraca.habilidade];
+  return AULA_POR_INTERESSE[r.perfil.interesse ?? ""] ?? AULA_PADRAO;
+}
+
 const ABERTURA: Record<string, string> = {
   competicao: "Para a competição, a base de matemática financeira precisa sair rápida e sem erro de conta.",
   vestibular: "No vestibular e no ENEM, porcentagem e juros aparecem em quase toda prova, muitas vezes no meio de outro assunto.",

@@ -20,6 +20,7 @@ import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
 import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
 import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
+import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
@@ -491,7 +492,8 @@ function lerConversa(d: unknown): TrocaTutor[] | null {
 
 /**
  * POST /v1/caderno/tutor: o tutor da jornada.
- * Corpo: { tipo: "plano", resumo } ou { tipo: "pergunta", resumo, pergunta, conversa? }.
+ * Corpo: { tipo: "plano", resumo } ou { tipo: "pergunta", resumo, pergunta, conversa?, aula? }.
+ * "aula" é o id de uma aula da trilha (ex.: "mat-2-02"): a pergunta vai com o texto dela.
  * Sem chave do Claude, fora do ensino médio ou com falha, o plano volta automático (origem "base")
  * e a pergunta volta com resposta null: o aplicativo mostra o plano e o guia de conceitos.
  */
@@ -510,6 +512,7 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
 
   let pergunta = "";
   let conversa: TrocaTutor[] = [];
+  let aula: AulaTutor | undefined;
   if (corpo.tipo === "pergunta") {
     const lidaConversa = lerConversa(corpo.conversa);
     if (typeof corpo.pergunta !== "string" || !corpo.pergunta.trim() || corpo.pergunta.length > LIMITE_PERGUNTA || !lidaConversa) {
@@ -517,6 +520,11 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
     }
     pergunta = corpo.pergunta.trim();
     conversa = lidaConversa;
+    if (corpo.aula !== undefined) {
+      if (typeof corpo.aula !== "string" || !/^(mat|fin)-\d-\d{2}$/.test(corpo.aula)) return json({ title: "Pedido inválido" }, 400);
+      // Aula ainda sem texto para o tutor (fora de aulas.gerado.ts): a pergunta segue sem ele.
+      aula = Object.hasOwn(AULAS_TUTOR, corpo.aula) ? AULAS_TUTOR[corpo.aula] : undefined;
+    }
   }
   const semIA = (motivo: string) =>
     corpo.tipo === "plano" ? json({ plano: base, motivo }) : json({ resposta: null, motivo });
@@ -536,7 +544,7 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
     const r =
       corpo.tipo === "plano"
         ? await planoClaude(cliente, modelo, resumo, request.signal)
-        : await respostaClaude(cliente, modelo, resumo, pergunta, conversa, request.signal);
+        : await respostaClaude(cliente, modelo, resumo, pergunta, conversa, request.signal, aula);
     const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
     registrarChamadaIA({
       rota: "tutor",

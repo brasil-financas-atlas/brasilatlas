@@ -197,3 +197,7 @@ fs.writeFileSync(SAIDA_TS, `${cabecalho}export const MODULOS: Modulo[] = ${JSON.
 
 console.log(`Módulos: ${modulos.length}. Aulas: ${JSON.stringify(resumo)}.`);
 console.log(`Texto publicado: ${fs.readdirSync(SAIDA_JSON).length} arquivos em ${path.relative(RAIZ, SAIDA_JSON)}.`);
+
+// O tutor lê o texto das aulas (apps/api/src/ia/aulas.gerado.ts): os dois andam juntos.
+const { gerarTextosTutor } = await import("./textos-tutor.mjs");
+gerarTextosTutor();

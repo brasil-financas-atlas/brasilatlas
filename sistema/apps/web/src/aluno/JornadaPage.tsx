@@ -6,7 +6,9 @@ import IAguara from "../design/IAguara";
 import { Faixa } from "../escola/Faixa";
 import { PROBLEMAS } from "../problemas";
 import { lerHistorico } from "./historico";
+import { NOME_MATERIA, rotaAula } from "../trilhas/trilhas";
 import {
+  aulaSugerida,
   guardarCheckin,
   guardarConversa,
   lerCheckin,
@@ -68,6 +70,7 @@ export default function JornadaPage() {
   }, []);
 
   const proximo = plano?.proximoProblema ? PROBLEMAS.find((p) => p.id === plano.proximoProblema) : undefined;
+  const aula = aulaSugerida(resumo);
   const permitido = podeTutorIA(resumo);
   const respostasPerfil = (PERFIL as readonly PerguntaPerfil[])
     .map((p) => ({ p, rotulo: p.opcoes.find((o) => o.valor === resumo.perfil[p.id])?.rotulo }))
@@ -118,6 +121,17 @@ export default function JornadaPage() {
                 <Icone nome="lampada" tamanho={16} />
                 Foco: {plano.foco}
               </span>
+              {aula && (
+                <a className="jornada-aula" href={rotaAula(aula.aula.id)}>
+                  <Icone nome="caderno" tamanho={16} />
+                  <span>
+                    <span className="jornada-aula__rotulo">
+                      Aula da trilha BRHSIC · {NOME_MATERIA[aula.modulo.materia]}
+                    </span>
+                    {aula.aula.titulo}
+                  </span>
+                </a>
+              )}
               {proximo && (
                 <a className="jornada-proximo" href={`#/caderno?problema=${encodeURIComponent(proximo.id)}`}>
                   Próximo passo: {proximo.tema}

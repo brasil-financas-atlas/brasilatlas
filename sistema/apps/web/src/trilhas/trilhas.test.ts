@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MODULOS } from "./catalogo.gerado";
-import { prefixoDaAula } from "./DuvidaAula";
+import { AULAS_TUTOR } from "../../../api/src/ia/aulas.gerado";
+import { AULA_PADRAO, AULA_POR_ERRO, AULA_POR_HABILIDADE, AULA_POR_INTERESSE, type ResumoJornada } from "../../../api/src/jornada";
+import { aulaSugerida } from "../aluno/jornada";
 import {
   aulaPorId,
   aulasAbertas,
@@ -104,8 +106,45 @@ describe("abas de matéria, lateral e dúvida", () => {
     }
   });
 
-  it("a dúvida com o nome da aula sempre cabe nos 300 caracteres do tutor", () => {
-    const maior = Math.max(...aulasAbertas(TRILHA_BRHSIC_COMPLETA).map((a) => prefixoDaAula(a.titulo).length));
-    expect(300 - maior).toBeGreaterThanOrEqual(150);
+});
+
+describe("IAguará e as aulas", () => {
+  const resumo = (mudar: Partial<ResumoJornada> = {}): ResumoJornada => ({
+    perfil: { ano: "2em" },
+    diagnostico: [],
+    erros: [],
+    resolvidos: 0,
+    temas: [],
+    diasAtivos7: 0,
+    checkin: null,
+    candidatos: [],
+    ...mudar,
+  });
+
+  it("toda aula que o IAguará pode sugerir existe e está aberta", () => {
+    const ids = [...Object.values(AULA_POR_ERRO), ...Object.values(AULA_POR_HABILIDADE), ...Object.values(AULA_POR_INTERESSE), AULA_PADRAO];
+    for (const id of ids) {
+      const achada = aulaPorId(id!);
+      expect(achada, id).toBeDefined();
+      expect(temPagina(achada!.aula), id).toBe(true);
+    }
+  });
+
+  it("sugere pela ordem do foco: erro que se repete, diagnóstico, interesse", () => {
+    expect(aulaSugerida(resumo({ erros: [{ tipo: "porcentagem", vezes: 3 }], diagnostico: [{ habilidade: "juros_compostos", confere: false }] }))?.aula.id).toBe("mat-1-03");
+    expect(aulaSugerida(resumo({ erros: [{ tipo: "porcentagem", vezes: 1 }], diagnostico: [{ habilidade: "juros_compostos", confere: false }] }))?.aula.id).toBe("mat-2-02");
+    expect(aulaSugerida(resumo({ perfil: { ano: "2em", interesse: "poupar" } }))?.aula.id).toBe("fin-1-04");
+    expect(aulaSugerida(resumo())?.aula.id).toBe(AULA_PADRAO);
+  });
+
+  it("o tutor tem o texto de toda aula aberta, com o mesmo título e sem HTML", () => {
+    for (const aula of aulasAbertas(TRILHA_BRHSIC_COMPLETA)) {
+      const doTutor = AULAS_TUTOR[aula.id];
+      expect(doTutor, aula.id).toBeDefined();
+      expect(doTutor!.titulo).toBe(aula.titulo);
+      expect(doTutor!.texto.length).toBeLessThanOrEqual(9000);
+      if (aula.estado === "pronta") expect(doTutor!.texto.length, aula.id).toBeGreaterThan(1000);
+      expect(doTutor!.texto, aula.id).not.toMatch(/<\/?[a-z]/i);
+    }
   });
 });

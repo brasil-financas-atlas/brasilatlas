@@ -56,6 +56,25 @@
 .jornada-proximo:active { transform: translateY(4px); box-shadow: none; }
 .jornada-proximo:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }
 
+/* Aula da trilha sugerida para o foco (regra fixa: erro que se repete, diagnóstico, interesse). */
+.jornada-aula {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 48px;
+  padding: .45rem 1.1rem;
+  border: 2px solid var(--folha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.jornada-aula:hover { background: var(--nevoa); }
+.jornada-aula:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }
+.jornada-aula__rotulo { display: block; font-size: var(--t-1); font-weight: 600; color: var(--folha-80); }
+
 .jornada-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 .jornada-cartao { padding: 1.25rem 1.35rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
 

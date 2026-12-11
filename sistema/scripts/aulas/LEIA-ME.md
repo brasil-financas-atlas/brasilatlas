@@ -53,3 +53,11 @@ Ao subir um vídeo novo, ponha o id em `scripts/aulas/videos-mp4.json` e rode o 
 
 A ordem dos módulos da Trilha BRHSIC completa fica em `apps/web/src/trilhas/trilhas.ts`. Para uma trilha de
 outra competição, crie outra `Trilha` com os módulos dela; uma aula pode estar em várias trilhas.
+
+## Texto das aulas para o IAguará
+
+`textos-tutor.mjs` transforma as aulas publicadas (`apps/web/public/aulas/*.json`) em texto puro e grava
+`apps/api/src/ia/aulas.gerado.ts`. Quando o aluno pergunta dentro de uma aula, o servidor manda esse texto ao
+tutor (até 9.000 caracteres por aula; resumo, tabela e erros comuns entram sempre). O `gerar.mjs` já chama
+este script no fim; para rodar sozinho: `node scripts/aulas/textos-tutor.mjs`. O teste da trilha confere que
+toda aula aberta tem texto para o tutor, com o mesmo título.

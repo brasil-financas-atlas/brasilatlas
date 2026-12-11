@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { aulaSugerida, montarResumo } from "../aluno/jornada";
+import { lerRespostasLocais } from "../aluno/perguntas";
 import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
@@ -50,9 +52,37 @@ function SobreBrhsic() {
   );
 }
 
-function Selos({ aula }: { aula: AulaCatalogo }) {
+/** Por onde começar: a aula que o IAguará sugere para o foco do aluno (mesma regra do plano da semana). */
+function SugestaoIAguara({ sugerida }: { sugerida: ReturnType<typeof aulaSugerida> | null }) {
+  if (!sugerida) {
+    return (
+      <p className="trilha-sugestao">
+        <Icone nome="lampada" tamanho={18} />
+        <span>
+          Não sabe por onde começar? Responda às <a href="#/comecar">perguntas de começo</a> e o IAguará indica a aula
+          certa para você.
+        </span>
+      </p>
+    );
+  }
+  const { aula, modulo } = sugerida;
+  return (
+    <p className="trilha-sugestao trilha-sugestao--aula">
+      <Icone nome="lampada" tamanho={18} />
+      <span>
+        Para o seu foco de agora, o IAguará sugere:{" "}
+        <a href={rotaAula(aula.id)}>
+          {aula.titulo} ({NOME_MATERIA[modulo.materia]}, módulo {modulo.numero})
+        </a>
+      </span>
+    </p>
+  );
+}
+
+function Selos({ aula, sugerida }: { aula: AulaCatalogo; sugerida?: boolean }) {
   return (
     <span className="trilha-selos">
+      {sugerida && <span className="trilha-selo trilha-selo--iaguara">Sugerida pelo IAguará</span>}
       {aula.estado === "pronta" && aula.minutosLeitura !== undefined && (
         <span className="trilha-selo">
           <Icone nome="caderno" tamanho={14} />
@@ -77,6 +107,8 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
   const modulos = modulosDaMateria(trilha, materia);
   const abertas = aulasAbertas(trilha, materia);
   const estudadas = useMemo(() => lerEstudadas(), []);
+  // Só com as perguntas de começo respondidas a sugestão diz algo sobre o aluno.
+  const sugerida = useMemo(() => (lerRespostasLocais() ? (aulaSugerida(montarResumo()) ?? null) : null), []);
   const feitas = abertas.filter((a) => estudadas.has(a.id)).length;
   const proxima = abertas.find((a) => !estudadas.has(a.id));
   const todasAbertas = aulasAbertas(trilha);
@@ -109,6 +141,7 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
       />
 
       <SobreBrhsic />
+      <SugestaoIAguara sugerida={sugerida} />
 
       <nav className="trilha-abas" aria-label="Matéria">
         {MATERIAS.map((m) => (
@@ -163,7 +196,7 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
                           {aula.titulo}
                           {estudada && <span className="visualmente-oculto"> (estudada)</span>}
                         </span>
-                        <Selos aula={aula} />
+                        <Selos aula={aula} sugerida={aula.id === sugerida?.aula.id} />
                       </span>
                     </>
                   );

@@ -8,15 +8,13 @@ import "../aluno/jornada.css";
 /*
  * "Ficou com dúvida?" no fim da aula: o mesmo tutor da jornada (POST /v1/caderno/tutor), com as
  * mesmas regras: só texto, sem dado pessoal, só para o ensino médio (Resolução CNE/CP 1/2026) e só
- * quando a IA está ligada no servidor. A pergunta vai com o nome da aula na frente, para o tutor saber
- * do que se trata; a conversa fica só na tela.
+ * quando a IA está ligada no servidor. A pergunta vai com o id da aula, e o servidor manda ao tutor o
+ * texto dela (apps/api/src/ia/aulas.gerado.ts); a conversa fica só na tela.
  */
 
 const LIMITE = 300;
 
-export const prefixoDaAula = (titulo: string) => `Sobre a aula "${titulo.slice(0, 80)}": `;
-
-export default function DuvidaAula({ titulo }: { titulo: string }) {
+export default function DuvidaAula({ id, titulo }: { id: string; titulo: string }) {
   const resumo = useMemo(() => montarResumo(lerHistorico(), lerRespostasLocais(), lerCheckin()), []);
   const permitido = podeTutorIA(resumo);
   const [ligado, setLigado] = useState<boolean | null>(null);
@@ -24,8 +22,6 @@ export default function DuvidaAula({ titulo }: { titulo: string }) {
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
-  const prefixo = prefixoDaAula(titulo);
-  const cabe = LIMITE - prefixo.length;
 
   useEffect(() => {
     let vivo = true;
@@ -46,14 +42,14 @@ export default function DuvidaAula({ titulo }: { titulo: string }) {
   ];
 
   const enviar = async (pergunta: string) => {
-    const limpa = pergunta.trim().slice(0, cabe);
+    const limpa = pergunta.trim().slice(0, LIMITE);
     if (!limpa || pensando) return;
     const antes = trocas;
     const comPergunta: Troca[] = [...antes, { de: "aluno", texto: limpa }];
     setTrocas(comPergunta);
     setTexto("");
     setPensando(true);
-    const resposta = await perguntarTutor(resumo, prefixo + limpa, antes);
+    const resposta = await perguntarTutor(resumo, limpa, antes, { aula: id });
     setTrocas([
       ...comPergunta,
       {
@@ -93,7 +89,7 @@ export default function DuvidaAula({ titulo }: { titulo: string }) {
       ) : (
         <>
           <p className="jornada-ajuda">
-            Pergunte sobre o que não ficou claro nesta aula. O IAguará explica com outro exemplo e não faz a conta por você.
+            Pergunte sobre o que não ficou claro nesta aula. O IAguará sabe o que ela ensina, explica com outro exemplo e não faz a conta por você.
             A conversa some quando você sai da aula.
           </p>
           <div className="jornada-trocas" aria-live="polite">
@@ -126,7 +122,7 @@ export default function DuvidaAula({ titulo }: { titulo: string }) {
             <textarea
               id="duvida-aula"
               rows={2}
-              maxLength={cabe}
+              maxLength={LIMITE}
               value={texto}
               placeholder="Escreva sua dúvida (sem nome nem dados pessoais)"
               onChange={(e) => setTexto(e.target.value)}
