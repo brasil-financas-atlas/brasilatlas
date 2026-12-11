@@ -1,54 +1,37 @@
-import { tutorIAPermitido } from "../../../api/src/jornada";
-import { OBJETIVOS, objetivosPorPalavras, resumoDaLeitura, type LeituraObjetivos, type Objetivo } from "../../../api/src/objetivos";
-import { tutorLigado } from "./jornada";
+import { objetivosPorPalavras } from "../../../api/src/objetivos";
 
 /*
- * Objetivos escritos pelo aluno. A regra por palavras-chave responde na hora; do 1º ano do médio em diante,
- * com a IA ligada, a IA refina (POST /v1/trilha/objetivos). O que a IA devolve é conferido de novo aqui.
+ * A frase opcional do começo ("para que é") não é avaliada: só deixa as próximas perguntas já marcadas.
+ * A leitura é a regra por palavras-chave, na hora e sem rede. A frase também vai, limpa, para a IA que monta
+ * a trilha (minha.ts, pedirEscolhaIA), quando o ano permite.
  */
 
-export interface Leitura extends LeituraObjetivos {
-  entendi: string;
-  origem: "palavras" | "ia";
-}
-
-const RESPOSTAS_VALIDAS: Record<"area" | "tema" | "alvo", readonly string[]> = {
-  area: ["ib", "gestao", "analise", "mesa", "nao_sei"],
-  tema: ["inflacao", "impostos", "desigualdade", "comercio", "propostas"],
-  alvo: ["obecon", "brhsic", "as_duas", "nao_sei"],
-};
-
-export function lerPorPalavras(texto: string): Leitura {
-  const l = objetivosPorPalavras(texto);
-  return { ...l, entendi: resumoDaLeitura(l), origem: "palavras" };
-}
-
-/** Lê a frase: palavras-chave sempre; IA por cima quando o ano permite e ela responde. */
-export async function lerObjetivos(texto: string, perfil: Record<string, string | undefined>, buscar: typeof fetch = fetch): Promise<Leitura> {
-  const porPalavras = lerPorPalavras(texto);
-  if (!tutorIAPermitido(perfil) || !(await tutorLigado(buscar))) return porPalavras;
-  try {
-    const r = await buscar("/v1/trilha/objetivos", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ texto: texto.slice(0, 300) }),
-    });
-    if (!r.ok) return porPalavras;
-    const d = (await r.json()) as { leitura?: { objetivos?: unknown; respostas?: Record<string, unknown>; entendi?: unknown } | null };
-    const objetivos = Array.isArray(d.leitura?.objetivos)
-      ? [...new Set(d.leitura!.objetivos.filter((o): o is Objetivo => (OBJETIVOS as readonly string[]).includes(o as string)))].slice(0, 3)
-      : [];
-    if (!objetivos.length) return porPalavras;
-    const respostas: Leitura["respostas"] = {};
-    for (const k of ["area", "tema", "alvo"] as const) {
-      const v = d.leitura?.respostas?.[k];
-      if (typeof v === "string" && RESPOSTAS_VALIDAS[k].includes(v)) respostas[k] = v;
+/** Opções sugeridas pela frase para uma pergunta de acompanhamento (vazio quando a frase não diz nada). */
+export function sugestoesDaFrase(perguntaId: string, frase: string): string[] {
+  if (!frase.trim()) return [];
+  const { objetivos, respostas } = objetivosPorPalavras(frase);
+  const tem = (o: string) => (objetivos as string[]).includes(o);
+  switch (perguntaId) {
+    case "foco_escola": {
+      const s: string[] = [];
+      if (tem("competicao")) {
+        if (respostas.alvo === "obecon" || respostas.alvo === "as_duas") s.push("obecon");
+        if (respostas.alvo === "brhsic" || respostas.alvo === "as_duas") s.push("brhsic");
+      }
+      if (tem("vestibular")) s.push("enem");
+      if (tem("escola")) s.push("aulas");
+      return s;
     }
-    const base = { objetivos, respostas };
-    const entendi = typeof d.leitura?.entendi === "string" && d.leitura.entendi.startsWith("Entendi") ? d.leitura.entendi : resumoDaLeitura(base);
-    return { ...base, entendi, origem: "ia" };
-  } catch {
-    return porPalavras;
+    case "foco_mundo": {
+      const mapa: Record<string, string> = { politica: "politica", vida: "dinheiro", investir: "investir", curiosidade: "tudo" };
+      return objetivos.map((o) => mapa[o]).filter((x): x is string => !!x);
+    }
+    case "foco_trabalho":
+      if (tem("mercado")) return [respostas.area === "gestao" || respostas.area === "analise" ? "gestao" : respostas.area === "ib" ? "ib" : "nao_sei"];
+      if (tem("empreender")) return ["negocio"];
+      if (tem("politica")) return ["economia"];
+      return [];
+    default:
+      return [];
   }
 }

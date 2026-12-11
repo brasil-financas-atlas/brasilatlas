@@ -1,9 +1,8 @@
 /*
  * Objetivos escritos com as palavras do aluno ("quero trabalhar em IB", "quero entender a economia na política").
  *
- * Esta regra por palavras-chave roda no aparelho, sem rede e sem IA: vale para todos os anos e é o caminho
- * pronto quando a IA não responde. A IA (ia/obecon-ia.ts, POST /v1/trilha/objetivos) faz a mesma conversão
- * com mais nuance, mas também só devolve valores destas listas fechadas.
+ * Regra por palavras-chave, no aparelho, sem rede e sem IA. Serve para deixar já marcadas as perguntas de
+ * acompanhamento a partir da frase opcional do começo (apps/web/src/aluno/objetivos.ts).
  */
 
 export const OBJETIVOS = ["competicao", "mercado", "investir", "politica", "empreender", "vida", "vestibular", "escola", "curiosidade"] as const;

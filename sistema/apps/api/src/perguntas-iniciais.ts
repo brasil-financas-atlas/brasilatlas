@@ -10,14 +10,20 @@ import { conferirFinal } from "./conferencia.js";
  * O gabarito do diagnóstico fica no aparelho de propósito: é uma sondagem, não vale nota.
  */
 
-export const VERSAO_PERGUNTAS = 4;
+export const VERSAO_PERGUNTAS = 5;
 
 export interface PerguntaPerfil {
   id: string;
   texto: string;
   /** Explicação curta embaixo da pergunta. */
   ajuda?: string;
-  opcoes: readonly { valor: string; rotulo: string }[];
+  opcoes: readonly { valor: string; rotulo: string; descricao?: string }[];
+  /** Mostrada em cartões grandes, com a descrição de cada opção (a primeira pergunta). */
+  cartoes?: true;
+  /** Não aparece na conversa: é preenchida a partir de outras respostas (ver deriva). */
+  oculta?: true;
+  /** Respostas que esta escolha já dá a outras perguntas (por exemplo, BRHSIC já diz o objetivo e a competição). */
+  deriva?: (valores: readonly string[]) => Record<string, string>;
   /**
    * Só aparece quando a resposta de outra pergunta tem um destes valores (pergunta de acompanhamento).
    * Em pergunta de várias escolhas, basta um dos valores estar entre os escolhidos.
@@ -33,6 +39,17 @@ export interface PerguntaPerfil {
  * fica só na tela e vai à IA já limpa; ver OBJETIVOS_POR_PALAVRAS e ia/objetivos.ts.)
  */
 export const PERFIL = [
+  {
+    id: "proposito",
+    texto: "Para que você quer aprender?",
+    ajuda: "Escolha o que mais combina com você agora. Dá para mudar depois.",
+    cartoes: true,
+    opcoes: [
+      { valor: "mundo", rotulo: "Entender o mundo à minha volta", descricao: "Dinheiro do dia a dia, notícias, política" },
+      { valor: "escola", rotulo: "Escola e competições", descricao: "Notas, ENEM, BRHSIC e OBECON" },
+      { valor: "trabalho", rotulo: "Mercado e trabalho", descricao: "Mercado financeiro, negócio próprio, carreira" },
+    ],
+  },
   {
     id: "ano",
     texto: "Em que ano você está?",
@@ -50,8 +67,8 @@ export const PERFIL = [
   },
   {
     id: "objetivo",
-    texto: "O que você quer com isso? Escolha até 3.",
-    ajuda: "Cada objetivo traz as perguntas e as aulas dele. Se preferir, escreva com suas palavras.",
+    texto: "Objetivos",
+    oculta: true,
     multipla: 3,
     opcoes: [
       { valor: "competicao", rotulo: "Competição, como BRHSIC ou OBECON" },
@@ -63,6 +80,76 @@ export const PERFIL = [
       { valor: "vestibular", rotulo: "Vestibular ou ENEM" },
       { valor: "escola", rotulo: "Ir melhor nas aulas" },
       { valor: "curiosidade", rotulo: "Curiosidade" },
+    ],
+  },
+  {
+    id: "foco_escola",
+    texto: "O que você quer agora? Pode marcar mais de um.",
+    quando: { id: "proposito", valores: ["escola"] },
+    multipla: 3,
+    opcoes: [
+      { valor: "brhsic", rotulo: "BRHSIC, a competição de investimentos" },
+      { valor: "obecon", rotulo: "OBECON, a olimpíada de economia" },
+      { valor: "enem", rotulo: "ENEM ou vestibular" },
+      { valor: "aulas", rotulo: "Ir melhor nas aulas" },
+    ],
+    deriva: (v): Record<string, string> => {
+      const objetivo = [
+        ...(v.includes("brhsic") || v.includes("obecon") ? ["competicao"] : []),
+        ...(v.includes("enem") ? ["vestibular"] : []),
+        ...(v.includes("aulas") ? ["escola"] : []),
+      ];
+      const alvo = v.includes("brhsic") && v.includes("obecon") ? "as_duas" : v.includes("obecon") ? "obecon" : v.includes("brhsic") ? "brhsic" : "";
+      return { ...(objetivo.length ? { objetivo: objetivo.join(" ") } : {}), ...(alvo ? { alvo } : {}) };
+    },
+  },
+  {
+    id: "foco_trabalho",
+    texto: "Você quer trabalhar com mercado financeiro?",
+    quando: { id: "proposito", valores: ["trabalho"] },
+    opcoes: [
+      { valor: "ib", rotulo: "Sim, em banco de investimento (IB)" },
+      { valor: "gestao", rotulo: "Sim, em gestão de fundos ou análise de ações" },
+      { valor: "negocio", rotulo: "Quero ter o meu próprio negócio" },
+      { valor: "economia", rotulo: "Quero entender economia para o meu trabalho" },
+      { valor: "nao_sei", rotulo: "Ainda não sei" },
+    ],
+    deriva: (v): Record<string, string> => {
+      const x = v[0];
+      if (x === "ib") return { objetivo: "mercado", area: "ib" };
+      if (x === "gestao") return { objetivo: "mercado", area: "gestao" };
+      if (x === "negocio") return { objetivo: "empreender" };
+      if (x === "economia") return { objetivo: "politica" };
+      if (x === "nao_sei") return { objetivo: "mercado", area: "nao_sei" };
+      return {};
+    },
+  },
+  {
+    id: "foco_mundo",
+    texto: "O que você quer entender melhor? Pode marcar mais de um.",
+    quando: { id: "proposito", valores: ["mundo"] },
+    multipla: 3,
+    opcoes: [
+      { valor: "politica", rotulo: "Economia e política nas notícias" },
+      { valor: "dinheiro", rotulo: "Como cuidar do meu dinheiro" },
+      { valor: "investir", rotulo: "Como investir" },
+      { valor: "tudo", rotulo: "Um pouco de tudo" },
+    ],
+    deriva: (v): Record<string, string> => {
+      const mapa: Record<string, string> = { politica: "politica", dinheiro: "vida", investir: "investir", tudo: "curiosidade" };
+      const objetivo = v.map((x) => mapa[x]).filter(Boolean);
+      return objetivo.length ? { objetivo: objetivo.join(" ") } : {};
+    },
+  },
+  {
+    id: "dinheiro",
+    texto: "Você faz algumas coisas que envolvem dinheiro?",
+    quando: { id: "proposito", valores: ["mundo", "trabalho"] },
+    opcoes: [
+      { valor: "mesada", rotulo: "Cuido da minha mesada ou de presentes" },
+      { valor: "trabalho", rotulo: "Recebo pelo meu trabalho" },
+      { valor: "vendo", rotulo: "Vendo coisas" },
+      { valor: "nao", rotulo: "Ainda não" },
     ],
   },
   {
@@ -194,16 +281,6 @@ export const PERFIL = [
     ],
   },
   {
-    id: "dinheiro",
-    texto: "Você já cuida de algum dinheiro seu?",
-    quando: { id: "objetivo", valores: ["vida", "investir", "empreender"] },
-    opcoes: [
-      { valor: "mesada", rotulo: "Sim, mesada ou presente" },
-      { valor: "trabalho", rotulo: "Sim, do meu trabalho" },
-      { valor: "nao", rotulo: "Ainda não" },
-    ],
-  },
-  {
     id: "interesse",
     texto: "O que você quer aprender primeiro?",
     quando: { id: "objetivo", valores: ["vida", "vestibular", "escola", "curiosidade"] },
@@ -215,6 +292,19 @@ export const PERFIL = [
     ],
   },
 ] as const satisfies readonly PerguntaPerfil[];
+
+/**
+ * Preenche o que as respostas já dizem (objetivo, competição, área) sem apagar o que o aluno respondeu direto.
+ * Assim a trilha, o tutor e a IA continuam lendo "objetivo" mesmo com a conversa em outro formato.
+ */
+export function completarDerivados(perfil: Record<string, string | undefined>): Record<string, string | undefined> {
+  const saida = { ...perfil };
+  for (const p of PERFIL as readonly PerguntaPerfil[]) {
+    if (!p.deriva || !saida[p.id]) continue;
+    for (const [k, v] of Object.entries(p.deriva(valoresDe(saida[p.id])))) if (!saida[k]) saida[k] = v;
+  }
+  return saida;
+}
 
 /** Valores escolhidos numa resposta (várias escolhas vêm separadas por espaço). */
 export const valoresDe = (resposta: string | undefined): string[] => (resposta ?? "").split(" ").filter(Boolean);
@@ -375,7 +465,8 @@ export interface ResultadoQuestao extends RespostaDiagnostico {
 }
 
 /** Fica só o que é uma opção válida: o perfil gravado nunca guarda texto livre. */
-export function limparPerfil(bruto: Record<string, string | undefined>): RespostasPerfil {
+export function limparPerfil(entrada: Record<string, string | undefined>): RespostasPerfil {
+  const bruto = completarDerivados(entrada);
   const limpo: Record<string, string> = {};
   for (const p of PERFIL as readonly PerguntaPerfil[]) {
     if (!perguntaSeAplica(p, bruto)) continue;

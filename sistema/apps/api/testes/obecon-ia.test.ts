@@ -1,17 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   lerPedidoAula,
-  lerPedidoObjetivos,
   lerPedidoTrilha,
   montarMensagemAula,
   montarMensagemTrilha,
   normalizarDesenho,
   normalizarEscolha,
-  normalizarLeitura,
   revelaGabarito,
   semDadoPessoal,
 } from "../src/ia/obecon-ia.js";
-import { aulaIaPages, trilhaObjetivosPages, trilhaPersonalizarPages } from "../src/ia/rotas-pages.js";
+import { aulaIaPages, trilhaPersonalizarPages } from "../src/ia/rotas-pages.js";
 import { objetivosPorPalavras, resumoDaLeitura } from "../src/objetivos.js";
 import { limparPerfil, PERFIL, perguntaSeAplica, querEconomia, type PerguntaPerfil } from "../src/perguntas-iniciais.js";
 import type { SessaoIA } from "../src/ia/seguranca-pages.js";
@@ -254,26 +252,7 @@ describe("objetivos escritos pelo aluno", () => {
     );
   });
 
-  it("a IA só devolve objetivos e respostas da lista, e respostas só com o objetivo certo", () => {
-    expect(lerPedidoObjetivos({ texto: "" })).toBeNull();
-    expect(lerPedidoObjetivos({ texto: "quero IB, meu zap 11 98765-4321" })).toEqual({ texto: "quero IB, meu zap [telefone]" });
-    const { leitura } = normalizarLeitura({ objetivos: ["mercado", "mercado", "investir"], area: "ib", tema: "inflacao", alvo: "", entendi: "Entendi: você quer IB." });
-    expect(leitura).toEqual({ objetivos: ["mercado", "investir"], respostas: { area: "ib" }, entendi: "Entendi: você quer IB." });
-    expect(normalizarLeitura({ objetivos: [], area: "", tema: "", alvo: "", entendi: "" }).leitura).toBeNull();
-  });
 
-  it("rota: sem chave não chama ninguém; com chave devolve a leitura", async () => {
-    const espiao = vi.spyOn(globalThis, "fetch");
-    const sem = await trilhaObjetivosPages(post("/v1/trilha/objetivos", { texto: "quero trabalhar em IB" }), { verificarSessao: sessao });
-    expect(await sem.json()).toEqual({ leitura: null, motivo: "desligada" });
-    expect(espiao).not.toHaveBeenCalled();
-    espiao.mockImplementation(async () => claude({ objetivos: ["mercado"], area: "ib", tema: "", alvo: "", entendi: "Entendi: trabalhar em banco de investimento." }));
-    const com = await trilhaObjetivosPages(post("/v1/trilha/objetivos", { texto: "quero trabalhar em IB" }), {
-      ANTHROPIC_API_KEY: "sk-ant-falsa",
-      verificarSessao: sessao,
-    });
-    expect(await com.json()).toEqual({ leitura: { objetivos: ["mercado"], respostas: { area: "ib" }, entendi: "Entendi: trabalhar em banco de investimento." } });
-  });
 });
 
 describe("perguntas adaptativas", () => {
@@ -290,7 +269,7 @@ describe("perguntas adaptativas", () => {
     expect(mercado).not.toContain("tema");
     expect(mercado).not.toContain("trava");
     expect(mercado).not.toContain("dinheiro");
-    const politica = ids({ objetivo: "politica investir", matematica: "dificuldade" });
+    const politica = ids({ proposito: "mundo", objetivo: "politica investir", matematica: "dificuldade" });
     expect(politica).toEqual(expect.arrayContaining(["tema", "investe", "dinheiro", "trava"]));
     expect(politica).not.toContain("area");
     expect(querEconomia({ objetivo: "mercado" })).toBe(true);

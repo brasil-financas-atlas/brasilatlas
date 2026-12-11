@@ -58,10 +58,10 @@ test("#/comecar como OBECON: 3 perguntas de economia, trilha pela regra e ajusta
 
   await page.goto("/#/comecar", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await page.getByRole("button", { name: /Escola e competições/ }).click();
   await page.getByRole("button", { name: "2ª série do médio" }).click();
-  await page.getByRole("button", { name: "Competição, como BRHSIC ou OBECON" }).click();
-  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "OBECON, a olimpíada de economia" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: /Ir para as continhas/i }).click();
 
   for (let i = 0; i < 5; i++) await page.getByRole("button", { name: /Pular/i }).click();
@@ -161,20 +161,22 @@ test("build: todo CSS que um chunk pré-carrega existe em dist (a Cloudflare dev
   expect(faltando).toEqual([]);
 });
 
-test("#/comecar: o aluno escreve \"quero trabalhar em IB\", confirma, e a pergunta da área já vem respondida", async ({ page }) => {
+test("#/comecar: \"para que você quer aprender?\" monta a conversa; a frase opcional já sugere IB", async ({ page }) => {
   const erros = coletarErros(page);
   await page.goto("/#/comecar", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Para que você quer aprender?" })).toBeVisible();
+  await page.getByLabel("Se quiser, conte para que é (opcional)").fill("quero trabalhar em IB");
+  await page.getByRole("button", { name: /Mercado e trabalho/ }).click();
   await page.getByRole("button", { name: "3ª série do médio" }).click();
-  await page.getByLabel("Ou escreva com as suas palavras").fill("quero trabalhar em IB");
-  await page.getByRole("button", { name: "Entender minha frase" }).click();
-  await expect(page.locator(".conv__entendi")).toContainText("Entendi: trabalhar no mercado financeiro (banco de investimento).");
-  await page.getByRole("button", { name: "É isso" }).click();
-  // A área (IB) já veio da frase: a próxima pergunta é a de contabilidade, não a de área.
+  await expect(page.getByRole("heading", { level: 2, name: "Você quer trabalhar com mercado financeiro?" })).toBeVisible();
+  const ib = page.getByRole("button", { name: /banco de investimento \(IB\)/ });
+  await expect(ib).toContainText("pela sua frase");
+  await ib.click();
+  await expect(page.getByRole("heading", { level: 2, name: "Você faz algumas coisas que envolvem dinheiro?" })).toBeVisible();
+  await page.getByRole("button", { name: "Vendo coisas" }).click();
+  // A área já veio do foco (IB): a próxima é a de contabilidade, sem perguntar a área de novo.
   await expect(page.getByRole("heading", { level: 2, name: /balanço ou uma DRE/ })).toBeVisible();
-  // Ela aparece só no histórico, já respondida pela frase (o aluno pode mudar).
-  await expect(page.getByText(/Banco de investimento \(IB\)/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: /Que parte do mercado financeiro/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Nunca" }).click();
   await page.getByRole("button", { name: /Ir para as continhas/i }).click();
   for (let i = 0; i < 8; i++) await page.getByRole("button", { name: /Pular/i }).first().click();
@@ -210,4 +212,21 @@ test("logo Brasil Atlas no topo e no rodapé", async ({ page }) => {
   const logo = page.getByRole("img", { name: "Brasil Atlas" }).last();
   await expect(logo).toBeVisible();
   expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("caderno confere enquanto digita, sem Enter: a linha errada é marcada numa pausa", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+  await page.goto("/#/caderno?problema=desconto-sucessivo", { waitUntil: "networkidle" });
+  const teclado = page.getByRole("button", { name: "Teclado" });
+  if ((await teclado.getAttribute("aria-pressed")) !== "true") await teclado.click();
+  const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
+  await linha1.fill("250 - 10% de 250 = 225");
+  await linha1.press("Enter");
+  const linha2 = page.getByRole("textbox", { name: "Linha 2", exact: true });
+  await linha2.pressSequentially("225 - 5% = 220", { delay: 20 });
+  // Sem Enter e sem botão: a pausa de digitação confere a linha.
+  await expect(page.locator(".caderno-linha").nth(1)).toHaveClass(/caderno-linha--erro/, { timeout: 30_000 });
 });

@@ -21,6 +21,7 @@ import {
   leitorDeLetra,
   leituraSuspeita,
   lerFotoDaPagina,
+  leituraPedeEntrar,
   ligarLeituraDoServidor,
 } from "./ia/leitura";
 import {
@@ -46,6 +47,7 @@ import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
 import { registrar } from "../aluno/historico";
 import { instrucaoCaneta } from "./textos";
+import { PAUSA_DIGITACAO_VIVO_MS, pareceCompleta } from "./aoVivo";
 import "./caderno.css";
 
 /* ==========================================================================
@@ -303,6 +305,8 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
 
   // Leitura de letra: só quando o servidor tem um leitor ligado (LEITURA_IA). Na demonstração, nunca.
   const [iaLigada, setIaLigada] = useState(false);
+  // O servidor pediu conta para ler a letra: a tela para de prometer a leitura e ensina a conferir digitando.
+  const [pedeEntrar, setPedeEntrar] = useState(() => leituraPedeEntrar());
   // Dica do erro escrita pela IA no caderno livre (só texto), mesmo com a leitura de letra desligada.
   const [dicaIa, setDicaIa] = useState(false);
   useEffect(() => {
@@ -443,7 +447,10 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         }
         setFalhaLeitura(false);
       } catch {
-        setFalhaLeitura(true);
+        if (leituraPedeEntrar()) {
+          setPedeEntrar(true);
+          setIaLigada(false);
+        } else setFalhaLeitura(true);
         // Leitor fora do ar ou limite: a linha fica como o aluno digitou e só é relida quando a tinta mudar.
         lidas.current[r] = { assinatura: sig, texto: linhasRef.current[r] ?? "" };
         if (!leitorDeLetra()) {
@@ -649,7 +656,19 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     setSituacao((s) => (s === "conferindo" ? "pronto" : s));
   };
 
+  // Conferência ao vivo enquanto digita: numa pausa curta, a linha é conferida se parecer completa.
+  const relogioDigitacao = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (relogioDigitacao.current) clearTimeout(relogioDigitacao.current);
+    },
+    [],
+  );
   const mudarLinha = (i: number, valor: string) => {
+    if (relogioDigitacao.current) clearTimeout(relogioDigitacao.current);
+    relogioDigitacao.current = setTimeout(() => {
+      if (pareceCompleta(linhasRef.current[i] ?? "")) void conferirAoVivo(i);
+    }, PAUSA_DIGITACAO_VIVO_MS);
     setLinhas((atual) => {
       const novo = [...atual];
       while (novo.length <= i) novo.push("");
@@ -1005,7 +1024,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         )}
         <h1>Resolva passo a passo</h1>
         {modo === "caneta" ? (
-          <p className="caderno-instrucao">{instrucaoCaneta(iaLigada)}</p>
+          <p className="caderno-instrucao">{instrucaoCaneta(iaLigada, pedeEntrar)}</p>
         ) : (
           <p className="caderno-instrucao">
             Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
@@ -1201,7 +1220,12 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                 Lendo a letra da linha {lendoLinha}...
               </p>
             )}
-            {lendoLinha === null && falhaLeitura && (
+            {pedeEntrar && (
+              <p className="caderno-ia-status" role="status">
+                Ler a letra precisa da conta da escola. Toque numa linha e digite: a conferência é na hora.
+              </p>
+            )}
+            {lendoLinha === null && falhaLeitura && !pedeEntrar && (
               <p className="caderno-ia-status caderno-ia-status--falha" role="status">
                 A inteligência artificial não conseguiu ler uma linha agora. Toque nela para digitar.
               </p>

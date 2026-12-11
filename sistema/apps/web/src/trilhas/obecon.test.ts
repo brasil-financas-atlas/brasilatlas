@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { IDS_MODULOS_IA } from "../../../api/src/ia/obecon-ia";
 import type { ResultadoQuestao } from "../../../api/src/perguntas-iniciais";
-import { diagnosticoAplicavel, querEconomia } from "../../../api/src/perguntas-iniciais";
+import { completarDerivados, diagnosticoAplicavel, limparPerfil, querEconomia } from "../../../api/src/perguntas-iniciais";
+import { sugestoesDaFrase } from "../aluno/objetivos";
 import { gini } from "./diagramas/Lorenz";
 import { NEUTRO, presetMercado, resolver } from "./diagramas/mercado-modelo";
 import { rodadasSemGarantia } from "./diagramas/Limoes";
@@ -149,6 +150,26 @@ describe("catálogo e trilhas", () => {
     }
     const ordem = ordenar([...ids], []);
     for (const [m, pre] of Object.entries(PRE_REQUISITOS)) for (const p of pre) expect(ordem.indexOf(p)).toBeLessThan(ordem.indexOf(m));
+  });
+});
+
+describe("questionário v5: para que você quer aprender", () => {
+  it("cada foco preenche objetivo, competição e área sem apagar o que o aluno respondeu", () => {
+    expect(completarDerivados({ proposito: "escola", foco_escola: "brhsic obecon enem" })).toMatchObject({
+      objetivo: "competicao vestibular",
+      alvo: "as_duas",
+    });
+    expect(completarDerivados({ proposito: "trabalho", foco_trabalho: "ib" })).toMatchObject({ objetivo: "mercado", area: "ib" });
+    expect(completarDerivados({ proposito: "mundo", foco_mundo: "politica dinheiro" })).toMatchObject({ objetivo: "politica vida" });
+    expect(completarDerivados({ foco_trabalho: "ib", area: "gestao" }).area).toBe("gestao");
+    expect(limparPerfil({ proposito: "trabalho", foco_trabalho: "negocio" })).toMatchObject({ objetivo: "empreender" });
+  });
+
+  it("a frase opcional deixa as próximas opções marcadas", () => {
+    expect(sugestoesDaFrase("foco_trabalho", "quero trabalhar em IB")).toEqual(["ib"]);
+    expect(sugestoesDaFrase("foco_escola", "quero ir bem na OBECON e no ENEM")).toEqual(["obecon", "enem"]);
+    expect(sugestoesDaFrase("foco_mundo", "entender a política e investir")).toEqual(["politica", "investir"]);
+    expect(sugestoesDaFrase("foco_mundo", "")).toEqual([]);
   });
 });
 
