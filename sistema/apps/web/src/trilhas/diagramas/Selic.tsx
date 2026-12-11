@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Botoes, Deslizante, Figura, fmt } from "./comum";
 
 /* Caminho da Selic até a inflação, aceso um elo por vez, e uma calculadora da regra de Taylor. */
@@ -41,7 +41,7 @@ export default function Selic({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [sentido, setSentido] = useState(acao === "selic_desce" ? "selic_desce" : "selic_sobe");

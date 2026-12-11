@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Botoes, Figura, fmt } from "./comum";
 
 /*
@@ -66,7 +66,7 @@ export default function Limoes({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [garantia, setGarantia] = useState(acao === "com_garantia");

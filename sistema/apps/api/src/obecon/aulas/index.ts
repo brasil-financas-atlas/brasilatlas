@@ -1,8 +1,15 @@
 import type { AulaObecon, Exercicio } from "../tipos.js";
 import { aula as eco_2_01 } from "./eco-2-01.js";
+import { aula as eco_2_02 } from "./eco-2-02.js";
+import { aula as eco_3_01 } from "./eco-3-01.js";
+import { aula as eco_4_01 } from "./eco-4-01.js";
+import { aula as eco_4_02 } from "./eco-4-02.js";
+import { aula as eco_5_01 } from "./eco-5-01.js";
+import { aula as eco_6_01 } from "./eco-6-01.js";
+import { aula as eco_7_01 } from "./eco-7-01.js";
 
 /* Aulas OBECON prontas. A ordem aqui não importa: a trilha define a ordem. */
-export const AULAS_OBECON: readonly AulaObecon[] = [eco_2_01];
+export const AULAS_OBECON: readonly AulaObecon[] = [eco_2_01, eco_2_02, eco_3_01, eco_4_01, eco_4_02, eco_5_01, eco_6_01, eco_7_01];
 
 const POR_ID = new Map(AULAS_OBECON.map((a) => [a.id, a]));
 

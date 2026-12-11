@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Figura } from "./comum";
 
 /* Quadro dos tipos de bem: rival ou não, excluível ou não. Tocar num tipo mostra exemplos e o problema de cada um. */
@@ -27,7 +27,7 @@ const TIPOS = {
 } as const;
 type Tipo = keyof typeof TIPOS;
 
-export default function Bens({ titulo, legenda, destaque }: { acao?: string; titulo: string; legenda?: string; destaque?: string | null }) {
+export default function Bens({ titulo, legenda, destaque }: { acao?: string; titulo: string; legenda?: ReactNode; destaque?: string | null }) {
   const [tipo, setTipo] = useState<Tipo>("publico");
   const t = TIPOS[tipo];
   const cartao = (k: Tipo) => (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Botoes, Deslizante, Figura, fmt } from "./comum";
 
 /*
@@ -40,7 +40,7 @@ export default function Lorenz({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [base, setBase] = useState(acao in PRESETS ? acao : "brasil");

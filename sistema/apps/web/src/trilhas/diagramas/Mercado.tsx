@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Botoes, DefHachura, DefSeta, Deslizante, Figura, fmt, useTransicao } from "./comum";
 import { demanda, NEUTRO, oferta, presetMercado, resolver, type EstadoMercado, type FamiliaMercado } from "./mercado-modelo";
 
@@ -32,7 +32,7 @@ export default function Mercado({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const id = useId().replace(/:/g, "");

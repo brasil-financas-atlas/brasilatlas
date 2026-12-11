@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { Botoes, Deslizante, Figura, fmt } from "./comum";
 
 /* PIB pela ótica da despesa (barras empilhadas, importações descontadas) e PIB nominal contra real. */
@@ -25,7 +25,7 @@ export default function Pib({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [modo, setModo] = useState(acao === "pib_real" ? "pib_real" : "pib_despesa");

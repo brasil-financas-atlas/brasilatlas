@@ -296,14 +296,14 @@ export function limparPerfil(bruto: Record<string, string | undefined>): Respost
 
 /**
  * Confere o diagnóstico. Questões desconhecidas são ignoradas; as que faltam contam como puladas.
- * Com o perfil, só entram as questões que valem para ele (as de economia dependem da competição).
+ * Só entram as questões que valem para o perfil: as de economia dependem da competição (sem perfil, ficam de fora).
  */
 export function corrigirDiagnostico(
   respostas: readonly RespostaDiagnostico[],
   perfil?: Record<string, string | undefined>,
 ): ResultadoQuestao[] {
   const porId = new Map(respostas.map((r) => [r.id, r.resposta.trim().slice(0, 60)]));
-  const questoes = perfil ? diagnosticoAplicavel(perfil) : DIAGNOSTICO;
+  const questoes = diagnosticoAplicavel(perfil ?? {});
   return questoes.map((q) => {
     const resposta = porId.get(q.id) ?? "";
     let confere = false;

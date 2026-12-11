@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { IdDiagrama } from "../../../../api/src/obecon/diagramas";
 import Bens from "./Bens";
 import Jogo from "./Jogo";
@@ -32,7 +33,7 @@ export default function Diagrama({
   id: IdDiagrama;
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const C = COMPONENTES[id];

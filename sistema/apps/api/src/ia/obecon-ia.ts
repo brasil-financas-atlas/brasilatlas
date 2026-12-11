@@ -302,7 +302,7 @@ export function revelaGabarito(t: string, p: PedidoAula): boolean {
   const certa = exercicio.correta;
   const re = new RegExp(`\\b(alternativa|letra|op[cç][aã]o)\\s*\\(?${certa}\\)?(?![a-zà-ú])`, "i");
   if (re.test(t)) return true;
-  if (/\ba resposta (certa|correta) (é|e)\b/i.test(t)) return true;
+  if (/\ba (resposta|alternativa) (certa|correta) (é|e)(?=\s|$|:)/i.test(t)) return true;
   const textoCerto = exercicio.alternativas.find((a) => a.letra === certa)!.texto.toLowerCase().replace(/[.$]/g, "").trim();
   return textoCerto.length > 12 && t.toLowerCase().includes(textoCerto);
 }

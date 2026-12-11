@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Botoes, Figura } from "./comum";
 
 /* Jogo 2x2: o aluno testa cada célula (alguém quer trocar?) e vê melhores respostas e equilíbrio de Nash. */
@@ -89,7 +89,7 @@ export default function DiagramaJogo({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [chave, setChave] = useState(acao in JOGOS ? acao : "dilema_prisioneiros");

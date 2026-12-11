@@ -59,7 +59,7 @@ export function Figura({
   destaque,
 }: {
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   /** Frase que descreve o estado atual (lida pelo leitor de tela a cada mudança). */
   leitura: ReactNode;
   controles?: ReactNode;

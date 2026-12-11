@@ -64,7 +64,7 @@ describe("resumo da jornada", () => {
 
   it("o texto para o modelo leva rótulos e contagens, sem texto livre do perfil", () => {
     const texto = resumoEmTexto(lerResumo({ ...resumo(), perfil: { ...resumo().perfil, nome: "Ana Souza" } })!);
-    expect(texto).toContain("Competição, como a BRHSIC");
+    expect(texto).toContain("Competição, como BRHSIC ou OBECON");
     expect(texto).toContain("juros-compostos-1: Juros compostos");
     expect(texto).not.toContain("Ana");
   });

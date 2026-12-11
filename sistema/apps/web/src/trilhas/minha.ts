@@ -102,7 +102,8 @@ function montar(a: Ajustes): ModuloMinha[] {
   const prioridade = [...(a.primeiro ? [a.primeiro] : []), ...a.enfase.keys()];
   return ordenar(base, prioridade).map((id) => {
     if (a.revisar.has(id) && !a.enfase.has(id)) return { id, modo: "revisar", motivo: "revisao" };
-    const motivo = id === a.primeiro ? "comeco" : (a.enfase.get(id) ?? "competicao");
+    // O tropeço no diagnóstico é o motivo mais útil para o aluno, mesmo quando o módulo também é o começo.
+    const motivo = a.enfase.get(id) === "diagnostico" ? "diagnostico" : id === a.primeiro ? "comeco" : (a.enfase.get(id) ?? "competicao");
     return { id, modo: "estudar", motivo };
   });
 }

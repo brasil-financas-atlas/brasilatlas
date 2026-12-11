@@ -147,7 +147,7 @@ function BlocoView({ b }: { b: Bloco }) {
         </div>
       );
     case "diagrama":
-      return <Diagrama id={b.diagrama} acao={b.acao} titulo={b.titulo} legenda={b.legenda} />;
+      return <Diagrama id={b.diagrama} acao={b.acao} titulo={b.titulo} legenda={<Rico texto={b.legenda} />} />;
     case "passos":
       return (
         <div className="rica-passos">

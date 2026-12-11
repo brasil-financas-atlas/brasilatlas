@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Botoes, DefSeta, Deslizante, Figura, fmt } from "./comum";
 
 /*
@@ -25,7 +25,7 @@ export default function Prospect({
 }: {
   acao?: string;
   titulo: string;
-  legenda?: string;
+  legenda?: ReactNode;
   destaque?: string | null;
 }) {
   const [x, setX] = useState(acao === "perda" ? -80 : 80);

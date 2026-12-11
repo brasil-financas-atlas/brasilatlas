@@ -263,7 +263,7 @@ export const aula: AulaObecon = {
       resolucao: [
         "Iguale a demanda nova à oferta: $260 - 5P = 50 + 10P$.",
         "Passe os termos: $260 - 50 = 10P + 5P$, ou seja, $210 = 15P$ e $P = 14$.",
-        "Quantidade: $Q = 50 + 10 \\cdot 14 = 190$ (confira: $260 - 5 \\cdot 14 = 190$). Como esperado, demanda para a direita fez preço e quantidade subirem: de R$ 10 e 150 mil para **R$ 14 e 190 mil**.",
+        "Quantidade: $Q = 50 + 10 \\cdot 14 = 190$ (confira: $260 - 5 \\cdot 14 = 190$). Como esperado, demanda para a direita fez preço e quantidade subirem: de R$ 10 e 150 mil para **R$ 14 e 190 mil**. Alternativa **B**.",
       ],
     },
     {
