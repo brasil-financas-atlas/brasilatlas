@@ -21,13 +21,25 @@ export function tutorIAPermitido(perfil: Record<string, string | undefined>): bo
   return ANOS_COM_TUTOR_IA.includes(perfil.ano ?? "");
 }
 
-const HABILIDADES: readonly Habilidade[] = ["porcentagem", "desconto", "juros_simples", "juros_compostos", "comparar_precos"];
+const HABILIDADES: readonly Habilidade[] = [
+  "porcentagem",
+  "desconto",
+  "juros_simples",
+  "juros_compostos",
+  "comparar_precos",
+  "oferta_demanda",
+  "custo_oportunidade",
+  "politica_monetaria",
+];
 export const NOME_HABILIDADE: Record<Habilidade, string> = {
   porcentagem: "porcentagem",
   desconto: "descontos",
   juros_simples: "juros simples",
   juros_compostos: "juros compostos",
   comparar_precos: "comparar preços",
+  oferta_demanda: "oferta e demanda",
+  custo_oportunidade: "custo de oportunidade",
+  politica_monetaria: "juros e inflação",
 };
 
 export type Checkin = "facil" | "ok" | "dificil";
@@ -174,6 +186,10 @@ export const AULA_POR_HABILIDADE: Record<Habilidade, string> = {
   juros_simples: "mat-2-02",
   juros_compostos: "mat-2-02",
   comparar_precos: "mat-1-04",
+  // Questões de economia (só para quem vai fazer a OBECON): aulas da trilha OBECON.
+  oferta_demanda: "eco-2-01",
+  custo_oportunidade: "eco-5-01",
+  politica_monetaria: "eco-7-01",
 };
 export const AULA_POR_INTERESSE: Record<string, string> = {
   porcentagem: "mat-1-03",

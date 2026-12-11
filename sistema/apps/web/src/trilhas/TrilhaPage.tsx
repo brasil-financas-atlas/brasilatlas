@@ -7,23 +7,26 @@ import { useRevelar } from "../movimento";
 import { lerEstudadas } from "./progresso";
 import {
   aulasAbertas,
-  MATERIAS,
   materiaDaRota,
+  materiasDaTrilha,
   modulosDaMateria,
   NOME_MATERIA,
   rotaAula,
   rotaTrilha,
   ROTULO_ESTADO,
   temPagina,
+  ROTA_TRILHAS,
   TRILHA_BRHSIC_COMPLETA,
+  trilhaPorId,
 } from "./trilhas";
 import type { AulaCatalogo } from "./tipos";
 import "../escola/escola.css";
 import "./trilhas.css";
 
 /*
- * Aba "Trilha BRHSIC completa" (#/trilha-brhsic?materia=matematica|financas): as aulas de cada
- * matéria, módulo a módulo, para quem quer ir além da trilha sugerida pelo IAguará.
+ * Uma trilha completa, com uma aba por matéria:
+ * - BRHSIC: #/trilha-brhsic?materia=matematica|financas
+ * - OBECON: #/trilhas/obecon?materia=economia|matematica|financas
  */
 
 /** Quem é a BRHSIC: logo e texto do site antigo (BRHSIC Academy Online), para o aluno saber para que é a trilha. */
@@ -44,6 +47,31 @@ function SobreBrhsic() {
         </p>
         <a className="trilha-brhsic__link" href="https://brhsic.com" target="_blank" rel="noreferrer">
           Conheça a BRHSIC
+          <span aria-hidden="true"> ↗</span>
+          <span className="visualmente-oculto"> (abre em outra aba)</span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/** Quem é a OBECON, só em texto: a trilha é preparação independente, sem a marca da olimpíada. */
+function SobreObecon() {
+  return (
+    <section className="trilha-brhsic trilha-sobre--sem-logo revelar" aria-labelledby="obecon-titulo">
+      <div>
+        <h2 id="obecon-titulo">Quem é a OBECON</h2>
+        <p>
+          A OBECON (Olimpíada Brasileira de Economia) é uma olimpíada gratuita para alunos do 9º ano e do ensino médio.
+          A primeira fase é uma prova online de múltipla escolha; a segunda mistura questões objetivas e dissertativas;
+          a terceira, presencial, é um caso de negócios. Os destaques podem disputar a seletiva da equipe brasileira na olimpíada internacional (IEO).
+        </p>
+        <p>
+          Esta trilha é uma preparação feita pela equipe do Brasil Atlas, sem ligação oficial com a olimpíada. Os temas
+          seguem o syllabus da OBECON e o que mais caiu nas provas de 2024 a 2026; textos e exercícios são nossos.
+        </p>
+        <a className="trilha-brhsic__link" href="https://www.obecon.org.br" target="_blank" rel="noreferrer">
+          Site da OBECON
           <span aria-hidden="true"> ↗</span>
           <span className="visualmente-oculto"> (abre em outra aba)</span>
         </a>
@@ -100,10 +128,11 @@ function Selos({ aula, sugerida }: { aula: AulaCatalogo; sugerida?: boolean }) {
   );
 }
 
-export default function TrilhaPage({ materia: pedida }: { materia: string | null }) {
+export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: string | null; trilhaId?: string }) {
   const raiz = useRevelar<HTMLElement>();
-  const trilha = TRILHA_BRHSIC_COMPLETA;
-  const materia = materiaDaRota(pedida);
+  const trilha = trilhaPorId(trilhaId) ?? TRILHA_BRHSIC_COMPLETA;
+  const materias = materiasDaTrilha(trilha);
+  const materia = materiaDaRota(pedida, trilha);
   const modulos = modulosDaMateria(trilha, materia);
   const abertas = aulasAbertas(trilha, materia);
   const estudadas = useMemo(() => lerEstudadas(), []);
@@ -117,6 +146,7 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
   return (
     <main className="escola-pagina trilha" ref={raiz}>
       <Faixa
+        voltar={{ href: ROTA_TRILHAS, rotulo: "Trilhas" }}
         sobretitulo="Trilhas"
         titulo={trilha.titulo}
         detalhe={
@@ -131,21 +161,21 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
                 {
                   rotulo: feitas ? `Continuar ${NOME_MATERIA[materia]}` : `Começar ${NOME_MATERIA[materia]}`,
                   icone: "seta" as const,
-                  href: rotaAula(proxima.id),
+                  href: rotaAula(proxima.id, trilha),
                   destaque: true,
                 },
               ]
             : []),
-          { rotulo: "Trilha sugerida pelo IAguará", icone: "mapa", href: "#/jornada" },
+          { rotulo: "Minha trilha, montada pelo IAguará", icone: "mapa", href: "#/trilhas/minha" },
         ]}
       />
 
-      <SobreBrhsic />
-      <SugestaoIAguara sugerida={sugerida} />
+      {trilha.id === "obecon" ? <SobreObecon /> : <SobreBrhsic />}
+      {trilha.id === "brhsic" && <SugestaoIAguara sugerida={sugerida} />}
 
       <nav className="trilha-abas" aria-label="Matéria">
-        {MATERIAS.map((m) => (
-          <a key={m} href={rotaTrilha(m)} className="trilha-aba" aria-current={m === materia ? "page" : undefined}>
+        {materias.map((m) => (
+          <a key={m} href={rotaTrilha(m, trilha)} className="trilha-aba" aria-current={m === materia ? "page" : undefined}>
             {NOME_MATERIA[m]}
             <span className="trilha-aba__conta">{aulasAbertas(trilha, m).length} aulas abertas</span>
           </a>
@@ -203,7 +233,7 @@ export default function TrilhaPage({ materia: pedida }: { materia: string | null
                   return (
                     <li key={aula.id} className={`trilha-aula trilha-aula--${aula.estado}${estudada ? " trilha-aula--estudada" : ""}`}>
                       {temPagina(aula) ? (
-                        <a className="trilha-aula__link" href={rotaAula(aula.id)}>
+                        <a className="trilha-aula__link" href={rotaAula(aula.id, trilha)}>
                           {conteudo}
                           <Icone nome="seta" tamanho={16} />
                         </a>

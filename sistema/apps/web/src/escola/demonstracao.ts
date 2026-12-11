@@ -822,14 +822,14 @@ export const demonstracao = {
   gravarPerguntas: (entrada: PerguntasEntrada) =>
     comAluno((e): PerguntasGuardadas => {
       const perfil = limparPerfil(entrada.perfil);
-      const diagnostico = corrigirDiagnostico(entrada.diagnostico);
+      const diagnostico = corrigirDiagnostico(entrada.diagnostico, entrada.perfil);
       const acertos = diagnostico.filter((q) => q.confere).length;
       const salvo: PerguntasGuardadas = {
         versao: Math.min(entrada.versao, VERSAO_PERGUNTAS),
         perfil,
         diagnostico,
         acertos,
-        total: DIAGNOSTICO.length,
+        total: diagnostico.length,
         respondidoEm: new Date().toISOString(),
       };
       e.perguntas = { ...(e.perguntas ?? {}), [e.alunoConectado!]: salvo };

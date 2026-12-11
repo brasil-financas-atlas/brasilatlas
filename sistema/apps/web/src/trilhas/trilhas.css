@@ -25,7 +25,7 @@
 .trilha-selo--iaguara { background: var(--guara); color: #fff; }
 
 /* Abas de matéria */
-.trilha-abas { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0 0 1.5rem; padding: .35rem; border-radius: 22px; background: var(--nevoa); }
+.trilha-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: 0 0 1.5rem; padding: .35rem; border-radius: 22px; background: var(--nevoa); }
 .trilha-aba {
   display: grid;
   gap: .1rem;
@@ -123,7 +123,7 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
 .trilha-lateral { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; overscroll-behavior: contain; padding: 1rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
 .trilha-lateral__botao { display: none; }
 .trilha-lateral__voltar { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: .75rem; font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
-.trilha-lateral__abas { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin-bottom: .75rem; padding: .25rem; border-radius: 14px; background: var(--nevoa); }
+.trilha-lateral__abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; margin-bottom: .75rem; padding: .25rem; border-radius: 14px; background: var(--nevoa); }
 .trilha-lateral__abas button { padding: .45rem .5rem; border: 0; border-radius: 11px; background: transparent; color: var(--folha); font: inherit; font-size: var(--t0); font-weight: 800; cursor: pointer; }
 .trilha-lateral__abas button[aria-pressed="true"] { background: var(--folha); color: #fff; }
 .trilha-lateral__modulo { border-top: 2px solid var(--linha); }
@@ -237,3 +237,157 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
   .aula-vizinha--proxima { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .trilha-progresso__barra > span { transition: none; } }
+
+/* Aba Trilhas: minha trilha e as trilhas completas */
+.trilhas-minha {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.1rem;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+  padding: 1.2rem 1.3rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--capim-claro);
+  box-shadow: var(--sola) var(--sola) 0 var(--folha);
+}
+
+.trilhas-minha h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.4rem;
+}
+
+.trilhas-minha p {
+  margin: 0 0 0.8rem;
+  max-width: 44rem;
+}
+
+.trilhas-minha__fala {
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.trilhas-minha__nota {
+  font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .trilhas-minha {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
+
+.trilhas-subtitulo {
+  font-size: 1.3rem;
+  margin: 0 0 0.8rem;
+}
+
+.trilhas-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.trilhas-cartao__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 1.1rem 1.2rem 1.2rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+  color: var(--folha);
+  text-decoration: none;
+  box-shadow: var(--sola) var(--sola) 0 var(--folha);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.trilhas-cartao__link:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--folha);
+}
+
+.trilhas-cartao__link:focus-visible {
+  outline: 3px solid var(--capim);
+  outline-offset: 3px;
+}
+
+.trilhas-cartao__selo {
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--raio-selo);
+  background: var(--guara-claro);
+  color: var(--guara-escuro);
+}
+
+.trilhas-cartao__titulo {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.trilhas-cartao__numeros {
+  margin-top: auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.trilhas-cartao__seta {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+}
+
+.trilha-motivo {
+  display: inline-block;
+  margin: 0 0 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--raio-selo);
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--nevoa);
+}
+
+.trilha-motivo--diagnostico {
+  background: var(--guara-claro);
+  color: var(--guara-escuro);
+}
+
+.trilha-motivo--enfase,
+.trilha-motivo--comeco {
+  background: var(--capim-claro);
+}
+
+.trilha-motivo--revisao {
+  background: var(--certo-claro);
+  color: var(--certo);
+}
+
+.trilha-modulo--revisar {
+  opacity: 0.85;
+}
+
+.trilhas-refazer {
+  margin-top: 2rem;
+  font-size: 0.92rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trilhas-cartao__link {
+    transition: none;
+  }
+}
+
+/* "Quem é a OBECON": só texto, sem a coluna do logo. */
+.trilha-brhsic.trilha-sobre--sem-logo { grid-template-columns: minmax(0, 1fr); }
+.trilha-lateral__abas button { min-width: 0; overflow-wrap: anywhere; }

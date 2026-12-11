@@ -288,7 +288,10 @@ test("#/conceitos abre uma fórmula com KaTeX carregado sob demanda", async ({ p
   await page.goto("/#/", { waitUntil: "networkidle" });
   expect(recursosKatex, "KaTeX não deve carregar antes de abrir #/conceitos").toEqual([]);
 
-  await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Conceitos" }).click();
+  // Conceitos saiu do menu (11/12); a tela abre pelos links da jornada e do banco, sem recarregar o site.
+  await page.evaluate(() => {
+    location.hash = "#/conceitos";
+  });
   await expect(page).toHaveURL(/#\/conceitos$/);
 
   const cartaoJuros = page.locator("#conceito-juros-compostos");
@@ -597,7 +600,7 @@ test("modo avião abre Problemas e Conceitos pré-cacheados e mostra ErrorBounda
     await expect(page).toHaveURL(/#\/problemas/);
     await expect(page.getByRole("heading", { level: 1, name: /Problemas prontos/i })).toBeVisible();
 
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Conceitos" }).click();
+    await page.getByRole("link", { name: "Guia de conceitos" }).click();
     await expect(page).toHaveURL(/#\/conceitos/);
     await expect(page.getByRole("heading", { level: 1, name: /As ideias por trás das contas/i })).toBeVisible();
     await expect(page.locator("#conceito-juros-compostos .katex")).toBeVisible();

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Icone from "../caderno/Icone";
-import { MATERIAS, modulosDaMateria, NOME_MATERIA, rotaAula, rotaTrilha, temPagina, TRILHA_BRHSIC_COMPLETA } from "./trilhas";
-import type { Materia } from "./tipos";
+import { materiasDaTrilha, modulosDaMateria, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, temPagina } from "./trilhas";
+import type { Materia, Trilha } from "./tipos";
 
 /*
  * Barra lateral da aula: a trilha inteira, clicável. No computador fica fixa ao lado do texto; no
@@ -9,11 +9,13 @@ import type { Materia } from "./tipos";
  * da aula; o módulo da aula aberta já vem expandido.
  */
 export default function TrilhaLateral({
+  trilha,
   aulaAtual,
   materiaAtual,
   moduloAtual,
   estudadas,
 }: {
+  trilha: Trilha;
   aulaAtual: string;
   materiaAtual: Materia;
   moduloAtual: string;
@@ -21,7 +23,9 @@ export default function TrilhaLateral({
 }) {
   const [materia, setMateria] = useState<Materia>(materiaAtual);
   const [aberta, setAberta] = useState(false);
-  const modulos = modulosDaMateria(TRILHA_BRHSIC_COMPLETA, materia);
+  const materias = materiasDaTrilha(trilha);
+  const modulos = modulosDaMateria(trilha, materia);
+  const nome = trilha.id === "minha" ? "minha trilha" : trilha.id === "obecon" ? "trilha OBECON" : "trilha BRHSIC";
 
   return (
     <aside className="trilha-lateral" data-aberta={aberta}>
@@ -33,19 +37,19 @@ export default function TrilhaLateral({
         onClick={() => setAberta((a) => !a)}
       >
         <Icone nome="caderno" tamanho={18} />
-        Aulas da trilha BRHSIC
+        Aulas da {nome}
         <span className="trilha-lateral__seta" aria-hidden="true">
           {aberta ? "▲" : "▼"}
         </span>
       </button>
 
-      <nav id="trilha-lateral-lista" className="trilha-lateral__conteudo" aria-label="Aulas da trilha BRHSIC">
-        <a className="trilha-lateral__voltar" href={rotaTrilha(materia)}>
+      <nav id="trilha-lateral-lista" className="trilha-lateral__conteudo" aria-label={`Aulas da ${nome}`}>
+        <a className="trilha-lateral__voltar" href={trilha.id === "minha" ? rotaDaTrilha(trilha) : rotaTrilha(materia, trilha)}>
           <Icone nome="mapa" tamanho={16} />
           Ver a trilha completa
         </a>
         <div className="trilha-lateral__abas" role="group" aria-label="Matéria">
-          {MATERIAS.map((m) => (
+          {materias.map((m) => (
             <button key={m} type="button" aria-pressed={m === materia} onClick={() => setMateria(m)}>
               {NOME_MATERIA[m]}
             </button>
@@ -77,7 +81,7 @@ export default function TrilhaLateral({
                     <li key={aula.id}>
                       {temPagina(aula) ? (
                         <a
-                          href={rotaAula(aula.id)}
+                          href={rotaAula(aula.id, trilha)}
                           className={`trilha-lateral__aula${atual ? " trilha-lateral__aula--atual" : ""}${estudada ? " trilha-lateral__aula--estudada" : ""}`}
                           aria-current={atual ? "page" : undefined}
                         >

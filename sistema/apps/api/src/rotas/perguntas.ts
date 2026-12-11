@@ -77,7 +77,7 @@ const paraResposta = (l: Linha) => ({
   perfil: l.perfil,
   diagnostico: l.diagnostico,
   acertos: l.acertos,
-  total: DIAGNOSTICO.length,
+  total: Array.isArray(l.diagnostico) ? l.diagnostico.length : DIAGNOSTICO.length,
   respondidoEm: l.respondido_em.toISOString(),
 });
 
@@ -102,7 +102,7 @@ export function rotasPerguntas(banco: Banco, buscarSessao: BuscarSessao) {
     const escopo = c.get("escopo");
     const entrada = c.req.valid("json");
     const perfil = limparPerfil(entrada.perfil);
-    const diagnostico = corrigirDiagnostico(entrada.diagnostico);
+    const diagnostico = corrigirDiagnostico(entrada.diagnostico, perfil);
     const acertos = diagnostico.filter((q) => q.confere).length;
     const versao = Math.min(entrada.versao, VERSAO_PERGUNTAS);
     const valores = {

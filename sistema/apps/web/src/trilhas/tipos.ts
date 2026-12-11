@@ -1,6 +1,6 @@
 /* Catálogo de aulas (gerado a partir do site antigo) e trilhas montadas com ele. */
 
-export type Materia = "matematica" | "financas";
+export type Materia = "matematica" | "financas" | "economia";
 
 /**
  * pronta: texto revisado (e às vezes vídeo).
@@ -21,6 +21,8 @@ export interface AulaCatalogo {
   minutosLeitura?: number;
   /** mp4: nome do arquivo em /videos. youtube: id do vídeo não listado, usado enquanto o mp4 não sobe. */
   video?: { mp4?: string; youtube?: string };
+  /** "rica": aula escrita no formato das aulas OBECON (apps/api/src/obecon), com desenhos e exercícios. */
+  formato?: "rica";
 }
 
 export interface Modulo {

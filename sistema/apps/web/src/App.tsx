@@ -11,11 +11,9 @@ import IAguara from "./design/IAguara";
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
   { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
   { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
-  { href: "#/problemas", rota: "/problemas", rotulo: "Problemas", icone: "grade" },
-  { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
   { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
   { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
-  { href: "#/trilha-brhsic", rota: "/trilha-brhsic", rotulo: "Trilha BRHSIC", curto: "BRHSIC", icone: "caderno" },
+  { href: "#/trilhas", rota: "/trilhas", rotulo: "Trilhas", icone: "caderno" },
 ];
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
@@ -43,6 +41,8 @@ function criarPaginas() {
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
     JornadaPage: lazy(() => import("./aluno/JornadaPage")),
     TrilhaPage: lazy(() => import("./trilhas/TrilhaPage")),
+    TrilhasPage: lazy(() => import("./trilhas/TrilhasPage")),
+    MinhaTrilhaPage: lazy(() => import("./trilhas/MinhaTrilhaPage")),
     AulaPage: lazy(() => import("./trilhas/AulaPage")),
   };
 }
@@ -72,6 +72,8 @@ export default function App() {
     EstudosPage,
     JornadaPage,
     TrilhaPage,
+    TrilhasPage,
+    MinhaTrilhaPage,
     AulaPage,
   } = useMemo(() => criarPaginas(), [tentativa]);
   const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
@@ -109,7 +111,7 @@ export default function App() {
               key={m.rota}
               href={m.href}
               aria-current={
-                caminho === m.rota || caminho.startsWith(`${m.rota}/`) || (m.rota === "/comecar" && primeiraVisita) ? "page" : undefined
+                caminho === m.rota || caminho.startsWith(`${m.rota}/`) || (m.rota === "/comecar" && primeiraVisita) || (m.rota === "/trilhas" && caminho.startsWith("/trilha-brhsic")) ? "page" : undefined
               }
             >
               <Icone nome={m.icone} tamanho={20} />
@@ -195,10 +197,16 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
-          ) : caminho === "/trilha-brhsic" ? (
-            <TrilhaPage key={parametros.get("materia") ?? ""} materia={parametros.get("materia")} />
-          ) : caminho === "/trilha-brhsic/aula" ? (
-            <AulaPage key={parametros.get("id") ?? ""} id={parametros.get("id")} />
+          ) : caminho === "/trilhas" ? (
+            <TrilhasPage />
+          ) : caminho === "/trilhas/minha" ? (
+            <MinhaTrilhaPage />
+          ) : caminho === "/trilhas/obecon" ? (
+            <TrilhaPage key={`obecon-${parametros.get("materia") ?? ""}`} trilhaId="obecon" materia={parametros.get("materia")} />
+          ) : caminho === "/trilha-brhsic" || caminho === "/trilhas/brhsic" ? (
+            <TrilhaPage key={`brhsic-${parametros.get("materia") ?? ""}`} materia={parametros.get("materia")} />
+          ) : caminho === "/trilha-brhsic/aula" || caminho === "/trilhas/aula" ? (
+            <AulaPage key={`${parametros.get("id")}-${parametros.get("t")}`} id={parametros.get("id")} trilhaId={parametros.get("t")} />
           ) : caminho === "/demonstracao" ? (
             <DemonstracaoPage />
           ) : (

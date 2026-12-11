@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { aulaObecon } from "../../../api/src/obecon/aulas";
 import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
 import DuvidaAula from "./DuvidaAula";
 import TrilhaLateral from "./TrilhaLateral";
-import { aulaPorId, NOME_MATERIA, ROTA_TRILHA, rotaAula, rotaTrilha, TRILHA_BRHSIC_COMPLETA, vizinhas } from "./trilhas";
+import { minhaComoTrilha } from "./minha";
+import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
 import "../escola/escola.css";
 import "./trilhas.css";
 import "./aula-texto.css";
+
+const AulaRica = lazy(() => import("./obecon/AulaRica"));
 
 /*
  * Página de uma aula: a trilha inteira na lateral, vídeo (quando há), texto com fórmulas e tabelas,
@@ -66,8 +70,11 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
   return <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: estado.texto.blocos.join("\n") }} />;
 }
 
-export default function AulaPage({ id }: { id: string | null }) {
+export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId?: string | null }) {
   const achada = id ? aulaPorId(id) : undefined;
+  const minha = trilhaId === "minha" ? minhaComoTrilha() : undefined;
+  const trilha = minha && achada && minha.modulos.includes(achada.modulo.id) ? minha : trilhaDaAula(id ?? "", trilhaId);
+  const rica = achada?.aula.formato === "rica" ? aulaObecon(achada.aula.id) : undefined;
   const [estudadas, setEstudadas] = useState(() => lerEstudadas());
 
   useEffect(() => {
@@ -77,14 +84,14 @@ export default function AulaPage({ id }: { id: string | null }) {
   if (!achada || (achada.aula.estado !== "pronta" && achada.aula.estado !== "so-video")) {
     return (
       <main className="escola-pagina">
-        <Faixa voltar={{ href: ROTA_TRILHA, rotulo: "Trilha BRHSIC completa" }} titulo="Aula não encontrada" />
+        <Faixa voltar={{ href: ROTA_TRILHAS, rotulo: "Trilhas" }} titulo="Aula não encontrada" />
         <p>Esta aula ainda não está aberta. Volte para a trilha e escolha uma das aulas disponíveis.</p>
       </main>
     );
   }
 
   const { aula, modulo } = achada;
-  const { anterior, proxima } = vizinhas(TRILHA_BRHSIC_COMPLETA, aula.id);
+  const { anterior, proxima } = vizinhas(trilha, aula.id);
   const estudada = estudadas.has(aula.id);
   const detalhes = [
     aula.minutosLeitura !== undefined ? `${aula.minutosLeitura} min de leitura` : null,
@@ -94,24 +101,33 @@ export default function AulaPage({ id }: { id: string | null }) {
   return (
     <main className="escola-pagina aula">
       <Faixa
-        voltar={{ href: rotaTrilha(modulo.materia), rotulo: `Trilha BRHSIC · ${NOME_MATERIA[modulo.materia]}` }}
+        voltar={
+          trilha.id === "minha"
+            ? { href: rotaDaTrilha(trilha), rotulo: trilha.titulo }
+            : { href: rotaTrilha(modulo.materia, trilha), rotulo: `${trilha.titulo} · ${NOME_MATERIA[modulo.materia]}` }
+        }
         sobretitulo={`${NOME_MATERIA[modulo.materia]} · Módulo ${modulo.numero}: ${modulo.titulo} · Aula ${aula.numero}`}
         titulo={aula.titulo}
         detalhe={detalhes.length ? <span>{detalhes.join(" · ")}</span> : undefined}
       />
 
       <div className="aula-corpo">
-        <TrilhaLateral aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
+        <TrilhaLateral trilha={trilha} aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
         <div className="aula-principal">
       {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
 
-      {aula.estado === "pronta" ? (
+      {rica ? (
+        <Suspense fallback={<p className="carregando">Abrindo a aula...</p>}>
+          <AulaRica aula={rica} />
+        </Suspense>
+      ) : aula.estado === "pronta" ? (
         <TextoDaAula aula={aula} />
       ) : (
         <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
       )}
 
-      <DuvidaAula id={aula.id} titulo={aula.titulo} />
+      {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
+      {!rica && <DuvidaAula id={aula.id} titulo={aula.titulo} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button
@@ -125,7 +141,7 @@ export default function AulaPage({ id }: { id: string | null }) {
         </button>
         <nav className="aula-vizinhas" aria-label={`Outras aulas de ${NOME_MATERIA[modulo.materia]}`}>
           {anterior && (
-            <a className="aula-vizinha" href={rotaAula(anterior.id)}>
+            <a className="aula-vizinha" href={rotaAula(anterior.id, trilha)}>
               <Icone nome="voltar" tamanho={16} />
               <span>
                 <span className="aula-vizinha__rotulo">Anterior</span>
@@ -134,7 +150,7 @@ export default function AulaPage({ id }: { id: string | null }) {
             </a>
           )}
           {proxima && (
-            <a className="aula-vizinha aula-vizinha--proxima" href={rotaAula(proxima.id)}>
+            <a className="aula-vizinha aula-vizinha--proxima" href={rotaAula(proxima.id, trilha)}>
               <span>
                 <span className="aula-vizinha__rotulo">Próxima</span>
                 {proxima.titulo}

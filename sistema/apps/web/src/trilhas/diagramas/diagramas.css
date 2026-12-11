@@ -1,0 +1,489 @@
+/* Desenhos interativos das aulas OBECON. Paleta do Cerrado, cores chapadas, sem gradiente. */
+
+.diag {
+  margin: 1.75rem 0;
+  padding: 1.1rem 1.1rem 1rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+  box-shadow: var(--sola) var(--sola) 0 var(--folha);
+}
+
+.diag__titulo {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--folha);
+  margin-bottom: 0.6rem;
+}
+
+.diag__destaque {
+  margin: 0 0 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--raio-selo);
+  background: var(--capim-claro);
+  border: 1px solid var(--capim);
+  font-size: 0.92rem;
+}
+
+.diag__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .diag__corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.diag__desenho {
+  min-width: 0;
+}
+
+.diag-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: var(--fonte);
+  overflow: visible;
+}
+
+.diag__controles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.diag__leitura {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--raio-campo);
+  background: var(--nevoa);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.diag__legenda {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  color: var(--folha-60, var(--folha));
+}
+
+/* Controles */
+.diag-deslizante {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.diag-deslizante input[type="range"] {
+  width: 100%;
+  accent-color: var(--guara);
+  min-height: 28px;
+}
+
+.diag-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.diag-botoes__rotulo,
+.diag-deslizante__rotulo {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--folha);
+}
+
+.diag-deslizante__rotulo strong {
+  font-weight: 800;
+  color: var(--guara-escuro);
+}
+
+.diag-botoes__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.diag-botao {
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 2px solid var(--folha);
+  background: var(--papel);
+  color: var(--folha);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.diag-botao[aria-pressed="true"] {
+  background: var(--folha);
+  color: var(--papel);
+}
+
+.diag-botao:focus-visible,
+.diag-deslizante input:focus-visible,
+.diag-celula:focus-visible {
+  outline: 3px solid var(--capim);
+  outline-offset: 2px;
+}
+
+.diag-marcar {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 0.88rem;
+}
+
+.diag-marcar input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--folha);
+}
+
+/* SVG: eixos, curvas, áreas */
+.diag-eixo {
+  stroke: var(--folha);
+  stroke-width: 1.6;
+}
+
+.diag-grade line {
+  stroke: var(--linha);
+  stroke-width: 1;
+}
+
+.diag-rotulo-eixo {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--folha);
+}
+
+.diag-curva {
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.diag-curva--antes {
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  opacity: 0.45;
+}
+
+.diag-curva--social {
+  stroke-width: 2.6;
+  stroke-dasharray: 9 5;
+}
+
+.diag-curva--rm {
+  stroke-width: 2.2;
+  stroke-dasharray: 3 4;
+}
+
+.diag-nome-curva {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.diag-valor {
+  font-size: 11.5px;
+  font-weight: 700;
+  fill: var(--folha);
+}
+
+.diag-guia {
+  stroke: var(--folha);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.diag-linha-preco {
+  stroke: var(--atencao);
+  stroke-width: 2.4;
+}
+
+.diag-ponto {
+  fill: var(--folha);
+  stroke: var(--papel);
+  stroke-width: 2;
+}
+
+.diag-ponto--vazio {
+  fill: var(--papel);
+  stroke: var(--folha);
+}
+
+.diag-seta-desloc {
+  stroke-width: 2.4;
+}
+
+.diag-area {
+  stroke: none;
+}
+
+.diag-area--consumidor,
+.diag-amostra--consumidor {
+  fill: var(--capim-claro);
+  background: var(--capim-claro);
+}
+
+.diag-area--produtor,
+.diag-amostra--produtor {
+  fill: var(--certo-claro);
+  background: var(--certo-claro);
+}
+
+.diag-area--imposto,
+.diag-amostra--imposto {
+  fill: var(--guara-claro);
+  background: var(--guara-claro);
+}
+
+.diag-area--subsidio,
+.diag-amostra--subsidio {
+  fill: var(--nevoa-forte);
+  background: var(--nevoa-forte);
+}
+
+.diag-amostra--social {
+  background: var(--papel);
+  border: 2px dashed var(--atencao);
+}
+
+.diag-amostra--perda {
+  background: var(--erro-claro);
+  border: 2px solid var(--erro);
+}
+
+.diag-legenda-areas {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.85rem;
+}
+
+.diag-legenda-areas li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.diag-amostra {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--linha);
+}
+
+/* Matriz de jogo */
+.diag-matriz {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+  font-size: 0.92rem;
+}
+
+.diag-matriz th {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--folha);
+  text-align: center;
+}
+
+.diag-celula {
+  width: 100%;
+  min-height: 74px;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 0.4rem;
+  gap: 0.2rem;
+}
+
+.diag-celula[aria-pressed="true"] {
+  background: var(--capim-claro);
+}
+
+.diag-celula--nash {
+  border-width: 3px;
+  border-color: var(--guara);
+  box-shadow: 3px 3px 0 var(--guara);
+}
+
+.diag-pagamento {
+  font-weight: 800;
+  font-size: 1.05rem;
+  border-radius: 8px;
+  padding: 0.15rem 0;
+}
+
+.diag-pagamento--linha {
+  color: var(--folha);
+}
+
+.diag-pagamento--coluna {
+  color: var(--guara-escuro);
+}
+
+.diag-pagamento--melhor {
+  background: var(--certo-claro);
+  outline: 2px solid var(--certo);
+}
+
+/* Cartões genéricos (quadro de bens, transmissão da Selic) */
+.diag-cadeia {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.diag-elo {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--raio-campo);
+  border: 2px solid var(--linha);
+  background: var(--papel);
+  opacity: 0.35;
+  transition: opacity 0.35s ease, border-color 0.35s ease;
+}
+
+.diag-elo--aceso {
+  opacity: 1;
+  border-color: var(--folha);
+}
+
+.diag-elo__seta {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: var(--papel);
+  background: var(--folha);
+}
+
+.diag-elo__seta--sobe {
+  background: var(--guara);
+}
+
+.diag-elo__seta--desce {
+  background: var(--certo);
+}
+
+.diag-elo strong {
+  display: block;
+}
+
+.diag-elo span {
+  font-size: 0.88rem;
+}
+
+.diag-quadro-bens {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.diag-quadro-bens__eixo {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--folha);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0.3rem;
+}
+
+.diag-bem {
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-campo);
+  padding: 0.6rem;
+  background: var(--papel);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.diag-bem[aria-pressed="true"] {
+  background: var(--folha);
+  color: var(--papel);
+}
+
+.diag-bem strong {
+  display: block;
+  font-size: 0.98rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diag-elo {
+    transition: none;
+  }
+}
+
+.diag-svg--quadrado {
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.diag-tabela-mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.diag-tabela-mini th,
+.diag-tabela-mini td {
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+}
+
+.diag-gini {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.diag-gini strong {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--guara-escuro);
+  margin-left: 0.3rem;
+}
+
+.diag-nota {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.diag-taylor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border-radius: var(--raio-campo);
+  background: var(--nevoa);
+}

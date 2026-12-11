@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+import type { IdDiagrama } from "../../../../api/src/obecon/diagramas";
+import Bens from "./Bens";
+import Jogo from "./Jogo";
+import Limoes from "./Limoes";
+import Lorenz from "./Lorenz";
+import Mercado from "./Mercado";
+import Pib from "./Pib";
+import Prospect from "./Prospect";
+import Selic from "./Selic";
+import "./diagramas.css";
+
+/* Escolhe o desenho pelo id da lista fechada. A ação define o estado inicial. */
+
+const COMPONENTES = {
+  mercado: Mercado,
+  jogo: Jogo,
+  limoes: Limoes,
+  prospect: Prospect,
+  lorenz: Lorenz,
+  pib: Pib,
+  selic: Selic,
+  bens: Bens,
+} satisfies Record<IdDiagrama, unknown>;
+
+export default function Diagrama({
+  id,
+  acao,
+  titulo,
+  legenda,
+  destaque,
+}: {
+  id: IdDiagrama;
+  acao?: string;
+  titulo: string;
+  legenda?: ReactNode;
+  destaque?: string | null;
+}) {
+  const C = COMPONENTES[id];
+  return <C acao={acao} titulo={titulo} legenda={legenda} destaque={destaque} />;
+}

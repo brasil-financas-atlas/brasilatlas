@@ -20,6 +20,7 @@ import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
 import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
 import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
+import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obecon-ia.js";
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
@@ -624,5 +625,91 @@ export async function conversaDicaPages(request: Request, env: AmbienteIA): Prom
       falhas: [`${modelo}=${f}`],
     });
     return comFalha(json({ resposta: null, visual: null, motivo: "falhou" }), f);
+  }
+}
+
+/* ------------------------- Trilha personalizada e aulas OBECON ------------------------- */
+
+const MAX_OBECON_BYTES = 16_000;
+
+/**
+ * POST /v1/trilha/personalizar: a IA ajusta a trilha montada por regra (competições, ênfase, revisões)
+ * e escreve a fala do IAguará. Sem chave, no limite ou em falha, devolve escolha null e o aparelho fica
+ * com a trilha da regra.
+ */
+export async function trilhaPersonalizarPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, MAX_OBECON_BYTES);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const pedido = lerPedidoTrilha(lido.dados);
+  if (!pedido) return json({ title: "Pedido inválido" }, 400);
+  if (!tutorIAPermitido(pedido.perfil)) return json({ escolha: null, motivo: "ano" });
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return json({ escolha: null, motivo: "desligada" });
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "trilha", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? json({ escolha: null, motivo: "limite" }) : bloqueio;
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const inicio = performance.now();
+  try {
+    const r = await trilhaClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, pedido, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "trilha",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `trilha_${r.recusa}` } : {}),
+    });
+    return json(r.escolha ? { escolha: r.escolha } : { escolha: null, motivo: r.recusa });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({ rota: "trilha", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: "trilha_falhou", falhas: [`${modelo}=${f}`] });
+    return comFalha(json({ escolha: null, motivo: "falhou" }), f);
+  }
+}
+
+/** POST /v1/aula/ia: economia no seu dia, explicar o erro do exercício e dúvida socrática nas aulas OBECON. */
+export async function aulaIaPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, MAX_OBECON_BYTES);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const pedido = lerPedidoAula(lido.dados);
+  if (!pedido) return json({ title: "Pedido inválido" }, 400);
+  const vazio = { resposta: null, diagrama: null, acao: null };
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return json({ ...vazio, motivo: "desligada" });
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "aula", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? json({ ...vazio, motivo: "limite" }) : bloqueio;
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const inicio = performance.now();
+  try {
+    const r = await aulaClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, pedido, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "aula",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `aula_${pedido.tipo}_${r.recusa}` } : {}),
+    });
+    return json(r.resposta ? { resposta: r.resposta, diagrama: r.diagrama, acao: r.acao } : { ...vazio, motivo: r.recusa });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({ rota: "aula", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: `aula_${pedido.tipo}_falhou`, falhas: [`${modelo}=${f}`] });
+    return comFalha(json({ ...vazio, motivo: "falhou" }), f);
   }
 }
