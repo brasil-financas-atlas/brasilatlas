@@ -3,14 +3,19 @@ import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
-import { aulaPorId, NOME_MATERIA, ROTA_TRILHA, rotaAula, TRILHA_BRHSIC_COMPLETA, vizinhas } from "./trilhas";
+import DuvidaAula from "./DuvidaAula";
+import TrilhaLateral from "./TrilhaLateral";
+import { aulaPorId, NOME_MATERIA, ROTA_TRILHA, rotaAula, rotaTrilha, TRILHA_BRHSIC_COMPLETA, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
 import "../escola/escola.css";
 import "./trilhas.css";
 import "./aula-texto.css";
 
-/* Página de uma aula: vídeo (quando há), texto com fórmulas e tabelas, e o caminho para a próxima. */
+/*
+ * Página de uma aula: a trilha inteira na lateral, vídeo (quando há), texto com fórmulas e tabelas,
+ * a dúvida com o IAguará e o caminho para a próxima aula da mesma matéria.
+ */
 
 type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
 
@@ -89,12 +94,15 @@ export default function AulaPage({ id }: { id: string | null }) {
   return (
     <main className="escola-pagina aula">
       <Faixa
-        voltar={{ href: ROTA_TRILHA, rotulo: "Trilha BRHSIC completa" }}
+        voltar={{ href: rotaTrilha(modulo.materia), rotulo: `Trilha BRHSIC · ${NOME_MATERIA[modulo.materia]}` }}
         sobretitulo={`${NOME_MATERIA[modulo.materia]} · Módulo ${modulo.numero}: ${modulo.titulo} · Aula ${aula.numero}`}
         titulo={aula.titulo}
         detalhe={detalhes.length ? <span>{detalhes.join(" · ")}</span> : undefined}
       />
 
+      <div className="aula-corpo">
+        <TrilhaLateral aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
+        <div className="aula-principal">
       {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
 
       {aula.estado === "pronta" ? (
@@ -102,6 +110,8 @@ export default function AulaPage({ id }: { id: string | null }) {
       ) : (
         <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
       )}
+
+      <DuvidaAula titulo={aula.titulo} />
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button
@@ -113,7 +123,7 @@ export default function AulaPage({ id }: { id: string | null }) {
           <Icone nome="conferir" tamanho={18} />
           {estudada ? "Estudada (desmarcar)" : "Marcar como estudada"}
         </button>
-        <nav className="aula-vizinhas" aria-label="Outras aulas da trilha">
+        <nav className="aula-vizinhas" aria-label={`Outras aulas de ${NOME_MATERIA[modulo.materia]}`}>
           {anterior && (
             <a className="aula-vizinha" href={rotaAula(anterior.id)}>
               <Icone nome="voltar" tamanho={16} />
@@ -134,6 +144,8 @@ export default function AulaPage({ id }: { id: string | null }) {
           )}
         </nav>
       </section>
+        </div>
+      </div>
     </main>
   );
 }

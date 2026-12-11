@@ -196,7 +196,7 @@ export default function App() {
           ) : caminho === "/jornada" ? (
             <JornadaPage />
           ) : caminho === "/trilha-brhsic" ? (
-            <TrilhaPage />
+            <TrilhaPage key={parametros.get("materia") ?? ""} materia={parametros.get("materia")} />
           ) : caminho === "/trilha-brhsic/aula" ? (
             <AulaPage key={parametros.get("id") ?? ""} id={parametros.get("id")} />
           ) : caminho === "/demonstracao" ? (
