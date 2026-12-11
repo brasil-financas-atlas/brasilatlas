@@ -11,8 +11,6 @@ import IAguara from "./design/IAguara";
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
   { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
   { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
-  { href: "#/problemas", rota: "/problemas", rotulo: "Problemas", icone: "grade" },
-  { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
   { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
   { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
   { href: "#/trilhas", rota: "/trilhas", rotulo: "Trilhas", icone: "caderno" },
@@ -204,9 +202,9 @@ export default function App() {
           ) : caminho === "/trilhas/minha" ? (
             <MinhaTrilhaPage />
           ) : caminho === "/trilhas/obecon" ? (
-            <TrilhaPage key="obecon" trilhaId="obecon" />
+            <TrilhaPage key={`obecon-${parametros.get("materia") ?? ""}`} trilhaId="obecon" materia={parametros.get("materia")} />
           ) : caminho === "/trilha-brhsic" || caminho === "/trilhas/brhsic" ? (
-            <TrilhaPage key="brhsic" />
+            <TrilhaPage key={`brhsic-${parametros.get("materia") ?? ""}`} materia={parametros.get("materia")} />
           ) : caminho === "/trilha-brhsic/aula" || caminho === "/trilhas/aula" ? (
             <AulaPage key={`${parametros.get("id")}-${parametros.get("t")}`} id={parametros.get("id")} trilhaId={parametros.get("t")} />
           ) : caminho === "/demonstracao" ? (

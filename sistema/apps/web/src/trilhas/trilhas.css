@@ -1,48 +1,96 @@
 /* Trilha (#/trilha-brhsic) e moldura da página de aula. O texto da aula fica em aula-texto.css. */
 
-.trilha-progresso { display: grid; gap: .5rem; margin: 0 0 2.5rem; font-size: var(--t1); color: var(--folha-80); }
+/* Quem é a BRHSIC */
+.trilha-brhsic {
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+  align-items: center;
+  margin: 0 0 1.75rem;
+  padding: 1.4rem 1.6rem;
+  border: 2px solid var(--linha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+}
+.trilha-brhsic__logo { display: block; width: 100%; max-width: 13rem; height: auto; }
+.trilha .trilha-brhsic h2 { margin: 0 0 .5rem; font-size: var(--t4); }
+.trilha-brhsic p { margin: 0 0 .6rem; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
+.trilha-brhsic__link { font-weight: 800; color: var(--guara-escuro); }
+
+/* Abas de matéria */
+.trilha-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; margin: 0 0 1.5rem; padding: .35rem; border-radius: 22px; background: var(--nevoa); }
+.trilha-aba {
+  display: grid;
+  gap: .1rem;
+  padding: .7rem 1rem;
+  border-radius: 18px;
+  color: var(--folha);
+  font-size: var(--t3);
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+.trilha-aba:hover { background: var(--papel); }
+.trilha-aba[aria-current="page"] { background: var(--folha); color: #fff; }
+.trilha-aba__conta { font-size: var(--t-1); font-weight: 600; opacity: .8; }
+
+.trilha-progresso { display: grid; gap: .5rem; margin: 0 0 2rem; font-size: var(--t1); color: var(--folha-80); }
 .trilha-progresso__barra { display: block; height: 12px; overflow: hidden; border-radius: 999px; background: var(--nevoa); }
 .trilha-progresso__barra > span { display: block; height: 100%; border-radius: 999px; background: var(--guara); transition: width .4s cubic-bezier(.2, .7, .2, 1); }
 
+/* Módulos e aulas */
 .trilha-modulos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
-.trilha-modulo { padding: 1.4rem 1.4rem 1.2rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+.trilha-modulo { padding: 1.4rem 1.4rem 1.3rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
 .trilha-modulo--fechado { background: var(--nevoa); border-color: transparent; }
-.trilha-modulo__rotulo { margin: 0 0 .25rem; font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
-.trilha .trilha-modulo h2 { margin: 0 0 .4rem; font-size: var(--t5); }
-.trilha-modulo__descricao { margin: 0 0 1.1rem; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
+.trilha-modulo__topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; }
+.trilha-modulo__rotulo { display: flex; align-items: center; gap: .6rem; margin: 0 0 .4rem; font-size: var(--t0); font-weight: 600; color: var(--folha-80); }
+.trilha-modulo__selo { padding: .1rem .6rem; border-radius: var(--raio-selo); background: var(--folha); color: #fff; font-size: var(--t-1); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.trilha .trilha-modulo h2 { margin: 0; font-size: var(--t5); }
+.trilha-modulo__conta { margin: 0 0 .2rem; font-size: var(--t0); font-weight: 700; color: var(--folha-80); }
+.trilha-modulo__descricao { margin: .5rem 0 0; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
 
-.trilha-aulas { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.trilha-aulas {
+  list-style: none;
+  margin: 1.1rem 0 0;
+  padding: 1.1rem 0 0;
+  border-top: 2px solid var(--linha);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: .6rem;
+}
+.trilha-aula { display: flex; }
 .trilha-aula__link {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: .9rem;
-  padding: .75rem 1rem;
+  gap: .75rem;
+  padding: .75rem .9rem;
+  border: 2px solid var(--linha);
   border-radius: 18px;
-  background: var(--nevoa);
+  background: var(--papel);
   color: var(--folha);
   text-decoration: none;
 }
-a.trilha-aula__link:hover { background: var(--capim-claro); }
+a.trilha-aula__link:hover { border-color: var(--folha); background: var(--nevoa); }
 a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var(--guara-escuro); }
 .trilha-aula__numero {
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  border: 3px solid var(--folha);
-  border-radius: 50%;
-  background: var(--papel);
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 12px;
+  background: var(--nevoa);
+  font-size: var(--t0);
   font-weight: 800;
-  font-stretch: 85%;
+  font-variant-numeric: tabular-nums;
+  color: var(--folha-80);
 }
-.trilha-aula--estudada .trilha-aula__numero { border-color: var(--guara); background: var(--guara); color: #fff; }
-.trilha-aula__texto { display: grid; gap: .25rem; min-width: 0; }
+.trilha-aula--estudada .trilha-aula__numero { background: var(--guara); color: #fff; }
+.trilha-aula__texto { display: grid; gap: .3rem; min-width: 0; }
 .trilha-aula__titulo { font-weight: 700; line-height: 1.3; }
 .trilha-aula--em-breve .trilha-aula__link,
-.trilha-aula--em-producao .trilha-aula__link { background: transparent; border: 2px dashed var(--nevoa-forte); color: var(--folha-60); }
-.trilha-aula--em-breve .trilha-aula__numero,
-.trilha-aula--em-producao .trilha-aula__numero { border-color: var(--nevoa-forte); color: var(--folha-60); }
+.trilha-aula--em-producao .trilha-aula__link { border-style: dashed; border-color: var(--nevoa-forte); background: transparent; color: var(--folha-60); }
 
 .trilha-selos { display: flex; flex-wrap: wrap; gap: .35rem; }
 .trilha-selo {
@@ -51,7 +99,7 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
   gap: .3rem;
   padding: .05rem .55rem;
   border-radius: var(--raio-selo);
-  background: var(--papel);
+  background: var(--nevoa);
   font-size: var(--t-1);
   font-weight: 700;
   color: var(--folha-80);
@@ -59,11 +107,62 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
 .trilha-selo--video { background: var(--guara-claro); color: var(--guara-escuro); }
 .trilha-selo--estado { background: var(--capim-claro); color: var(--atencao); }
 
-.trilha-embreve summary { cursor: pointer; font-weight: 700; color: var(--folha-80); }
-.trilha-embreve ol { margin: .75rem 0 0; padding-left: 1.5rem; columns: 2 18rem; color: var(--folha-80); line-height: 1.6; }
-
-/* Página da aula */
+/* Página da aula: lateral com a trilha + conteúdo */
+.escola-pagina.aula { max-width: 78rem; }
 .aula .escola-faixa h1 { font-size: var(--t6); }
+.aula-corpo { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.aula-principal { min-width: 0; max-width: 50rem; }
+
+.trilha-lateral { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; overscroll-behavior: contain; padding: 1rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+.trilha-lateral__botao { display: none; }
+.trilha-lateral__voltar { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: .75rem; font-size: var(--t0); font-weight: 700; color: var(--guara-escuro); }
+.trilha-lateral__abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; margin-bottom: .75rem; padding: .25rem; border-radius: 14px; background: var(--nevoa); }
+.trilha-lateral__abas button { padding: .45rem .5rem; border: 0; border-radius: 11px; background: transparent; color: var(--folha); font: inherit; font-size: var(--t0); font-weight: 800; cursor: pointer; }
+.trilha-lateral__abas button[aria-pressed="true"] { background: var(--folha); color: #fff; }
+.trilha-lateral__modulo { border-top: 2px solid var(--linha); }
+.trilha-lateral__modulo summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .05rem .5rem;
+  padding: .7rem .2rem;
+  cursor: pointer;
+  list-style: none;
+}
+.trilha-lateral__modulo summary::-webkit-details-marker { display: none; }
+.trilha-lateral__modulo-numero { font-size: var(--t-1); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--guara-escuro); }
+.trilha-lateral__modulo-titulo { grid-column: 1; font-weight: 800; line-height: 1.25; }
+.trilha-lateral__modulo-conta { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: var(--t-1); font-weight: 700; color: var(--folha-60); }
+.trilha-lateral__modulo ol { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .15rem; }
+.trilha-lateral__aula {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding: .4rem .5rem;
+  border-radius: 10px;
+  color: var(--folha);
+  font-size: var(--t0);
+  line-height: 1.3;
+  text-decoration: none;
+}
+a.trilha-lateral__aula:hover { background: var(--nevoa); }
+.trilha-lateral__aula--atual { background: var(--folha); color: #fff; font-weight: 700; }
+a.trilha-lateral__aula--atual:hover { background: var(--folha); }
+.trilha-lateral__aula--fechada { color: var(--folha-60); }
+.trilha-lateral__numero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 7px;
+  background: var(--nevoa);
+  font-size: var(--t-1);
+  font-weight: 800;
+  color: var(--folha-80);
+}
+.trilha-lateral__aula--atual .trilha-lateral__numero { background: rgba(255, 255, 255, .2); color: #fff; }
+.trilha-lateral__aula--estudada .trilha-lateral__numero { background: var(--guara); color: #fff; }
+
 .aula-video { margin: 0 0 2.5rem; }
 .aula-video__quadro {
   display: block;
@@ -75,7 +174,11 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
 }
 .aula-aviso { margin: 0 0 2rem; padding: 1rem 1.2rem; border-radius: var(--raio-campo); background: var(--capim-claro); color: var(--folha); }
 
-.aula-fim { display: grid; gap: 1.5rem; margin-top: 3.5rem; padding-top: 2rem; border-top: 2px solid var(--linha); }
+.aula-duvida { margin-top: 3rem; }
+.aula-duvida h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: var(--t4); }
+.aula-duvida h2 svg { color: var(--guara); }
+
+.aula-fim { display: grid; gap: 1.5rem; margin-top: 3rem; padding-top: 2rem; border-top: 2px solid var(--linha); }
 .aula-fim > .bt { justify-self: start; }
 .aula-vizinhas { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .aula-vizinha {
@@ -94,8 +197,35 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
 .aula-vizinha--proxima { grid-column: 2; justify-content: space-between; text-align: right; }
 .aula-vizinha__rotulo { display: block; font-size: var(--t-1); color: var(--guara-escuro); }
 
+/* Tablet e celular: a lateral vira um botão que abre a lista, acima do conteúdo. */
+@media (max-width: 1000px) {
+  .aula-corpo { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .aula-principal { max-width: none; }
+  .trilha-lateral { position: static; max-height: none; overflow: visible; padding: 0; border: 0; background: transparent; }
+  .trilha-lateral__botao {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    padding: .8rem 1rem;
+    border: 2px solid var(--linha);
+    border-radius: 18px;
+    background: var(--papel);
+    color: var(--folha);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .trilha-lateral__seta { margin-left: auto; font-size: .7em; }
+  .trilha-lateral[data-aberta="false"] .trilha-lateral__conteudo { display: none; }
+  .trilha-lateral__conteudo { margin-top: .5rem; padding: 1rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel); }
+}
+
 @media (max-width: 560px) {
+  .trilha-brhsic { grid-template-columns: 1fr; padding: 1.1rem; }
+  .trilha-brhsic__logo { max-width: 10rem; }
   .trilha-modulo { padding: 1rem; }
+  .trilha-aba { font-size: var(--t2); }
   .aula-vizinhas { grid-template-columns: 1fr; }
   .aula-vizinha--proxima { grid-column: auto; }
 }
@@ -250,3 +380,7 @@ a.trilha-aula__link > svg:last-child { flex: none; margin-left: auto; color: var
     transition: none;
   }
 }
+
+/* "Quem é a OBECON": só texto, sem a coluna do logo. */
+.trilha-brhsic.trilha-sobre--sem-logo { grid-template-columns: minmax(0, 1fr); }
+.trilha-lateral__abas button { min-width: 0; overflow-wrap: anywhere; }

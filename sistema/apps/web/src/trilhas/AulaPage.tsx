@@ -4,8 +4,10 @@ import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
+import DuvidaAula from "./DuvidaAula";
+import TrilhaLateral from "./TrilhaLateral";
 import { minhaComoTrilha } from "./minha";
-import { aulaPorId, NOME_MATERIA, rotaAula, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
+import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
 import "../escola/escola.css";
@@ -14,7 +16,10 @@ import "./aula-texto.css";
 
 const AulaRica = lazy(() => import("./obecon/AulaRica"));
 
-/* Página de uma aula: vídeo (quando há), texto com fórmulas e tabelas, e o caminho para a próxima. */
+/*
+ * Página de uma aula: a trilha inteira na lateral, vídeo (quando há), texto com fórmulas e tabelas,
+ * a dúvida com o IAguará e o caminho para a próxima aula da mesma matéria.
+ */
 
 type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
 
@@ -96,12 +101,19 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
   return (
     <main className="escola-pagina aula">
       <Faixa
-        voltar={{ href: rotaTrilha(trilha), rotulo: trilha.titulo }}
+        voltar={
+          trilha.id === "minha"
+            ? { href: rotaDaTrilha(trilha), rotulo: trilha.titulo }
+            : { href: rotaTrilha(modulo.materia, trilha), rotulo: `${trilha.titulo} · ${NOME_MATERIA[modulo.materia]}` }
+        }
         sobretitulo={`${NOME_MATERIA[modulo.materia]} · Módulo ${modulo.numero}: ${modulo.titulo} · Aula ${aula.numero}`}
         titulo={aula.titulo}
         detalhe={detalhes.length ? <span>{detalhes.join(" · ")}</span> : undefined}
       />
 
+      <div className="aula-corpo">
+        <TrilhaLateral trilha={trilha} aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
+        <div className="aula-principal">
       {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
 
       {rica ? (
@@ -114,6 +126,9 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
         <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
       )}
 
+      {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
+      {!rica && <DuvidaAula titulo={aula.titulo} />}
+
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button
           type="button"
@@ -124,7 +139,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
           <Icone nome="conferir" tamanho={18} />
           {estudada ? "Estudada (desmarcar)" : "Marcar como estudada"}
         </button>
-        <nav className="aula-vizinhas" aria-label="Outras aulas da trilha">
+        <nav className="aula-vizinhas" aria-label={`Outras aulas de ${NOME_MATERIA[modulo.materia]}`}>
           {anterior && (
             <a className="aula-vizinha" href={rotaAula(anterior.id, trilha)}>
               <Icone nome="voltar" tamanho={16} />
@@ -145,6 +160,8 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
           )}
         </nav>
       </section>
+        </div>
+      </div>
     </main>
   );
 }

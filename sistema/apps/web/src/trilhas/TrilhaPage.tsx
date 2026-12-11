@@ -3,12 +3,80 @@ import Icone from "../caderno/Icone";
 import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
 import { lerEstudadas } from "./progresso";
-import { aulasAbertas, modulosDaTrilha, NOME_MATERIA, rotaAula, ROTA_TRILHAS, ROTULO_ESTADO, temPagina, TRILHA_BRHSIC_COMPLETA, trilhaPorId } from "./trilhas";
+import {
+  aulasAbertas,
+  materiaDaRota,
+  materiasDaTrilha,
+  modulosDaMateria,
+  NOME_MATERIA,
+  rotaAula,
+  rotaTrilha,
+  ROTULO_ESTADO,
+  temPagina,
+  ROTA_TRILHAS,
+  TRILHA_BRHSIC_COMPLETA,
+  trilhaPorId,
+} from "./trilhas";
 import type { AulaCatalogo } from "./tipos";
 import "../escola/escola.css";
 import "./trilhas.css";
 
-/* Uma trilha inteira (BRHSIC ou OBECON): todas as aulas, módulo a módulo. */
+/*
+ * Uma trilha completa, com uma aba por matéria:
+ * - BRHSIC: #/trilha-brhsic?materia=matematica|financas
+ * - OBECON: #/trilhas/obecon?materia=economia|matematica|financas
+ */
+
+/** Quem é a BRHSIC: logo e texto do site antigo (BRHSIC Academy Online), para o aluno saber para que é a trilha. */
+function SobreBrhsic() {
+  return (
+    <section className="trilha-brhsic revelar" aria-labelledby="brhsic-titulo">
+      <img className="trilha-brhsic__logo" src="/marcas/brhsic.png" alt="BRHSIC" width={445} height={120} />
+      <div>
+        <h2 id="brhsic-titulo">Quem é a BRHSIC</h2>
+        <p>
+          A BRHSIC (Brazilian High School Investment Competition) é uma organização de estudantes que faz a maior
+          competição de investimentos do ensino médio da América Latina. Na competição, cada equipe analisa empresas, monta
+          uma carteira e escreve um relatório de análise, como fazem os analistas do mercado.
+        </p>
+        <p>
+          Para se preparar, existe a BRHSIC Academy, gratuita e conduzida pelos próprios alunos. As aulas desta trilha vêm
+          da BRHSIC Academy Online, a plataforma de estudo que a equipe do Brasil Atlas fez para a Academy.
+        </p>
+        <a className="trilha-brhsic__link" href="https://brhsic.com" target="_blank" rel="noreferrer">
+          Conheça a BRHSIC
+          <span aria-hidden="true"> ↗</span>
+          <span className="visualmente-oculto"> (abre em outra aba)</span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/** Quem é a OBECON, só em texto: a trilha é preparação independente, sem a marca da olimpíada. */
+function SobreObecon() {
+  return (
+    <section className="trilha-brhsic trilha-sobre--sem-logo revelar" aria-labelledby="obecon-titulo">
+      <div>
+        <h2 id="obecon-titulo">Quem é a OBECON</h2>
+        <p>
+          A OBECON (Olimpíada Brasileira de Economia) é uma olimpíada gratuita para alunos do 9º ano e do ensino médio.
+          A primeira fase é uma prova online de múltipla escolha; a segunda mistura questões objetivas e dissertativas;
+          a terceira, presencial, é um caso de negócios. Os destaques podem disputar a seletiva da equipe brasileira na olimpíada internacional (IEO).
+        </p>
+        <p>
+          Esta trilha é uma preparação feita pela equipe do Brasil Atlas, sem ligação oficial com a olimpíada. Os temas
+          seguem o syllabus da OBECON e o que mais caiu nas provas de 2024 a 2026; textos e exercícios são nossos.
+        </p>
+        <a className="trilha-brhsic__link" href="https://www.obecon.org.br" target="_blank" rel="noreferrer">
+          Site da OBECON
+          <span aria-hidden="true"> ↗</span>
+          <span className="visualmente-oculto"> (abre em outra aba)</span>
+        </a>
+      </div>
+    </section>
+  );
+}
 
 function Selos({ aula }: { aula: AulaCatalogo }) {
   return (
@@ -16,7 +84,7 @@ function Selos({ aula }: { aula: AulaCatalogo }) {
       {aula.estado === "pronta" && aula.minutosLeitura !== undefined && (
         <span className="trilha-selo">
           <Icone nome="caderno" tamanho={14} />
-          Texto · {aula.minutosLeitura} min
+          {aula.minutosLeitura} min
         </span>
       )}
       {aula.video && (
@@ -30,16 +98,18 @@ function Selos({ aula }: { aula: AulaCatalogo }) {
   );
 }
 
-export default function TrilhaPage({ trilhaId }: { trilhaId?: string }) {
+export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: string | null; trilhaId?: string }) {
   const raiz = useRevelar<HTMLElement>();
   const trilha = trilhaPorId(trilhaId) ?? TRILHA_BRHSIC_COMPLETA;
-  const modulos = modulosDaTrilha(trilha);
-  const abertas = aulasAbertas(trilha);
+  const materias = materiasDaTrilha(trilha);
+  const materia = materiaDaRota(pedida, trilha);
+  const modulos = modulosDaMateria(trilha, materia);
+  const abertas = aulasAbertas(trilha, materia);
   const estudadas = useMemo(() => lerEstudadas(), []);
   const feitas = abertas.filter((a) => estudadas.has(a.id)).length;
   const proxima = abertas.find((a) => !estudadas.has(a.id));
-  const total = modulos.reduce((n, m) => n + m.aulas.length, 0);
-  const comVideo = abertas.filter((a) => a.video).length;
+  const todasAbertas = aulasAbertas(trilha);
+  const total = trilha.modulos.length;
 
   return (
     <main className="escola-pagina trilha" ref={raiz}>
@@ -49,17 +119,35 @@ export default function TrilhaPage({ trilhaId }: { trilhaId?: string }) {
         titulo={trilha.titulo}
         detalhe={
           <span>
-            {trilha.descricao} Hoje são {abertas.length} aulas abertas{comVideo ? ` (${comVideo} com vídeo)` : ""} de {total} planejadas. As
-            outras aparecem aqui assim que a equipe terminar.
+            {trilha.descricao} Hoje são {todasAbertas.length} aulas abertas em {total} módulos; as outras aparecem aqui
+            assim que a equipe terminar.
           </span>
         }
         atalhos={[
           ...(proxima
-            ? [{ rotulo: feitas ? "Continuar de onde parei" : "Começar pela primeira aula", icone: "seta" as const, href: rotaAula(proxima.id, trilha), destaque: true }]
+            ? [
+                {
+                  rotulo: feitas ? `Continuar ${NOME_MATERIA[materia]}` : `Começar ${NOME_MATERIA[materia]}`,
+                  icone: "seta" as const,
+                  href: rotaAula(proxima.id, trilha),
+                  destaque: true,
+                },
+              ]
             : []),
           { rotulo: "Minha trilha, montada pelo IAguará", icone: "mapa", href: "#/trilhas/minha" },
         ]}
       />
+
+      {trilha.id === "obecon" ? <SobreObecon /> : <SobreBrhsic />}
+
+      <nav className="trilha-abas" aria-label="Matéria">
+        {materias.map((m) => (
+          <a key={m} href={rotaTrilha(m, trilha)} className="trilha-aba" aria-current={m === materia ? "page" : undefined}>
+            {NOME_MATERIA[m]}
+            <span className="trilha-aba__conta">{aulasAbertas(trilha, m).length} aulas abertas</span>
+          </a>
+        ))}
+      </nav>
 
       <p className="trilha-progresso" aria-live="polite">
         <span className="trilha-progresso__barra" aria-hidden="true">
@@ -67,64 +155,62 @@ export default function TrilhaPage({ trilhaId }: { trilhaId?: string }) {
         </span>
         {feitas === 0
           ? "Quando terminar uma aula, marque como estudada. Fica guardado só neste aparelho."
-          : `${feitas} de ${abertas.length} aulas abertas estudadas neste aparelho.`}
+          : `${feitas} de ${abertas.length} aulas abertas de ${NOME_MATERIA[materia]} estudadas neste aparelho.`}
       </p>
 
       <ol className="trilha-modulos">
-        {modulos.map((modulo, i) => {
-          const comPagina = modulo.aulas.filter(temPagina).length;
+        {modulos.map((modulo) => {
+          const comPagina = modulo.aulas.filter(temPagina);
+          const feitasModulo = comPagina.filter((a) => estudadas.has(a.id)).length;
           return (
-            <li key={modulo.id} className={`trilha-modulo revelar${comPagina === 0 ? " trilha-modulo--fechado" : ""}`}>
-              <p className="trilha-modulo__rotulo">
-                Parte {i + 1} · {NOME_MATERIA[modulo.materia]}, módulo {modulo.numero}
-              </p>
-              <h2>{modulo.titulo}</h2>
+            <li key={modulo.id} className={`trilha-modulo revelar${comPagina.length === 0 ? " trilha-modulo--fechado" : ""}`}>
+              <div className="trilha-modulo__topo">
+                <div>
+                  <p className="trilha-modulo__rotulo">
+                    <span className="trilha-modulo__selo">Módulo {modulo.numero}</span>
+                    {modulo.aulas.length} aulas
+                  </p>
+                  <h2>{modulo.titulo}</h2>
+                </div>
+                {comPagina.length > 0 && (
+                  <p className="trilha-modulo__conta">
+                    {feitasModulo}/{comPagina.length} estudadas
+                  </p>
+                )}
+              </div>
               {modulo.descricao && <p className="trilha-modulo__descricao">{modulo.descricao}</p>}
-              {comPagina === 0 ? (
-                <details className="trilha-embreve">
-                  <summary>
-                    {modulo.aulas.length} aulas em produção. Ver os temas
-                  </summary>
-                  <ol>
-                    {modulo.aulas.map((a) => (
-                      <li key={a.id}>{a.titulo}</li>
-                    ))}
-                  </ol>
-                </details>
-              ) : (
-                <ol className="trilha-aulas">
-                  {modulo.aulas.map((aula) => {
-                    const estudada = estudadas.has(aula.id);
-                    const conteudo = (
-                      <>
-                        <span className="trilha-aula__numero" aria-hidden="true">
-                          {estudada ? <Icone nome="conferir" tamanho={18} /> : aula.numero}
+              <ol className="trilha-aulas">
+                {modulo.aulas.map((aula) => {
+                  const estudada = estudadas.has(aula.id);
+                  const conteudo = (
+                    <>
+                      <span className="trilha-aula__numero" aria-hidden="true">
+                        {estudada ? <Icone nome="conferir" tamanho={16} /> : String(aula.numero).padStart(2, "0")}
+                      </span>
+                      <span className="trilha-aula__texto">
+                        <span className="trilha-aula__titulo">
+                          <span className="visualmente-oculto">Aula {aula.numero}: </span>
+                          {aula.titulo}
+                          {estudada && <span className="visualmente-oculto"> (estudada)</span>}
                         </span>
-                        <span className="trilha-aula__texto">
-                          <span className="trilha-aula__titulo">
-                            <span className="visualmente-oculto">Aula {aula.numero}: </span>
-                            {aula.titulo}
-                            {estudada && <span className="visualmente-oculto"> (estudada)</span>}
-                          </span>
-                          <Selos aula={aula} />
-                        </span>
-                      </>
-                    );
-                    return (
-                      <li key={aula.id} className={`trilha-aula trilha-aula--${aula.estado}${estudada ? " trilha-aula--estudada" : ""}`}>
-                        {temPagina(aula) ? (
-                          <a className="trilha-aula__link" href={rotaAula(aula.id, trilha)}>
-                            {conteudo}
-                            <Icone nome="seta" tamanho={18} />
-                          </a>
-                        ) : (
-                          <div className="trilha-aula__link">{conteudo}</div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+                        <Selos aula={aula} />
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={aula.id} className={`trilha-aula trilha-aula--${aula.estado}${estudada ? " trilha-aula--estudada" : ""}`}>
+                      {temPagina(aula) ? (
+                        <a className="trilha-aula__link" href={rotaAula(aula.id, trilha)}>
+                          {conteudo}
+                          <Icone nome="seta" tamanho={16} />
+                        </a>
+                      ) : (
+                        <div className="trilha-aula__link">{conteudo}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
             </li>
           );
         })}

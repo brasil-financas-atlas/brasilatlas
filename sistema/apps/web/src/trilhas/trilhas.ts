@@ -1,10 +1,11 @@
 /*
  * Trilhas de aulas. O catálogo tem as aulas do site antigo (catalogo.gerado.ts) e as aulas OBECON
  * (catalogo-obecon.ts); cada trilha só escolhe módulos e a ordem. Uma aula pode estar em mais de uma trilha.
+ * Cada trilha se divide em abas por matéria (Economia, Matemática, Finanças), na ordem em que aparecem nela.
  */
 import { MODULOS } from "./catalogo.gerado";
 import { MODULOS_OBECON } from "./catalogo-obecon";
-import type { AulaCatalogo, EstadoAula, Modulo, Trilha } from "./tipos";
+import type { AulaCatalogo, EstadoAula, Materia, Modulo, Trilha } from "./tipos";
 
 /**
  * Tudo o que temos para a BRHSIC, na ordem de pré-requisito: base de álgebra, matemática financeira,
@@ -21,7 +22,7 @@ export const TRILHA_BRHSIC_COMPLETA: Trilha = {
 
 /**
  * OBECON (Olimpíada Brasileira de Economia): economia na ordem do syllabus, com a matemática financeira e os
- * fundamentos de finanças da trilha BRHSIC no fim, porque a prova usa juros e mercado financeiro.
+ * fundamentos de finanças da trilha BRHSIC, porque a prova usa juros e mercado financeiro.
  */
 export const TRILHA_OBECON: Trilha = {
   id: "obecon",
@@ -36,13 +37,6 @@ export const TODOS_MODULOS: Modulo[] = [...MODULOS, ...MODULOS_OBECON];
 
 export const trilhaPorId = (id: string | null | undefined): Trilha | undefined => TRILHAS.find((t) => t.id === id);
 
-export const ROTA_TRILHAS = "#/trilhas";
-export const rotaTrilha = (t: Trilha | string) => `#/trilhas/${typeof t === "string" ? t : t.id}`;
-/** Rota antiga da trilha BRHSIC, mantida para links já compartilhados. */
-export const ROTA_TRILHA = rotaTrilha(TRILHA_BRHSIC_COMPLETA);
-export const rotaAula = (id: string, trilha: Trilha | string = TRILHA_BRHSIC_COMPLETA) =>
-  `#/trilhas/aula?id=${encodeURIComponent(id)}&t=${encodeURIComponent(typeof trilha === "string" ? trilha : trilha.id)}`;
-
 const MODULO_POR_ID = new Map(TODOS_MODULOS.map((m) => [m.id, m]));
 
 export function moduloPorId(id: string): Modulo | undefined {
@@ -51,6 +45,51 @@ export function moduloPorId(id: string): Modulo | undefined {
 
 export function modulosDaTrilha(trilha: Trilha): Modulo[] {
   return trilha.modulos.map((id) => MODULO_POR_ID.get(id)).filter((m): m is Modulo => m !== undefined);
+}
+
+/** Matérias da trilha, na ordem em que aparecem (BRHSIC: Matemática, Finanças; OBECON: Economia primeiro). */
+export function materiasDaTrilha(trilha: Trilha): Materia[] {
+  return [...new Set(modulosDaTrilha(trilha).map((m) => m.materia))];
+}
+
+/** Matérias da trilha BRHSIC (abas da aba BRHSIC). */
+export const MATERIAS: Materia[] = materiasDaTrilha(TRILHA_BRHSIC_COMPLETA);
+
+/* ---------- Rotas ---------- */
+
+export const ROTA_TRILHAS = "#/trilhas";
+/** Rota antiga da trilha BRHSIC, mantida para links já compartilhados. */
+export const ROTA_TRILHA = "#/trilha-brhsic";
+
+const idDe = (t: Trilha | string) => (typeof t === "string" ? t : t.id);
+
+/** A trilha inteira (sem escolher matéria). */
+export const rotaDaTrilha = (t: Trilha | string) => {
+  const id = idDe(t);
+  return id === "brhsic" ? ROTA_TRILHA : `#/trilhas/${id}`;
+};
+
+/** Uma aba de matéria de uma trilha. */
+export const rotaTrilha = (materia: Materia, t: Trilha | string = TRILHA_BRHSIC_COMPLETA) => `${rotaDaTrilha(t)}?materia=${materia}`;
+
+export const rotaAula = (id: string, t: Trilha | string = TRILHA_BRHSIC_COMPLETA) => {
+  const trilha = idDe(t);
+  return trilha === "brhsic"
+    ? `#/trilha-brhsic/aula?id=${encodeURIComponent(id)}`
+    : `#/trilhas/aula?id=${encodeURIComponent(id)}&t=${encodeURIComponent(trilha)}`;
+};
+
+/** Matéria pedida na rota, se a trilha tiver essa matéria; senão a primeira da trilha. */
+export function materiaDaRota(valor: string | null, trilha: Trilha = TRILHA_BRHSIC_COMPLETA): Materia {
+  const lista = materiasDaTrilha(trilha);
+  return (lista as string[]).includes(valor ?? "") ? (valor as Materia) : lista[0] ?? "matematica";
+}
+
+/* ---------- Aulas ---------- */
+
+/** Módulos de uma matéria, na ordem da trilha. */
+export function modulosDaMateria(trilha: Trilha, materia: Materia): Modulo[] {
+  return modulosDaTrilha(trilha).filter((m) => m.materia === materia);
 }
 
 /** Aula tem página própria quando tem texto pronto ou ao menos o vídeo. */
@@ -72,13 +111,20 @@ export function trilhaDaAula(aulaId: string, pedida?: string | null): Trilha {
   return TRILHAS.find(contem) ?? TRILHA_BRHSIC_COMPLETA;
 }
 
-/** Aulas com página, na ordem da trilha: base para "anterior" e "próxima". */
-export function aulasAbertas(trilha: Trilha): AulaCatalogo[] {
-  return modulosDaTrilha(trilha).flatMap((m) => m.aulas.filter(temPagina));
+/** Aulas com página, na ordem da trilha (ou só de uma matéria): base para "anterior" e "próxima". */
+export function aulasAbertas(trilha: Trilha, materia?: Materia): AulaCatalogo[] {
+  const modulos = materia ? modulosDaMateria(trilha, materia) : modulosDaTrilha(trilha);
+  return modulos.flatMap((m) => m.aulas.filter(temPagina));
 }
 
+/**
+ * Anterior e próxima andam dentro da mesma matéria, como as abas da trilha.
+ * Na trilha pessoal ("minha"), seguem a ordem montada para o aluno, passando de uma matéria para outra.
+ */
 export function vizinhas(trilha: Trilha, id: string): { anterior?: AulaCatalogo; proxima?: AulaCatalogo } {
-  const lista = aulasAbertas(trilha);
+  const achada = aulaPorId(id);
+  if (!achada) return {};
+  const lista = trilha.id === "minha" ? aulasAbertas(trilha) : aulasAbertas(trilha, achada.modulo.materia);
   const i = lista.findIndex((a) => a.id === id);
   if (i === -1) return {};
   return { anterior: lista[i - 1], proxima: lista[i + 1] };

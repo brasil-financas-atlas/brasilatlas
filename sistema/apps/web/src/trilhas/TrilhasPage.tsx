@@ -5,7 +5,7 @@ import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
 import { lerMinhaTrilha } from "./minha";
 import { lerEstudadas } from "./progresso";
-import { aulasAbertas, modulosDaTrilha, rotaTrilha, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON } from "./trilhas";
+import { aulasAbertas, modulosDaTrilha, rotaDaTrilha, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON } from "./trilhas";
 import type { Trilha } from "./tipos";
 import "../escola/escola.css";
 import "./trilhas.css";
@@ -19,7 +19,7 @@ function CartaoTrilha({ trilha, selo }: { trilha: Trilha; selo: string }) {
   const feitas = abertas.filter((a) => estudadas.has(a.id)).length;
   return (
     <li className="trilhas-cartao revelar">
-      <a href={rotaTrilha(trilha)} className="trilhas-cartao__link">
+      <a href={rotaDaTrilha(trilha)} className="trilhas-cartao__link">
         <span className="trilhas-cartao__selo">{selo}</span>
         <span className="trilhas-cartao__titulo">{trilha.titulo}</span>
         <span className="trilhas-cartao__texto">{trilha.descricao}</span>
