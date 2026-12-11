@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from "react";
+import Icone from "../caderno/Icone";
+import { Faixa } from "../escola/Faixa";
+import { carregarKatex } from "../katex";
+import { lerEstudadas, marcarEstudada } from "./progresso";
+import { aulaPorId, NOME_MATERIA, ROTA_TRILHA, rotaAula, TRILHA_BRHSIC_COMPLETA, vizinhas } from "./trilhas";
+import type { AulaCatalogo, TextoAula } from "./tipos";
+import VideoAula from "./VideoAula";
+import "../escola/escola.css";
+import "./trilhas.css";
+import "./aula-texto.css";
+
+/* Página de uma aula: vídeo (quando há), texto com fórmulas e tabelas, e o caminho para a próxima. */
+
+type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
+
+function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
+  const [estado, setEstado] = useState<EstadoTexto>({ tipo: "carregando" });
+  const caixa = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    setEstado({ tipo: "carregando" });
+    fetch(`/aulas/${encodeURIComponent(aula.id)}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<TextoAula>) : Promise.reject(new Error(String(r.status)))))
+      .then((texto) => ativo && setEstado({ tipo: "pronto", texto }))
+      .catch(() => ativo && setEstado({ tipo: "erro" }));
+    return () => {
+      ativo = false;
+    };
+  }, [aula.id]);
+
+  // As fórmulas vêm como TeX (<span class="atlas-tex">); o KaTeX só é baixado quando a aula tem alguma.
+  useEffect(() => {
+    if (estado.tipo !== "pronto" || !caixa.current) return;
+    const formulas = [...caixa.current.querySelectorAll<HTMLElement>(".atlas-tex:not([data-pronto])")];
+    if (formulas.length === 0) return;
+    let ativo = true;
+    void carregarKatex().then((katex) => {
+      if (!ativo) return;
+      for (const el of formulas) {
+        const tex = el.textContent ?? "";
+        katex.render(tex, el, { displayMode: el.dataset.display === "1", throwOnError: false, strict: "ignore", trust: false });
+        el.setAttribute("data-pronto", "");
+        el.setAttribute("aria-label", tex);
+      }
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [estado]);
+
+  if (estado.tipo === "carregando") return <p className="carregando">Abrindo o texto da aula...</p>;
+  if (estado.tipo === "erro")
+    return (
+      <p className="aula-aviso" role="alert">
+        Não deu para abrir o texto agora. Confira a internet e recarregue a página.
+      </p>
+    );
+  // O HTML vem de public/aulas, gerado e limpo por scripts/aulas/gerar.mjs (sem script, estilo embutido ou eventos).
+  return <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: estado.texto.blocos.join("\n") }} />;
+}
+
+export default function AulaPage({ id }: { id: string | null }) {
+  const achada = id ? aulaPorId(id) : undefined;
+  const [estudadas, setEstudadas] = useState(() => lerEstudadas());
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  if (!achada || (achada.aula.estado !== "pronta" && achada.aula.estado !== "so-video")) {
+    return (
+      <main className="escola-pagina">
+        <Faixa voltar={{ href: ROTA_TRILHA, rotulo: "Trilha BRHSIC completa" }} titulo="Aula não encontrada" />
+        <p>Esta aula ainda não está aberta. Volte para a trilha e escolha uma das aulas disponíveis.</p>
+      </main>
+    );
+  }
+
+  const { aula, modulo } = achada;
+  const { anterior, proxima } = vizinhas(TRILHA_BRHSIC_COMPLETA, aula.id);
+  const estudada = estudadas.has(aula.id);
+  const detalhes = [
+    aula.minutosLeitura !== undefined ? `${aula.minutosLeitura} min de leitura` : null,
+    aula.video ? "com vídeo" : null,
+  ].filter(Boolean);
+
+  return (
+    <main className="escola-pagina aula">
+      <Faixa
+        voltar={{ href: ROTA_TRILHA, rotulo: "Trilha BRHSIC completa" }}
+        sobretitulo={`${NOME_MATERIA[modulo.materia]} · Módulo ${modulo.numero}: ${modulo.titulo} · Aula ${aula.numero}`}
+        titulo={aula.titulo}
+        detalhe={detalhes.length ? <span>{detalhes.join(" · ")}</span> : undefined}
+      />
+
+      {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
+
+      {aula.estado === "pronta" ? (
+        <TextoDaAula aula={aula} />
+      ) : (
+        <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
+      )}
+
+      <section className="aula-fim" aria-label="Terminou a aula?">
+        <button
+          type="button"
+          className={`bt ${estudada ? "bt--secundario" : ""}`}
+          aria-pressed={estudada}
+          onClick={() => setEstudadas(marcarEstudada(aula.id, !estudada))}
+        >
+          <Icone nome="conferir" tamanho={18} />
+          {estudada ? "Estudada (desmarcar)" : "Marcar como estudada"}
+        </button>
+        <nav className="aula-vizinhas" aria-label="Outras aulas da trilha">
+          {anterior && (
+            <a className="aula-vizinha" href={rotaAula(anterior.id)}>
+              <Icone nome="voltar" tamanho={16} />
+              <span>
+                <span className="aula-vizinha__rotulo">Anterior</span>
+                {anterior.titulo}
+              </span>
+            </a>
+          )}
+          {proxima && (
+            <a className="aula-vizinha aula-vizinha--proxima" href={rotaAula(proxima.id)}>
+              <span>
+                <span className="aula-vizinha__rotulo">Próxima</span>
+                {proxima.titulo}
+              </span>
+              <Icone nome="seta" tamanho={16} />
+            </a>
+          )}
+        </nav>
+      </section>
+    </main>
+  );
+}

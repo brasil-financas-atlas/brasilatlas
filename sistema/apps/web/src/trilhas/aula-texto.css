@@ -1,0 +1,162 @@
+/*
+ * Texto das aulas importadas do site antigo (scripts/aulas/gerar.mjs). As classes bfa-* são as do site
+ * antigo (quadros, blocos que abrem, tabelas, reta numérica, barras); aqui ganham as cores do Cerrado.
+ */
+
+.aula-texto { max-width: 46rem; font-size: var(--t2); line-height: 1.75; color: var(--folha); }
+.aula-texto h2 {
+  margin: 3.25rem 0 1.25rem;
+  padding-bottom: .6rem;
+  border-bottom: 2px solid var(--linha);
+  font-size: var(--t4);
+  line-height: 1.2;
+}
+.aula-texto > h2:first-child { margin-top: 0; }
+.aula-texto h3 { margin: 2.5rem 0 1rem; font-size: var(--t3); }
+.aula-texto h4 { margin: 2rem 0 .75rem; font-size: var(--t2); }
+.aula-texto p { margin: 0 0 1.4rem; }
+.aula-texto ul, .aula-texto ol { margin: 0 0 1.6rem; padding-left: 1.6rem; }
+.aula-texto li { margin-bottom: .6rem; }
+.aula-texto li > p { margin-bottom: .5rem; }
+.aula-texto strong { font-weight: 800; }
+.aula-texto blockquote {
+  margin: 2rem 0;
+  padding: 1.1rem 1.4rem;
+  border-left: 5px solid var(--guara);
+  border-radius: 0 var(--raio-campo) var(--raio-campo) 0;
+  background: var(--nevoa);
+}
+.aula-texto blockquote > :last-child { margin-bottom: 0; }
+.aula-texto hr { margin: 2.75rem 0; border: 0; border-top: 2px solid var(--linha); }
+.aula-texto code {
+  padding: .1rem .4rem;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background: var(--nevoa);
+  font-family: var(--font-mono);
+  font-size: .9em;
+}
+.aula-texto pre { overflow-x: auto; padding: 1rem; border-radius: var(--raio-campo); background: var(--nevoa); }
+.aula-texto pre code { padding: 0; border: 0; background: none; }
+
+/* Fórmulas: chegam como TeX e o KaTeX desenha (AulaPage). Antes disso, o TeX aparece discreto. */
+.aula-texto .atlas-tex:not([data-pronto]) { font-family: var(--font-mono); font-size: .9em; color: var(--folha-60); }
+.aula-texto .atlas-tex[data-display="1"] { display: block; margin: 1.25rem 0; text-align: center; }
+.aula-texto .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: .25rem 0; }
+.aula-texto .katex { font-size: 1.08em; }
+
+/* Tabelas */
+.aula-texto .bfa-table-wrapper {
+  margin: 2rem 0;
+  overflow-x: auto;
+  border: 2px solid var(--linha);
+  border-top: 5px solid var(--guara);
+  border-radius: 18px;
+  background: var(--papel);
+}
+.aula-texto table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--t1); }
+.aula-texto th {
+  padding: .85rem 1.1rem;
+  border-bottom: 2px solid var(--linha);
+  background: var(--nevoa);
+  font-size: var(--t-1);
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.aula-texto td { padding: .85rem 1.1rem; border-bottom: 1px solid var(--linha); line-height: 1.5; vertical-align: middle; }
+.aula-texto th + th, .aula-texto td + td { border-left: 1px solid var(--linha); }
+.aula-texto tr:last-child td { border-bottom: 0; }
+.aula-texto tbody tr:nth-child(2n) td { background: rgba(238, 242, 234, .55); }
+
+/* Quadros (!!! no texto original) e blocos que abrem (???) */
+.aula-texto :is(.bfa-admonition, .bfa-collapsible) {
+  --cor-quadro: var(--folha);
+  margin: 2rem 0;
+  overflow: hidden;
+  border: 2px solid var(--linha);
+  border-left: 6px solid var(--cor-quadro);
+  border-radius: 18px;
+  background: var(--papel);
+}
+.aula-texto :is(.bfa-admonition__header, .bfa-collapsible__summary) {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem 1.15rem;
+  background: var(--nevoa);
+  font-size: var(--t1);
+  font-weight: 800;
+}
+.aula-texto .bfa-collapsible__summary { cursor: pointer; list-style: none; }
+.aula-texto .bfa-collapsible__summary::-webkit-details-marker { display: none; }
+.aula-texto .bfa-collapsible[open] > .bfa-collapsible__summary { border-bottom: 1px solid var(--linha); }
+.aula-texto :is(.bfa-admonition__icon, .bfa-collapsible__icon) { display: inline-flex; flex: none; color: var(--cor-quadro); }
+.aula-texto :is(.bfa-admonition__title, .bfa-collapsible__title) { flex: 1; }
+.aula-texto .bfa-collapsible__chevron { display: inline-flex; color: var(--folha-60); transition: transform .2s ease; }
+.aula-texto .bfa-collapsible[open] .bfa-collapsible__chevron { transform: rotate(90deg); }
+.aula-texto :is(.bfa-admonition__content, .bfa-collapsible__content) { padding: 1.1rem 1.3rem; font-size: var(--t1); line-height: 1.65; }
+.aula-texto :is(.bfa-admonition__content, .bfa-collapsible__content) > :last-child { margin-bottom: 0; }
+.aula-texto :is(.bfa-admonition--tip, .bfa-admonition--abstract, .bfa-admonition--solution, .bfa-collapsible--tip, .bfa-collapsible--solution) { --cor-quadro: var(--certo); }
+.aula-texto :is(.bfa-admonition--warning, .bfa-collapsible--warning) { --cor-quadro: var(--atencao); }
+.aula-texto .bfa-admonition--danger { --cor-quadro: var(--erro); }
+.aula-texto :is(.bfa-admonition--math, .bfa-collapsible--math, .bfa-collapsible--pbl) { --cor-quadro: var(--guara); }
+
+/* Quatro operações (aula 1 de matemática) */
+.aula-texto .bfa-ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin: 1.5rem 0; }
+.aula-texto .bfa-ops__item { --cor-op: var(--folha); padding: 1rem 1.1rem; border: 2px solid var(--linha); border-top: 5px solid var(--cor-op); border-radius: 18px; }
+.aula-texto .bfa-ops__sinal { display: block; font-size: 2.2rem; font-weight: 800; line-height: 1; color: var(--cor-op); }
+.aula-texto .bfa-ops__nome { display: block; margin: .45rem 0 .3rem; font-size: var(--t-1); font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--folha-60); }
+.aula-texto .bfa-ops__pergunta { margin: 0 0 .6rem; font-weight: 700; line-height: 1.3; }
+.aula-texto .bfa-ops__exemplo { display: inline-block; padding: .2em .55em; border-radius: 6px; background: var(--nevoa); font-family: var(--font-mono); font-size: var(--t0); }
+.aula-texto .bfa-ops__item--soma { --cor-op: var(--certo); }
+.aula-texto .bfa-ops__item--sub { --cor-op: var(--erro); }
+.aula-texto .bfa-ops__item--mult { --cor-op: var(--folha); }
+.aula-texto .bfa-ops__item--div { --cor-op: var(--atencao); }
+
+/* Barras de comparação */
+.aula-texto .bfa-barras { margin: 1.5rem 0; padding: 1.1rem 1.2rem; border: 2px solid var(--linha); border-radius: 18px; }
+.aula-texto .bfa-barra { margin-bottom: 1rem; }
+.aula-texto .bfa-barra__rotulo { display: block; margin-bottom: .35rem; font-size: var(--t0); font-weight: 600; }
+.aula-texto .bfa-barra__trilho { overflow: hidden; border-radius: 999px; background: var(--nevoa); }
+.aula-texto .bfa-barra__preenchimento { padding: .35rem .9rem; border-radius: 999px; background: var(--folha); color: #fff; font-size: var(--t0); font-weight: 700; white-space: nowrap; }
+.aula-texto .bfa-barra__preenchimento--destaque { background: var(--guara); }
+.aula-texto .bfa-barras__nota { margin: .8rem 0 0; font-size: var(--t0); font-weight: 700; text-align: center; color: var(--guara-escuro); }
+
+/* Reta numérica (SVG) */
+.aula-texto .bfa-reta { display: block; width: 100%; max-width: 660px; height: auto; margin: 1.6rem auto; font-family: inherit; }
+.aula-texto .bfa-reta text { text-anchor: middle; }
+.aula-texto .bfa-reta__negativo { stroke: var(--erro); stroke-width: 4; stroke-linecap: round; }
+.aula-texto .bfa-reta__positivo { stroke: var(--certo); stroke-width: 4; stroke-linecap: round; }
+.aula-texto .bfa-reta__tick { stroke: var(--folha-60); stroke-width: 1.5; }
+.aula-texto .bfa-reta__zero { fill: var(--papel); stroke: var(--folha); stroke-width: 2.5; }
+.aula-texto .bfa-reta__num { fill: var(--folha-60); font-size: 13px; font-weight: 600; }
+.aula-texto .bfa-reta__num--destaque { fill: var(--guara); font-weight: 800; }
+.aula-texto .bfa-reta__num--zero { fill: var(--folha); font-size: 14px; font-weight: 800; }
+.aula-texto .bfa-reta__zona { font-size: 11px; font-weight: 800; letter-spacing: .11em; }
+.aula-texto .bfa-reta__zona--neg { fill: var(--erro); }
+.aula-texto .bfa-reta__zona--pos { fill: var(--certo); }
+.aula-texto .bfa-reta__zona--zero { fill: var(--folha-60); }
+.aula-texto .bfa-reta__seta { fill: none; stroke: var(--guara); stroke-width: 2.5; }
+.aula-texto .bfa-reta__seta-ponta { fill: var(--guara); }
+.aula-texto .bfa-reta__legenda { fill: var(--guara); font-size: 13px; font-weight: 700; }
+
+/* Diagramas (Mermaid já desenhado no site antigo; o <style> dele sai por causa da CSP, então as cores vêm daqui). */
+.aula-texto .mermaid-wrapper { margin: 2rem 0; padding: 1.25rem; overflow-x: auto; border: 2px solid var(--linha); border-radius: 18px; text-align: center; }
+.aula-texto .mermaid-wrapper svg { font-family: var(--fonte); font-size: 15px; }
+.aula-texto .mermaid-wrapper :is(.node rect, .node polygon, .node circle, .node path) { fill: var(--nevoa); stroke: var(--folha-60); stroke-width: 1.5px; }
+.aula-texto .mermaid-wrapper .cluster rect { fill: var(--capim-claro); stroke: var(--capim); }
+.aula-texto .mermaid-wrapper :is(.flowchart-link, .edgePath path) { fill: none; stroke: var(--folha-60); stroke-width: 1.5px; }
+.aula-texto .mermaid-wrapper :is(.arrowMarkerPath, .marker) { fill: var(--folha-60); stroke: var(--folha-60); }
+.aula-texto .mermaid-wrapper :is(.nodeLabel, .edgeLabel, .label, .cluster-label) { color: var(--folha); fill: var(--folha); }
+.aula-texto .mermaid-wrapper .edgeLabel { background: var(--papel); }
+.aula-texto .mermaid-wrapper p { margin: 0; }
+
+@media (max-width: 560px) {
+  .aula-texto { font-size: var(--t1); }
+  .aula-texto .bfa-ops { grid-template-columns: 1fr; }
+  .aula-texto th, .aula-texto td { padding: .65rem .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .aula-texto .bfa-collapsible__chevron { transition: none; } }

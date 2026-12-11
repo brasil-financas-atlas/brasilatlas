@@ -1,0 +1,55 @@
+# Aulas do site antigo no site novo
+
+As aulas escritas continuam sendo editadas no painel do site antigo (atlas-c2i.pages.dev) até o Demo Day.
+Estes scripts copiam o que o site antigo **mostra** (texto do repositório `atlas` + edições publicadas no
+painel, com fórmulas, tabelas e quadros) para a aba **Trilha BRHSIC** do site novo.
+
+Só o texto das aulas marcadas como **concluída** no painel é publicado. Aula com vídeo e sem texto pronto
+aparece só com o vídeo. As demais aparecem na trilha como "em produção" ou "em breve".
+
+## Rodar de novo (uns 5 minutos)
+
+Precisa do Node 22+ e de uma cópia do repositório antigo (`brasil-financas-atlas/atlas`) atualizada.
+
+1. Suba o espelho do site antigo (ele também baixa o estado do painel):
+
+   ```
+   node scripts/aulas/espelho.mjs ../capturas
+   ```
+
+2. Abra `http://127.0.0.1:8765/` no navegador, abra o console (F12), cole o conteúdo de
+   `scripts/aulas/captura.js` e espere "Terminou sem falhas" (uns 3 minutos).
+
+3. Gere as aulas:
+
+   ```
+   node scripts/aulas/gerar.mjs --capturas ../capturas --dados <repo-atlas>/plataforma/src/data
+   ```
+
+4. Confira com `git diff --stat` e rode os testes (`pnpm --filter @atlas/web testar`). O teste
+   `src/trilhas/trilhas.test.ts` recusa texto com script, estilo embutido ou eventos.
+
+## O que sai
+
+- `apps/web/public/aulas/<id>.json`: texto de cada aula pronta, em blocos de HTML. As fórmulas saem como
+  TeX (`<span class="atlas-tex">`) e o KaTeX do site novo desenha na hora.
+- `apps/web/src/trilhas/catalogo.gerado.ts`: todos os módulos e aulas, com estado e vídeo.
+
+Ids curtos: `mat-1-04` é Matemática, módulo 1, aula 4; `fin-1-05` é Finanças, módulo 1, aula 5.
+
+## Vídeos
+
+O site toca o MP4 de `/videos/<id>.mp4` (ex.: `/videos/fin-1-04.mp4`), só quando o aluno aperta play.
+
+- **Produção:** os arquivos ficam num bucket R2 ligado ao projeto Pages com o nome `VIDEOS_AULAS`
+  (Cloudflare > Workers & Pages > brasilatlas-org > Settings > Bindings > R2 bucket). Quem entrega é
+  `functions/videos/[[arquivo]].ts`, na mesma origem do site, com suporte a Range.
+- **No computador:** ponha os MP4 em `apps/web/public/videos/` (fica fora do Git) e rode `vite`.
+- Enquanto o MP4 não estiver no ar, a página usa o vídeo não listado do YouTube (sem cookies), se houver.
+
+Ao subir um vídeo novo, ponha o id em `scripts/aulas/videos-mp4.json` e rode o gerador de novo.
+
+## Mudar a trilha
+
+A ordem dos módulos da Trilha BRHSIC completa fica em `apps/web/src/trilhas/trilhas.ts`. Para uma trilha de
+outra competição, crie outra `Trilha` com os módulos dela; uma aula pode estar em várias trilhas.

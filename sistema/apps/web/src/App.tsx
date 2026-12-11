@@ -7,13 +7,15 @@ import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
 import IAguara from "./design/IAguara";
 
-const MENU: { href: string; rota: string; rotulo: string; icone: NomeIcone }[] = [
+/** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
+const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
   { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
   { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
   { href: "#/problemas", rota: "/problemas", rotulo: "Problemas", icone: "grade" },
   { href: "#/conceitos", rota: "/conceitos", rotulo: "Conceitos", icone: "lampada" },
   { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
   { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
+  { href: "#/trilha-brhsic", rota: "/trilha-brhsic", rotulo: "Trilha BRHSIC", curto: "BRHSIC", icone: "pauta" },
 ];
 
 // Cada área carrega só quando aberta (o caderno traz o KaTeX e o verificador).
@@ -40,6 +42,8 @@ function criarPaginas() {
     ProvasPage: lazy(() => import("./provas/ProvasPage")),
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
     JornadaPage: lazy(() => import("./aluno/JornadaPage")),
+    TrilhaPage: lazy(() => import("./trilhas/TrilhaPage")),
+    AulaPage: lazy(() => import("./trilhas/AulaPage")),
   };
 }
 
@@ -67,6 +71,8 @@ export default function App() {
     ProvasPage,
     EstudosPage,
     JornadaPage,
+    TrilhaPage,
+    AulaPage,
   } = useMemo(() => criarPaginas(), [tentativa]);
   const primeiraVisita = caminho === "/" && !jaViuBoasVindas() && !emDemonstracao();
   const emAtividade = caminho === "/caderno" && parametros.has("atividade");
@@ -102,10 +108,19 @@ export default function App() {
             <a
               key={m.rota}
               href={m.href}
-              aria-current={caminho === m.rota || (m.rota === "/comecar" && primeiraVisita) ? "page" : undefined}
+              aria-current={
+                caminho === m.rota || caminho.startsWith(`${m.rota}/`) || (m.rota === "/comecar" && primeiraVisita) ? "page" : undefined
+              }
             >
               <Icone nome={m.icone} tamanho={20} />
-              {m.rotulo}
+              {m.curto ? (
+                <>
+                  <span className="topo-links__longo">{m.rotulo}</span>
+                  <span className="topo-links__curto">{m.curto}</span>
+                </>
+              ) : (
+                m.rotulo
+              )}
             </a>
           ))}
         </nav>
@@ -180,6 +195,10 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
+          ) : caminho === "/trilha-brhsic" ? (
+            <TrilhaPage />
+          ) : caminho === "/trilha-brhsic/aula" ? (
+            <AulaPage key={parametros.get("id") ?? ""} id={parametros.get("id")} />
           ) : caminho === "/demonstracao" ? (
             <DemonstracaoPage />
           ) : (

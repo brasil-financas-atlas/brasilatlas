@@ -316,6 +316,7 @@ main[tabindex="-1"]:focus { outline: none; }
   text-decoration: none;
 }
 .topo-links a .icone { display: none; }
+.topo-links__curto { display: none; }
 .topo-links a:hover { background: var(--nevoa); }
 .topo-links a[aria-current="page"] { background: var(--folha); color: #fff; }
 .topo-escola {
@@ -346,7 +347,8 @@ main[tabindex="-1"]:focus { outline: none; }
     z-index: 50;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 0;
     padding: .3rem .25rem calc(.3rem + env(safe-area-inset-bottom));
     background: var(--papel);
@@ -364,6 +366,8 @@ main[tabindex="-1"]:focus { outline: none; }
     text-align: center;
   }
   .topo-links a .icone { display: block; }
+  .topo-links__longo { display: none; }
+  .topo-links__curto { display: inline; }
   .topo-links a[aria-current="page"] { background: var(--folha); }
   body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); background: var(--folha); }
   #raiz { background: var(--papel); }
