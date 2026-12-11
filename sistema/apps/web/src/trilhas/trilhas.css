@@ -391,3 +391,11 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 /* "Quem é a OBECON": só texto, sem a coluna do logo. */
 .trilha-brhsic.trilha-sobre--sem-logo { grid-template-columns: minmax(0, 1fr); }
 .trilha-lateral__abas button { min-width: 0; overflow-wrap: anywhere; }
+.trilhas-subtitulo--depois { margin-top: 2.2rem; }
+
+/* Aula de texto em partes */
+.aula-passo { display: grid; gap: .75rem; margin: 1.5rem 0 2rem; padding: 1rem 1.2rem; border-radius: var(--raio-cartao); background: var(--nevoa); }
+.aula-passo__conta { display: grid; gap: .4rem; margin: 0; font-weight: 700; font-size: var(--t0); }
+.aula-passo__barra { display: block; height: 8px; border-radius: 999px; background: var(--nevoa-forte); overflow: hidden; }
+.aula-passo__barra > span { display: block; height: 100%; background: var(--guara); }
+.aula-passo__botoes { display: flex; flex-wrap: wrap; gap: .5rem; }

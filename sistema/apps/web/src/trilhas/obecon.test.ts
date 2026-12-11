@@ -9,9 +9,9 @@ import { valor } from "./diagramas/Prospect";
 import { taylor } from "./diagramas/Selic";
 import { crescimentoReal, pibDespesa } from "./diagramas/Pib";
 import { melhoresRespostas, JOGOS } from "./diagramas/Jogo";
-import { aplicarEscolha, competicoesDoPerfil, montarPorRegra, ordenar, PRE_REQUISITOS } from "./minha";
+import { aplicarEscolha, montarPorRegra, ordenar, PRE_REQUISITOS, trilhasDoPerfil } from "./minha";
 import { partesDoTexto } from "./obecon/AulaRica";
-import { aulaPorId, aulasAbertas, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON, TODOS_MODULOS, trilhaDaAula } from "./trilhas";
+import { aulaPorId, aulasAbertas, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON, TRILHAS, TODOS_MODULOS, trilhaDaAula } from "./trilhas";
 
 const r = (habilidade: ResultadoQuestao["habilidade"], confere: boolean): ResultadoQuestao => ({ id: habilidade, habilidade, resposta: "x", confere });
 const perto = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-9);
@@ -120,7 +120,7 @@ describe("texto das aulas", () => {
 
 describe("catálogo e trilhas", () => {
   it("a lista de módulos que a IA pode citar é a das duas trilhas", () => {
-    const daTrilhas = [...new Set([...TRILHA_BRHSIC_COMPLETA.modulos, ...TRILHA_OBECON.modulos])].sort();
+    const daTrilhas = [...new Set(TRILHAS.flatMap((t) => t.modulos))].sort();
     expect([...IDS_MODULOS_IA].sort()).toEqual(daTrilhas);
   });
 
@@ -163,13 +163,34 @@ describe("questionário", () => {
   });
 });
 
+describe("trilhas por objetivo", () => {
+  it("as 3 aulas novas abrem nas trilhas dos objetivos", () => {
+    expect(trilhaDaAula("car-1-01", "mercado").id).toBe("mercado");
+    expect(trilhaDaAula("pol-1-01", "politica").id).toBe("politica");
+    expect(trilhaDaAula("emp-1-01", "empreender").id).toBe("empreender");
+    expect(aulaPorId("car-1-01")?.aula.formato).toBe("rica");
+  });
+
+  it("quem quer IB começa pela carreira; quem quer política e impostos, pela aula de propostas", () => {
+    const ib = montarPorRegra({ ano: "2em", objetivo: "mercado", area: "ib" }, [], new Date("2026-12-11"));
+    expect(ib.modulos[0]).toMatchObject({ id: "car-1", motivo: "enfase" });
+    expect(ib.fala).toContain("o mercado financeiro");
+    const pol = montarPorRegra({ objetivo: "politica investir", tema: "impostos" }, [], new Date("2026-12-11"));
+    expect(pol.trilhas).toEqual(["politica", "investir"]);
+    expect(pol.modulos[0]!.id).toBe("pol-1");
+    expect(pol.fala).toContain("entender economia e política e investir o seu dinheiro");
+  });
+});
+
 describe("minha trilha", () => {
   const agora = new Date("2026-12-11T12:00:00Z");
 
   it("competições pelo perfil", () => {
-    expect(competicoesDoPerfil({ objetivo: "competicao", alvo: "obecon" })).toEqual(["obecon"]);
-    expect(competicoesDoPerfil({ objetivo: "competicao", alvo: "as_duas" })).toEqual(["obecon", "brhsic"]);
-    expect(competicoesDoPerfil({ objetivo: "vida" })).toEqual(["brhsic", "obecon"]);
+    expect(trilhasDoPerfil({ objetivo: "competicao", alvo: "obecon" })).toEqual(["obecon"]);
+    expect(trilhasDoPerfil({ objetivo: "competicao", alvo: "as_duas" })).toEqual(["obecon", "brhsic"]);
+    expect(trilhasDoPerfil({ objetivo: "vida" })).toEqual(["dinheiro"]);
+    expect(trilhasDoPerfil({ objetivo: "mercado politica" })).toEqual(["mercado", "politica"]);
+    expect(trilhasDoPerfil({})).toEqual(["base", "dinheiro"]);
   });
 
   it("quem errou oferta e demanda começa pelos mercados; quem acertou juros revisa", () => {
@@ -199,7 +220,7 @@ describe("minha trilha", () => {
     const t = aplicarEscolha(
       perfil,
       resultado,
-      { competicoes: ["obecon"], comecarPor: "eco-3", enfase: ["eco-5", "modulo-inventado"], revisar: ["eco-7"], fala: "Começamos pelos jogos." },
+      { trilhas: ["obecon"], comecarPor: "eco-3", enfase: ["eco-5", "modulo-inventado"], revisar: ["eco-7"], fala: "Começamos pelos jogos." },
       agora,
     );
     const ids = t.modulos.map((m) => m.id);

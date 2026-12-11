@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { PERFIL, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
+import { PERFIL, valoresDe, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import type { Checkin, PlanoTutor } from "../../../api/src/jornada";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
@@ -73,7 +73,14 @@ export default function JornadaPage() {
   const aula = aulaSugerida(resumo);
   const permitido = podeTutorIA(resumo);
   const respostasPerfil = (PERFIL as readonly PerguntaPerfil[])
-    .map((p) => ({ p, rotulo: p.opcoes.find((o) => o.valor === resumo.perfil[p.id])?.rotulo }))
+    .map((p) => ({
+      p,
+      rotulo:
+        valoresDe(resumo.perfil[p.id])
+          .map((v) => p.opcoes.find((o) => o.valor === v)?.rotulo)
+          .filter(Boolean)
+          .join("; ") || undefined,
+    }))
     .filter((x): x is { p: PerguntaPerfil; rotulo: string } => Boolean(x.rotulo));
 
   const marcar = (c: Checkin) => {

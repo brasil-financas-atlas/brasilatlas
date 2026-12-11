@@ -9,11 +9,14 @@
  * Guarda módulos, não aulas: aula nova que fica pronta entra na trilha sozinha.
  */
 import { tutorIAPermitido } from "../../../api/src/jornada";
-import type { ResultadoQuestao } from "../../../api/src/perguntas-iniciais";
-import { moduloPorId, temPagina, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON } from "./trilhas";
+import { objetivosDe, type ResultadoQuestao } from "../../../api/src/perguntas-iniciais";
+import { moduloPorId, temPagina, trilhaPorId } from "./trilhas";
 import type { AulaCatalogo, Modulo, Trilha } from "./tipos";
 
-export type Competicao = "brhsic" | "obecon";
+/** Trilhas que podem compor a trilha pessoal (as de competição e as por objetivo). */
+export const TRILHAS_PESSOAIS = ["brhsic", "obecon", "mercado", "investir", "politica", "empreender", "dinheiro", "base"] as const;
+export type IdTrilha = (typeof TRILHAS_PESSOAIS)[number];
+export const ehTrilhaPessoal = (x: unknown): x is IdTrilha => typeof x === "string" && (TRILHAS_PESSOAIS as readonly string[]).includes(x);
 export type Motivo = "diagnostico" | "enfase" | "comeco" | "competicao" | "revisao";
 
 export interface ModuloMinha {
@@ -23,23 +26,23 @@ export interface ModuloMinha {
 }
 
 export interface MinhaTrilha {
-  versao: 1;
+  versao: 2;
   criadaEm: string;
   origem: "regra" | "ia";
-  competicoes: Competicao[];
+  trilhas: IdTrilha[];
   modulos: ModuloMinha[];
   fala: string;
 }
 
 export interface EscolhaIA {
-  competicoes: Competicao[];
+  trilhas: IdTrilha[];
   comecarPor: string | null;
   enfase: string[];
   revisar: string[];
   fala: string;
 }
 
-const CHAVE = "atlas.trilha.minha.v1";
+const CHAVE = "atlas.trilha.minha.v2";
 
 /** Pré-requisitos entre módulos: a trilha nunca põe um módulo antes destes. */
 export const PRE_REQUISITOS: Record<string, string[]> = {
@@ -55,20 +58,52 @@ export const PRE_REQUISITOS: Record<string, string[]> = {
   "eco-7": ["eco-6"],
   "eco-8": ["eco-6"],
   "eco-9": ["mat-2"],
+  "pol-1": [],
+  "car-1": [],
+  "emp-1": [],
 };
 
-const TRILHA_DE: Record<Competicao, Trilha> = { brhsic: TRILHA_BRHSIC_COMPLETA, obecon: TRILHA_OBECON };
-const NOME_COMPETICAO: Record<Competicao, string> = { brhsic: "BRHSIC", obecon: "OBECON" };
+/** Como a fala do IAguará chama cada trilha: "Montei sua trilha para ...". */
+const NOME_TRILHA: Record<IdTrilha, string> = {
+  brhsic: "a BRHSIC",
+  obecon: "a OBECON",
+  mercado: "o mercado financeiro",
+  investir: "investir o seu dinheiro",
+  politica: "entender economia e política",
+  empreender: "o seu negócio",
+  dinheiro: "cuidar do seu dinheiro",
+  base: "a escola e o vestibular",
+};
 
-export function competicoesDoPerfil(perfil: Record<string, string | undefined>): Competicao[] {
-  if (perfil.objetivo === "competicao") {
-    if (perfil.alvo === "obecon") return ["obecon"];
-    if (perfil.alvo === "brhsic") return ["brhsic"];
-    return ["obecon", "brhsic"];
+const modulosDe = (id: IdTrilha) => trilhaPorId(id)?.modulos ?? [];
+
+/** Trilhas pelos objetivos, na ordem em que o aluno os marcou. */
+export function trilhasDoPerfil(perfil: Record<string, string | undefined>): IdTrilha[] {
+  const lista: IdTrilha[] = [];
+  for (const objetivo of objetivosDe(perfil)) {
+    if (objetivo === "competicao") {
+      if (perfil.alvo === "obecon") lista.push("obecon");
+      else if (perfil.alvo === "brhsic") lista.push("brhsic");
+      else lista.push("obecon", "brhsic");
+    } else if (objetivo === "mercado") lista.push("mercado");
+    else if (objetivo === "investir") lista.push("investir");
+    else if (objetivo === "politica") lista.push("politica");
+    else if (objetivo === "empreender") lista.push("empreender");
+    else if (objetivo === "vida") lista.push("dinheiro");
+    else if (objetivo === "vestibular" || objetivo === "escola") lista.push("base");
+    else if (objetivo === "curiosidade") lista.push("politica", "obecon");
   }
-  if (perfil.objetivo === "curiosidade") return ["obecon", "brhsic"];
-  return ["brhsic", "obecon"];
+  const unicas = [...new Set(lista)];
+  return unicas.length ? unicas : ["base", "dinheiro"];
 }
+
+/** Módulo que cada resposta de acompanhamento puxa para a frente. */
+const ENFASE_POR_RESPOSTA: Record<string, Record<string, string[]>> = {
+  area: { ib: ["car-1"], gestao: ["car-1", "fin-3"], analise: ["fin-2"], mesa: ["car-1", "mat-2"] },
+  tema: { inflacao: ["eco-7"], impostos: ["pol-1", "eco-2"], desigualdade: ["eco-6"], comercio: ["eco-8"], propostas: ["pol-1"] },
+  negocio: { ja_vendo: ["emp-1"], ideia: ["emp-1"] },
+  investe: { nao: ["mat-2"], poupanca: ["mat-2"] },
+};
 
 /**
  * Ordem com prioridade, sem furar pré-requisito: segue a fila de prioridade e, quando um módulo depende de outro
@@ -99,14 +134,14 @@ const acertouTudo = (resultado: readonly ResultadoQuestao[], ...habilidades: str
 };
 
 interface Ajustes {
-  competicoes: Competicao[];
+  trilhas: IdTrilha[];
   primeiro: string | null;
   enfase: Map<string, Motivo>;
   revisar: Set<string>;
 }
 
 function montar(a: Ajustes): ModuloMinha[] {
-  const base = [...new Set(a.competicoes.flatMap((c) => TRILHA_DE[c].modulos))];
+  const base = [...new Set(a.trilhas.flatMap(modulosDe))];
   const prioridade = [...(a.primeiro ? [a.primeiro] : []), ...a.enfase.keys()];
   return ordenar(base, prioridade).map((id) => {
     if (a.revisar.has(id) && !a.enfase.has(id)) return { id, modo: "revisar", motivo: "revisao" };
@@ -119,7 +154,7 @@ function montar(a: Ajustes): ModuloMinha[] {
 function ajustesDaRegra(perfil: Record<string, string | undefined>, resultado: readonly ResultadoQuestao[]): Ajustes {
   const enfase = new Map<string, Motivo>();
   const revisar = new Set<string>();
-  const competicoes = competicoesDoPerfil(perfil);
+  const trilhas = trilhasDoPerfil(perfil);
   const tropecosMatematica: string[] = [];
   const tropecosEconomia: string[] = [];
   if (errou(resultado, "porcentagem", "desconto", "comparar_precos")) tropecosMatematica.push("mat-1");
@@ -128,30 +163,35 @@ function ajustesDaRegra(perfil: Record<string, string | undefined>, resultado: r
   if (errou(resultado, "oferta_demanda")) tropecosEconomia.push("eco-2");
   if (errou(resultado, "politica_monetaria")) tropecosEconomia.push("eco-7");
   // Na trilha que começa pela OBECON, o tropeço de economia vem antes do de matemática.
-  const tropecos = competicoes[0] === "obecon" ? [...tropecosEconomia, ...tropecosMatematica] : [...tropecosMatematica, ...tropecosEconomia];
+  const economiaPrimeiro = ["obecon", "politica"].includes(trilhas[0] ?? "");
+  const tropecos = economiaPrimeiro ? [...tropecosEconomia, ...tropecosMatematica] : [...tropecosMatematica, ...tropecosEconomia];
   for (const id of tropecos) enfase.set(id, "diagnostico");
+  for (const [pergunta, mapa] of Object.entries(ENFASE_POR_RESPOSTA)) {
+    for (const id of mapa[perfil[pergunta] ?? ""] ?? []) if (!enfase.has(id)) enfase.set(id, "enfase");
+  }
   if (perfil.interesse === "juros" || perfil.interesse === "cartao") if (!enfase.has("mat-2")) enfase.set("mat-2", "enfase");
   if (perfil.interesse === "poupar" && !enfase.has("fin-1")) enfase.set("fin-1", "enfase");
   if (acertouTudo(resultado, "porcentagem", "desconto", "comparar_precos")) revisar.add("mat-1");
   if (acertouTudo(resultado, "juros_simples", "juros_compostos")) revisar.add("mat-2");
-  return { competicoes, primeiro: null, enfase, revisar };
+  return { trilhas, primeiro: null, enfase, revisar };
 }
 
 const nomeModulo = (id: string) => moduloPorId(id)?.titulo ?? id;
 
-export function falaDaRegra(t: Pick<MinhaTrilha, "competicoes" | "modulos">): string {
-  const nomes = t.competicoes.map((c) => NOME_COMPETICAO[c]).join(" e ");
+export function falaDaRegra(t: Pick<MinhaTrilha, "trilhas" | "modulos">): string {
+  const lista = t.trilhas.map((c) => NOME_TRILHA[c]);
+  const nomes = lista.length > 1 ? `${lista.slice(0, -1).join(", ")} e ${lista.at(-1)}` : (lista[0] ?? "você");
   const primeiro = t.modulos.find((m) => m.modo === "estudar");
-  if (!primeiro) return `Montei sua trilha para a ${nomes}. Você foi bem no diagnóstico: comece pelas revisões rápidas.`;
+  if (!primeiro) return `Montei sua trilha para ${nomes}. Você foi bem no diagnóstico: comece pelas revisões rápidas.`;
   const porque: Record<Motivo, string> = {
     diagnostico: "porque foi onde você tropeçou no diagnóstico",
     enfase: "porque é o que você disse que quer aprender primeiro",
     comeco: "porque é a base do resto",
-    competicao: t.competicoes[0] === "obecon" ? "porque é a base da prova" : "porque é a base do que vem depois",
+    competicao: t.trilhas[0] === "obecon" ? "porque é a base da prova" : "porque é a base do que vem depois",
     revisao: "",
   };
   const revisoes = t.modulos.filter((m) => m.modo === "revisar").length;
-  return `Montei sua trilha para a ${nomes}. Começamos por ${nomeModulo(primeiro.id)}, ${porque[primeiro.motivo]}.${
+  return `Montei sua trilha para ${nomes}. Começamos por ${nomeModulo(primeiro.id)}, ${porque[primeiro.motivo]}.${
     revisoes ? ` O que você já domina ficou como revisão rápida.` : ""
   }`;
 }
@@ -159,7 +199,7 @@ export function falaDaRegra(t: Pick<MinhaTrilha, "competicoes" | "modulos">): st
 export function montarPorRegra(perfil: Record<string, string | undefined>, resultado: readonly ResultadoQuestao[], agora = new Date()): MinhaTrilha {
   const a = ajustesDaRegra(perfil, resultado);
   const modulos = montar(a);
-  return { versao: 1, criadaEm: agora.toISOString(), origem: "regra", competicoes: a.competicoes, modulos, fala: falaDaRegra({ competicoes: a.competicoes, modulos }) };
+  return { versao: 2, criadaEm: agora.toISOString(), origem: "regra", trilhas: a.trilhas, modulos, fala: falaDaRegra({ trilhas: a.trilhas, modulos }) };
 }
 
 /** Ajusta a trilha da regra com a escolha da IA. O diagnóstico continua valendo: a IA não apaga um tropeço. */
@@ -170,15 +210,15 @@ export function aplicarEscolha(
   agora = new Date(),
 ): MinhaTrilha {
   const a = ajustesDaRegra(perfil, resultado);
-  const competicoes = escolha.competicoes.filter((c): c is Competicao => c === "brhsic" || c === "obecon");
-  if (competicoes.length) a.competicoes = [...new Set(competicoes)];
-  const validos = new Set(a.competicoes.flatMap((c) => TRILHA_DE[c].modulos));
+  const trilhas = escolha.trilhas.filter(ehTrilhaPessoal);
+  if (trilhas.length) a.trilhas = [...new Set(trilhas)];
+  const validos = new Set(a.trilhas.flatMap(modulosDe));
   if (escolha.comecarPor && validos.has(escolha.comecarPor)) a.primeiro = escolha.comecarPor;
   for (const id of escolha.enfase) if (validos.has(id) && !a.enfase.has(id)) a.enfase.set(id, "enfase");
   for (const id of escolha.revisar) if (validos.has(id) && !a.enfase.has(id) && id !== a.primeiro) a.revisar.add(id);
   const modulos = montar(a);
-  const fala = escolha.fala.trim() || falaDaRegra({ competicoes: a.competicoes, modulos });
-  return { versao: 1, criadaEm: agora.toISOString(), origem: "ia", competicoes: a.competicoes, modulos, fala };
+  const fala = escolha.fala.trim() || falaDaRegra({ trilhas: a.trilhas, modulos });
+  return { versao: 2, criadaEm: agora.toISOString(), origem: "ia", trilhas: a.trilhas, modulos, fala };
 }
 
 /* ---------- Aparelho ---------- */
@@ -186,7 +226,7 @@ export function aplicarEscolha(
 export function lerMinhaTrilha(): MinhaTrilha | null {
   try {
     const d = JSON.parse(localStorage.getItem(CHAVE) ?? "null") as MinhaTrilha | null;
-    if (!d || d.versao !== 1 || !Array.isArray(d.modulos) || typeof d.fala !== "string") return null;
+    if (!d || d.versao !== 2 || !Array.isArray(d.modulos) || typeof d.fala !== "string") return null;
     return { ...d, modulos: d.modulos.filter((m) => moduloPorId(m.id)) };
   } catch {
     return null;
@@ -248,7 +288,7 @@ export async function pedirEscolhaIA(
     if (!r.ok) return null;
     const d = (await r.json()) as { escolha?: EscolhaIA | null };
     const e = d.escolha;
-    if (!e || !Array.isArray(e.competicoes) || !Array.isArray(e.enfase) || !Array.isArray(e.revisar) || typeof e.fala !== "string") return null;
+    if (!e || !Array.isArray(e.trilhas) || !Array.isArray(e.enfase) || !Array.isArray(e.revisar) || typeof e.fala !== "string") return null;
     return e;
   } catch {
     return null;

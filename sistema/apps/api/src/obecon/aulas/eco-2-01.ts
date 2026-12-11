@@ -59,6 +59,14 @@ export const aula: AulaObecon = {
             "*Inferior* é só o nome técnico do bem cuja demanda cai quando a renda sobe. Ovo, pão de forma mais barato e ônibus costumam ser inferiores para muitas famílias: com mais renda, elas trocam por outras opções. O mesmo produto pode ser normal para uma família e inferior para outra.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "O preço do sorvete sobe. A curva de demanda por sorvete se desloca?",
+          opcoes: [
+              { texto: "Sim, para a esquerda", porQue: "Mudou o preço do próprio bem: isso é andar sobre a curva, não deslocá-la." },
+              { texto: "Não: anda-se sobre a curva e cai a quantidade demandada", certa: true, porQue: "O preço do próprio bem só move o ponto ao longo da curva. A curva desloca quando muda outra coisa, como a renda ou o preço do picolé." },
+          ],
+        },
       ],
     },
     {

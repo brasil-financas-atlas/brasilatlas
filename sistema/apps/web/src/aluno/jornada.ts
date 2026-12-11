@@ -9,6 +9,7 @@ import {
   type PlanoTutor,
   type ResumoJornada,
 } from "../../../api/src/jornada";
+import { objetivosDe } from "../../../api/src/perguntas-iniciais";
 import type { TipoErro } from "../caderno/cas/tipos";
 import { TRILHA_BRHSIC } from "../estudos/trilha";
 import { PROBLEMAS } from "../problemas";
@@ -75,7 +76,7 @@ export function montarResumo(
   const ordem: string[] = [];
   const topo = erros[0];
   if (topo && topo.vezes >= 2) ordem.push(...problemasQueTreinam(topo.tipo).map((p) => p.id));
-  if (perfil.objetivo === "competicao") ordem.push(...TRILHA_BRHSIC.flatMap((e) => e.problemas));
+  if (objetivosDe(perfil).includes("competicao")) ordem.push(...TRILHA_BRHSIC.flatMap((e) => e.problemas));
   if (local) ordem.push(...sugerirProblemas(local.resultado, perfil).map((p) => p.id));
   ordem.push(...PROBLEMAS.map((p) => p.id));
   const candidatos: Candidato[] = [];

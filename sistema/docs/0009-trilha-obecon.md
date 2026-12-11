@@ -149,3 +149,34 @@ Regras herdadas do doc 0007:
 3. Texto aceita `**negrito**`, `*itálico*` e `$TeX$`. "R$" é dinheiro.
 4. Três exercícios originais com 5 alternativas. Cada uma com o "por quê"; a resolução termina com "Alternativa **X**".
 5. Ponha a aula em `index.ts`. O catálogo a marca como pronta sozinho, e os testes conferem o resto.
+
+## Atualização de 11/12: objetivos, formulário adaptativo e trilhas por objetivo
+
+- **Questionário versão 4:**
+  - "objetivo" aceita até 3 escolhas, guardadas separadas por espaço; respostas antigas, de um valor só, continuam válidas;
+  - cada objetivo puxa só as perguntas dele:
+    - mercado: área e contabilidade;
+    - investir: se já investe;
+    - política: tema;
+    - empreender: negócio e contabilidade;
+    - vestibular: prova;
+  - "onde trava" só aparece para quem disse "tanto faz" ou "tenho dificuldade" com matemática;
+  - "mesada" e "o que aprender primeiro" só aparecem para os objetivos em que servem;
+  - o perfil gravado aceita até 60 caracteres por resposta (`openapi.json`).
+- **Frase livre** ("quero trabalhar em IB"):
+  - a regra por palavras-chave (`apps/api/src/objetivos.ts`) lê a frase na hora, para todos os anos;
+  - do 1º ano do médio em diante, a IA refina (`POST /v1/trilha/objetivos`, lista fechada de objetivos e respostas);
+  - o aluno confirma "Entendi: ..." antes de valer;
+  - o que a frase já respondeu (área, tema ou competição) não é perguntado de novo.
+- **Trilhas por objetivo** (`trilhas.ts`): mercado financeiro e IB, investir, economia e política, negócio próprio, cuidar do
+  dinheiro e base para escola, ENEM e vestibular. A trilha pessoal junta as trilhas dos objetivos e puxa para a frente o
+  módulo de cada resposta (por exemplo, IB puxa `car-1` e impostos puxa `pol-1`). A IA da trilha escolhe entre essas 8 trilhas.
+- **Três aulas novas**, só do que BRHSIC e OBECON não cobrem:
+  - `car-1-01` O que faz um banco de investimento;
+  - `pol-1-01` Como avaliar uma proposta econômica;
+  - `emp-1-01` Do preço ao lucro, com o desenho novo `equilibrio` (ponto de equilíbrio).
+- **Menos parede de texto:**
+  - bloco "Pare e pense" (pergunta rápida no meio da aula) em todas as aulas de formato rico;
+  - aulas de texto da BRHSIC abrem em partes, com "Continuar a leitura" e "Ver a aula inteira".
+- **Logo Brasil Atlas:** o símbolo vai no topo e a logo completa no rodapé (`public/marcas/brasil-atlas.svg`). O IAguará segue
+  como mascote dentro das telas.

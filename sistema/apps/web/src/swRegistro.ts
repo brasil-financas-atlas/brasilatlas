@@ -20,7 +20,7 @@ export function filtrarRecursosParaCache(urls: string[], origem: string): string
     if (u.origin !== origem) continue;
     const p = u.pathname;
     if (p === "/v1" || p.startsWith("/v1/") || p === "/api" || p.startsWith("/api/") || p === "/sw.js") continue;
-    if (p.endsWith(".py") || p.startsWith("/assets/") || p.startsWith("/fontes/") || p === "/simbolo.svg") {
+    if (p.endsWith(".py") || p.startsWith("/assets/") || p.startsWith("/fontes/") || p === "/simbolo.svg" || p.startsWith("/marcas/")) {
       unicos.add(u.href);
     }
   }

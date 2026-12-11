@@ -20,7 +20,7 @@ import { dicaPronta, TIPOS_ERRO, type TipoErro } from "../dicas-prontas.js";
 import { MODELO_PADRAO } from "./claude.js";
 import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
 import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
-import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obecon-ia.js";
+import { aulaClaude, lerPedidoAula, lerPedidoObjetivos, lerPedidoTrilha, objetivosClaude, trilhaClaude } from "./obecon-ia.js";
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
@@ -711,5 +711,47 @@ export async function aulaIaPages(request: Request, env: AmbienteIA): Promise<Re
     const f = classificarFalha(erro);
     registrarChamadaIA({ rota: "aula", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: `aula_${pedido.tipo}_falhou`, falhas: [`${modelo}=${f}`] });
     return comFalha(json({ ...vazio, motivo: "falhou" }), f);
+  }
+}
+
+/**
+ * POST /v1/trilha/objetivos: converte a frase do aluno ("quero trabalhar em IB") em objetivos da lista fechada.
+ * Sem chave, no limite ou em falha, devolve leitura null e o aparelho fica com a regra por palavras-chave.
+ * O ano não chega aqui; o aparelho só chama do 1º ano do médio em diante.
+ */
+export async function trilhaObjetivosPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, 4_000);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const pedido = lerPedidoObjetivos(lido.dados);
+  if (!pedido) return json({ title: "Pedido inválido" }, 400);
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return json({ leitura: null, motivo: "desligada" });
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "trilha", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? json({ leitura: null, motivo: "limite" }) : bloqueio;
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const inicio = performance.now();
+  try {
+    const r = await objetivosClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, pedido.texto, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "trilha",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `objetivos_${r.recusa}` } : {}),
+    });
+    return json(r.leitura ? { leitura: r.leitura } : { leitura: null, motivo: r.recusa });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({ rota: "trilha", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: "objetivos_falhou", falhas: [`${modelo}=${f}`] });
+    return comFalha(json({ leitura: null, motivo: "falhou" }), f);
   }
 }

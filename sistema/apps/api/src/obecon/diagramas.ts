@@ -3,7 +3,7 @@
  * A IA só escolhe um id daqui; o aplicativo desenha. Id fora da lista é descartado pelo código.
  */
 
-export const DIAGRAMAS = ["mercado", "jogo", "limoes", "prospect", "lorenz", "pib", "selic", "bens"] as const;
+export const DIAGRAMAS = ["mercado", "jogo", "limoes", "prospect", "lorenz", "pib", "selic", "bens", "equilibrio"] as const;
 export type IdDiagrama = (typeof DIAGRAMAS)[number];
 
 /** Ações por desenho. A primeira é o estado neutro. */
@@ -28,6 +28,7 @@ export const ACOES_POR_DIAGRAMA = {
   pib: ["pib_despesa", "pib_real"],
   selic: ["selic_sobe", "selic_desce"],
   bens: ["quadro_bens"],
+  equilibrio: ["ponto_equilibrio", "preco_baixo"],
 } as const satisfies Record<IdDiagrama, readonly string[]>;
 
 export type AcaoDiagrama = (typeof ACOES_POR_DIAGRAMA)[IdDiagrama][number];
@@ -53,4 +54,6 @@ export const DESCRICAO_DIAGRAMAS: Record<IdDiagrama, string> = {
   selic:
     "caminho da taxa Selic até a inflação (crédito, consumo, câmbio, expectativas) e a regra de Taylor. Ações: selic_sobe; selic_desce",
   bens: "quadro dos tipos de bem (privado, público, comum, de clube) por rivalidade e exclusão. Ação: quadro_bens",
+  equilibrio:
+    "ponto de equilíbrio de um negócio: retas de receita e de custo total (fixo + variável), com a área de lucro e de prejuízo. Ações: ponto_equilibrio; preco_baixo (preço perto do custo variável, o ponto de equilíbrio dispara)",
 };

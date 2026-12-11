@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { DIAGNOSTICO, diagnosticoAplicavel, HABILIDADES_ECONOMIA, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
+import { DIAGNOSTICO, diagnosticoAplicavel, HABILIDADES_ECONOMIA, PERFIL, perguntaSeAplica, valoresDe, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
+import { lerObjetivos, lerPorPalavras, type Leitura } from "./objetivos";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import BalaoIAguara from "../design/BalaoIAguara";
@@ -158,11 +159,30 @@ export default function PerguntasPage() {
         historico={feitas.map((p) => ({
           id: p.id,
           pergunta: p.texto,
-          resposta: p.id in perfil ? (p.opcoes.find((o) => o.valor === perfil[p.id])?.rotulo ?? perfil[p.id]!) : null,
+          resposta:
+            p.id in perfil
+              ? valoresDe(perfil[p.id])
+                  .map((v) => p.opcoes.find((o) => o.valor === v)?.rotulo ?? v)
+                  .join("; ")
+              : null,
           mudar: () => mudar(p.id),
         }))}
         atual={
-          atual ? (
+          atual && atual.multipla ? (
+            <PerguntaObjetivos
+              chave={atual.id}
+              texto={atual.texto}
+              ajuda={atual.ajuda}
+              opcoes={atual.opcoes}
+              maximo={atual.multipla}
+              perfil={perfil}
+              confirmar={(valores, extras, frase) => {
+                setPerfil((x) => ({ ...x, ...extras, [atual.id]: valores.join(" ") }));
+                if (frase) setTextoLivre(frase);
+              }}
+              pular={() => setPuladosPerfil((s) => new Set(s).add(atual.id))}
+            />
+          ) : atual ? (
             <PerguntaAtual
               chave={atual.id}
               texto={atual.texto}
@@ -173,18 +193,10 @@ export default function PerguntasPage() {
             />
           ) : (
             <BalaoIAguara expressao="comemorando" vivo>
-              <p>Valeu! Se quiser, me conte em uma frase o que você quer aprender ou onde quer chegar. É opcional.</p>
-              <label className="perg-livre">
-                <span className="visualmente-oculto">O que você quer aprender (opcional)</span>
-                <textarea
-                  value={textoLivre}
-                  maxLength={300}
-                  rows={2}
-                  onChange={(e) => setTextoLivre(e.target.value)}
-                  placeholder="Ex.: quero ir bem na OBECON e entender por que tudo fica mais caro"
-                />
-                <span className="perg-livre__nota">Não escreva seu nome, escola ou contato. Depois vêm {diagnosticoAplicavel(perfil).length > 5 ? "cinco continhas e três perguntas de economia" : "cinco continhas rápidas"}, sem nota.</span>
-              </label>
+              <p>
+                Valeu! Agora {diagnosticoAplicavel(perfil).length > 5 ? "cinco continhas e três perguntas de economia" : "cinco continhas rápidas"}. Não
+                vale nota, e pode pular a que não souber.
+              </p>
             </BalaoIAguara>
           )
         }
@@ -499,6 +511,147 @@ function PerguntaAtual({
           </button>
         </form>
       ) : null}
+      <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
+        Pular esta
+      </button>
+    </div>
+  );
+}
+
+/** Objetivos: até N escolhas, ou uma frase com as palavras do aluno que vira objetivos para ele confirmar. */
+function PerguntaObjetivos({
+  chave,
+  texto,
+  ajuda,
+  opcoes,
+  maximo,
+  perfil,
+  confirmar,
+  pular,
+}: {
+  chave: string;
+  texto: string;
+  ajuda?: string;
+  opcoes: readonly { valor: string; rotulo: string }[];
+  maximo: number;
+  perfil: Record<string, string>;
+  confirmar: (valores: string[], extras: Record<string, string>, frase: string) => void;
+  pular: () => void;
+}) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  const [frase, setFrase] = useState("");
+  const [leitura, setLeitura] = useState<Leitura | null>(null);
+  const [lendo, setLendo] = useState(false);
+  useEffect(() => {
+    titulo.current?.focus({ preventScroll: false });
+  }, [chave]);
+
+  const alternar = (v: string) =>
+    setMarcados((m) => (m.includes(v) ? m.filter((x) => x !== v) : m.length >= maximo ? m : [...m, v]));
+
+  const entender = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!frase.trim()) return;
+    setLeitura(lerPorPalavras(frase));
+    setLendo(true);
+    const l = await lerObjetivos(frase, perfil);
+    setLendo(false);
+    setLeitura(l);
+  };
+
+  const rotulo = (v: string) => opcoes.find((o) => o.valor === v)?.rotulo ?? v;
+
+  return (
+    <div className="conv__pergunta">
+      <BalaoIAguara expressao="atento" tamanho={72}>
+        <h2 ref={titulo} tabIndex={-1} className="conv__texto">
+          {texto}
+        </h2>
+        {ajuda && <p className="conv__ajuda">{ajuda}</p>}
+      </BalaoIAguara>
+
+      <div className="conv__opcoes conv__opcoes--varias" role="group" aria-label={texto}>
+        {opcoes.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            className="conv__opcao"
+            aria-pressed={marcados.includes(o.valor)}
+            disabled={!marcados.includes(o.valor) && marcados.length >= maximo}
+            onClick={() => alternar(o.valor)}
+          >
+            {o.rotulo}
+          </button>
+        ))}
+      </div>
+      <div className="conv__varias-rodape">
+        <span aria-live="polite">
+          {marcados.length ? `${marcados.length} de ${maximo} escolhidos` : `Escolha de 1 a ${maximo}`}
+        </span>
+        <button type="button" className="bt" disabled={!marcados.length} onClick={() => confirmar(marcados, {}, frase.trim())}>
+          Continuar
+          <Icone nome="seta" />
+        </button>
+      </div>
+
+      <form className="conv__frase" onSubmit={entender}>
+        <label htmlFor={`conv-frase-${chave}`}>Ou escreva com as suas palavras</label>
+        <div className="conv__frase-linha">
+          <input
+            id={`conv-frase-${chave}`}
+            type="text"
+            autoComplete="off"
+            maxLength={300}
+            placeholder="Ex.: quero trabalhar em banco de investimento"
+            value={frase}
+            onChange={(e) => {
+              setFrase(e.target.value);
+              setLeitura(null);
+            }}
+          />
+          <button type="submit" className="bt bt--secundario" disabled={!frase.trim()}>
+            Entender minha frase
+          </button>
+        </div>
+        <p className="conv__frase-nota">Não escreva nome, escola nem contato.</p>
+      </form>
+
+      <div aria-live="polite">
+        {leitura && leitura.objetivos.length > 0 && (
+          <div className="conv__entendi">
+            <p>
+              {leitura.entendi}
+              {lendo && <span className="conv__entendi-pensando"> (o IAguará está conferindo...)</span>}
+            </p>
+            {leitura.origem === "ia" && <p className="conv__frase-nota">O IAguará usou inteligência artificial para ler a sua frase.</p>}
+            <div className="conv__entendi-botoes">
+              <button
+                type="button"
+                className="bt"
+                onClick={() => confirmar(leitura.objetivos, leitura.respostas as Record<string, string>, frase.trim())}
+              >
+                É isso
+              </button>
+              <button
+                type="button"
+                className="bt bt--secundario"
+                onClick={() => {
+                  setMarcados(leitura.objetivos.slice(0, maximo));
+                  setLeitura(null);
+                }}
+              >
+                Quase: deixa eu ajustar
+              </button>
+            </div>
+            <p className="conv__frase-nota">Vou usar: {leitura.objetivos.map(rotulo).join("; ")}.</p>
+          </div>
+        )}
+        {leitura && leitura.objetivos.length === 0 && !lendo && (
+          <p className="conv__entendi">Não consegui entender o objetivo. Escolha nas opções acima ou escreva de outro jeito.</p>
+        )}
+      </div>
+
       <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
         Pular esta
       </button>

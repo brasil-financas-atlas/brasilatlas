@@ -46,7 +46,7 @@ test("#/comecar como OBECON: 3 perguntas de economia, trilha pela regra e ajusta
     await r.fulfill({
       json: {
         escolha: {
-          competicoes: ["obecon"],
+          trilhas: ["obecon"],
           comecarPor: "eco-2",
           enfase: ["eco-4"],
           revisar: [],
@@ -60,6 +60,7 @@ test("#/comecar como OBECON: 3 perguntas de economia, trilha pela regra e ajusta
   await page.getByRole("button", { name: /Sou aluno/i }).click();
   await page.getByRole("button", { name: "2ª série do médio" }).click();
   await page.getByRole("button", { name: "Competição, como BRHSIC ou OBECON" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "OBECON, a olimpíada de economia" }).click();
   await page.getByRole("button", { name: /Ir para as continhas/i }).click();
 
@@ -158,4 +159,55 @@ test("build: todo CSS que um chunk pré-carrega existe em dist (a Cloudflare dev
     for (const m of codigo.matchAll(/"assets\/([^"]+\.css)"/g)) if (!arquivos.has(m[1]!)) faltando.push(`${nome} -> ${m[1]}`);
   }
   expect(faltando).toEqual([]);
+});
+
+test("#/comecar: o aluno escreve \"quero trabalhar em IB\", confirma, e a pergunta da área já vem respondida", async ({ page }) => {
+  const erros = coletarErros(page);
+  await page.goto("/#/comecar", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await page.getByRole("button", { name: "3ª série do médio" }).click();
+  await page.getByLabel("Ou escreva com as suas palavras").fill("quero trabalhar em IB");
+  await page.getByRole("button", { name: "Entender minha frase" }).click();
+  await expect(page.locator(".conv__entendi")).toContainText("Entendi: trabalhar no mercado financeiro (banco de investimento).");
+  await page.getByRole("button", { name: "É isso" }).click();
+  // A área (IB) já veio da frase: a próxima pergunta é a de contabilidade, não a de área.
+  await expect(page.getByRole("heading", { level: 2, name: /balanço ou uma DRE/ })).toBeVisible();
+  // Ela aparece só no histórico, já respondida pela frase (o aluno pode mudar).
+  await expect(page.getByText(/Banco de investimento \(IB\)/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /Que parte do mercado financeiro/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Nunca" }).click();
+  await page.getByRole("button", { name: /Ir para as continhas/i }).click();
+  for (let i = 0; i < 8; i++) await page.getByRole("button", { name: /Pular/i }).first().click();
+  await page.getByRole("button", { name: /Ver resultado/i }).click();
+  await expect(page.locator(".perg-jornada--trilha")).toContainText("o mercado financeiro");
+  await page.locator(".perg-jornada--trilha").click();
+  await expect(page.locator(".trilha-modulo h2").first()).toHaveText("Carreira no mercado financeiro");
+  await page.getByRole("main").getByRole("link", { name: "Começar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "O que faz um banco de investimento" })).toBeVisible();
+  await page.locator(".rica-pare").first().getByRole("button", { name: /sócios que venderam/ }).click();
+  await expect(page.locator(".rica-pare").first()).toContainText("Isso.");
+  expect(erros).toEqual([]);
+});
+
+test("aula de texto da BRHSIC abre em partes, com Continuar e Ver a aula inteira", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/trilha-brhsic/aula?id=fin-1-04", { waitUntil: "networkidle" });
+  const passo = page.locator(".aula-passo");
+  await expect(passo).toContainText("Parte 2 de");
+  const total = Number((await passo.locator(".aula-passo__conta").innerText()).match(/de (\d+)/)![1]);
+  await page.getByRole("button", { name: "Continuar a leitura" }).click();
+  await expect(passo).toContainText(`Parte 3 de ${total}`);
+  await page.getByRole("button", { name: "Ver a aula inteira" }).click();
+  await expect(page.locator(".aula-passo")).toHaveCount(0);
+});
+
+test("logo Brasil Atlas no topo e no rodapé", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/trilhas", { waitUntil: "networkidle" });
+  const simbolo = page.locator(".topo-marca__simbolo");
+  await expect(simbolo).toBeVisible();
+  expect(await simbolo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  const logo = page.getByRole("img", { name: "Brasil Atlas" }).last();
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });

@@ -5,6 +5,7 @@
  */
 import { MODULOS } from "./catalogo.gerado";
 import { MODULOS_OBECON } from "./catalogo-obecon";
+import { MODULOS_OBJETIVOS } from "./catalogo-objetivos";
 import type { AulaCatalogo, EstadoAula, Materia, Modulo, Trilha } from "./tipos";
 
 /**
@@ -32,8 +33,65 @@ export const TRILHA_OBECON: Trilha = {
   modulos: ["eco-1", "eco-2", "eco-3", "eco-4", "eco-5", "eco-6", "eco-7", "eco-8", "eco-9", "mat-2", "fin-1"],
 };
 
-export const TRILHAS: Trilha[] = [TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON];
-export const TODOS_MODULOS: Modulo[] = [...MODULOS, ...MODULOS_OBECON];
+/* Trilhas por objetivo: juntam aulas da BRHSIC, da OBECON e as dos objetivos novos. */
+
+export const TRILHA_MERCADO: Trilha = {
+  id: "mercado",
+  titulo: "Mercado financeiro e IB",
+  descricao:
+    "Para quem quer trabalhar em banco de investimento, gestora ou análise: a carreira, a matemática financeira, os investimentos, a análise de empresas e os vieses que o mercado explora.",
+  modulos: ["car-1", "mat-2", "fin-1", "fin-2", "fin-3", "mat-4", "eco-5"],
+};
+
+export const TRILHA_INVESTIR: Trilha = {
+  id: "investir",
+  titulo: "Investir o seu dinheiro",
+  descricao: "Juros compostos, renda fixa, ações e fundos, montar uma carteira e não cair em bolha nem em golpe.",
+  modulos: ["mat-2", "fin-1", "fin-3", "eco-5", "eco-9"],
+};
+
+export const TRILHA_POLITICA: Trilha = {
+  id: "politica",
+  titulo: "Economia e política",
+  descricao:
+    "Inflação, juros, impostos, gasto público, desigualdade e comércio: o que está por trás das notícias e como avaliar uma proposta.",
+  modulos: ["pol-1", "eco-6", "eco-7", "eco-2", "eco-4", "eco-8"],
+};
+
+export const TRILHA_EMPREENDER: Trilha = {
+  id: "empreender",
+  titulo: "Seu próprio negócio",
+  descricao: "Preço, custo, margem, ponto de equilíbrio e caixa, com a base de porcentagem e de mercados.",
+  modulos: ["emp-1", "mat-1", "eco-2", "eco-3", "fin-2"],
+};
+
+export const TRILHA_DINHEIRO: Trilha = {
+  id: "dinheiro",
+  titulo: "Cuidar do seu dinheiro",
+  descricao: "Porcentagem, juros, cartão, inflação e os primeiros investimentos, sem pegadinha.",
+  modulos: ["mat-1", "mat-2", "fin-1", "eco-5"],
+};
+
+export const TRILHA_BASE: Trilha = {
+  id: "base",
+  titulo: "Base para escola, ENEM e vestibular",
+  descricao: "A matemática que mais cai (porcentagem, equações, juros) e a economia das questões de humanas do ENEM.",
+  modulos: ["mat-1", "mat-2", "eco-6", "eco-2"],
+};
+
+export const TRILHAS: Trilha[] = [
+  TRILHA_BRHSIC_COMPLETA,
+  TRILHA_OBECON,
+  TRILHA_MERCADO,
+  TRILHA_INVESTIR,
+  TRILHA_POLITICA,
+  TRILHA_EMPREENDER,
+  TRILHA_DINHEIRO,
+  TRILHA_BASE,
+];
+/** Trilhas por objetivo (aparecem na aba Trilhas depois das de competição). */
+export const TRILHAS_OBJETIVO: Trilha[] = [TRILHA_MERCADO, TRILHA_INVESTIR, TRILHA_POLITICA, TRILHA_EMPREENDER, TRILHA_DINHEIRO, TRILHA_BASE];
+export const TODOS_MODULOS: Modulo[] = [...MODULOS, ...MODULOS_OBECON, ...MODULOS_OBJETIVOS];
 
 export const trilhaPorId = (id: string | null | undefined): Trilha | undefined => TRILHAS.find((t) => t.id === id);
 

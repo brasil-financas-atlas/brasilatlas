@@ -5,7 +5,7 @@ import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
 import { apagarMinhaTrilha, aulasDaMinha, lerMinhaTrilha, type Motivo } from "./minha";
 import { lerEstudadas } from "./progresso";
-import { NOME_MATERIA, rotaAula, ROTA_TRILHAS } from "./trilhas";
+import { NOME_MATERIA, rotaAula, ROTA_TRILHAS, trilhaPorId } from "./trilhas";
 import "../escola/escola.css";
 import "./trilhas.css";
 
@@ -50,7 +50,7 @@ export default function MinhaTrilhaPage() {
     <main className="escola-pagina trilha" ref={raiz}>
       <Faixa
         voltar={{ href: ROTA_TRILHAS, rotulo: "Trilhas" }}
-        sobretitulo={`Trilhas · ${trilha.competicoes.map((c) => c.toUpperCase()).join(" e ")}`}
+        sobretitulo={`Trilhas · ${trilha.trilhas.map((t) => trilhaPorId(t)?.titulo.replace(/^Trilha /, "") ?? t).join(" + ")}`}
         titulo="Minha trilha"
         atalhos={
           proxima

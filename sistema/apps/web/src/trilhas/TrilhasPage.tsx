@@ -5,12 +5,21 @@ import { Faixa } from "../escola/Faixa";
 import { useRevelar } from "../movimento";
 import { lerMinhaTrilha } from "./minha";
 import { lerEstudadas } from "./progresso";
-import { aulasAbertas, modulosDaTrilha, rotaDaTrilha, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON } from "./trilhas";
+import { aulasAbertas, modulosDaTrilha, rotaDaTrilha, TRILHA_BRHSIC_COMPLETA, TRILHA_OBECON, TRILHAS_OBJETIVO } from "./trilhas";
 import type { Trilha } from "./tipos";
 import "../escola/escola.css";
 import "./trilhas.css";
 
-/* Aba "Trilhas": a trilha montada para o aluno e as trilhas completas de cada competição. */
+/* Aba "Trilhas": a trilha montada para o aluno, as trilhas de competição e as trilhas por objetivo. */
+
+const SELO_OBJETIVO: Record<string, string> = {
+  mercado: "Carreira",
+  investir: "Investimentos",
+  politica: "Notícias e governo",
+  empreender: "Negócio próprio",
+  dinheiro: "Finanças pessoais",
+  base: "Escola e vestibular",
+};
 
 function CartaoTrilha({ trilha, selo }: { trilha: Trilha; selo: string }) {
   const estudadas = useMemo(() => lerEstudadas(), []);
@@ -68,10 +77,17 @@ export default function TrilhasPage() {
         </div>
       </section>
 
-      <h2 className="trilhas-subtitulo">Trilhas completas</h2>
+      <h2 className="trilhas-subtitulo">Competições</h2>
       <ul className="trilhas-lista">
         <CartaoTrilha trilha={TRILHA_OBECON} selo="Olimpíada de Economia" />
         <CartaoTrilha trilha={TRILHA_BRHSIC_COMPLETA} selo="Competição de investimentos" />
+      </ul>
+
+      <h2 className="trilhas-subtitulo trilhas-subtitulo--depois">Por objetivo</h2>
+      <ul className="trilhas-lista">
+        {TRILHAS_OBJETIVO.map((t) => (
+          <CartaoTrilha key={t.id} trilha={t} selo={SELO_OBJETIVO[t.id] ?? "Objetivo"} />
+        ))}
       </ul>
     </main>
   );

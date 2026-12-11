@@ -10,7 +10,7 @@ import { conferirFinal } from "./conferencia.js";
  * O gabarito do diagnóstico fica no aparelho de propósito: é uma sondagem, não vale nota.
  */
 
-export const VERSAO_PERGUNTAS = 3;
+export const VERSAO_PERGUNTAS = 4;
 
 export interface PerguntaPerfil {
   id: string;
@@ -18,13 +18,19 @@ export interface PerguntaPerfil {
   /** Explicação curta embaixo da pergunta. */
   ajuda?: string;
   opcoes: readonly { valor: string; rotulo: string }[];
-  /** Só aparece quando outra resposta tem este valor (pergunta de acompanhamento). */
-  quando?: { id: string; valor: string };
+  /**
+   * Só aparece quando a resposta de outra pergunta tem um destes valores (pergunta de acompanhamento).
+   * Em pergunta de várias escolhas, basta um dos valores estar entre os escolhidos.
+   */
+  quando?: { id: string; valores: readonly string[] };
+  /** Aceita até este número de escolhas (guardadas separadas por espaço). */
+  multipla?: number;
 }
 
 /*
- * Versão 2: perguntas que servem para personalizar o plano e o tutor (objetivo, onde trava,
- * como aprende, quanto tempo tem). Continua sem nome, idade exata, escola ou texto livre.
+ * Versão 4 (11/12/2026): o aluno escolhe até 3 objetivos e cada objetivo puxa só as perguntas dele.
+ * Continua sem nome, idade exata, escola ou texto livre no perfil gravado. (A frase livre do objetivo
+ * fica só na tela e vai à IA já limpa; ver OBJETIVOS_POR_PALAVRAS e ia/objetivos.ts.)
  */
 export const PERFIL = [
   {
@@ -44,13 +50,18 @@ export const PERFIL = [
   },
   {
     id: "objetivo",
-    texto: "Para que você quer aprender isso?",
-    ajuda: "O plano muda conforme o objetivo.",
+    texto: "O que você quer com isso? Escolha até 3.",
+    ajuda: "Cada objetivo traz as perguntas e as aulas dele. Se preferir, escreva com suas palavras.",
+    multipla: 3,
     opcoes: [
       { valor: "competicao", rotulo: "Competição, como BRHSIC ou OBECON" },
+      { valor: "mercado", rotulo: "Trabalhar no mercado financeiro (banco, IB, gestão)" },
+      { valor: "investir", rotulo: "Investir o meu dinheiro" },
+      { valor: "politica", rotulo: "Entender economia e política" },
+      { valor: "empreender", rotulo: "Ter o meu próprio negócio" },
+      { valor: "vida", rotulo: "Cuidar do meu dinheiro" },
       { valor: "vestibular", rotulo: "Vestibular ou ENEM" },
       { valor: "escola", rotulo: "Ir melhor nas aulas" },
-      { valor: "vida", rotulo: "Cuidar do meu dinheiro" },
       { valor: "curiosidade", rotulo: "Curiosidade" },
     ],
   },
@@ -58,7 +69,7 @@ export const PERFIL = [
     id: "alvo",
     texto: "Qual competição?",
     ajuda: "A trilha junta aulas da competição escolhida.",
-    quando: { id: "objetivo", valor: "competicao" },
+    quando: { id: "objetivo", valores: ["competicao"] },
     opcoes: [
       { valor: "obecon", rotulo: "OBECON, a olimpíada de economia" },
       { valor: "brhsic", rotulo: "BRHSIC, a de investimentos" },
@@ -69,11 +80,76 @@ export const PERFIL = [
   {
     id: "competicao",
     texto: "Você já participou de alguma competição assim?",
-    quando: { id: "objetivo", valor: "competicao" },
+    quando: { id: "objetivo", valores: ["competicao"] },
     opcoes: [
       { valor: "primeira", rotulo: "Vai ser a primeira" },
       { valor: "ja", rotulo: "Já participei" },
       { valor: "longe", rotulo: "Já participei e quero ir longe" },
+    ],
+  },
+  {
+    id: "area",
+    texto: "Que parte do mercado financeiro mais chama a sua atenção?",
+    quando: { id: "objetivo", valores: ["mercado"] },
+    opcoes: [
+      { valor: "ib", rotulo: "Banco de investimento (IB): fusões, aquisições, abertura de capital" },
+      { valor: "gestao", rotulo: "Gestão de fundos" },
+      { valor: "analise", rotulo: "Análise de ações" },
+      { valor: "mesa", rotulo: "Mesa de operações" },
+      { valor: "nao_sei", rotulo: "Ainda não sei" },
+    ],
+  },
+  {
+    id: "contabilidade",
+    texto: "Você já viu um balanço ou uma DRE de empresa?",
+    quando: { id: "objetivo", valores: ["mercado", "empreender"] },
+    opcoes: [
+      { valor: "nunca", rotulo: "Nunca" },
+      { valor: "ouvi", rotulo: "Já ouvi falar" },
+      { valor: "ja_li", rotulo: "Já li um" },
+    ],
+  },
+  {
+    id: "investe",
+    texto: "Você já investe?",
+    quando: { id: "objetivo", valores: ["investir"] },
+    opcoes: [
+      { valor: "nao", rotulo: "Ainda não" },
+      { valor: "poupanca", rotulo: "Só poupança" },
+      { valor: "renda_fixa", rotulo: "Tesouro, CDB ou parecidos" },
+      { valor: "acoes", rotulo: "Já tenho ações ou fundos" },
+    ],
+  },
+  {
+    id: "tema",
+    texto: "Em economia e política, o que você mais quer entender?",
+    quando: { id: "objetivo", valores: ["politica"] },
+    opcoes: [
+      { valor: "inflacao", rotulo: "Inflação, juros e Banco Central" },
+      { valor: "impostos", rotulo: "Impostos e gastos do governo" },
+      { valor: "desigualdade", rotulo: "Desigualdade e pobreza" },
+      { valor: "comercio", rotulo: "Dólar, comércio e tarifas" },
+      { valor: "propostas", rotulo: "Como avaliar propostas de candidatos" },
+    ],
+  },
+  {
+    id: "negocio",
+    texto: "Em que ponto está o seu negócio?",
+    quando: { id: "objetivo", valores: ["empreender"] },
+    opcoes: [
+      { valor: "ja_vendo", rotulo: "Já vendo alguma coisa" },
+      { valor: "ideia", rotulo: "Tenho uma ideia" },
+      { valor: "um_dia", rotulo: "Quero um dia" },
+    ],
+  },
+  {
+    id: "prova",
+    texto: "Que prova você vai fazer?",
+    quando: { id: "objetivo", valores: ["vestibular"] },
+    opcoes: [
+      { valor: "enem", rotulo: "ENEM" },
+      { valor: "vestibular", rotulo: "Vestibular de uma universidade" },
+      { valor: "os_dois", rotulo: "Os dois" },
     ],
   },
   {
@@ -88,6 +164,7 @@ export const PERFIL = [
   {
     id: "trava",
     texto: "Quando um problema trava, o que costuma acontecer?",
+    quando: { id: "matematica", valores: ["tanto_faz", "dificuldade"] },
     opcoes: [
       { valor: "comeco", rotulo: "Não sei por onde começar" },
       { valor: "enunciado", rotulo: "Não entendo o que ele pede" },
@@ -119,6 +196,7 @@ export const PERFIL = [
   {
     id: "dinheiro",
     texto: "Você já cuida de algum dinheiro seu?",
+    quando: { id: "objetivo", valores: ["vida", "investir", "empreender"] },
     opcoes: [
       { valor: "mesada", rotulo: "Sim, mesada ou presente" },
       { valor: "trabalho", rotulo: "Sim, do meu trabalho" },
@@ -128,6 +206,7 @@ export const PERFIL = [
   {
     id: "interesse",
     texto: "O que você quer aprender primeiro?",
+    quando: { id: "objetivo", valores: ["vida", "vestibular", "escola", "curiosidade"] },
     opcoes: [
       { valor: "porcentagem", rotulo: "Porcentagem" },
       { valor: "juros", rotulo: "Juros" },
@@ -137,9 +216,17 @@ export const PERFIL = [
   },
 ] as const satisfies readonly PerguntaPerfil[];
 
+/** Valores escolhidos numa resposta (várias escolhas vêm separadas por espaço). */
+export const valoresDe = (resposta: string | undefined): string[] => (resposta ?? "").split(" ").filter(Boolean);
+
+/** Objetivos escolhidos, na ordem em que o aluno marcou. */
+export const objetivosDe = (perfil: Record<string, string | undefined>): string[] => valoresDe(perfil.objetivo);
+
 /** A pergunta vale para estas respostas (as de acompanhamento só aparecem depois da que as liga). */
 export function perguntaSeAplica(p: PerguntaPerfil, respostas: Record<string, string | undefined>): boolean {
-  return !p.quando || respostas[p.quando.id] === p.quando.valor;
+  if (!p.quando) return true;
+  const escolhidos = valoresDe(respostas[p.quando.id]);
+  return p.quando.valores.some((v) => escolhidos.includes(v));
 }
 
 export type Habilidade =
@@ -260,9 +347,13 @@ export const DIAGNOSTICO: readonly QuestaoDiagnostico[] = [
   },
 ];
 
-/** Vai fazer a OBECON ou ainda não sabe: entra o diagnóstico de economia. */
-export const querEconomia = (perfil: Record<string, string | undefined>) =>
-  perfil.objetivo === "competicao" && (perfil.alvo === "obecon" || perfil.alvo === "as_duas" || perfil.alvo === "nao_sei");
+/** OBECON (ou ainda não sabe), economia e política, ou mercado financeiro: entra o diagnóstico de economia. */
+export const querEconomia = (perfil: Record<string, string | undefined>) => {
+  const objetivos = objetivosDe(perfil);
+  const competicaoComEconomia =
+    objetivos.includes("competicao") && (perfil.alvo === "obecon" || perfil.alvo === "as_duas" || perfil.alvo === "nao_sei");
+  return competicaoComEconomia || objetivos.includes("politica") || objetivos.includes("mercado");
+};
 
 /** Questões do diagnóstico que valem para este perfil, na ordem. */
 export function diagnosticoAplicavel(perfil: Record<string, string | undefined>): readonly QuestaoDiagnostico[] {
@@ -289,7 +380,11 @@ export function limparPerfil(bruto: Record<string, string | undefined>): Respost
   for (const p of PERFIL as readonly PerguntaPerfil[]) {
     if (!perguntaSeAplica(p, bruto)) continue;
     const v = bruto[p.id];
-    if (v && p.opcoes.some((o) => o.valor === v)) limpo[p.id] = v;
+    if (!v) continue;
+    if (p.multipla) {
+      const validos = [...new Set(valoresDe(v).filter((x) => p.opcoes.some((o) => o.valor === x)))].slice(0, p.multipla);
+      if (validos.length) limpo[p.id] = validos.join(" ");
+    } else if (p.opcoes.some((o) => o.valor === v)) limpo[p.id] = v;
   }
   return limpo as RespostasPerfil;
 }

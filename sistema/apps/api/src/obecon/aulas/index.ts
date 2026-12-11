@@ -7,9 +7,12 @@ import { aula as eco_4_02 } from "./eco-4-02.js";
 import { aula as eco_5_01 } from "./eco-5-01.js";
 import { aula as eco_6_01 } from "./eco-6-01.js";
 import { aula as eco_7_01 } from "./eco-7-01.js";
+import { aula as car_1_01 } from "./car-1-01.js";
+import { aula as pol_1_01 } from "./pol-1-01.js";
+import { aula as emp_1_01 } from "./emp-1-01.js";
 
-/* Aulas OBECON prontas. A ordem aqui não importa: a trilha define a ordem. */
-export const AULAS_OBECON: readonly AulaObecon[] = [eco_2_01, eco_2_02, eco_3_01, eco_4_01, eco_4_02, eco_5_01, eco_6_01, eco_7_01];
+/* Aulas no formato rico prontas (OBECON e objetivos). A ordem aqui não importa: a trilha define a ordem. */
+export const AULAS_OBECON: readonly AulaObecon[] = [eco_2_01, eco_2_02, eco_3_01, eco_4_01, eco_4_02, eco_5_01, eco_6_01, eco_7_01, car_1_01, pol_1_01, emp_1_01];
 
 const POR_ID = new Map(AULAS_OBECON.map((a) => [a.id, a]));
 
