@@ -107,3 +107,19 @@ export async function verificarLinhas(
   if (!resultado) throw new Error("resposta vazia do verificador");
   return resultado;
 }
+
+/**
+ * Liga o verificador em segundo plano antes de o aluno abrir o caderno (na trilha, numa aula, na lista de
+ * problemas). No celular, importar o SymPy leva dezenas de segundos; feito antes, o caderno já abre pronto.
+ * Não aquece com economia de dados ligada, em rede 2G ou com a aba escondida.
+ */
+export function aquecerVerificador(): void {
+  if (preparo || typeof Worker === "undefined") return;
+  const conexao = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conexao?.saveData || /(^|-)2g$/.test(conexao?.effectiveType ?? "")) return;
+  if (document.visibilityState === "hidden") return;
+  const ligar = () => void prepararVerificador().catch(() => undefined);
+  const ocioso = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (ocioso) ocioso(ligar, { timeout: 4000 });
+  else setTimeout(ligar, 1500);
+}
