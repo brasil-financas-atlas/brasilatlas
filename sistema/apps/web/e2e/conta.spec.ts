@@ -1,29 +1,44 @@
 import { expect, test } from "@playwright/test";
 
 /*
- * Conta de aluno avulso (Neon Auth). As respostas da Neon são simuladas: o teste confere a tela, o fluxo do
- * código e que o pedido à IA leva o token. A assinatura do token é conferida no servidor (apps/api/testes/neon-auth).
+ * Conta de aluno avulso (Neon Auth, e-mail e senha). As respostas da Neon são simuladas: o teste confere a tela,
+ * os fluxos (criar, entrar, esqueci a senha) e que o pedido à IA leva o token. A assinatura do token é conferida no servidor (apps/api/testes/neon-auth).
  */
 
 const carga = Buffer.from(JSON.stringify({ sub: "u1", exp: Math.floor(Date.now() / 1000) + 900 })).toString("base64url");
 const TOKEN = `eyJhbGciOiJFZERTQSJ9.${carga}.assinatura`;
 
-test("entrar com código no e-mail, voltar para a aula e a IA recebe o token", async ({ page }) => {
+type Rota = Parameters<Parameters<import("@playwright/test").Page["route"]>[1]>[0];
+
+/** Neon simulada: cria conta, entra com senha (só "senha-certa-123"), troca senha por código. */
+function neonSimulada(pedidos: string[]) {
   let logado = false;
-  const pedidos: string[] = [];
-  await page.route(/neonauth/, async (r) => {
-    const caminho = new URL(r.request().url()).pathname;
-    pedidos.push(caminho.replace(/^.*\/auth/, ""));
-    if (caminho.endsWith("/get-session"))
-      return r.fulfill({ json: logado ? { session: { id: "s1", userId: "u1" }, user: { id: "u1", email: "aluna@exemplo.com" } } : null });
-    if (caminho.endsWith("/email-otp/send-verification-otp")) return r.fulfill({ json: { success: true } });
-    if (caminho.endsWith("/sign-in/email-otp")) {
+  return async (r: Rota) => {
+    const caminho = new URL(r.request().url()).pathname.replace(/^.*\/auth/, "");
+    pedidos.push(caminho);
+    const corpo = (r.request().postDataJSON() ?? {}) as { password?: string };
+    const usuario = { id: "u1", email: "aluna@exemplo.com" };
+    if (caminho === "/get-session") return r.fulfill({ json: logado ? { session: { id: "s1", userId: "u1" }, user: usuario } : null });
+    if (caminho === "/sign-up/email") {
       logado = true;
-      return r.fulfill({ json: { token: "sessao", user: { id: "u1", email: "aluna@exemplo.com" } } });
+      return r.fulfill({ json: { token: "sessao", user: usuario } });
     }
-    if (caminho.endsWith("/token")) return r.fulfill({ json: { token: TOKEN } });
+    if (caminho === "/sign-in/email") {
+      if (corpo.password !== "senha-certa-123")
+        return r.fulfill({ status: 401, json: { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" } });
+      logado = true;
+      return r.fulfill({ json: { token: "sessao", user: usuario } });
+    }
+    if (caminho === "/email-otp/send-verification-otp" || caminho === "/forget-password/email-otp") return r.fulfill({ json: { success: true } });
+    if (caminho === "/email-otp/reset-password") return r.fulfill({ json: { success: true } });
+    if (caminho === "/token") return r.fulfill({ json: { token: TOKEN } });
     return r.fulfill({ json: {} });
-  });
+  };
+}
+
+test("criar conta com e-mail e senha, voltar para a aula e a IA recebe o token", async ({ page }) => {
+  const pedidos: string[] = [];
+  await page.route(/neonauth/, neonSimulada(pedidos));
   await page.route("**/v1/caderno/ia", (r) => r.fulfill({ json: { leitura: false, dicaGerada: true, teste: true, foto: false, tutor: true } }));
   let autorizacao: string | null = null;
   await page.route("**/v1/aula/ia", (r) => {
@@ -39,22 +54,40 @@ test("entrar com código no e-mail, voltar para a aula e a IA recebe o token", a
   });
 
   await page.goto(`/#/conta?volta=${encodeURIComponent("#/trilhas/aula?id=eco-2-01&t=obecon")}`, { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Entrar com o seu e-mail" })).toBeVisible();
-  await page.getByLabel("Seu e-mail").fill("aluna@exemplo.com");
-  // Sem caixa de autorização: um e-mail válido já libera o botão (a linha de dados fica discreta embaixo).
-  await expect(page.getByText(/Ao entrar, você concorda/)).toBeVisible();
-  await page.getByRole("button", { name: "Receber o código" }).click();
-  await expect(page.getByText("Mandamos um código para")).toBeVisible();
-  await page.getByLabel("Código de 6 números").fill("123456");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Criar conta" }).first().click();
+  await page.getByLabel("E-mail").fill("aluna@exemplo.com");
+  await page.getByLabel("Crie uma senha").fill("curta");
+  const criar = page.locator("form").getByRole("button", { name: "Criar conta" }).last();
+  await expect(criar).toBeDisabled(); // menos de 8 caracteres
+  await page.getByLabel("Crie uma senha").fill("senha-certa-123");
+  await criar.click();
 
   await expect(page.getByRole("heading", { level: 1, name: "Oferta e demanda" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
-  expect(pedidos).toEqual(expect.arrayContaining(["/email-otp/send-verification-otp", "/sign-in/email-otp"]));
+  expect(pedidos).toContain("/sign-up/email");
 
   await page.getByRole("button", { name: "O preço do ovo subiu muito este mês" }).click();
   await expect(page.locator(".rica-dia")).toContainText("A oferta de ovos caiu");
   expect(autorizacao).toBe(`Bearer ${TOKEN}`);
+});
+
+test("senha errada avisa; esqueci a senha troca por código e entra", async ({ page }) => {
+  const pedidos: string[] = [];
+  await page.route(/neonauth/, neonSimulada(pedidos));
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/conta", { waitUntil: "networkidle" });
+  await page.getByLabel("E-mail").fill("aluna@exemplo.com");
+  await page.getByLabel("Senha", { exact: true }).fill("errada-123");
+  await page.locator("form").getByRole("button", { name: "Entrar", exact: true }).last().click();
+  await expect(page.getByRole("alert")).toContainText("E-mail ou senha não conferem");
+
+  await page.getByRole("button", { name: "Esqueci minha senha" }).click();
+  await page.getByRole("button", { name: "Receber o código" }).click();
+  await page.getByLabel("Código de 6 números").fill("123456");
+  await page.getByLabel("Nova senha").fill("senha-certa-123");
+  await page.getByRole("button", { name: "Salvar e entrar" }).click();
+  await expect(page).toHaveURL(/#\/trilhas/);
+  expect(pedidos).toEqual(expect.arrayContaining(["/email-otp/reset-password", "/sign-in/email"]));
 });
 
 test("sem conta, o caderno na caneta oferece entrar quando o servidor pede login", async ({ page }) => {
@@ -71,6 +104,6 @@ test("sem conta, o caderno na caneta oferece entrar quando o servidor pede login
   await page.mouse.down();
   await page.mouse.move(caixa.x + 140, caixa.y + 60, { steps: 6 });
   await page.mouse.up();
-  await expect(page.getByText(/Para a caneta ler a sua letra, entre com o seu e-mail/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Para a caneta ler a sua letra, entre na sua conta/).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".caderno-entrar-link")).toHaveAttribute("href", /#\/conta\?volta=/);
 });

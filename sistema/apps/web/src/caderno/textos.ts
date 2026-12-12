@@ -2,9 +2,9 @@
 export function instrucaoCaneta(leituraLigada: boolean, pedeEntrar = false): string {
   if (pedeEntrar) {
     return (
-      "Escreva com a caneta, uma conta por linha da pauta. Para a caneta ler a sua letra, entre com o seu e-mail " +
-      "(é rápido e sem senha). Enquanto isso, toque na linha embaixo da folha e digite o que escreveu: o caderno " +
-      "confere enquanto você digita."
+      "Escreva com a caneta, uma conta por linha da pauta. Para a caneta ler a sua letra, entre na sua conta (é " +
+      "rápido). Enquanto isso, toque na linha embaixo da folha e digite o que escreveu: o caderno confere enquanto " +
+      "você digita."
     );
   }
   if (leituraLigada) {

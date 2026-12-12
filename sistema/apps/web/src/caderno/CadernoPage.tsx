@@ -1224,7 +1224,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             )}
             {pedeEntrar && (
               <p className="caderno-ia-status" role="status">
-                Para a caneta ler a sua letra, entre com o seu e-mail (sem senha).
+                Para a caneta ler a sua letra, entre na sua conta.
                 {contaDisponivel() && (
                   <a className="caderno-entrar-link" href={`#/conta?volta=${encodeURIComponent(window.location.hash)}`}>
                     Entrar

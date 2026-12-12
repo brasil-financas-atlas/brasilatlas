@@ -1,5 +1,6 @@
 /*
- * Conta de aluno avulso pela Neon Auth (Managed Better Auth). Entrar é por código no e-mail: sem senha.
+ * Conta de aluno avulso pela Neon Auth (Managed Better Auth): e-mail e senha. Esqueceu a senha? Um código
+ * chega no e-mail e o aluno escolhe outra.
  *
  * - O cliente @neon/auth só é baixado quando alguém usa a conta (quem nunca entrou não paga o peso).
  * - Para a IA (Pages Functions), o site manda o token da Neon em "Authorization: Bearer". O servidor confere
@@ -19,13 +20,18 @@ const CHAVE_LOGADO = "atlas.conta.logado";
 export const contaDisponivel = () => Boolean(URL_LOGIN);
 
 /**
- * Os 5 métodos do cliente da Neon que o site usa (documentados em neon.com/docs/reference/javascript-sdk).
+ * Os métodos do cliente da Neon que o site usa (documentados em neon.com/docs/reference/javascript-sdk).
  * A tipagem do pacote perde emailOtp e token por diferença de versão entre as dependências internas dele;
  * esta interface explícita evita depender disso.
  */
+type RespostaUsuario = Promise<{ data?: { user?: { email?: string } } | null; error?: unknown }>;
 interface Cliente {
-  emailOtp: { sendVerificationOtp(a: { email: string; type: "sign-in" }): Promise<{ error?: unknown }> };
-  signIn: { emailOtp(a: { email: string; otp: string }): Promise<{ data?: { user?: { email?: string } } | null; error?: unknown }> };
+  emailOtp: {
+    sendVerificationOtp(a: { email: string; type: "forget-password" }): Promise<{ error?: unknown }>;
+    resetPassword(a: { email: string; otp: string; password: string }): Promise<{ error?: unknown }>;
+  };
+  signIn: { email(a: { email: string; password: string }): RespostaUsuario };
+  signUp: { email(a: { email: string; password: string; name: string }): RespostaUsuario };
   getSession(): Promise<{ data?: { user?: { email?: string } } | null }>;
   signOut(): Promise<unknown>;
   token(): Promise<{ data?: { token?: string } | null }>;
@@ -68,31 +74,62 @@ function mensagemDe(erro: unknown): string {
   const codigo = e?.code ?? "";
   if (/TOO_MANY|RATE/i.test(codigo) || e?.status === 429) return "Muitas tentativas. Espere um pouco e peça outro código.";
   if (/INVALID_OTP|OTP_EXPIRED|EXPIRED/i.test(codigo)) return "Esse código não vale (errado ou vencido). Confira ou peça outro.";
+  if (/INVALID_EMAIL_OR_PASSWORD|INVALID_PASSWORD|CREDENTIAL/i.test(codigo) || e?.status === 401) return "E-mail ou senha não conferem.";
+  if (/USER_ALREADY_EXISTS|ALREADY/i.test(codigo)) return "Já existe uma conta com esse e-mail. Use Entrar.";
+  if (/PASSWORD_TOO_SHORT/i.test(codigo)) return "A senha precisa de pelo menos 8 caracteres.";
+  if (/PASSWORD_TOO_LONG/i.test(codigo)) return "Essa senha é longa demais.";
   if (/INVALID_EMAIL/i.test(codigo)) return "Esse e-mail não parece certo. Confira e tente de novo.";
   return "Não deu para falar com o login agora. Confira a internet e tente de novo.";
 }
 
-/** Envia o código de entrada para o e-mail. A conta é criada na primeira entrada. */
-export async function enviarCodigo(email: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+type Resultado = { ok: true; email: string } | { ok: false; mensagem: string };
+
+function entrou(email: string): Resultado {
+  marcarLogado(true);
+  tokenGuardado = null;
+  avisar();
+  return { ok: true, email };
+}
+
+/** Entra com e-mail e senha. */
+export async function entrarComSenha(email: string, senha: string): Promise<Resultado> {
   try {
-    const c = await obterCliente();
-    const { error } = await c.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
+    const { data, error } = await (await obterCliente()).signIn.email({ email: email.trim(), password: senha });
+    if (error || !data) return { ok: false, mensagem: mensagemDe(error) };
+    return entrou(data.user?.email ?? email.trim());
+  } catch (erro) {
+    return { ok: false, mensagem: mensagemDe(erro) };
+  }
+}
+
+/** Cria a conta e já entra. O nome que a Neon exige vem do próprio e-mail: não pedimos nome ao aluno. */
+export async function criarConta(email: string, senha: string): Promise<Resultado> {
+  try {
+    const limpo = email.trim();
+    const { data, error } = await (await obterCliente()).signUp.email({ email: limpo, password: senha, name: limpo.split("@")[0]! });
+    if (error || !data) return { ok: false, mensagem: mensagemDe(error) };
+    return entrou(data.user?.email ?? limpo);
+  } catch (erro) {
+    return { ok: false, mensagem: mensagemDe(erro) };
+  }
+}
+
+/** Esqueceu a senha: manda um código para o e-mail. */
+export async function pedirCodigoDeSenha(email: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  try {
+    const { error } = await (await obterCliente()).emailOtp.sendVerificationOtp({ email: email.trim(), type: "forget-password" });
     return error ? { ok: false, mensagem: mensagemDe(error) } : { ok: true };
   } catch (erro) {
     return { ok: false, mensagem: mensagemDe(erro) };
   }
 }
 
-/** Confere o código e entra. */
-export async function entrarComCodigo(email: string, codigo: string): Promise<{ ok: true; email: string } | { ok: false; mensagem: string }> {
+/** Troca a senha com o código do e-mail e já entra com a senha nova. */
+export async function trocarSenha(email: string, codigo: string, senhaNova: string): Promise<Resultado> {
   try {
-    const c = await obterCliente();
-    const { data, error } = await c.signIn.emailOtp({ email: email.trim(), otp: codigo.replace(/\D/g, "") });
-    if (error || !data) return { ok: false, mensagem: mensagemDe(error) };
-    marcarLogado(true);
-    tokenGuardado = null;
-    avisar();
-    return { ok: true, email: data.user?.email ?? email.trim() };
+    const { error } = await (await obterCliente()).emailOtp.resetPassword({ email: email.trim(), otp: codigo.replace(/\D/g, ""), password: senhaNova });
+    if (error) return { ok: false, mensagem: mensagemDe(error) };
+    return entrarComSenha(email, senhaNova);
   } catch (erro) {
     return { ok: false, mensagem: mensagemDe(erro) };
   }

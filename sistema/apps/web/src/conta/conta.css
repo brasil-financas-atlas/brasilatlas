@@ -1,4 +1,4 @@
-/* #/conta: entrar com o e-mail (código, sem senha). */
+/* #/conta: entrar ou criar conta com e-mail e senha; esqueceu a senha, código no e-mail. */
 .conta-topo { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
 .conta-topo .escola-titulo { margin: 0; }
 .conta-explica { margin: 0 0 0.4rem; line-height: 1.5; }
@@ -23,3 +23,11 @@
 .topo-conta:hover { background: var(--nevoa); }
 .topo-conta[aria-current="page"] { background: var(--folha); color: var(--papel); }
 .caderno-entrar-link { font-weight: 800; color: var(--guara-escuro); margin-left: 0.3rem; }
+.conta-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; padding: 0.3rem; border-radius: 14px; background: var(--nevoa); }
+.conta-abas button { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--folha); font: inherit; font-weight: 800; cursor: pointer; }
+.conta-abas button[aria-pressed="true"] { background: var(--folha); color: var(--papel); }
+.conta-senha { position: relative; }
+.conta-senha .aluno-campo { width: 100%; padding-right: 6.5rem; }
+.conta-ver-senha { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); }
+.conta-dica-senha { margin: -0.2rem 0 0; font-size: 0.85rem; }
+.conta-aviso { margin: 0; color: var(--certo); font-weight: 700; }
