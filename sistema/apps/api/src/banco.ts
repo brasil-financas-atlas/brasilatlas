@@ -76,6 +76,18 @@ export interface Tabelas {
     enunciado: string;
   };
   "privado.gabaritos": { questao_id: string; escola_id: string; atividade_id: string; gabarito: string };
+  "privado.prova_rapida_questoes": {
+    id: Generated<string>;
+    disciplina: "matematica" | "economia";
+    nivel: "fundamental_ii" | "ensino_medio";
+    tipo: "objetiva" | "aberta";
+    tema: string;
+    enunciado: string;
+    alternativas: ColumnType<string[] | null, string | null, string | null>;
+    gabarito: string;
+    explicacao: string;
+    criada_em: Generated<Date>;
+  };
   "app.resolucoes": {
     id: Generated<string>;
     escola_id: string;

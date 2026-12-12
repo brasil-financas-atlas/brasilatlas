@@ -5,7 +5,6 @@ import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
 import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
-import IAguara from "./design/IAguara";
 
 /** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
@@ -102,8 +101,7 @@ export default function App() {
       </a>
       <header className="topo">
         <a className="topo-marca" href="#/" onClick={marcarBoasVindas}>
-          <IAguara tamanho={34} />
-          Brasil Atlas
+          <img className="topo-marca__logo" src="/logo-brasil-atlas.png" alt="Brasil Atlas" width={72} height={72} />
         </a>
         <nav className="topo-links" aria-label="Principal">
           {MENU.map((m) => (
@@ -224,8 +222,7 @@ export default function App() {
         <footer className="rodape">
           <div className="rodape__dentro">
             <span className="rodape__marca">
-              <IAguara tamanho={30} />
-              Brasil Atlas
+              <img className="rodape__marca-logo" src="/logo-brasil-atlas.png" alt="Brasil Atlas" width={72} height={72} />
             </span>
             <p>
               Matemática e matemática financeira com um caderno que confere cada linha. Gratuito para escolas públicas.

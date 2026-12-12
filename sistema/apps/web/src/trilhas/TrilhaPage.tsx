@@ -144,11 +144,19 @@ export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: str
   const total = trilha.modulos.length;
 
   return (
-    <main className="escola-pagina trilha" ref={raiz}>
+    <main className={`escola-pagina trilha${trilha.id === "brhsic" ? " trilha--brhsic" : ""}`} ref={raiz}>
       <Faixa
         voltar={{ href: ROTA_TRILHAS, rotulo: "Trilhas" }}
         sobretitulo="Trilhas"
-        titulo={trilha.titulo}
+        titulo={
+          trilha.id === "brhsic" ? (
+            <>
+              Trilha <span className="trilha-titulo__brhsic">BRHSIC</span> completa
+            </>
+          ) : (
+            trilha.titulo
+          )
+        }
         detalhe={
           <span>
             {trilha.descricao} Hoje são {todasAbertas.length} aulas abertas em {total} módulos; as outras aparecem aqui
@@ -195,8 +203,12 @@ export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: str
         {modulos.map((modulo) => {
           const comPagina = modulo.aulas.filter(temPagina);
           const feitasModulo = comPagina.filter((a) => estudadas.has(a.id)).length;
+          const destaqueBrhsic = trilha.id === "brhsic" && ["mat-1", "mat-2", "mat-3", "mat-4"].includes(modulo.id);
           return (
-            <li key={modulo.id} className={`trilha-modulo revelar${comPagina.length === 0 ? " trilha-modulo--fechado" : ""}`}>
+            <li
+              key={modulo.id}
+              className={`trilha-modulo revelar${comPagina.length === 0 ? " trilha-modulo--fechado" : ""}${destaqueBrhsic ? " trilha-modulo--destaque" : ""}`}
+            >
               <div className="trilha-modulo__topo">
                 <div>
                   <p className="trilha-modulo__rotulo">

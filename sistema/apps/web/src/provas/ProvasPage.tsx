@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { carregarKatex } from "../katex";
 import { MAX_PAGINAS, prepararPaginas } from "./paginas";
 import { executarNoTrabalhador } from "./executarTrabalhador";
+import ProvaRapida from "./ProvaRapida";
 import type { ItemRevisado, Modo, Pagina, ResultadoRevisao } from "./tipos";
 import "../escola/escola.css";
 import "./provas.css";
@@ -462,6 +463,8 @@ export default function ProvasPage() {
         ))}
 
       {resultado && <Resultado out={resultado} folhas={folhas} />}
+
+      <ProvaRapida />
     </main>
   );
 }
