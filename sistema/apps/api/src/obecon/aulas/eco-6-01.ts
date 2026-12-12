@@ -50,6 +50,14 @@ export const aula: AulaObecon = {
             { texto: "Dá o mesmo que o valor do bem final, o pão: **R$ 900**." },
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Um carro usado vendido hoje numa loja entra no PIB deste ano?",
+          opcoes: [
+              { texto: "Sim, pelo preço de venda", porQue: "O carro foi contado no ano em que foi fabricado. Contar de novo seria dupla contagem." },
+              { texto: "Não o carro; só o serviço da loja que fez a venda", certa: true, porQue: "O carro já entrou no PIB do ano em que saiu da fábrica. O que se produziu agora foi o serviço de revenda." },
+          ],
+        },
       ],
     },
     {

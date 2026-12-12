@@ -19,7 +19,7 @@ const semPermissao = respostaProblema("Sem permissão");
 const Entrada = z
   .object({
     versao: z.number().int().min(1).max(100),
-    perfil: z.record(z.string().max(20), z.string().max(20)),
+    perfil: z.record(z.string().max(20), z.string().max(60)),
     diagnostico: z
       .array(z.object({ id: z.string().max(10), resposta: z.string().max(60) }))
       .max(DIAGNOSTICO.length),

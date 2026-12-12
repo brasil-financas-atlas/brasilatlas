@@ -4,6 +4,7 @@
  * - Sem vazar segredos, textos de alunos ou cabeçalhos de autorização.
  */
 
+import { NEON_AUTH_BASE_URL_PADRAO, NEON_AUTH_JWKS_URL_PADRAO } from "../conta-neon.js";
 import { custoUsd } from "./claude.js";
 
 export type PapelIA = "aluno" | "professor" | "direcao";
@@ -24,6 +25,9 @@ export interface AmbienteSegurancaPages {
   API_ORIGEM?: string;
   SEGREDO_REPASSE?: string;
   SUPABASE_JWKS_URL?: string;
+  /** Login de alunos avulsos pela Neon Auth: JWKS e URL base do login (públicos, não são segredos). */
+  NEON_AUTH_JWKS_URL?: string;
+  NEON_AUTH_BASE_URL?: string;
   /** Público esperado no campo `aud` do JWT do Supabase (padrão: "authenticated"). */
   SUPABASE_JWT_AUD?: string;
   /** Emissor esperado no campo `iss` do JWT do Supabase; se definido, precisa bater exatamente. */
@@ -117,7 +121,7 @@ async function verificarJwtJwks(
   token: string,
   jwksUrl: string,
   buscar: typeof fetch,
-  opcoes?: { audEsperado?: string; issEsperado?: string },
+  opcoes?: { audEsperado?: string | null; issEsperado?: string; issOrigem?: string; papelFixo?: PapelIA },
 ): Promise<SessaoIA | null> {
   const partes = token.split(".");
   if (partes.length !== 3) return null;
@@ -143,19 +147,30 @@ async function verificarJwtJwks(
   if (!carga.sub || typeof carga.exp !== "number" || carga.exp * 1000 <= agoraMs) return null;
   if (carga.nbf !== undefined && (typeof carga.nbf !== "number" || carga.nbf * 1000 > agoraMs + 60_000)) return null;
 
-  const audEsperado = opcoes?.audEsperado?.trim() || "authenticated";
-  const audOk = typeof carga.aud === "string" ? carga.aud === audEsperado : Array.isArray(carga.aud) && carga.aud.includes(audEsperado);
-  if (!audOk) return null;
+  // null: o emissor não usa "aud" fixo (Neon Auth); a chave do JWKS já é exclusiva do projeto.
+  if (opcoes?.audEsperado !== null) {
+    const audEsperado = opcoes?.audEsperado?.trim() || "authenticated";
+    const audOk = typeof carga.aud === "string" ? carga.aud === audEsperado : Array.isArray(carga.aud) && carga.aud.includes(audEsperado);
+    if (!audOk) return null;
+  }
   const issEsperado = opcoes?.issEsperado?.trim();
   if (issEsperado && carga.iss !== issEsperado) return null;
+  // Emissor da mesma origem do login configurado (a URL base completa ou só a origem dela).
+  if (opcoes?.issOrigem) {
+    try {
+      if (typeof carga.iss !== "string" || new URL(carga.iss).origin !== new URL(opcoes.issOrigem).origin) return null;
+    } catch {
+      return null;
+    }
+  }
 
   const alg = cab.alg;
-  if (alg !== "RS256" && alg !== "ES256") return null;
+  if (alg !== "RS256" && alg !== "ES256" && alg !== "EdDSA") return null;
 
   const chaves = await obterChavesJwks(jwksUrl, buscar);
   if (chaves.length > 1 && !cab.kid) return null;
   const candidata = chaves.find((k) => {
-    const ktyOk = alg === "RS256" ? k.kty === "RSA" : k.kty === "EC";
+    const ktyOk = alg === "RS256" ? k.kty === "RSA" : alg === "EdDSA" ? k.kty === "OKP" && k.crv === "Ed25519" : k.kty === "EC";
     if (!ktyOk) return false;
     if (k.kid !== undefined) return typeof cab.kid === "string" && cab.kid === k.kid;
     return !cab.kid;
@@ -166,11 +181,15 @@ async function verificarJwtJwks(
     const algoritmoImport =
       alg === "RS256"
         ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }
-        : { name: "ECDSA", namedCurve: candidata.crv ?? "P-256" };
+        : alg === "EdDSA"
+          ? { name: "Ed25519" }
+          : { name: "ECDSA", namedCurve: candidata.crv ?? "P-256" };
     const algoritmoVerify =
       alg === "RS256"
         ? { name: "RSASSA-PKCS1-v1_5" }
-        : { name: "ECDSA", hash: "SHA-256" };
+        : alg === "EdDSA"
+          ? { name: "Ed25519" }
+          : { name: "ECDSA", hash: "SHA-256" };
     const chave = await crypto.subtle.importKey("jwk", candidata as JsonWebKey, algoritmoImport, false, ["verify"]);
     const ok = await crypto.subtle.verify(
       algoritmoVerify,
@@ -183,6 +202,7 @@ async function verificarJwtJwks(
     return null;
   }
 
+  if (opcoes?.papelFixo) return { usuarioId: carga.sub, papel: opcoes.papelFixo };
   const bruto = carga.papel ?? carga.app_metadata?.papel ?? carga.app_metadata?.role ?? carga.role ?? "aluno";
   const papel: PapelIA = bruto === "direcao" || bruto === "professor" ? bruto : "aluno";
   return { usuarioId: carga.sub, papel };
@@ -285,6 +305,12 @@ export async function exigirSessao(
         ...(env.SUPABASE_JWT_AUD?.trim() ? { audEsperado: env.SUPABASE_JWT_AUD.trim() } : {}),
         ...(env.SUPABASE_JWT_ISS?.trim() ? { issEsperado: env.SUPABASE_JWT_ISS.trim() } : {}),
       });
+    }
+    const jwksNeon = env.NEON_AUTH_JWKS_URL?.trim() || NEON_AUTH_JWKS_URL_PADRAO;
+    const baseNeon = env.NEON_AUTH_BASE_URL?.trim() || NEON_AUTH_BASE_URL_PADRAO;
+    if (!sessao && auth.startsWith("Bearer ") && jwksNeon && baseNeon) {
+      // Aluno avulso que entrou pela Neon Auth: o papel é sempre aluno (o token não traz papel nosso).
+      sessao = await verificarJwtJwks(auth.slice(7).trim(), jwksNeon, buscar, { audEsperado: null, issOrigem: baseNeon, papelFixo: "aluno" });
     }
     if (!sessao) {
       const resCookie = await verificarSessaoCookie(request, env, buscar);

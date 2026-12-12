@@ -1,3 +1,4 @@
+import { comConta } from "../../conta/sessao";
 /* Encaixe da leitura de letra no caderno com caneta. Desligado até o servidor ligar (LEITURA_IA).
 
    Contrato: a imagem de uma linha pautada (PNG, tinta preta em fundo branco, recortada na tinta)
@@ -59,6 +60,42 @@ export function iaDeTeste(): boolean {
   return teste;
 }
 
+/*
+ * A leitura de letra exige conta (o servidor responde 401 a quem não entrou). Quando isso acontece, o caderno
+ * para de prometer a leitura nesta visita e explica como conferir digitando.
+ */
+const CHAVE_PEDE_ENTRAR = "atlas.leitura.pedeEntrar";
+let pedeEntrar = (() => {
+  try {
+    return sessionStorage.getItem(CHAVE_PEDE_ENTRAR) === "1";
+  } catch {
+    return false;
+  }
+})();
+
+/** O servidor recusou a leitura por falta de conta nesta visita. */
+export const leituraPedeEntrar = () => pedeEntrar;
+
+function marcarPedeEntrar() {
+  pedeEntrar = true;
+  try {
+    sessionStorage.setItem(CHAVE_PEDE_ENTRAR, "1");
+  } catch {
+    /* modo privado: vale só até recarregar */
+  }
+}
+
+/** Depois de entrar com a conta: esquece o "precisa entrar" desta visita e deixa o caderno consultar a leitura de novo. */
+export function liberarLeituraAposEntrar() {
+  pedeEntrar = false;
+  tentativaServidor = null;
+  try {
+    sessionStorage.removeItem(CHAVE_PEDE_ENTRAR);
+  } catch {
+    /* modo privado */
+  }
+}
+
 /** O leitor em uso, ou null (desligado, o padrão). */
 export function leitorDeLetra(): LeitorDeLetra | null {
   return leitor;
@@ -98,7 +135,8 @@ export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
     const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
     const r = await buscar(
       `/v1/caderno/leitura?tracos=${tracos}`,
-      temContexto
+      await comConta(
+        temContexto
         ? {
             method: "POST",
             credentials: "same-origin",
@@ -117,8 +155,10 @@ export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
             body: imagem,
             signal: sinal,
           },
+      ),
     );
     // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
+    if (r.status === 401) marcarPedeEntrar();
     if (r.status === 401 || r.status === 503) registrarLeitor(null);
     if (!r.ok) throw new Error(`leitura: ${r.status}`);
     const { latex, suspeita } = (await r.json()) as { latex: string; suspeita?: boolean };
@@ -137,6 +177,7 @@ let tentativaServidor: Promise<boolean> | null = null;
 /** Limpa a memória da tentativa anterior de consulta ao servidor (usado em testes). */
 export function limparTentativaServidor() {
   tentativaServidor = null;
+  pedeEntrar = false;
 }
 
 async function consultarLeituraDoServidor(buscar: typeof fetch): Promise<boolean> {
@@ -148,7 +189,7 @@ async function consultarLeituraDoServidor(buscar: typeof fetch): Promise<boolean
     const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean };
     teste = estado.teste === true;
     foto = estado.foto === true;
-    if (estado.leitura !== true) return false;
+    if (estado.leitura !== true || pedeEntrar) return false;
     registrarLeitor(leitorDoServidor(buscar));
     return true;
   } catch {
@@ -185,7 +226,7 @@ export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetc
   ctx.drawImage(bitmap, 0, 0, tela.width, tela.height);
   bitmap.close();
   const jpeg = await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
-  const r = await buscar("/v1/caderno/pagina", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg });
+  const r = await buscar("/v1/caderno/pagina", await comConta({ method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg }));
   if (!r.ok) {
     const corpo = (await r.json().catch(() => ({}))) as { title?: string };
     throw new Error(corpo.title || "Não deu para ler a foto agora. Tente de novo.");

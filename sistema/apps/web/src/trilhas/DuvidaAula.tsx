@@ -56,7 +56,7 @@ export default function DuvidaAula({ id, titulo }: { id: string; titulo: string 
         de: "tutor",
         texto:
           resposta ??
-          "Não consegui responder agora. Tente de novo daqui a pouco. Se você ainda não entrou com o código da sua turma, entre pela Área da escola: o IAguará conversa com alunos da turma.",
+          "Não consegui responder agora. Tente de novo daqui a pouco. Se você ainda não entrou, entre na sua conta (no alto da página): o IAguará conversa com quem entrou.",
       },
     ]);
     setPensando(false);

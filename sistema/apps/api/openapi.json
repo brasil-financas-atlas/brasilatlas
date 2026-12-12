@@ -1364,7 +1364,7 @@
             "type": "object",
             "additionalProperties": {
               "type": "string",
-              "maxLength": 20
+              "maxLength": 60
             }
           },
           "diagnostico": {

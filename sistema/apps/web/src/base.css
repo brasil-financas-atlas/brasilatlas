@@ -511,3 +511,7 @@ main[tabindex="-1"]:focus { outline: none; }
 }
 .ouvir:hover { background: var(--nevoa-forte); }
 .ouvir--lendo { background: var(--folha); color: #fff; }
+
+/* Logo Brasil Atlas: símbolo no topo, logo completa no rodapé (fundo branco do próprio círculo). */
+.topo-marca__simbolo { flex: none; width: 36px; height: 36px; display: block; }
+.rodape__logo { flex: none; width: 88px; height: 88px; display: block; }

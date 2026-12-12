@@ -16,6 +16,7 @@ export default defineConfig({
       "testes/tutor.test.ts",
       "testes/dica-conversa.test.ts",
       "testes/obecon-ia.test.ts",
+      "testes/neon-auth.test.ts",
       "testes/estresse-filtros/*.test.ts",
     ],
   },

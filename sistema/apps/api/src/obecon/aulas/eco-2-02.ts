@@ -97,6 +97,15 @@ export const aula: AulaObecon = {
             { texto: "Divisão do imposto: o comprador paga R$ 3 a mais (de 24 para 27) e o vendedor fica com R$ 2 a menos (de 24 para 22). O comprador arcou com 60%." },
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Com um imposto de R$ 5, quem compra paga R$ 3 a mais e quem vende fica com R$ 2 a menos. O que a soma 3 + 2 representa?",
+          opcoes: [
+              { texto: "O imposto por unidade", certa: true, porQue: "A cunha entre o preço pago e o recebido é exatamente o imposto: $27 - 22 = 5$." },
+              { texto: "O peso morto", porQue: "O peso morto é o triângulo das trocas que deixaram de acontecer, não a diferença de preços." },
+              { texto: "O lucro do governo por cliente", porQue: "Por unidade vendida, o governo recebe o imposto inteiro (R$ 5); a soma 3 + 2 mostra de onde ele sai." },
+          ],
+        },
       ],
     },
     {

@@ -46,7 +46,7 @@ test("#/comecar como OBECON: 3 perguntas de economia, trilha pela regra e ajusta
     await r.fulfill({
       json: {
         escolha: {
-          competicoes: ["obecon"],
+          trilhas: ["obecon"],
           comecarPor: "eco-2",
           enfase: ["eco-4"],
           revisar: [],
@@ -58,9 +58,10 @@ test("#/comecar como OBECON: 3 perguntas de economia, trilha pela regra e ajusta
 
   await page.goto("/#/comecar", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await page.getByRole("button", { name: /Escola e competições/ }).click();
   await page.getByRole("button", { name: "2ª série do médio" }).click();
-  await page.getByRole("button", { name: "Competição, como BRHSIC ou OBECON" }).click();
   await page.getByRole("button", { name: "OBECON, a olimpíada de economia" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: /Ir para as continhas/i }).click();
 
   for (let i = 0; i < 5; i++) await page.getByRole("button", { name: /Pular/i }).click();
@@ -158,4 +159,74 @@ test("build: todo CSS que um chunk pré-carrega existe em dist (a Cloudflare dev
     for (const m of codigo.matchAll(/"assets\/([^"]+\.css)"/g)) if (!arquivos.has(m[1]!)) faltando.push(`${nome} -> ${m[1]}`);
   }
   expect(faltando).toEqual([]);
+});
+
+test("#/comecar: \"para que você quer aprender?\" monta a conversa; a frase opcional já sugere IB", async ({ page }) => {
+  const erros = coletarErros(page);
+  await page.goto("/#/comecar", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Para que você quer aprender?" })).toBeVisible();
+  await page.getByLabel("Se quiser, conte para que é (opcional)").fill("quero trabalhar em IB");
+  await page.getByRole("button", { name: /Mercado e trabalho/ }).click();
+  await page.getByRole("button", { name: "3ª série do médio" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Você quer trabalhar com mercado financeiro?" })).toBeVisible();
+  const ib = page.getByRole("button", { name: /banco de investimento \(IB\)/ });
+  await expect(ib).toContainText("pela sua frase");
+  await ib.click();
+  await expect(page.getByRole("heading", { level: 2, name: "Você faz algumas coisas que envolvem dinheiro?" })).toBeVisible();
+  await page.getByRole("button", { name: "Vendo coisas" }).click();
+  // A área já veio do foco (IB): a próxima é a de contabilidade, sem perguntar a área de novo.
+  await expect(page.getByRole("heading", { level: 2, name: /balanço ou uma DRE/ })).toBeVisible();
+  await page.getByRole("button", { name: "Nunca" }).click();
+  await page.getByRole("button", { name: /Ir para as continhas/i }).click();
+  for (let i = 0; i < 8; i++) await page.getByRole("button", { name: /Pular/i }).first().click();
+  await page.getByRole("button", { name: /Ver resultado/i }).click();
+  await expect(page.locator(".perg-jornada--trilha")).toContainText("o mercado financeiro");
+  await page.locator(".perg-jornada--trilha").click();
+  await expect(page.locator(".trilha-modulo h2").first()).toHaveText("Carreira no mercado financeiro");
+  await page.getByRole("main").getByRole("link", { name: "Começar", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "O que faz um banco de investimento" })).toBeVisible();
+  await page.locator(".rica-pare").first().getByRole("button", { name: /sócios que venderam/ }).click();
+  await expect(page.locator(".rica-pare").first()).toContainText("Isso.");
+  expect(erros).toEqual([]);
+});
+
+test("aula de texto da BRHSIC abre em partes, com Continuar e Ver a aula inteira", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/trilha-brhsic/aula?id=fin-1-04", { waitUntil: "networkidle" });
+  const passo = page.locator(".aula-passo");
+  await expect(passo).toContainText("Parte 2 de");
+  const total = Number((await passo.locator(".aula-passo__conta").innerText()).match(/de (\d+)/)![1]);
+  await page.getByRole("button", { name: "Continuar a leitura" }).click();
+  await expect(passo).toContainText(`Parte 3 de ${total}`);
+  await page.getByRole("button", { name: "Ver a aula inteira" }).click();
+  await expect(page.locator(".aula-passo")).toHaveCount(0);
+});
+
+test("logo Brasil Atlas no topo e no rodapé", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/trilhas", { waitUntil: "networkidle" });
+  const simbolo = page.locator(".topo-marca__simbolo");
+  await expect(simbolo).toBeVisible();
+  expect(await simbolo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  const logo = page.getByRole("img", { name: "Brasil Atlas" }).last();
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("caderno confere enquanto digita, sem Enter: a linha errada é marcada numa pausa", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas-caderno:modo", "teclado");
+  });
+  await page.goto("/#/caderno?problema=desconto-sucessivo", { waitUntil: "networkidle" });
+  const teclado = page.getByRole("button", { name: "Teclado" });
+  if ((await teclado.getAttribute("aria-pressed")) !== "true") await teclado.click();
+  const linha1 = page.getByRole("textbox", { name: "Linha 1", exact: true });
+  await linha1.fill("250 - 10% de 250 = 225");
+  await linha1.press("Enter");
+  const linha2 = page.getByRole("textbox", { name: "Linha 2", exact: true });
+  await linha2.pressSequentially("225 - 5% = 220", { delay: 20 });
+  // Sem Enter e sem botão: a pausa de digitação confere a linha.
+  await expect(page.locator(".caderno-linha").nth(1)).toHaveClass(/caderno-linha--erro/, { timeout: 30_000 });
 });

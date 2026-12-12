@@ -65,6 +65,15 @@ export const aula: AulaObecon = {
           texto:
             "O mesmo acontece com **seguro saúde**. Quem espera usar mais o plano tem mais vontade de contratar. Se a operadora cobra o preço médio, as pessoas saudáveis acham caro e saem; o custo médio sobe, o preço sobe, e mais gente saudável sai. É a **espiral da seleção adversa**. Planos coletivos de empresa (todo mundo entra, saudável ou não) e períodos de carência são defesas contra ela.",
         },
+        {
+          tipo: "pare",
+          pergunta: "Por que o dono de um carro bom desiste de vender?",
+          opcoes: [
+              { texto: "Porque quem compra paga a média, abaixo do que o carro bom vale para o dono", certa: true, porQue: "Sem ver a qualidade, o comprador oferece o valor médio. Para quem tem carro bom, é pouco." },
+              { texto: "Porque carros bons quebram mais", porQue: "Quem quebra é o limão. O problema é que o comprador não distingue um do outro." },
+              { texto: "Porque a lei proíbe vender carro usado caro", porQue: "Não há lei nenhuma no modelo: a saída dos bons vem só da informação escondida." },
+          ],
+        },
       ],
     },
     {

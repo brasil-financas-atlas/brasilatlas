@@ -3,9 +3,9 @@ import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
-import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
+import { COM_ESCOLAS, destinoEscola, ESCOLA_VISIVEL } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
-import IAguara from "./design/IAguara";
+import LinkConta from "./conta/LinkConta";
 
 /** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
@@ -41,6 +41,7 @@ function criarPaginas() {
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
     JornadaPage: lazy(() => import("./aluno/JornadaPage")),
     TrilhaPage: lazy(() => import("./trilhas/TrilhaPage")),
+    ContaPage: lazy(() => import("./conta/ContaPage")),
     TrilhasPage: lazy(() => import("./trilhas/TrilhasPage")),
     MinhaTrilhaPage: lazy(() => import("./trilhas/MinhaTrilhaPage")),
     AulaPage: lazy(() => import("./trilhas/AulaPage")),
@@ -72,6 +73,7 @@ export default function App() {
     EstudosPage,
     JornadaPage,
     TrilhaPage,
+    ContaPage,
     TrilhasPage,
     MinhaTrilhaPage,
     AulaPage,
@@ -102,7 +104,7 @@ export default function App() {
       </a>
       <header className="topo">
         <a className="topo-marca" href="#/" onClick={marcarBoasVindas}>
-          <IAguara tamanho={34} />
+          <img className="topo-marca__simbolo" src="/simbolo.svg" alt="" width={36} height={36} />
           Brasil Atlas
         </a>
         <nav className="topo-links" aria-label="Principal">
@@ -126,7 +128,8 @@ export default function App() {
             </a>
           ))}
         </nav>
-        {!areaDoAluno && (
+        <LinkConta ativo={caminho === "/conta"} />
+        {!areaDoAluno && ESCOLA_VISIVEL && (
           <a
             className="topo-escola"
             href={destinoEscola()}
@@ -197,16 +200,20 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
+          ) : caminho === "/conta" ? (
+            <ContaPage volta={parametros.get("volta")} />
           ) : caminho === "/trilhas" ? (
             <TrilhasPage />
           ) : caminho === "/trilhas/minha" ? (
             <MinhaTrilhaPage />
-          ) : caminho === "/trilhas/obecon" ? (
-            <TrilhaPage key={`obecon-${parametros.get("materia") ?? ""}`} trilhaId="obecon" materia={parametros.get("materia")} />
-          ) : caminho === "/trilha-brhsic" || caminho === "/trilhas/brhsic" ? (
-            <TrilhaPage key={`brhsic-${parametros.get("materia") ?? ""}`} materia={parametros.get("materia")} />
           ) : caminho === "/trilha-brhsic/aula" || caminho === "/trilhas/aula" ? (
             <AulaPage key={`${parametros.get("id")}-${parametros.get("t")}`} id={parametros.get("id")} trilhaId={parametros.get("t")} />
+          ) : caminho === "/trilha-brhsic" || caminho.startsWith("/trilhas/") ? (
+            <TrilhaPage
+              key={`${caminho}-${parametros.get("materia") ?? ""}`}
+              trilhaId={caminho === "/trilha-brhsic" ? "brhsic" : caminho.slice("/trilhas/".length)}
+              materia={parametros.get("materia")}
+            />
           ) : caminho === "/demonstracao" ? (
             <DemonstracaoPage />
           ) : (
@@ -224,11 +231,10 @@ export default function App() {
         <footer className="rodape">
           <div className="rodape__dentro">
             <span className="rodape__marca">
-              <IAguara tamanho={30} />
-              Brasil Atlas
+              <img className="rodape__logo" src="/marcas/brasil-atlas.svg" alt="Brasil Atlas" width={88} height={88} />
             </span>
             <p>
-              Matemática e matemática financeira com um caderno que confere cada linha. Gratuito para escolas públicas.
+              Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
               Nada aqui dá nota ao aluno.
             </p>
           </div>

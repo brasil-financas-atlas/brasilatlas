@@ -97,6 +97,14 @@ export const aula: AulaObecon = {
           texto:
             "**Monopólio natural.** Quando o custo fixo é enorme e o custo de atender mais um cliente é baixo, uma empresa só produz mais barato que várias (imagine três redes de esgoto na mesma rua). A saída comum é deixar uma empresa e **regular** preço e qualidade, por meio de agências como a ANEEL, para energia, e as agências estaduais de saneamento.",
         },
+        {
+          tipo: "pare",
+          pergunta: "Para vender uma unidade a mais, o monopolista precisa baixar o preço de quantas unidades?",
+          opcoes: [
+              { texto: "Só da última", porQue: "Ele cobra um preço único: baixar o preço vale para todas as unidades vendidas." },
+              { texto: "De todas", certa: true, porQue: "Por isso a receita marginal fica abaixo do preço: o ganho com a unidade nova vem descontado da perda nas outras." },
+          ],
+        },
       ],
     },
     {

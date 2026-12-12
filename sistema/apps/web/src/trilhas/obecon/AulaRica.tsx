@@ -69,8 +69,45 @@ export function Rico({ texto }: { texto: string }) {
 
 const ROTULO_QUADRO = { ideia: "Guarde isto", exemplo: "Exemplo", cuidado: "Cuidado", obecon: "Na OBECON", historia: "História" } as const;
 
+/** "Pare e pense": pergunta rápida no meio da aula, para não ler um bloco enorme sem pensar. */
+function Pare({ b }: { b: Extract<Bloco, { tipo: "pare" }> }) {
+  const [escolhida, setEscolhida] = useState<number | null>(null);
+  const op = escolhida === null ? null : b.opcoes[escolhida]!;
+  return (
+    <aside className="rica-pare" aria-label="Pare e pense">
+      <p className="rica-pare__tipo">Pare e pense</p>
+      <p className="rica-pare__pergunta">
+        <Rico texto={b.pergunta} />
+      </p>
+      <div className="rica-pare__opcoes">
+        {b.opcoes.map((o, i) => (
+          <button
+            key={i}
+            type="button"
+            className={`rica-pare__opcao${escolhida === i ? (o.certa ? " rica-pare__opcao--certa" : " rica-pare__opcao--errada") : ""}`}
+            aria-pressed={escolhida === i}
+            onClick={() => setEscolhida(i)}
+          >
+            <Rico texto={o.texto} />
+          </button>
+        ))}
+      </div>
+      <p className="rica-pare__retorno" aria-live="polite">
+        {op && (
+          <>
+            <strong>{op.certa ? "Isso. " : "Ainda não. "}</strong>
+            <Rico texto={op.porQue} />
+          </>
+        )}
+      </p>
+    </aside>
+  );
+}
+
 function BlocoView({ b }: { b: Bloco }) {
   switch (b.tipo) {
+    case "pare":
+      return <Pare b={b} />;
     case "p":
       return (
         <p>
@@ -474,6 +511,8 @@ function Duvida({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoIAAula |
 
 export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: ReactNode }) {
   const estadoIA = useEstadoIA();
+  const obecon = aula.id.startsWith("eco-");
+  const tituloTreino = obecon ? "Treine no estilo OBECON" : "Treine";
   return (
     <div className="rica">
       <p className="rica-chamada">
@@ -497,7 +536,7 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
               e.preventDefault();
               document.getElementById(`treino-${aula.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}>
-              Treine no estilo OBECON
+              {tituloTreino}
             </a>
           </li>
         </ol>
@@ -513,8 +552,13 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
       ))}
 
       <section className="rica-secao" id={`treino-${aula.id}`} aria-labelledby={`treino-t-${aula.id}`}>
-        <h2 id={`treino-t-${aula.id}`}>Treine no estilo OBECON</h2>
-        <p>Questões originais da equipe, no formato da prova: uma situação, uma pergunta e cinco alternativas. Ninguém vê o que você marcou e nada aqui vale nota.</p>
+        <h2 id={`treino-t-${aula.id}`}>{tituloTreino}</h2>
+        <p>
+          {obecon
+            ? "Questões originais da equipe, no formato da prova: uma situação, uma pergunta e cinco alternativas."
+            : "Questões originais da equipe: uma situação, uma pergunta e cinco alternativas."}{" "}
+          Ninguém vê o que você marcou e nada aqui vale nota.
+        </p>
         <ol className="rica-exercicios">
           {aula.exercicios.map((ex, i) => (
             <ExercicioView key={ex.id} ex={ex} n={i + 1} estadoIA={estadoIA} />

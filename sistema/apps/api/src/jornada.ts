@@ -1,5 +1,5 @@
 import { DICAS_PRONTAS, TIPOS_ERRO, type TipoErro } from "./dicas-prontas.js";
-import { PERFIL, perguntaSeAplica, type Habilidade, type PerguntaPerfil } from "./perguntas-iniciais.js";
+import { objetivosDe, PERFIL, perguntaSeAplica, valoresDe, type Habilidade, type PerguntaPerfil } from "./perguntas-iniciais.js";
 
 /*
  * Jornada do aluno: o resumo que o tutor recebe e o plano automático.
@@ -92,7 +92,9 @@ export function perfilValido(bruto: unknown): Record<string, string> {
   const limpo: Record<string, string> = {};
   for (const p of PERFIL as readonly PerguntaPerfil[]) {
     const v = respostas[p.id];
-    if (v && perguntaSeAplica(p, respostas) && p.opcoes.some((o) => o.valor === v)) limpo[p.id] = v;
+    if (!v || !perguntaSeAplica(p, respostas)) continue;
+    const validos = valoresDe(v).filter((x) => p.opcoes.some((o) => o.valor === x));
+    if (validos.length && (p.multipla || validos.length === 1)) limpo[p.id] = validos.slice(0, p.multipla ?? 1).join(" ");
   }
   return limpo;
 }
@@ -213,6 +215,10 @@ const ABERTURA: Record<string, string> = {
   vestibular: "No vestibular e no ENEM, porcentagem e juros aparecem em quase toda prova, muitas vezes no meio de outro assunto.",
   escola: "Para ir melhor nas aulas, o caminho é resolver um pouco toda semana e entender cada passo.",
   vida: "Cuidar do próprio dinheiro começa por saber quanto uma compra, um juro ou uma parcela custam de verdade.",
+  mercado: "No mercado financeiro, juros compostos e porcentagem viram ferramenta de trabalho: precisam sair rápidos e certos.",
+  investir: "Antes de escolher onde investir, vale dominar juros compostos e a diferença entre juro nominal e real.",
+  politica: "Para entender as notícias de economia, porcentagem, juros e inflação são o vocabulário básico.",
+  empreender: "Num negócio, preço, custo e margem são porcentagens: errar uma conta pode virar prejuízo.",
   curiosidade: "Matemática financeira explica coisas do dia a dia, do desconto da loja ao juro do cartão.",
 };
 
@@ -235,7 +241,7 @@ export function planoBase(r: ResumoJornada): PlanoTutor {
   const foco = focoDe(r);
   const meta = metaDaSemana(r.perfil);
   const partes: string[] = [];
-  partes.push(ABERTURA[r.perfil.objetivo ?? ""] ?? "Vamos montar sua base de matemática financeira, um problema por vez.");
+  partes.push(ABERTURA[objetivosDe(r.perfil)[0] ?? ""] ?? "Vamos montar sua base de matemática financeira, um problema por vez.");
   if (r.checkin === "dificil") partes.push("A última sessão foi puxada: refaça um problema básico antes de subir de nível.");
   else if (r.checkin === "facil" && r.candidatos.some((c) => c.desafio)) partes.push("A última foi fácil: hora de um desafio.");
   partes.push(`Seu foco agora: ${foco}.`);
@@ -254,9 +260,10 @@ export function planoBase(r: ResumoJornada): PlanoTutor {
 export function perfilEmTexto(perfil: Record<string, string>): string[] {
   const linhas: string[] = [];
   for (const p of PERFIL as readonly PerguntaPerfil[]) {
-    const v = perfil[p.id];
-    const rotulo = v ? p.opcoes.find((o) => o.valor === v)?.rotulo : undefined;
-    if (rotulo) linhas.push(`${p.texto} ${rotulo}`);
+    const rotulos = valoresDe(perfil[p.id])
+      .map((v) => p.opcoes.find((o) => o.valor === v)?.rotulo)
+      .filter((r): r is string => !!r);
+    if (rotulos.length) linhas.push(`${p.texto} ${rotulos.join("; ")}`);
   }
   return linhas;
 }

@@ -76,6 +76,14 @@ export const aula: AulaObecon = {
             "Inflação é a **velocidade** com que os preços sobem. Se a inflação cai de 8% para 4%, os preços continuam subindo, só mais devagar. Preços caindo de forma geral é **deflação**, que o BC também quer evitar: as pessoas adiam compras esperando preços menores e a economia trava.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "O Copom sobe a Selic hoje. Quando o efeito máximo sobre a inflação costuma aparecer?",
+          opcoes: [
+              { texto: "Na semana seguinte", porQue: "Crédito, consumo e preços levam tempo para reagir." },
+              { texto: "Entre 6 e 18 meses depois", certa: true, porQue: "Por isso o BC decide olhando a inflação esperada, não a de hoje." },
+          ],
+        },
       ],
     },
     {

@@ -1,5 +1,12 @@
 /** Instrução do modo caneta no topo de #/caderno, dependendo de a leitura por IA estar ligada. */
-export function instrucaoCaneta(leituraLigada: boolean): string {
+export function instrucaoCaneta(leituraLigada: boolean, pedeEntrar = false): string {
+  if (pedeEntrar) {
+    return (
+      "Escreva com a caneta, uma conta por linha da pauta. Para a caneta ler a sua letra, entre na sua conta (é " +
+      "rápido). Enquanto isso, toque na linha embaixo da folha e digite o que escreveu: o caderno confere enquanto " +
+      "você digita."
+    );
+  }
   if (leituraLigada) {
     return (
       "Escreva com a caneta, uma conta por linha da pauta. Quando você passa para a próxima linha ou para de " +

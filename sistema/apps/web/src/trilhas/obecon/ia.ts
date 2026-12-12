@@ -2,6 +2,7 @@ import { tutorIAPermitido } from "../../../../api/src/jornada";
 import { acaoValida, ehDiagrama, type AcaoDiagrama, type IdDiagrama } from "../../../../api/src/obecon/diagramas";
 import { tutorLigado } from "../../aluno/jornada";
 import { lerRespostasLocais } from "../../aluno/perguntas";
+import { comConta } from "../../conta/sessao";
 
 /*
  * IA nas aulas OBECON: economia no seu dia, explicar o erro e dúvida socrática.
@@ -32,12 +33,12 @@ export interface RespostaIAAula {
 /** Devolve null quando a IA não respondeu (sem chave, limite, falha, recusa): a tela usa o caminho pronto. */
 export async function pedirIAAula(pedido: PedidoIAAula, buscar: typeof fetch = fetch): Promise<RespostaIAAula | null> {
   try {
-    const r = await buscar("/v1/aula/ia", {
+    const r = await buscar("/v1/aula/ia", await comConta({
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(pedido),
-    });
+    }));
     if (!r.ok) return null;
     const d = (await r.json()) as { resposta?: unknown; diagrama?: unknown; acao?: unknown };
     if (typeof d.resposta !== "string" || !d.resposta.trim()) return null;

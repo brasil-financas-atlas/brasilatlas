@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { DIAGNOSTICO, diagnosticoAplicavel, HABILIDADES_ECONOMIA, PERFIL, perguntaSeAplica, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
+import {
+  completarDerivados,
+  DIAGNOSTICO,
+  diagnosticoAplicavel,
+  HABILIDADES_ECONOMIA,
+  PERFIL,
+  perguntaSeAplica,
+  valoresDe,
+  type PerguntaPerfil,
+} from "../../../api/src/perguntas-iniciais";
+import { sugestoesDaFrase } from "./objetivos";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import BalaoIAguara from "../design/BalaoIAguara";
 import { emDemonstracao } from "../escola/estadoDemonstracao";
+import { ESCOLA_VISIVEL } from "../escola/acesso";
 import {
   enviarPerguntasPendentes,
   guardarRespostasLocais,
@@ -130,9 +141,11 @@ export default function PerguntasPage() {
             <button type="button" className="bt" onClick={() => setEtapa("perfil")}>
               Sou aluno, vamos lá
             </button>
-            <button type="button" className="bt bt--secundario" onClick={irParaInicioDoSite}>
-              Sou professor ou da escola
-            </button>
+            {ESCOLA_VISIVEL && (
+              <button type="button" className="bt bt--secundario" onClick={irParaInicioDoSite}>
+                Sou professor ou da escola
+              </button>
+            )}
           </div>
           <button type="button" className="bt bt--quieto conv-entrada__pular" onClick={irParaInicioDoSite}>
             Pular e ver o site
@@ -143,11 +156,16 @@ export default function PerguntasPage() {
   }
 
   if (etapa === "perfil") {
-    const aplicaveis = (PERFIL as readonly PerguntaPerfil[]).filter((p) => perguntaSeAplica(p, perfil));
+    const aplicaveis = (PERFIL as readonly PerguntaPerfil[]).filter((p) => !p.oculta && perguntaSeAplica(p, perfil));
     const atual = aplicaveis.find((p) => !(p.id in perfil) && !puladosPerfil.has(p.id));
     const feitas = aplicaveis.filter((p) => p !== atual && (p.id in perfil || puladosPerfil.has(p.id)));
     const mudar = (id: string) => {
-      setPerfil(({ [id]: _, ...resto }) => resto);
+      setPerfil(({ [id]: antes, ...resto }) => {
+        // Trocar uma resposta que preenchia outras (BRHSIC já diz a competição) apaga também o que ela tinha preenchido.
+        const q = (PERFIL as readonly PerguntaPerfil[]).find((p) => p.id === id);
+        if (q?.deriva) for (const k of Object.keys(q.deriva(valoresDe(antes)))) delete resto[k];
+        return resto;
+      });
       setPuladosPerfil((s) => new Set([...s].filter((x) => x !== id)));
     };
     return (
@@ -158,33 +176,53 @@ export default function PerguntasPage() {
         historico={feitas.map((p) => ({
           id: p.id,
           pergunta: p.texto,
-          resposta: p.id in perfil ? (p.opcoes.find((o) => o.valor === perfil[p.id])?.rotulo ?? perfil[p.id]!) : null,
+          resposta:
+            p.id in perfil
+              ? valoresDe(perfil[p.id])
+                  .map((v) => p.opcoes.find((o) => o.valor === v)?.rotulo ?? v)
+                  .join("; ")
+              : null,
           mudar: () => mudar(p.id),
         }))}
         atual={
-          atual ? (
+          atual && atual.cartoes ? (
+            <PerguntaCartoes
+              chave={atual.id}
+              texto={atual.texto}
+              ajuda={atual.ajuda}
+              opcoes={atual.opcoes}
+              frase={textoLivre}
+              mudarFrase={setTextoLivre}
+              escolher={(v) => setPerfil((x) => completarDerivados({ ...x, [atual.id]: v }) as Record<string, string>)}
+              pular={() => setPuladosPerfil((s) => new Set(s).add(atual.id))}
+            />
+          ) : atual && atual.multipla ? (
+            <PerguntaVarias
+              chave={atual.id}
+              texto={atual.texto}
+              ajuda={atual.ajuda}
+              opcoes={atual.opcoes}
+              maximo={atual.multipla}
+              iniciais={sugestoesDaFrase(atual.id, textoLivre)}
+              confirmar={(valores) => setPerfil((x) => completarDerivados({ ...x, [atual.id]: valores.join(" ") }) as Record<string, string>)}
+              pular={() => setPuladosPerfil((s) => new Set(s).add(atual.id))}
+            />
+          ) : atual ? (
             <PerguntaAtual
               chave={atual.id}
               texto={atual.texto}
               ajuda={atual.ajuda}
               opcoes={atual.opcoes}
-              escolher={(v) => setPerfil((x) => ({ ...x, [atual.id]: v }))}
+              sugerida={sugestoesDaFrase(atual.id, textoLivre)[0]}
+              escolher={(v) => setPerfil((x) => completarDerivados({ ...x, [atual.id]: v }) as Record<string, string>)}
               pular={() => setPuladosPerfil((s) => new Set(s).add(atual.id))}
             />
           ) : (
             <BalaoIAguara expressao="comemorando" vivo>
-              <p>Valeu! Se quiser, me conte em uma frase o que você quer aprender ou onde quer chegar. É opcional.</p>
-              <label className="perg-livre">
-                <span className="visualmente-oculto">O que você quer aprender (opcional)</span>
-                <textarea
-                  value={textoLivre}
-                  maxLength={300}
-                  rows={2}
-                  onChange={(e) => setTextoLivre(e.target.value)}
-                  placeholder="Ex.: quero ir bem na OBECON e entender por que tudo fica mais caro"
-                />
-                <span className="perg-livre__nota">Não escreva seu nome, escola ou contato. Depois vêm {diagnosticoAplicavel(perfil).length > 5 ? "cinco continhas e três perguntas de economia" : "cinco continhas rápidas"}, sem nota.</span>
-              </label>
+              <p>
+                Valeu! Agora {diagnosticoAplicavel(perfil).length > 5 ? "cinco continhas e três perguntas de economia" : "cinco continhas rápidas"}. Não
+                vale nota, e pode pular a que não souber.
+              </p>
             </BalaoIAguara>
           )
         }
@@ -259,7 +297,7 @@ export default function PerguntasPage() {
   const atual = salvo!;
   const porId = new Map(DIAGNOSTICO.map((q) => [q.id, q]));
   const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
-  const podeEntrar = COM_ESCOLAS || emDemonstracao();
+  const podeEntrar = (COM_ESCOLAS && ESCOLA_VISIVEL) || emDemonstracao();
   const sintese = resumoQualitativo(atual.resultado);
 
   return (
@@ -328,12 +366,18 @@ export default function PerguntasPage() {
           <p>
             {envio === "erro"
               ? "Não deu para enviar agora. Suas respostas ficaram guardadas neste aparelho e serão enviadas na próxima entrada."
-              : "Suas respostas ficaram guardadas neste aparelho. Quando você entrar com o código do professor, elas vão para a sua conta."}
+              : podeEntrar
+                ? "Suas respostas ficaram guardadas neste aparelho. Quando você entrar com o código do professor, elas vão para a sua conta."
+                : "Suas respostas ficaram guardadas neste aparelho."}
           </p>
           <div className="perg-aviso__acoes">
-            {podeEntrar && (
+            {podeEntrar ? (
               <a className="escola-botao" href="#/aluno/entrar">
                 Entrar com código do professor
+              </a>
+            ) : (
+              <a className="escola-botao" href="#/conta?volta=%23%2Ftrilhas%2Fminha">
+                Entrar na minha conta
               </a>
             )}
             <a className="escola-botao escola-botao--secundario" href="#/">
@@ -440,10 +484,12 @@ function PerguntaAtual({
   ajuda,
   opcoes,
   numero,
+  sugerida,
   escolher,
   pular,
 }: {
   chave: string;
+  sugerida?: string;
   rotulo?: string;
   texto: string;
   ajuda?: string;
@@ -475,8 +521,14 @@ function PerguntaAtual({
       {opcoes ? (
         <div className="conv__opcoes" role="group" aria-label={texto}>
           {opcoes.map((o) => (
-            <button key={o.valor} type="button" className="conv__opcao" onClick={() => escolher(o.valor)}>
+            <button
+              key={o.valor}
+              type="button"
+              className={`conv__opcao${o.valor === sugerida ? " conv__opcao--sugerida" : ""}`}
+              onClick={() => escolher(o.valor)}
+            >
               {o.rotulo}
+              {o.valor === sugerida && <span className="conv__sugerida"> pela sua frase</span>}
             </button>
           ))}
         </div>
@@ -499,6 +551,133 @@ function PerguntaAtual({
           </button>
         </form>
       ) : null}
+      <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
+        Pular esta
+      </button>
+    </div>
+  );
+}
+
+/** Primeira pergunta em cartões grandes, com uma frase opcional ("para que é") que deixa as próximas já marcadas. */
+function PerguntaCartoes({
+  chave,
+  texto,
+  ajuda,
+  opcoes,
+  frase,
+  mudarFrase,
+  escolher,
+  pular,
+}: {
+  chave: string;
+  texto: string;
+  ajuda?: string;
+  opcoes: readonly { valor: string; rotulo: string; descricao?: string }[];
+  frase: string;
+  mudarFrase: (t: string) => void;
+  escolher: (valor: string) => void;
+  pular: () => void;
+}) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titulo.current?.focus({ preventScroll: false });
+  }, [chave]);
+  const icones = ["mapa", "caderno", "grade"] as const;
+  return (
+    <div className="conv__pergunta">
+      <BalaoIAguara expressao="atento" tamanho={72}>
+        <h2 ref={titulo} tabIndex={-1} className="conv__texto">
+          {texto}
+        </h2>
+        {ajuda && <p className="conv__ajuda">{ajuda}</p>}
+      </BalaoIAguara>
+      <div className="conv__cartoes" role="group" aria-label={texto}>
+        {opcoes.map((o, i) => (
+          <button key={o.valor} type="button" className="conv__cartao" onClick={() => escolher(o.valor)}>
+            <span className="conv__cartao-icone" aria-hidden="true">
+              <Icone nome={icones[i % icones.length]!} tamanho={26} />
+            </span>
+            <span className="conv__cartao-titulo">{o.rotulo}</span>
+            {o.descricao && <span className="conv__cartao-descricao">{o.descricao}</span>}
+          </button>
+        ))}
+      </div>
+      <label className="conv__frase">
+        <span>Se quiser, conte para que é (opcional)</span>
+        <input
+          type="text"
+          autoComplete="off"
+          maxLength={300}
+          placeholder="Ex.: quero trabalhar em banco de investimento"
+          value={frase}
+          onChange={(e) => mudarFrase(e.target.value)}
+        />
+        <span className="conv__frase-nota">Não escreva nome, escola nem contato.</span>
+      </label>
+      <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
+        Pular esta
+      </button>
+    </div>
+  );
+}
+
+/** Várias escolhas (até N), com "Continuar". As sugestões da frase do aluno já vêm marcadas. */
+function PerguntaVarias({
+  chave,
+  texto,
+  ajuda,
+  opcoes,
+  maximo,
+  iniciais,
+  confirmar,
+  pular,
+}: {
+  chave: string;
+  texto: string;
+  ajuda?: string;
+  opcoes: readonly { valor: string; rotulo: string }[];
+  maximo: number;
+  iniciais: string[];
+  confirmar: (valores: string[]) => void;
+  pular: () => void;
+}) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [marcados, setMarcados] = useState<string[]>(() => iniciais.slice(0, maximo));
+  useEffect(() => {
+    titulo.current?.focus({ preventScroll: false });
+  }, [chave]);
+  const alternar = (v: string) =>
+    setMarcados((m) => (m.includes(v) ? m.filter((x) => x !== v) : m.length >= maximo ? m : [...m, v]));
+  return (
+    <div className="conv__pergunta">
+      <BalaoIAguara expressao="atento" tamanho={72}>
+        <h2 ref={titulo} tabIndex={-1} className="conv__texto">
+          {texto}
+        </h2>
+        {ajuda && <p className="conv__ajuda">{ajuda}</p>}
+        {iniciais.length > 0 && <p className="conv__ajuda">Já marquei o que entendi da sua frase. Ajuste se quiser.</p>}
+      </BalaoIAguara>
+      <div className="conv__opcoes conv__opcoes--varias" role="group" aria-label={texto}>
+        {opcoes.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            className="conv__opcao"
+            aria-pressed={marcados.includes(o.valor)}
+            disabled={!marcados.includes(o.valor) && marcados.length >= maximo}
+            onClick={() => alternar(o.valor)}
+          >
+            {o.rotulo}
+          </button>
+        ))}
+      </div>
+      <div className="conv__varias-rodape">
+        <span aria-live="polite">{marcados.length ? `${marcados.length} de ${maximo} escolhidos` : `Escolha de 1 a ${maximo}`}</span>
+        <button type="button" className="bt" disabled={!marcados.length} onClick={() => confirmar(marcados)}>
+          Continuar
+          <Icone nome="seta" />
+        </button>
+      </div>
       <button type="button" className="bt bt--quieto conv__pular" onClick={pular}>
         Pular esta
       </button>

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import Icone from "../caderno/Icone";
 import { ComConceitos } from "../conceitos/Conceito";
 import { api, type Turma } from "../escola/api";
-import { COM_ESCOLAS, destinoEscola } from "../escola/acesso";
+import { COM_ESCOLAS, destinoEscola, ESCOLA_VISIVEL } from "../escola/acesso";
+import { emDemonstracao } from "../escola/estadoDemonstracao";
 import { Faixa } from "../escola/Faixa";
 import { MeuHistorico } from "../aluno/HistoricoTela";
 import { PROBLEMAS } from "../problemas";
@@ -24,6 +25,9 @@ export default function BancoPage() {
   const raiz = useRevelar<HTMLElement>([filtro]);
   const desafios = PROBLEMAS.filter((p) => p.nivel === "desafio").length;
 
+  // A demonstração continua inteira para quem tem o link, mesmo com a área da escola escondida.
+  const montaAtividade = ESCOLA_VISIVEL || emDemonstracao();
+
   const alternar = (id: string) =>
     setEscolhidos((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
 
@@ -31,7 +35,7 @@ export default function BancoPage() {
     <main className="escola-pagina escola-pagina--larga banco" ref={raiz}>
       <Faixa
         sobretitulo="Banco de problemas"
-        titulo="Problemas prontos para praticar e passar à turma"
+        titulo={montaAtividade ? "Problemas prontos para praticar e passar à turma" : "Problemas prontos para praticar"}
         detalhe={
           <span>
             {PROBLEMAS.length} problemas, {desafios} de desafio. Cada linha da resolução é conferida, e o gabarito nunca
@@ -91,6 +95,7 @@ export default function BancoPage() {
                         : {p.tema} — {p.enunciado}
                       </span>
                     </a>
+                    {montaAtividade && (
                     <label className="banco-escolher">
                       <input type="checkbox" checked={marcado} onChange={() => alternar(p.id)} />
                       <span>
@@ -100,6 +105,7 @@ export default function BancoPage() {
                         </span>
                       </span>
                     </label>
+                    )}
                   </div>
                 </li>
               );
@@ -108,7 +114,7 @@ export default function BancoPage() {
         )}
       </section>
 
-      {escolhidos.length > 0 && <MontarAtividade escolhidos={escolhidos} limpar={() => setEscolhidos([])} />}
+      {montaAtividade && escolhidos.length > 0 && <MontarAtividade escolhidos={escolhidos} limpar={() => setEscolhidos([])} />}
     </main>
   );
 }

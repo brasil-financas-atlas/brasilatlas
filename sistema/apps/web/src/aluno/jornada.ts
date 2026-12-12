@@ -9,9 +9,11 @@ import {
   type PlanoTutor,
   type ResumoJornada,
 } from "../../../api/src/jornada";
+import { objetivosDe } from "../../../api/src/perguntas-iniciais";
 import type { TipoErro } from "../caderno/cas/tipos";
 import { TRILHA_BRHSIC } from "../estudos/trilha";
 import { PROBLEMAS } from "../problemas";
+import { comConta } from "../conta/sessao";
 import { aulaPorId } from "../trilhas/trilhas";
 import { lerHistorico, problemasQueTreinam, type Registro } from "./historico";
 import { lerRespostasLocais, sugerirProblemas } from "./perguntas";
@@ -75,7 +77,7 @@ export function montarResumo(
   const ordem: string[] = [];
   const topo = erros[0];
   if (topo && topo.vezes >= 2) ordem.push(...problemasQueTreinam(topo.tipo).map((p) => p.id));
-  if (perfil.objetivo === "competicao") ordem.push(...TRILHA_BRHSIC.flatMap((e) => e.problemas));
+  if (objetivosDe(perfil).includes("competicao")) ordem.push(...TRILHA_BRHSIC.flatMap((e) => e.problemas));
   if (local) ordem.push(...sugerirProblemas(local.resultado, perfil).map((p) => p.id));
   ordem.push(...PROBLEMAS.map((p) => p.id));
   const candidatos: Candidato[] = [];
@@ -130,12 +132,12 @@ export async function pedirPlano(r: ResumoJornada, usarIA: boolean, buscar: type
   const guardado = planoGuardado(r);
   if (guardado) return guardado;
   try {
-    const resp = await buscar("/v1/caderno/tutor", {
+    const resp = await buscar("/v1/caderno/tutor", await comConta({
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ tipo: "plano", resumo: r }),
-    });
+    }));
     if (!resp.ok) return planoBase(r);
     const { plano } = (await resp.json()) as { plano?: PlanoTutor };
     if (!plano || typeof plano.mensagem !== "string") return planoBase(r);
@@ -185,7 +187,7 @@ export async function perguntarTutor(
   { aula, buscar = fetch }: { aula?: string; buscar?: typeof fetch } = {},
 ): Promise<string | null> {
   try {
-    const resp = await buscar("/v1/caderno/tutor", {
+    const resp = await buscar("/v1/caderno/tutor", await comConta({
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
@@ -196,7 +198,7 @@ export async function perguntarTutor(
         conversa: conversa.slice(-4).map((t) => ({ de: t.de, texto: t.texto.slice(0, 900) })),
         ...(aula ? { aula } : {}),
       }),
-    });
+    }));
     if (!resp.ok) return null;
     const { resposta } = (await resp.json()) as { resposta?: string | null };
     return typeof resposta === "string" && resposta ? resposta : null;
