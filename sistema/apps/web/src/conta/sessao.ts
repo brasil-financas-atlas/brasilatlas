@@ -6,6 +6,8 @@
  * - Para a IA (Pages Functions), o site manda o token da Neon em "Authorization: Bearer". O servidor confere
  *   a assinatura pelo JWKS do projeto (apps/api/src/ia/seguranca-pages.ts). O token vale 15 minutos;
  *   guardamos na memória e pedimos outro perto de vencer.
+ * - Alguns navegadores (Safari anterior ao 26.2) bloqueiam o cookie da Neon, que é de outro endereço. Quando isso
+ *   acontece, o site refaz a entrada por /v1/conta/auth, no próprio endereço (apps/api/src/conta-pages.ts).
  * - Nada disso vale nota nem aparece para outros: a conta só libera a leitura da letra e as ajudas da IA.
  */
 
@@ -16,6 +18,9 @@ const URL_LOGIN: string | undefined =
   import.meta.env.VITE_NEON_AUTH_URL === "0" ? undefined : import.meta.env.VITE_NEON_AUTH_URL || NEON_AUTH_BASE_URL_PADRAO;
 /** Marca deste aparelho de que houve login, para não baixar o cliente à toa em cada pedido à IA. */
 const CHAVE_LOGADO = "atlas.conta.logado";
+/** Marca de que este navegador bloqueia o cookie da Neon e a sessão está no endereço do site. */
+const CHAVE_PELO_SITE = "atlas.conta.peloSite";
+const CAMINHO_PELO_SITE = "/v1/conta/auth";
 
 export const contaDisponivel = () => Boolean(URL_LOGIN);
 
@@ -34,14 +39,33 @@ interface Cliente {
   signUp: { email(a: { email: string; password: string; name: string }): RespostaUsuario };
   getSession(): Promise<{ data?: { user?: { email?: string } } | null }>;
   signOut(): Promise<unknown>;
-  token(): Promise<{ data?: { token?: string } | null }>;
 }
+const enderecoLogin = () => (pelaConexaoDoSite() ? window.location.origin + CAMINHO_PELO_SITE : URL_LOGIN!);
+
 async function criar(): Promise<Cliente> {
   const { createAuthClient } = await import("@neon/auth");
-  return createAuthClient(URL_LOGIN!) as unknown as Cliente;
+  return createAuthClient(enderecoLogin()) as unknown as Cliente;
 }
 let cliente: Promise<Cliente> | null = null;
 const obterCliente = () => (cliente ??= criar());
+
+function pelaConexaoDoSite() {
+  try {
+    return localStorage.getItem(CHAVE_PELO_SITE) === "1";
+  } catch {
+    return false;
+  }
+}
+function usarConexaoDoSite(sim: boolean) {
+  if (sim === pelaConexaoDoSite()) return;
+  try {
+    if (sim) localStorage.setItem(CHAVE_PELO_SITE, "1");
+    else localStorage.removeItem(CHAVE_PELO_SITE);
+  } catch {
+    /* modo privado */
+  }
+  cliente = null;
+}
 
 function marcarLogado(sim: boolean) {
   try {
@@ -91,12 +115,54 @@ function entrou(email: string): Resultado {
   return { ok: true, email };
 }
 
+/**
+ * Pede o token sem passar pelo cliente @neon/auth: ele guarda a sessão por 1 minuto e, nesse tempo, responde a
+ * token() com a sessão guardada, sem token. A caneta pedia para entrar com o aluno já logado.
+ */
+async function pedirToken(): Promise<{ status: number; token: string | null }> {
+  const r = await fetch(`${enderecoLogin()}/token`, { credentials: "include", headers: { accept: "application/json" } });
+  const corpo = r.ok ? ((await r.json()) as { token?: string } | null) : null;
+  return { status: r.status, token: corpo?.token ?? null };
+}
+
+/** A senha conferiu, mas a Neon não reconhece a sessão logo em seguida: o navegador não guardou o cookie. */
+async function cookieBloqueado(): Promise<boolean> {
+  try {
+    return (await pedirToken()).status === 401;
+  } catch {
+    return false; // falha de rede não é cookie bloqueado
+  }
+}
+
+/** Refaz a entrada pelo endereço do site. Se nem assim a sessão ficar, avisa em vez de fingir que entrou. */
+async function entrarPeloSite(email: string, senha: string): Promise<Resultado> {
+  usarConexaoDoSite(true);
+  let falha: unknown = null;
+  try {
+    const c = await obterCliente();
+    const { data, error } = await c.signIn.email({ email, password: senha });
+    if (!error && data && !(await cookieBloqueado())) return entrou(data.user?.email ?? email);
+    falha = error;
+  } catch (erro) {
+    falha = erro;
+  }
+  usarConexaoDoSite(false);
+  return {
+    ok: false,
+    mensagem: falha ? mensagemDe(falha) : "Este navegador não deixou guardar a sua entrada. Ative os cookies ou tente outro navegador.",
+  };
+}
+
 /** Entra com e-mail e senha. */
 export async function entrarComSenha(email: string, senha: string): Promise<Resultado> {
+  const limpo = email.trim();
+  usarConexaoDoSite(false);
   try {
-    const { data, error } = await (await obterCliente()).signIn.email({ email: email.trim(), password: senha });
+    const c = await obterCliente();
+    const { data, error } = await c.signIn.email({ email: limpo, password: senha });
     if (error || !data) return { ok: false, mensagem: mensagemDe(error) };
-    return entrou(data.user?.email ?? email.trim());
+    if (await cookieBloqueado()) return await entrarPeloSite(limpo, senha);
+    return entrou(data.user?.email ?? limpo);
   } catch (erro) {
     return { ok: false, mensagem: mensagemDe(erro) };
   }
@@ -104,10 +170,13 @@ export async function entrarComSenha(email: string, senha: string): Promise<Resu
 
 /** Cria a conta e já entra. O nome que a Neon exige vem do próprio e-mail: não pedimos nome ao aluno. */
 export async function criarConta(email: string, senha: string): Promise<Resultado> {
+  const limpo = email.trim();
+  usarConexaoDoSite(false);
   try {
-    const limpo = email.trim();
-    const { data, error } = await (await obterCliente()).signUp.email({ email: limpo, password: senha, name: limpo.split("@")[0]! });
+    const c = await obterCliente();
+    const { data, error } = await c.signUp.email({ email: limpo, password: senha, name: limpo.split("@")[0]! });
     if (error || !data) return { ok: false, mensagem: mensagemDe(error) };
+    if (await cookieBloqueado()) return await entrarPeloSite(limpo, senha);
     return entrou(data.user?.email ?? limpo);
   } catch (erro) {
     return { ok: false, mensagem: mensagemDe(erro) };
@@ -116,6 +185,7 @@ export async function criarConta(email: string, senha: string): Promise<Resultad
 
 /** Esqueceu a senha: manda um código para o e-mail. */
 export async function pedirCodigoDeSenha(email: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  usarConexaoDoSite(false); // não depende de cookie: direto na Neon
   try {
     const { error } = await (await obterCliente()).emailOtp.sendVerificationOtp({ email: email.trim(), type: "forget-password" });
     return error ? { ok: false, mensagem: mensagemDe(error) } : { ok: true };
@@ -126,6 +196,7 @@ export async function pedirCodigoDeSenha(email: string): Promise<{ ok: true } | 
 
 /** Troca a senha com o código do e-mail e já entra com a senha nova. */
 export async function trocarSenha(email: string, codigo: string, senhaNova: string): Promise<Resultado> {
+  usarConexaoDoSite(false);
   try {
     const { error } = await (await obterCliente()).emailOtp.resetPassword({ email: email.trim(), otp: codigo.replace(/\D/g, ""), password: senhaNova });
     if (error) return { ok: false, mensagem: mensagemDe(error) };
@@ -159,6 +230,7 @@ export async function sair(): Promise<void> {
     /* sai deste aparelho mesmo sem resposta */
   }
   marcarLogado(false);
+  usarConexaoDoSite(false);
   tokenGuardado = null;
   avisar();
 }
@@ -179,8 +251,7 @@ export async function tokenDaConta(): Promise<string | null> {
   if (!contaDisponivel() || !pareceLogado()) return null;
   if (tokenGuardado && tokenGuardado.venceEm - Date.now() > 60_000) return tokenGuardado.valor;
   try {
-    const { data } = await (await obterCliente()).token();
-    const valor = data?.token;
+    const { token: valor } = await pedirToken();
     if (!valor) return null;
     tokenGuardado = { valor, venceEm: venceEm(valor) };
     return valor;

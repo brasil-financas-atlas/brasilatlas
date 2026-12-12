@@ -107,3 +107,82 @@ test("sem conta, o caderno na caneta oferece entrar quando o servidor pede login
   await expect(page.getByText(/Para a caneta ler a sua letra, entre na sua conta/).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".caderno-entrar-link")).toHaveAttribute("href", /#\/conta\?volta=/);
 });
+
+/** Navegador que bloqueia o cookie da Neon (Safari anterior ao 26.2): a senha confere, mas a sessão não fica. */
+async function cookieDaNeonBloqueado(page: import("@playwright/test").Page, token: { status: number; json: object }) {
+  const usuario = { id: "u1", email: "aluna@exemplo.com" };
+  const diretos: string[] = [];
+  const peloSite: string[] = [];
+  await page.route(/neonauth/, (r) => {
+    const op = new URL(r.request().url()).pathname.replace(/^.*\/auth/, "");
+    diretos.push(op);
+    if (op === "/token") return r.fulfill({ status: 401, json: { code: "UNAUTHORIZED", message: "Unauthorized" } });
+    if (op === "/get-session") return r.fulfill({ json: null });
+    return r.fulfill({ json: { token: "sessao", user: usuario } });
+  });
+  await page.route("**/v1/conta/auth/**", (r) => {
+    const op = new URL(r.request().url()).pathname.replace("/v1/conta/auth", "");
+    peloSite.push(op);
+    if (op === "/token") return r.fulfill(token);
+    if (op === "/get-session") return r.fulfill({ json: { session: { id: "s1", userId: "u1" }, user: usuario } });
+    return r.fulfill({ json: { token: "sessao", user: usuario } });
+  });
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/conta", { waitUntil: "networkidle" });
+  await page.getByLabel("E-mail").fill("aluna@exemplo.com");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-certa-123");
+  await page.locator("form").getByRole("button", { name: "Entrar", exact: true }).last().click();
+  return { diretos, peloSite };
+}
+
+test("cookie da Neon bloqueado: entra pelo endereço do site, continua depois de recarregar e sai", async ({ page }) => {
+  const { diretos, peloSite } = await cookieDaNeonBloqueado(page, { status: 200, json: { token: TOKEN } });
+  await expect(page).toHaveURL(/#\/trilhas/);
+  await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
+  expect(diretos).toEqual(expect.arrayContaining(["/sign-in/email", "/token"]));
+  expect(peloSite).toEqual(expect.arrayContaining(["/sign-in/email", "/token"]));
+
+  const antes = diretos.length;
+  await page.goto("/#/conta");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByText("aluna@exemplo.com")).toBeVisible();
+  expect(diretos.length).toBe(antes); // a sessão é lida do site, não da Neon
+  await page.getByRole("button", { name: /Sair/ }).click();
+  await expect(page.getByLabel("Senha", { exact: true })).toBeVisible();
+  expect(peloSite).toContain("/sign-out");
+  expect(await page.evaluate(() => localStorage.getItem("atlas.conta.peloSite"))).toBeNull();
+});
+
+test("nenhum cookie funciona: avisa em vez de fingir que entrou", async ({ page }) => {
+  await cookieDaNeonBloqueado(page, { status: 401, json: { code: "UNAUTHORIZED", message: "Unauthorized" } });
+  await expect(page.getByRole("alert")).toContainText("não deixou guardar a sua entrada");
+  await expect(page.getByRole("link", { name: "Minha conta" })).toHaveCount(0);
+});
+
+test("depois de abrir Minha conta, a IA continua recebendo o token", async ({ page }) => {
+  await page.route(/neonauth/, (r) =>
+    r.request().url().endsWith("/token")
+      ? r.fulfill({ json: { token: TOKEN } })
+      : r.fulfill({ json: { session: { id: "s1", userId: "u1", token: "opaco", expiresAt: new Date(Date.now() + 9e8) }, user: { id: "u1", email: "aluna@exemplo.com" } } }),
+  );
+  await page.route("**/v1/caderno/ia", (r) => r.fulfill({ json: { leitura: false, dicaGerada: true, teste: true, foto: false, tutor: true } }));
+  let autorizacao: string | null = null;
+  await page.route("**/v1/aula/ia", (r) => {
+    autorizacao = r.request().headers()["authorization"] ?? null;
+    return r.fulfill({ json: { resposta: "O preço subiu.", diagrama: "mercado", acao: "oferta_diminui" } });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem("atlas.conta.logado", "1");
+    localStorage.setItem(
+      "atlas.perguntas.respostas",
+      JSON.stringify({ entrada: { versao: 5, perfil: { ano: "2em" }, diagnostico: [] }, resultado: [], acertos: 0, total: 0, enviada: false }),
+    );
+  });
+  await page.goto("/#/conta", { waitUntil: "networkidle" });
+  await expect(page.getByText("aluna@exemplo.com")).toBeVisible(); // a sessão ficou no cache do cliente
+  await page.evaluate(() => (window.location.hash = "#/trilhas/aula?id=eco-2-01&t=obecon"));
+  await page.getByRole("button", { name: "O preço do ovo subiu muito este mês" }).click();
+  await expect(page.locator(".rica-dia")).toContainText("O preço subiu.");
+  expect(autorizacao).toBe(`Bearer ${TOKEN}`);
+});
