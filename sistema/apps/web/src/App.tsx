@@ -231,7 +231,7 @@ export default function App() {
         <footer className="rodape">
           <div className="rodape__dentro">
             <span className="rodape__marca">
-              <img className="rodape__logo" src="/marcas/brasil-atlas.svg" alt="Brasil Atlas" width={88} height={88} />
+              <img className="rodape__marca-logo" src="/logo-brasil-atlas.png" alt="Brasil Atlas" width={72} height={72} />
             </span>
             <p>
               Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
