@@ -95,7 +95,17 @@ let pessoaAluno = "";
 
 const respostas = {
   versao: 1,
-  perfil: { ano: "8ef", matematica: "dificuldade", dinheiro: "mesada", interesse: "juros", nome: "Lia" },
+  perfil: {
+    proposito: "mundo",
+    foco_mundo: "dinheiro",
+    ano: "8ef",
+    matematica: "dificuldade",
+    dinheiro: "mesada",
+    interesse: "juros",
+    // Descartados: "negocio" é de outro objetivo e "nome" não é pergunta.
+    negocio: "ideia",
+    nome: "Lia",
+  },
   diagnostico: [
     { id: "d1", resposta: "R$ 12" },
     { id: "d2", resposta: "180,00" },
@@ -154,7 +164,15 @@ describe("perguntas da primeira visita", () => {
     expect(r.status).toBe(200);
     expect(r.corpo.acertos).toBe(3);
     expect(r.corpo.total).toBe(5);
-    expect(r.corpo.perfil).toEqual({ ano: "8ef", matematica: "dificuldade", dinheiro: "mesada", interesse: "juros" });
+    expect(r.corpo.perfil).toEqual({
+      proposito: "mundo",
+      foco_mundo: "dinheiro",
+      objetivo: "vida",
+      ano: "8ef",
+      matematica: "dificuldade",
+      dinheiro: "mesada",
+      interesse: "juros",
+    });
     expect(r.corpo.diagnostico.map((q: { confere: boolean }) => q.confere)).toEqual([true, true, false, false, true]);
 
     const lido = await aluno.json("/v1/aluno/perguntas");

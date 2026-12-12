@@ -28,6 +28,8 @@ export type Bloco =
       /** O que olhar no desenho; também é o texto para leitor de tela. */
       legenda: string;
     }
+  /** Pausa no meio do texto: uma pergunta rápida, com resposta na hora (sem nota). Quebra a leitura longa. */
+  | { tipo: "pare"; pergunta: string; opcoes: { texto: string; certa?: true; porQue: string }[] }
   /** Passo a passo com conta: cada passo tem uma frase e, se quiser, uma fórmula. */
   | { tipo: "passos"; titulo: string; passos: { texto: string; tex?: string }[] };
 

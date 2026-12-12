@@ -21,10 +21,15 @@ const AulaRica = lazy(() => import("./obecon/AulaRica"));
  * a dúvida com o IAguará e o caminho para a próxima aula da mesma matéria.
  */
 
+/** Partes mostradas logo de cara nas aulas de texto (cada parte é uma seção da aula). */
+const PARTES_INICIAIS = 2;
+
 type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
 
 function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
   const [estado, setEstado] = useState<EstadoTexto>({ tipo: "carregando" });
+  // Passo a passo: aula longa abre em partes, com "Continuar", para não virar uma parede de texto.
+  const [mostrados, setMostrados] = useState(PARTES_INICIAIS);
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,7 +62,7 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
     return () => {
       ativo = false;
     };
-  }, [estado]);
+  }, [estado, mostrados]);
 
   if (estado.tipo === "carregando") return <p className="carregando">Abrindo o texto da aula...</p>;
   if (estado.tipo === "erro")
@@ -67,7 +72,33 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
       </p>
     );
   // O HTML vem de public/aulas, gerado e limpo por scripts/aulas/gerar.mjs (sem script, estilo embutido ou eventos).
-  return <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: estado.texto.blocos.join("\n") }} />;
+  const blocos = estado.texto.blocos;
+  const visiveis = Math.min(mostrados, blocos.length);
+  const falta = blocos.length - visiveis;
+  return (
+    <>
+      <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: blocos.slice(0, visiveis).join("\n") }} />
+      {falta > 0 && (
+        <div className="aula-passo">
+          <p className="aula-passo__conta" aria-live="polite">
+            <span className="aula-passo__barra" aria-hidden="true">
+              <span style={{ width: `${(visiveis / blocos.length) * 100}%` }} />
+            </span>
+            Parte {visiveis} de {blocos.length}
+          </p>
+          <div className="aula-passo__botoes">
+            <button type="button" className="bt" onClick={() => setMostrados((n) => n + 1)}>
+              Continuar a leitura
+              <Icone nome="seta" tamanho={16} />
+            </button>
+            <button type="button" className="bt bt--quieto" onClick={() => setMostrados(blocos.length)}>
+              Ver a aula inteira
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId?: string | null }) {

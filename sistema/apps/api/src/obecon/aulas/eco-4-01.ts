@@ -62,6 +62,15 @@ export const aula: AulaObecon = {
             },
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Uma fábrica despeja resíduo num rio e não paga nada por isso. Sem regra nenhuma, ela produz:",
+          opcoes: [
+              { texto: "Mais do que seria melhor para a sociedade", certa: true, porQue: "Ela decide pelo custo privado, que não inclui o dano ao rio. A quantidade passa do ótimo." },
+              { texto: "Menos do que seria melhor", porQue: "Produziria de menos se gerasse benefício para terceiros, como uma vacina." },
+              { texto: "Exatamente o ótimo", porQue: "O mercado só acerta quando o custo para quem decide é o custo de todos." },
+          ],
+        },
       ],
     },
     {

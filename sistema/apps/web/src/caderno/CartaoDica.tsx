@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { comConta } from "../conta/sessao";
 import IAguara from "../design/IAguara";
 import { respostaPronta, type IntencaoConversa } from "../../../api/src/conversa-pronta";
 import { ehVisual, visualPara, type Visual } from "../../../api/src/visuais";
@@ -85,7 +86,7 @@ function Conversa({
     if (contexto.ia) {
       setPensando(true);
       try {
-        const r = await fetch("/v1/caderno/dica-conversa", {
+        const r = await fetch("/v1/caderno/dica-conversa", await comConta({
           method: "POST",
           credentials: "same-origin",
           headers: { "content-type": "application/json" },
@@ -98,7 +99,7 @@ function Conversa({
             pergunta: limpa,
             conversa: antes.slice(-6).map((t) => ({ de: t.de, texto: t.texto.slice(0, 600) })),
           }),
-        });
+        }));
         if (r.ok) {
           const d = (await r.json()) as { resposta?: string | null; visual?: unknown };
           if (ehVisual(d.visual)) setVisual(d.visual);

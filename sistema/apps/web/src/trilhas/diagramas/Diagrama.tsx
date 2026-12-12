@@ -6,6 +6,7 @@ import Limoes from "./Limoes";
 import Lorenz from "./Lorenz";
 import Mercado from "./Mercado";
 import Pib from "./Pib";
+import PontoEquilibrio from "./PontoEquilibrio";
 import Prospect from "./Prospect";
 import Selic from "./Selic";
 import "./diagramas.css";
@@ -21,6 +22,7 @@ const COMPONENTES = {
   pib: Pib,
   selic: Selic,
   bens: Bens,
+  equilibrio: PontoEquilibrio,
 } satisfies Record<IdDiagrama, unknown>;
 
 export default function Diagrama({

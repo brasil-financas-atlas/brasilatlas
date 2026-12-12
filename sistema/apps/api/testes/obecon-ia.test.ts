@@ -10,6 +10,8 @@ import {
   semDadoPessoal,
 } from "../src/ia/obecon-ia.js";
 import { aulaIaPages, trilhaPersonalizarPages } from "../src/ia/rotas-pages.js";
+import { objetivosPorPalavras, resumoDaLeitura } from "../src/objetivos.js";
+import { limparPerfil, PERFIL, perguntaSeAplica, querEconomia, type PerguntaPerfil } from "../src/perguntas-iniciais.js";
 import type { SessaoIA } from "../src/ia/seguranca-pages.js";
 import { AULAS_OBECON, exercicioObecon } from "../src/obecon/aulas/index.js";
 import { ACOES_POR_DIAGRAMA, DIAGRAMAS } from "../src/obecon/diagramas.js";
@@ -71,6 +73,12 @@ describe("conteúdo das aulas OBECON", () => {
           if (b.tipo === "quadro") textos.push(...b.texto);
           if (b.tipo === "passos") textos.push(...b.passos.map((p) => p.texto));
           if (b.tipo === "tabela") textos.push(...b.cabecalho, ...b.linhas.flat());
+          if (b.tipo === "pare") {
+            textos.push(b.pergunta, ...b.opcoes.flatMap((o) => [o.texto, o.porQue]));
+            expect(b.opcoes.filter((o) => o.certa).length, b.pergunta).toBe(1);
+          }
+          if (b.tipo === "diagrama") textos.push(b.legenda);
+          if (b.tipo === "formula" && b.legenda) textos.push(b.legenda);
         }
       for (const ex of aula.exercicios) textos.push(...ex.enunciado, ...ex.resolucao, ...ex.alternativas.flatMap((a) => [a.texto, a.porQue]));
     }
@@ -125,7 +133,7 @@ describe("pedido da ajuda na aula", () => {
 
 describe("pedido da trilha personalizada", () => {
   const corpo = {
-    perfil: { ano: "2em", objetivo: "competicao", alvo: "obecon", nome: "Ana Souza" },
+    perfil: { ano: "2em", objetivo: "competicao politica", alvo: "obecon", nome: "Ana Souza" },
     diagnostico: [
       { habilidade: "porcentagem", confere: true },
       { habilidade: "oferta_demanda", confere: false },
@@ -135,7 +143,7 @@ describe("pedido da trilha personalizada", () => {
 
   it("guarda só opções válidas do perfil e limpa o texto", () => {
     const p = lerPedidoTrilha(corpo)!;
-    expect(p.perfil).toEqual({ ano: "2em", objetivo: "competicao", alvo: "obecon" });
+    expect(p.perfil).toEqual({ ano: "2em", objetivo: "competicao politica", alvo: "obecon" });
     expect(p.texto).toBe("quero ir bem na OBECON, meu email é [e-mail]");
     expect(lerPedidoTrilha({ ...corpo, diagnostico: [{ habilidade: "inventada", confere: true }] })).toBeNull();
     const m = montarMensagemTrilha(p);
@@ -145,21 +153,21 @@ describe("pedido da trilha personalizada", () => {
 
   it("normaliza a escolha da IA: competições válidas, no máximo 3 módulos, fala filtrada", () => {
     const { escolha } = normalizarEscolha({
-      competicoes: ["obecon", "obecon"],
+      trilhas: ["obecon", "obecon"],
       comecarPor: "eco-2",
       enfase: ["eco-2", "eco-3", "eco-4", "eco-5"],
       revisar: ["mat-1"],
       fala: "Começamos por **Mercados**, que é o que mais cai.",
     });
     expect(escolha).toEqual({
-      competicoes: ["obecon"],
+      trilhas: ["obecon"],
       comecarPor: "eco-2",
       enfase: ["eco-2", "eco-3", "eco-4"],
       revisar: ["mat-1"],
       fala: "Começamos por Mercados, que é o que mais cai.",
     });
-    expect(normalizarEscolha({ competicoes: [], comecarPor: "", enfase: [], revisar: [], fala: "oi" }).escolha).toBeNull();
-    expect(normalizarEscolha({ competicoes: ["brhsic"], comecarPor: "", enfase: [], revisar: [], fala: "Qual o seu nome e sua escola?" }).escolha).toBeNull();
+    expect(normalizarEscolha({ trilhas: [], comecarPor: "", enfase: [], revisar: [], fala: "oi" }).escolha).toBeNull();
+    expect(normalizarEscolha({ trilhas: ["brhsic"], comecarPor: "", enfase: [], revisar: [], fala: "Qual o seu nome e sua escola?" }).escolha).toBeNull();
   });
 });
 
@@ -207,18 +215,64 @@ describe("rotas", () => {
 
   it("trilha: devolve a escolha normalizada", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-      claude({ competicoes: ["obecon"], comecarPor: "eco-2", enfase: ["eco-4"], revisar: [], fala: "Vamos começar por Mercados, a base da OBECON." }),
+      claude({ trilhas: ["obecon"], comecarPor: "eco-2", enfase: ["eco-4"], revisar: [], fala: "Vamos começar por Mercados, a base da OBECON." }),
     );
     const r = await trilhaPersonalizarPages(
       post("/v1/trilha/personalizar", { perfil: { ano: "1em", objetivo: "competicao", alvo: "obecon" }, diagnostico: [], texto: "" }),
       { ANTHROPIC_API_KEY: "sk-ant-falsa", verificarSessao: sessao },
     );
     expect(await r.json()).toEqual({
-      escolha: { competicoes: ["obecon"], comecarPor: "eco-2", enfase: ["eco-4"], revisar: [], fala: "Vamos começar por Mercados, a base da OBECON." },
+      escolha: { trilhas: ["obecon"], comecarPor: "eco-2", enfase: ["eco-4"], revisar: [], fala: "Vamos começar por Mercados, a base da OBECON." },
     });
   });
 
   it("os exercícios citados nos testes existem", () => {
     expect(exercicioObecon("eco-2-02-x1")?.exercicio.correta).toBe("B");
+  });
+});
+
+describe("objetivos escritos pelo aluno", () => {
+  it("palavras-chave: IB, investidor, política, negócio e competição", () => {
+    expect(objetivosPorPalavras("quero trabalhar em IB")).toEqual({ objetivos: ["mercado"], respostas: { area: "ib" } });
+    expect(objetivosPorPalavras("Quero ser investidor").objetivos).toEqual(["investir"]);
+    expect(objetivosPorPalavras("quero entender melhor a economia na política").objetivos).toEqual(["politica"]);
+    expect(objetivosPorPalavras("eleições: avaliar propostas dos candidatos")).toEqual({ objetivos: ["politica"], respostas: { tema: "propostas" } });
+    expect(objetivosPorPalavras("passar no ENEM e abrir minha empresa").objetivos).toEqual(["vestibular", "empreender"]);
+    expect(objetivosPorPalavras("ir bem na OBECON e depois trabalhar na Faria Lima")).toEqual({
+      objetivos: ["competicao", "mercado"],
+      respostas: { alvo: "obecon" },
+    });
+    expect(objetivosPorPalavras("vibrar com o time").objetivos).toEqual([]);
+    expect(objetivosPorPalavras("uma ibis passou").objetivos).toEqual([]); // "ib" só como palavra inteira
+  });
+
+  it("resumo para confirmar usa nomes curtos", () => {
+    expect(resumoDaLeitura({ objetivos: ["mercado", "politica"], respostas: { area: "ib", tema: "inflacao" } })).toBe(
+      "Entendi: trabalhar no mercado financeiro (banco de investimento) e entender economia e política (inflação e juros).",
+    );
+  });
+
+
+});
+
+describe("perguntas adaptativas", () => {
+  it("objetivo aceita até 3 escolhas válidas; o resto é descartado", () => {
+    expect(limparPerfil({ objetivo: "mercado politica inventado investir vida" })).toEqual({ objetivo: "mercado politica investir" });
+    expect(limparPerfil({ objetivo: "competicao", alvo: "obecon" })).toEqual({ objetivo: "competicao", alvo: "obecon" });
+  });
+
+  it("cada objetivo puxa só as perguntas dele", () => {
+    const ids = (perfil: Record<string, string>) => (PERFIL as readonly PerguntaPerfil[]).filter((p) => perguntaSeAplica(p, perfil)).map((p) => p.id);
+    const mercado = ids({ objetivo: "mercado", matematica: "gosto" });
+    expect(mercado).toContain("area");
+    expect(mercado).toContain("contabilidade");
+    expect(mercado).not.toContain("tema");
+    expect(mercado).not.toContain("trava");
+    expect(mercado).not.toContain("dinheiro");
+    const politica = ids({ proposito: "mundo", objetivo: "politica investir", matematica: "dificuldade" });
+    expect(politica).toEqual(expect.arrayContaining(["tema", "investe", "dinheiro", "trava"]));
+    expect(politica).not.toContain("area");
+    expect(querEconomia({ objetivo: "mercado" })).toBe(true);
+    expect(querEconomia({ objetivo: "vida" })).toBe(false);
   });
 });

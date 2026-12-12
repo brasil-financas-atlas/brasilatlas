@@ -1364,7 +1364,7 @@
             "type": "object",
             "additionalProperties": {
               "type": "string",
-              "maxLength": 20
+              "maxLength": 60
             }
           },
           "diagnostico": {
@@ -1464,9 +1464,7 @@
                   ],
                   "items": {
                     "type": "string"
-                  },
-                  "minItems": 5,
-                  "maxItems": 5
+                  }
                 }
               },
               "required": [
@@ -1478,9 +1476,7 @@
                 "enunciado",
                 "alternativas"
               ]
-            },
-            "minItems": 25,
-            "maxItems": 25
+            }
           }
         },
         "required": [
@@ -1516,9 +1512,7 @@
                 "id",
                 "resposta"
               ]
-            },
-            "minItems": 25,
-            "maxItems": 25
+            }
           }
         },
         "required": [
@@ -1533,12 +1527,16 @@
             "type": "integer"
           },
           "totalObjetivas": {
-            "type": "integer",
-            "const": 20
+            "enum": [
+              20
+            ],
+            "type": "number"
           },
           "abertasParaRevisar": {
-            "type": "integer",
-            "const": 5
+            "enum": [
+              5
+            ],
+            "type": "number"
           },
           "resultados": {
             "type": "array",

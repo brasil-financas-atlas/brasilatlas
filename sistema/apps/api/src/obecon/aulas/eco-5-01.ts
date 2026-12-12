@@ -55,6 +55,14 @@ export const aula: AulaObecon = {
             "O que já foi gasto e não volta não deve entrar na decisão: só o que vem pela frente. O custo que importa é o de **oportunidade**: o melhor uso alternativo do seu tempo e dinheiro **a partir de agora**.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Você pagou R$ 40 no ingresso e o filme está muito ruim. O que deve pesar na decisão de ficar?",
+          opcoes: [
+              { texto: "Os R$ 40 que já foram", porQue: "Esse dinheiro não volta, saia ou fique: é custo afundado." },
+              { texto: "Só o que você ganha ou perde daqui para a frente", certa: true, porQue: "Compare a próxima hora no cinema com o melhor uso alternativo dela. É o custo de oportunidade." },
+          ],
+        },
       ],
     },
     {

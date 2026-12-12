@@ -178,7 +178,7 @@ export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: str
         ]}
       />
 
-      {trilha.id === "obecon" ? <SobreObecon /> : <SobreBrhsic />}
+      {trilha.id === "obecon" ? <SobreObecon /> : trilha.id === "brhsic" ? <SobreBrhsic /> : null}
       {trilha.id === "brhsic" && <SugestaoIAguara sugerida={sugerida} />}
 
       <nav className="trilha-abas" aria-label="Matéria">
