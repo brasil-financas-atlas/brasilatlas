@@ -83,6 +83,12 @@ export default function App() {
   const areaDoAluno = caminho.startsWith("/aluno") || emAtividade;
   const comRoteiro = emDemonstracao() && passoDoRoteiro() !== null;
 
+  // Telas que levam ao caderno: liga o verificador antes, para a primeira conferência não esperar.
+  const levaAoCaderno = /^\/(trilhas|trilha-|problemas|jornada|provas)/.test(caminho);
+  useEffect(() => {
+    if (levaAoCaderno) void import("./caderno/cas/casCliente").then((m) => m.aquecerVerificador());
+  }, [levaAoCaderno]);
+
   useEffect(() => {
     if (primeiraVisita) window.location.hash = "#/comecar";
   }, [primeiraVisita]);
@@ -231,7 +237,7 @@ export default function App() {
         <footer className="rodape">
           <div className="rodape__dentro">
             <span className="rodape__marca">
-              <img className="rodape__marca-logo" src="/logo-brasil-atlas.png" alt="Brasil Atlas" width={72} height={72} />
+              <img className="rodape__marca-logo" src="/logo-brasil-atlas.webp" alt="Brasil Atlas" width={72} height={72} loading="lazy" decoding="async" />
             </span>
             <p>
               Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
