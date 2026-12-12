@@ -1028,11 +1028,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         {modo === "caneta" ? (
           <p className="caderno-instrucao">{instrucaoCaneta(iaLigada, pedeEntrar)}</p>
         ) : (
-          <p className="caderno-instrucao">
-            Escreva uma conta por linha, como na calculadora: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>,{" "}
-            <code>x = 2 ou x = -3</code>. Uma linha que começa com <code>=</code> continua a conta de cima. Use vírgula
-            nos decimais e <code>%</code> para porcentagem. Enter cria a próxima linha.
-          </p>
+          // Só a primeira frase fica aberta: no celular, o resto empurrava a folha para fora da tela.
+          <details className="caderno-instrucao caderno-instrucao--dobra">
+            <summary>
+              Escreva uma conta por linha, como na calculadora. <span>Como escrever</span>
+            </summary>
+            <p>
+              Exemplos: <code>2x + 3 = 7</code>, <code>1000 * 1,01^24</code>, <code>x = 2 ou x = -3</code>. Uma linha que
+              começa com <code>=</code> continua a conta de cima. Use vírgula nos decimais e <code>%</code> para
+              porcentagem. Enter cria a próxima linha.
+            </p>
+          </details>
         )}
       </header>
 

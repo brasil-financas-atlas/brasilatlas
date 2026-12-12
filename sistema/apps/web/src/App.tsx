@@ -160,6 +160,8 @@ export default function App() {
           </button>
         </div>
       )}
+      {/* Âncora do "Pular para o conteúdo" (o clique leva o foco ao <main> da tela). */}
+      <span id="conteudo-principal" hidden />
       <ErroRota chave={`${caminho}?${parametros.toString()}`} aoTentarDeNovo={() => setTentativa((n) => n + 1)}>
         <Suspense fallback={<p className="carregando">Abrindo...</p>}>
           {caminho === "/caderno" ? (
