@@ -292,10 +292,6 @@ main[tabindex="-1"]:focus { outline: none; }
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  width: 4.5rem;
-  height: 4.5rem;
-  overflow: hidden;
-  border-radius: 50%;
   color: var(--folha);
   text-decoration: none;
   font-weight: 800;
@@ -377,6 +373,13 @@ main[tabindex="-1"]:focus { outline: none; }
   .topo-links a[aria-current="page"] { background: var(--folha); }
   body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); background: var(--folha); }
   #raiz { background: var(--papel); }
+}
+
+/* Celular bem estreito: nome e conta na mesma linha. */
+@media (max-width: 350px) {
+  .topo { column-gap: .25rem; }
+  .topo-marca { font-size: 1.15rem; gap: .35rem; }
+  .topo .topo-conta { padding: 0 .5rem; }
 }
 
 /* Faixa da demonstração da área da escola (dados fictícios). */
