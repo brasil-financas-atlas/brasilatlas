@@ -15,3 +15,5 @@ playwright-report/
 
 # Vídeos das aulas para testar localmente (em produção vêm do R2 por functions/videos)
 apps/web/public/videos/
+.neon
+.env.local
