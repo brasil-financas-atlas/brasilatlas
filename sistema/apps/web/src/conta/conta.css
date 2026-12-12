@@ -10,6 +10,7 @@
 .conta-links { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
 .conta-botao-link { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; }
 .topo-conta {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -20,6 +21,7 @@
   text-decoration: none;
   white-space: nowrap;
 }
+.topo-conta + .topo-escola { margin-left: 0; }
 .topo-conta:hover { background: var(--nevoa); }
 .topo-conta[aria-current="page"] { background: var(--folha); color: var(--papel); }
 .caderno-entrar-link { font-weight: 800; color: var(--guara-escuro); margin-left: 0.3rem; }

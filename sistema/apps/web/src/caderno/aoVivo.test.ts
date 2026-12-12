@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pareceCompleta } from "./aoVivo";
 import { leitorDeLetra, leituraPedeEntrar, leitorDoServidor, limparTentativaServidor, registrarLeitor } from "./ia/leitura";
 
@@ -15,10 +15,22 @@ describe("conferência ao vivo enquanto digita", () => {
 });
 
 describe("caneta sem conta", () => {
+  // O Node LTS do CI não tem sessionStorage global: um de mentira, igual em qualquer versão.
+  beforeEach(() => {
+    const dados = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => dados.get(k) ?? null,
+      setItem: (k: string, v: string) => void dados.set(k, v),
+      removeItem: (k: string) => void dados.delete(k),
+      clear: () => dados.clear(),
+    });
+  });
+
   afterEach(() => {
     limparTentativaServidor();
     registrarLeitor(null);
     sessionStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("401 na leitura desliga o leitor e marca que precisa entrar (vale para a visita)", async () => {
