@@ -99,18 +99,24 @@ export async function contaPages(pedido: Request, env: AmbienteConta, buscar: ty
     .filter((c) => c.startsWith(PREFIXO_COOKIE));
   if (cookies.length) cabecalhos.set("cookie", cookies.join("; "));
 
-  let resposta: Response;
-  try {
-    resposta = await buscar(`${(env.NEON_AUTH_BASE_URL?.trim() || NEON_AUTH_BASE_URL_PADRAO).replace(/\/+$/, "")}${operacao}`, {
-      method: metodo,
-      headers: cabecalhos,
-      ...(corpo !== undefined ? { body: corpo } : {}),
-      redirect: "manual",
-      signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
-    });
-  } catch {
-    return responder(502, "LOGIN_UNAVAILABLE", "O login não respondeu agora.");
+  const alvo = `${(env.NEON_AUTH_BASE_URL?.trim() || NEON_AUTH_BASE_URL_PADRAO).replace(/\/+$/, "")}${operacao}`;
+  let resposta: Response | null = null;
+  // O banco da Neon dorme sem uso e o primeiro pedido pode falhar enquanto ele acorda: leituras tentam de novo.
+  // Entrar e sair não repetem, para não contar duas vezes.
+  for (let restam = metodo === "GET" ? 2 : 1; restam > 0 && !resposta; restam--) {
+    try {
+      resposta = await buscar(alvo, {
+        method: metodo,
+        headers: cabecalhos,
+        ...(corpo !== undefined ? { body: corpo } : {}),
+        redirect: "manual",
+        signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+      });
+    } catch (erro) {
+      console.error(JSON.stringify({ erro: "login_neon_falhou", operacao, tipo: erro instanceof Error ? erro.name : "?" }));
+    }
   }
+  if (!resposta) return responder(502, "LOGIN_UNAVAILABLE", "O login não respondeu agora.");
 
   const saida = new Headers({
     "content-type": resposta.headers.get("content-type") ?? "application/json",

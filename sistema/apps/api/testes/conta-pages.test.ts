@@ -85,4 +85,20 @@ describe("login pelo próprio site", () => {
     expect(r.status).toBe(502);
     expect(await r.text()).not.toContain("10.0.0.1");
   });
+
+  it("leitura tenta de novo enquanto o banco acorda; entrar não repete", async () => {
+    const cai = () => {
+      let n = 0;
+      return vi.fn<typeof fetch>(async () => {
+        if (n++ === 0) throw new Error("acordando");
+        return new Response("null");
+      });
+    };
+    const leitura = cai();
+    expect((await contaPages(pedir("/get-session"), env, leitura)).status).toBe(200);
+    expect(leitura).toHaveBeenCalledTimes(2);
+    const entrada = cai();
+    expect((await contaPages(entrar("203.0.113.9"), env, entrada)).status).toBe(502);
+    expect(entrada).toHaveBeenCalledTimes(1);
+  });
 });
