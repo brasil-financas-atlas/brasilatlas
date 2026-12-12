@@ -47,6 +47,7 @@ import { PROBLEMAS } from "../problemas";
 import { ComConceitos } from "../conceitos/Conceito";
 import { registrar } from "../aluno/historico";
 import { instrucaoCaneta } from "./textos";
+import { comConta, contaDisponivel } from "../conta/sessao";
 import { PAUSA_DIGITACAO_VIVO_MS, pareceCompleta } from "./aoVivo";
 import "./caderno.css";
 
@@ -951,7 +952,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   useEffect(() => {
     if (modoAtividade || !linhaDicaIA || notaDoErro === "enunciado" || !iaDeTeste()) return;
     const controle = new AbortController();
-    fetch("/v1/caderno/dica-teste", {
+    void comConta({
       method: "POST",
       headers: { "content-type": "application/json" },
       signal: controle.signal,
@@ -962,6 +963,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         tipoErro: tipoDicaIA,
       }),
     })
+      .then((init) => fetch("/v1/caderno/dica-teste", init))
       .then((r) => (r.ok ? (r.json() as Promise<{ texto: string; origem: string }>) : null))
       .then((d) => {
         if (d?.origem === "gerada") setDicaServidor({ linha: linhaDicaIA, texto: d.texto, ajuda: false });
@@ -1222,7 +1224,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             )}
             {pedeEntrar && (
               <p className="caderno-ia-status" role="status">
-                Ler a letra precisa da conta da escola. Toque numa linha e digite: a conferência é na hora.
+                Para a caneta ler a sua letra, entre com o seu e-mail (sem senha).
+                {contaDisponivel() && (
+                  <a className="caderno-entrar-link" href={`#/conta?volta=${encodeURIComponent(window.location.hash)}`}>
+                    Entrar
+                  </a>
+                )}{" "}
+                Enquanto isso, toque numa linha e digite: a conferência é na hora.
               </p>
             )}
             {lendoLinha === null && falhaLeitura && !pedeEntrar && (

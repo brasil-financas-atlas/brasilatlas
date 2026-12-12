@@ -11,6 +11,7 @@
     "testar:e2e": "tsc --noEmit && vite build && playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
+    "@neon/auth": "^0.8.2",
     "katex": "^0.19.1",
     "pdfjs-dist": "4.10.38",
     "react": "^19.3.1",

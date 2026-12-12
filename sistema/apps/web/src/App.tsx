@@ -5,6 +5,7 @@ import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
 import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
+import LinkConta from "./conta/LinkConta";
 
 /** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
@@ -40,6 +41,7 @@ function criarPaginas() {
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
     JornadaPage: lazy(() => import("./aluno/JornadaPage")),
     TrilhaPage: lazy(() => import("./trilhas/TrilhaPage")),
+    ContaPage: lazy(() => import("./conta/ContaPage")),
     TrilhasPage: lazy(() => import("./trilhas/TrilhasPage")),
     MinhaTrilhaPage: lazy(() => import("./trilhas/MinhaTrilhaPage")),
     AulaPage: lazy(() => import("./trilhas/AulaPage")),
@@ -71,6 +73,7 @@ export default function App() {
     EstudosPage,
     JornadaPage,
     TrilhaPage,
+    ContaPage,
     TrilhasPage,
     MinhaTrilhaPage,
     AulaPage,
@@ -125,6 +128,7 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <LinkConta ativo={caminho === "/conta"} />
         {!areaDoAluno && (
           <a
             className="topo-escola"
@@ -196,6 +200,8 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
+          ) : caminho === "/conta" ? (
+            <ContaPage volta={parametros.get("volta")} />
           ) : caminho === "/trilhas" ? (
             <TrilhasPage />
           ) : caminho === "/trilhas/minha" ? (

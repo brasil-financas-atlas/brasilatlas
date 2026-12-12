@@ -12,6 +12,7 @@ import { tutorIAPermitido } from "../../../api/src/jornada";
 import { objetivosDe, type ResultadoQuestao } from "../../../api/src/perguntas-iniciais";
 import { moduloPorId, temPagina, trilhaPorId } from "./trilhas";
 import type { AulaCatalogo, Modulo, Trilha } from "./tipos";
+import { comConta } from "../conta/sessao";
 
 /** Trilhas que podem compor a trilha pessoal (as de competição e as por objetivo). */
 export const TRILHAS_PESSOAIS = ["brhsic", "obecon", "mercado", "investir", "politica", "empreender", "dinheiro", "base"] as const;
@@ -275,7 +276,7 @@ export async function pedirEscolhaIA(
 ): Promise<EscolhaIA | null> {
   if (!tutorIAPermitido(perfil)) return null;
   try {
-    const r = await buscar("/v1/trilha/personalizar", {
+    const r = await buscar("/v1/trilha/personalizar", await comConta({
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
@@ -284,7 +285,7 @@ export async function pedirEscolhaIA(
         diagnostico: resultado.map((q) => ({ habilidade: q.habilidade, confere: q.confere })),
         texto: texto.slice(0, 300),
       }),
-    });
+    }));
     if (!r.ok) return null;
     const d = (await r.json()) as { escolha?: EscolhaIA | null };
     const e = d.escolha;
