@@ -25,7 +25,6 @@ export default function ContaPage({ volta }: { volta: string | null }) {
   const destino = voltaSegura(volta);
   const [etapa, setEtapa] = useState<Etapa>({ tipo: "carregando" });
   const [email, setEmail] = useState("");
-  const [autorizo, setAutorizo] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -54,7 +53,7 @@ export default function ContaPage({ volta }: { volta: string | null }) {
 
   const pedirCodigo = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (!EMAIL_VALIDO.test(email.trim()) || !autorizo) return;
+    if (!EMAIL_VALIDO.test(email.trim())) return;
     setEnviando(true);
     setErro(null);
     const r = await enviarCodigo(email);
@@ -94,7 +93,7 @@ export default function ContaPage({ volta }: { volta: string | null }) {
 
       {etapa.tipo === "email" && (
         <form className="aluno-cartao surgir" onSubmit={pedirCodigo} noValidate>
-          <p className="conta-explica">Sem senha: mandamos um código para o seu e-mail. Na primeira vez, a conta é criada.</p>
+          <p className="conta-explica">Sem senha: mandamos um código para o seu e-mail. Leva menos de um minuto.</p>
           <label className="aluno-rotulo" htmlFor="conta-email">
             Seu e-mail
           </label>
@@ -109,20 +108,18 @@ export default function ContaPage({ volta }: { volta: string | null }) {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@exemplo.com"
           />
-          <label className="conta-autorizo">
-            <input type="checkbox" checked={autorizo} onChange={(e) => setAutorizo(e.target.checked)} />
-            <span>Tenho 18 anos ou mais, ou os meus responsáveis sabem e autorizam que eu use o Brasil Atlas.</span>
-          </label>
           {erro && (
             <p className="escola-erro" role="alert">
               {erro}
             </p>
           )}
-          <button type="submit" className="aluno-botao" disabled={!EMAIL_VALIDO.test(email.trim()) || !autorizo || enviando}>
+          <button type="submit" className="aluno-botao" disabled={!EMAIL_VALIDO.test(email.trim()) || enviando}>
             {enviando ? "Enviando..." : "Receber o código"}
           </button>
           <details className="conta-privacidade">
-            <summary>O que acontece com os meus dados?</summary>
+            <summary>
+              Ao entrar, você concorda com o jeito que usamos os seus dados: o e-mail é só para entrar. <span>Ver detalhes</span>
+            </summary>
             <ul>
               <li>O e-mail serve só para você entrar. Não pedimos nome, escola nem idade.</li>
               <li>

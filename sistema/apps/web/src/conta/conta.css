@@ -2,10 +2,10 @@
 .conta-topo { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1.2rem; }
 .conta-topo .escola-titulo { margin: 0; }
 .conta-explica { margin: 0 0 0.4rem; line-height: 1.5; }
-.conta-autorizo { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; font-size: 0.95rem; line-height: 1.45; }
-.conta-autorizo input { width: 22px; height: 22px; margin-top: 0.1rem; accent-color: var(--folha); }
-.conta-privacidade { font-size: 0.9rem; }
-.conta-privacidade summary { cursor: pointer; font-weight: 700; }
+.conta-privacidade { font-size: 0.82rem; opacity: 0.85; }
+.conta-privacidade summary { cursor: pointer; font-weight: 400; list-style: none; }
+.conta-privacidade summary::-webkit-details-marker { display: none; }
+.conta-privacidade summary span { text-decoration: underline; font-weight: 700; }
 .conta-privacidade ul { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
 .conta-links { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
 .conta-botao-link { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; }

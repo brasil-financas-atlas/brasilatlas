@@ -41,10 +41,9 @@ test("entrar com código no e-mail, voltar para a aula e a IA recebe o token", a
   await page.goto(`/#/conta?volta=${encodeURIComponent("#/trilhas/aula?id=eco-2-01&t=obecon")}`, { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { level: 1, name: "Entrar com o seu e-mail" })).toBeVisible();
   await page.getByLabel("Seu e-mail").fill("aluna@exemplo.com");
-  const receber = page.getByRole("button", { name: "Receber o código" });
-  await expect(receber).toBeDisabled(); // falta a autorização
-  await page.getByLabel(/Tenho 18 anos ou mais/).check();
-  await receber.click();
+  // Sem caixa de autorização: um e-mail válido já libera o botão (a linha de dados fica discreta embaixo).
+  await expect(page.getByText(/Ao entrar, você concorda/)).toBeVisible();
+  await page.getByRole("button", { name: "Receber o código" }).click();
   await expect(page.getByText("Mandamos um código para")).toBeVisible();
   await page.getByLabel("Código de 6 números").fill("123456");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
