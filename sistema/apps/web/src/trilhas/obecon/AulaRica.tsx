@@ -151,7 +151,8 @@ function BlocoView({ b }: { b: Bloco }) {
       );
     case "tabela":
       return (
-        <div className="rica-tabela">
+        // No celular a tabela rola para o lado: com foco pelo teclado, as setas também rolam.
+        <div className="rica-tabela" tabIndex={0} role="region" aria-label={b.legenda ?? "Tabela"}>
           <table>
             {b.legenda && <caption>{b.legenda}</caption>}
             <thead>

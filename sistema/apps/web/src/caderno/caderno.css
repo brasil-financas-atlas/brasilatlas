@@ -18,6 +18,10 @@
 .caderno-sobretitulo { margin: 0 0 .35rem; color: var(--guara-escuro); font-weight: 700; }
 .caderno-cabecalho h1 { font-size: var(--t7); margin-bottom: .6rem; }
 .caderno-instrucao { margin: 0; max-width: 44rem; color: var(--folha-80); }
+.caderno-instrucao--dobra summary { cursor: pointer; list-style: none; }
+.caderno-instrucao--dobra summary::-webkit-details-marker { display: none; }
+.caderno-instrucao--dobra summary span { font-weight: 700; color: var(--folha); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.caderno-instrucao--dobra p { margin: 0.5rem 0 0; }
 .caderno-instrucao code {
   padding: .05rem .4rem;
   border-radius: 6px;
