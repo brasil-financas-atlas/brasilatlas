@@ -56,6 +56,11 @@
 .trilha-modulo__conta { margin: 0 0 .2rem; font-size: var(--t0); font-weight: 700; color: var(--folha-80); }
 .trilha-modulo__descricao { margin: .5rem 0 0; max-width: 62ch; line-height: 1.55; color: var(--folha-80); }
 
+.trilha--brhsic .trilha-titulo__brhsic,
+.trilha--brhsic .trilha-modulo--destaque h2 { color: #00AEEF; }
+.trilha--brhsic .trilha-modulo--destaque { border-color: #00AEEF; background: rgba(0, 174, 239, .08); }
+.trilha--brhsic .trilha-aba[aria-current="page"] { background: #00AEEF; }
+
 .trilha-aulas {
   list-style: none;
   margin: 1.1rem 0 0;

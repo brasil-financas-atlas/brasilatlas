@@ -1394,6 +1394,182 @@
           "perfil",
           "diagnostico"
         ]
+      },
+      "ProvaRapidaEntrada": {
+        "type": "object",
+        "properties": {
+          "materia": {
+            "type": "string",
+            "enum": [
+              "matematica",
+              "economia"
+            ]
+          },
+          "semente": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "materia",
+          "semente"
+        ]
+      },
+      "ProvaRapida": {
+        "type": "object",
+        "properties": {
+          "materia": {
+            "type": "string",
+            "enum": [
+              "matematica",
+              "economia"
+            ]
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordem": {
+                  "type": "integer"
+                },
+                "nivel": {
+                  "type": "string",
+                  "enum": [
+                    "fundamental_ii",
+                    "ensino_medio"
+                  ]
+                },
+                "tipo": {
+                  "type": "string",
+                  "enum": [
+                    "objetiva",
+                    "aberta"
+                  ]
+                },
+                "tema": {
+                  "type": "string"
+                },
+                "enunciado": {
+                  "type": "string"
+                },
+                "alternativas": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "ordem",
+                "nivel",
+                "tipo",
+                "tema",
+                "enunciado",
+                "alternativas"
+              ]
+            }
+          }
+        },
+        "required": [
+          "materia",
+          "questoes"
+        ]
+      },
+      "ProvaRapidaRespostas": {
+        "type": "object",
+        "properties": {
+          "materia": {
+            "type": "string",
+            "enum": [
+              "matematica",
+              "economia"
+            ]
+          },
+          "questoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resposta": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "id",
+                "resposta"
+              ]
+            }
+          }
+        },
+        "required": [
+          "materia",
+          "questoes"
+        ]
+      },
+      "ResultadoProvaRapida": {
+        "type": "object",
+        "properties": {
+          "acertos": {
+            "type": "integer"
+          },
+          "totalObjetivas": {
+            "enum": [
+              20
+            ],
+            "type": "number"
+          },
+          "abertasParaRevisar": {
+            "enum": [
+              5
+            ],
+            "type": "number"
+          },
+          "resultados": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "situacao": {
+                  "type": "string",
+                  "enum": [
+                    "acertou",
+                    "errou",
+                    "em_branco",
+                    "revisar"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "situacao"
+              ]
+            }
+          }
+        },
+        "required": [
+          "acertos",
+          "totalObjetivas",
+          "abertasParaRevisar",
+          "resultados"
+        ]
       }
     },
     "parameters": {}
@@ -3966,6 +4142,106 @@
           },
           "403": {
             "description": "Sem permissão",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provas-rapidas": {
+      "post": {
+        "tags": [
+          "provas"
+        ],
+        "summary": "Sorteia 20 questões objetivas e 5 abertas do banco compartilhado",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvaRapidaEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Prova sorteada sem gabarito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvaRapida"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco de questões indisponível",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provas-rapidas/resultado": {
+      "post": {
+        "tags": [
+          "provas"
+        ],
+        "summary": "Confere as questões objetivas sem armazenar as respostas",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvaRapidaRespostas"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado da prova",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoProvaRapida"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pedido inválido",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco de questões indisponível",
             "content": {
               "application/problem+json": {
                 "schema": {
