@@ -42,7 +42,12 @@ export default function ContaPage({ volta }: { volta: string | null }) {
 
   useEffect(() => {
     let vivo = true;
-    void contaAtual().then((c) => vivo && setEtapa(c ? { tipo: "dentro", email: c.email } : { tipo: "entrar" }));
+    void contaAtual().then((c) => {
+      if (!vivo) return;
+      // Já tem conta: o caderno esquece um "precisa entrar" antigo, senão "Continuar" volta para o mesmo aviso.
+      if (c) liberarLeituraAposEntrar();
+      setEtapa(c ? { tipo: "dentro", email: c.email } : { tipo: "entrar" });
+    });
     return () => {
       vivo = false;
     };

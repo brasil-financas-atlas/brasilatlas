@@ -251,7 +251,13 @@ export async function tokenDaConta(): Promise<string | null> {
   if (!contaDisponivel() || !pareceLogado()) return null;
   if (tokenGuardado && tokenGuardado.venceEm - Date.now() > 60_000) return tokenGuardado.valor;
   try {
-    const { token: valor } = await pedirToken();
+    const { status, token: valor } = await pedirToken();
+    if (status === 401) {
+      // A sessão acabou de verdade: o topo volta a mostrar "Entrar" em vez de fingir que há conta.
+      marcarLogado(false);
+      usarConexaoDoSite(false);
+      avisar();
+    }
     if (!valor) return null;
     tokenGuardado = { valor, venceEm: venceEm(valor) };
     return valor;
@@ -267,4 +273,21 @@ export async function comConta(init: RequestInit = {}): Promise<RequestInit> {
   const headers = new Headers(init.headers);
   headers.set("authorization", `Bearer ${t}`);
   return { ...init, headers };
+}
+
+/**
+ * Pedido que exige conta (ler a letra). Para quem já entrou:
+ * - token recusado é renovado uma vez antes de desistir;
+ * - login fora do ar é falha passageira (lança erro), não "entre na sua conta".
+ */
+export async function pedirComConta(buscar: typeof fetch, endereco: string, init: RequestInit): Promise<Response> {
+  const enviar = async () => {
+    const comToken = await comConta(init);
+    if (comToken === init && pareceLogado()) throw new Error("login indisponível agora");
+    return buscar(endereco, comToken);
+  };
+  const r = await enviar();
+  if (r.status !== 401 || !pareceLogado()) return r;
+  tokenGuardado = null;
+  return enviar();
 }

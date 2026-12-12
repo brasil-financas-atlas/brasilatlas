@@ -1,4 +1,4 @@
-import { comConta } from "../../conta/sessao";
+import { pedirComConta } from "../../conta/sessao";
 /* Encaixe da leitura de letra no caderno com caneta. Desligado até o servidor ligar (LEITURA_IA).
 
    Contrato: a imagem de uma linha pautada (PNG, tinta preta em fundo branco, recortada na tinta)
@@ -133,10 +133,10 @@ export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
   ): Promise<ResultadoLeituraLinha> => {
     const anteriores = (linhasAnteriores ?? []).filter((l) => l.trim()).slice(-6);
     const temContexto = Boolean(enunciado?.trim() || anteriores.length > 0);
-    const r = await buscar(
+    const r = await pedirComConta(
+      buscar,
       `/v1/caderno/leitura?tracos=${tracos}`,
-      await comConta(
-        temContexto
+      temContexto
         ? {
             method: "POST",
             credentials: "same-origin",
@@ -155,7 +155,6 @@ export function leitorDoServidor(buscar: typeof fetch = fetch): LeitorDeLetra {
             body: imagem,
             signal: sinal,
           },
-      ),
     );
     // Sem sessão ou leitura desligada no servidor: para de ler neste aparelho (o aluno digita).
     if (r.status === 401) marcarPedeEntrar();
@@ -226,7 +225,7 @@ export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetc
   ctx.drawImage(bitmap, 0, 0, tela.width, tela.height);
   bitmap.close();
   const jpeg = await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
-  const r = await buscar("/v1/caderno/pagina", await comConta({ method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg }));
+  const r = await pedirComConta(buscar, "/v1/caderno/pagina", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg });
   if (!r.ok) {
     const corpo = (await r.json().catch(() => ({}))) as { title?: string };
     throw new Error(corpo.title || "Não deu para ler a foto agora. Tente de novo.");
