@@ -104,7 +104,8 @@ export default function App() {
       </a>
       <header className="topo">
         <a className="topo-marca" href="#/" onClick={marcarBoasVindas}>
-          <img className="topo-marca__logo" src="/logo-brasil-atlas.png" alt="Brasil Atlas" width={72} height={72} />
+          <img className="topo-marca__simbolo" src="/simbolo.svg" alt="" width={36} height={36} />
+          Brasil Atlas
         </a>
         <nav className="topo-links" aria-label="Principal">
           {MENU.map((m) => (
