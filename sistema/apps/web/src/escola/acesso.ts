@@ -5,6 +5,13 @@
 
 export const COM_ESCOLAS = import.meta.env.DEV || import.meta.env.VITE_COM_ESCOLAS === "1";
 
+/**
+ * Por enquanto o site atende só alunos avulsos (conta própria em #/conta): a área da escola, a demonstração e
+ * as chamadas para professores e direção ficam escondidas. O código e as rotas continuam; para voltar a mostrar,
+ * troque para true (ou use VITE_ESCOLA_VISIVEL=1 na montagem).
+ */
+export const ESCOLA_VISIVEL = import.meta.env.VITE_ESCOLA_VISIVEL === "1";
+
 export function destinoEscola(comEscolas = COM_ESCOLAS): string {
   return comEscolas ? "#/escola" : "#/demonstracao";
 }

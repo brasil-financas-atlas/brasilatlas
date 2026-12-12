@@ -14,6 +14,7 @@ import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import BalaoIAguara from "../design/BalaoIAguara";
 import { emDemonstracao } from "../escola/estadoDemonstracao";
+import { ESCOLA_VISIVEL } from "../escola/acesso";
 import {
   enviarPerguntasPendentes,
   guardarRespostasLocais,
@@ -140,9 +141,11 @@ export default function PerguntasPage() {
             <button type="button" className="bt" onClick={() => setEtapa("perfil")}>
               Sou aluno, vamos lá
             </button>
-            <button type="button" className="bt bt--secundario" onClick={irParaInicioDoSite}>
-              Sou professor ou da escola
-            </button>
+            {ESCOLA_VISIVEL && (
+              <button type="button" className="bt bt--secundario" onClick={irParaInicioDoSite}>
+                Sou professor ou da escola
+              </button>
+            )}
           </div>
           <button type="button" className="bt bt--quieto conv-entrada__pular" onClick={irParaInicioDoSite}>
             Pular e ver o site
@@ -294,7 +297,7 @@ export default function PerguntasPage() {
   const atual = salvo!;
   const porId = new Map(DIAGNOSTICO.map((q) => [q.id, q]));
   const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
-  const podeEntrar = COM_ESCOLAS || emDemonstracao();
+  const podeEntrar = (COM_ESCOLAS && ESCOLA_VISIVEL) || emDemonstracao();
   const sintese = resumoQualitativo(atual.resultado);
 
   return (
@@ -363,12 +366,18 @@ export default function PerguntasPage() {
           <p>
             {envio === "erro"
               ? "Não deu para enviar agora. Suas respostas ficaram guardadas neste aparelho e serão enviadas na próxima entrada."
-              : "Suas respostas ficaram guardadas neste aparelho. Quando você entrar com o código do professor, elas vão para a sua conta."}
+              : podeEntrar
+                ? "Suas respostas ficaram guardadas neste aparelho. Quando você entrar com o código do professor, elas vão para a sua conta."
+                : "Suas respostas ficaram guardadas neste aparelho."}
           </p>
           <div className="perg-aviso__acoes">
-            {podeEntrar && (
+            {podeEntrar ? (
               <a className="escola-botao" href="#/aluno/entrar">
                 Entrar com código do professor
+              </a>
+            ) : (
+              <a className="escola-botao" href="#/conta?volta=%23%2Ftrilhas%2Fminha">
+                Entrar na minha conta
               </a>
             )}
             <a className="escola-botao escola-botao--secundario" href="#/">

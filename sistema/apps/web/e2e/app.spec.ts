@@ -678,3 +678,14 @@ test("#/comecar, roteiro (Passo 3 e Voltar) e banco como direção (achados 9, 1
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test("área da escola escondida: nenhuma tela do aluno leva a ela", async ({ page }) => {
+  for (const rota of ["/", "/problemas", "/trilhas", "/jornada", "/provas", "/conta", "/comecar"]) {
+    await page.goto(`/#${rota}`);
+    // Trocar só o hash não recarrega: recarregar garante que a tela conferida é a desta rota, já montada.
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.locator("h1").first(), rota).toBeVisible();
+    await expect(page.locator('a[href^="#/escola"], a[href^="#/demonstracao"], a[href="#/entrar"], a[href="#/aluno/entrar"]'), rota).toHaveCount(0);
+    await expect(page.getByText(/área da escola|sou professor/i), rota).toHaveCount(0);
+  }
+});

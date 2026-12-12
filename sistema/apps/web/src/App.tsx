@@ -3,7 +3,7 @@ import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
 import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/estadoDemonstracao";
-import { COM_ESCOLAS, destinoEscola } from "./escola/acesso";
+import { COM_ESCOLAS, destinoEscola, ESCOLA_VISIVEL } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
 import LinkConta from "./conta/LinkConta";
 
@@ -129,7 +129,7 @@ export default function App() {
           ))}
         </nav>
         <LinkConta ativo={caminho === "/conta"} />
-        {!areaDoAluno && (
+        {!areaDoAluno && ESCOLA_VISIVEL && (
           <a
             className="topo-escola"
             href={destinoEscola()}
@@ -234,7 +234,7 @@ export default function App() {
               <img className="rodape__logo" src="/marcas/brasil-atlas.svg" alt="Brasil Atlas" width={88} height={88} />
             </span>
             <p>
-              Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito para escolas públicas.
+              Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
               Nada aqui dá nota ao aluno.
             </p>
           </div>

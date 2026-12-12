@@ -4,7 +4,7 @@ import { PROBLEMAS } from "../problemas";
 import IAguara from "../design/IAguara";
 import CadernoEmAcao from "./CadernoEmAcao";
 import { useRevelar } from "../movimento";
-import { destinoAlunoEntrar, destinoEscola } from "../escola/acesso";
+import { destinoAlunoEntrar, destinoEscola, ESCOLA_VISIVEL } from "../escola/acesso";
 import "./inicio.css";
 
 /*
@@ -58,7 +58,9 @@ const PERGUNTAS: [string, string][] = [
   ["O caderno dá a resposta?", "Nunca. Ele mostra a primeira linha errada e faz uma pergunta sobre aquele tipo de erro. A resposta do professor não vai para o aparelho do aluno."],
   ["A correção é feita por inteligência artificial?", "Não. A conferência é álgebra, a mesma matemática de uma calculadora científica, por isso ela prova o erro em vez de adivinhar. A IA entra só na conversa com o IAguará, sempre avisada na tela."],
   ["Quem é o IAguará?", "Um lobo-guará do cerrado que acompanha a jornada do aluno: faz as perguntas do começo, explica a dica e comemora quando a questão fecha."],
-  ["Quanto custa?", "O caderno para praticar é grátis e não pede cadastro. Para usar com turmas, a escola é cadastrada pela equipe."],
+  ["Quanto custa?", ESCOLA_VISIVEL
+    ? "O caderno para praticar é grátis e não pede cadastro. Para usar com turmas, a escola é cadastrada pela equipe."
+    : "Nada. Digitar no caderno e ver as aulas não pede cadastro. Com uma conta grátis, a caneta lê a sua letra e o IAguará conversa com você."],
 ];
 
 export default function InicioPage() {
@@ -85,7 +87,7 @@ export default function InicioPage() {
           <div className="ap-abertura__texto">
             <h1 id="ap-titulo">Resolva no caderno. O IAguará confere cada linha.</h1>
             <p className="ap-abertura__apoio">
-              Matemática e educação financeira para a escola pública. Quando uma conta não segue da anterior, o caderno
+              Matemática, finanças e economia{ESCOLA_VISIVEL && " para a escola pública"}. Quando uma conta não segue da anterior, o caderno
               marca a linha e devolve uma pergunta. A resposta, quem acha é você.
             </p>
             <div className="ap-abertura__acoes">
@@ -107,7 +109,7 @@ export default function InicioPage() {
         <section className="ap-secao" id="ap-erros" aria-labelledby="ap-erros-titulo">
           <div className="ap-secao__cabeca">
             <h2 id="ap-erros-titulo" tabIndex={-1}>
-              Os erros que travam a turma, pegos na linha em que aconteceram
+              {ESCOLA_VISIVEL ? "Os erros que travam a turma" : "Os erros que mais travam"}, pegos na linha em que aconteceram
             </h2>
             <p>Seis dos tipos de erro que o caderno reconhece. Cada um tem a sua pergunta.</p>
           </div>
@@ -122,6 +124,7 @@ export default function InicioPage() {
           </ul>
         </section>
 
+        {ESCOLA_VISIVEL && (
         <section className="ap-secao" id="ap-publico" aria-labelledby="ap-publico-titulo">
           <div className="ap-secao__cabeca">
             <h2 id="ap-publico-titulo" tabIndex={-1}>
@@ -146,7 +149,9 @@ export default function InicioPage() {
             ))}
           </div>
         </section>
+        )}
 
+        {ESCOLA_VISIVEL && (
         <section className="ap-seguranca" id="ap-seguranca" aria-labelledby="ap-seguranca-titulo">
           <div className="ap-seguranca__dentro">
             <h2 id="ap-seguranca-titulo" tabIndex={-1}>
@@ -163,6 +168,7 @@ export default function InicioPage() {
             </ul>
           </div>
         </section>
+        )}
 
         <section className="ap-secao" id="ap-praticar" aria-labelledby="ap-praticar-titulo">
           <div className="ap-secao__cabeca ap-secao__cabeca--linha">

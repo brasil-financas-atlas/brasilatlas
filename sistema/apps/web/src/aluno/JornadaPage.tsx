@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PERFIL, valoresDe, type PerguntaPerfil } from "../../../api/src/perguntas-iniciais";
 import type { Checkin, PlanoTutor } from "../../../api/src/jornada";
+import { ESCOLA_VISIVEL } from "../escola/acesso";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import { Faixa } from "../escola/Faixa";
@@ -265,8 +266,8 @@ function Conversa({ resumo, ligado, permitido }: { resumo: ReturnType<typeof mon
       <h2 id="conversa-titulo">Conversar com o tutor</h2>
       {!permitido ? (
         <p className="jornada-ajuda">
-          A conversa com o tutor com IA é para quem está no ensino médio ou já terminou. Do 6º ao 9º ano, a IA ajuda só nas
-          atividades que o professor abrir. O plano acima é montado neste aparelho, sem IA.
+          A conversa com o tutor com IA é para quem está no ensino médio ou já terminou. Do 6º ao 9º ano,{" "}
+          {ESCOLA_VISIVEL ? "a IA ajuda só nas atividades que o professor abrir" : "ela fica desligada"}. O plano acima é montado neste aparelho, sem IA.
         </p>
       ) : !ligado ? (
         <p className="jornada-ajuda">
