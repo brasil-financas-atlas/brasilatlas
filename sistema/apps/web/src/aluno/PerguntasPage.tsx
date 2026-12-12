@@ -55,6 +55,10 @@ export function resumoQualitativo(resultado: readonly { confere: boolean }[]): {
 export default function PerguntasPage() {
   const anterior = lerRespostasLocais();
   const [etapa, setEtapa] = useState<Etapa>(anterior ? "resultado" : "inicio");
+  // As continhas e o resultado levam ao caderno: liga o verificador já, para a primeira conferência não esperar.
+  useEffect(() => {
+    if (etapa === "diagnostico" || etapa === "resultado") void import("../caderno/cas/casCliente").then((m) => m.aquecerVerificador());
+  }, [etapa]);
   const [perfil, setPerfil] = useState<Record<string, string>>(() => ({ ...(anterior?.entrada.perfil ?? {}) }));
   const [respostas, setRespostas] = useState<Record<string, string>>(() => {
     const mapa: Record<string, string> = {};
