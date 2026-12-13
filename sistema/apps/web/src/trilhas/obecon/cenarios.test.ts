@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { acaoValida, DIAGRAMAS } from "../../../../api/src/obecon/diagramas";
 import { compararAplicacoes, montanteComposto, jurosReal, acumulada } from "../diagramas/financas-modelo";
 import { CENARIOS } from "./cenarios";
+import { estadoSaldo } from "../diagramas/Reta";
+import { maxMultiplicador, mdc } from "../diagramas/Fracoes";
 
 describe("E se...? dos desenhos", () => {
   it("cada cenário usa uma ação que o desenho conhece", () => {
@@ -18,5 +20,18 @@ describe("E se...? dos desenhos", () => {
     expect(poupanca!.liquido).toBeCloseTo(0.062, 3);
     expect(cdb!.liquido).toBeCloseTo(0.0825, 4);
     expect(lci!.liquido).toBeCloseTo(0.09, 4);
+  });
+
+  it("reta e frações: as respostas batem com o desenho", () => {
+    expect(-300 + 180).toBe(-120);
+    expect(estadoSaldo(-300, 180)).toBe("dívida");
+    expect(estadoSaldo(200, -350)).toBe("dívida");
+    expect(estadoSaldo(-250, 250)).toBe("quitado");
+    expect(estadoSaldo(-100, 250)).toBe("dinheiro seu");
+    expect(mdc(30, 120)).toBe(30);
+    expect(maxMultiplicador(5)).toBe(20);
+    expect(maxMultiplicador(4)).toBeGreaterThanOrEqual(2);
+    expect((3 * 20) / (5 * 20)).toBe(0.6);
+    expect(5 / 4).toBe(1.25);
   });
 });

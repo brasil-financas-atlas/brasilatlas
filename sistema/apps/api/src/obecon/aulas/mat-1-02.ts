@@ -8,7 +8,7 @@ export const aula: AulaObecon = {
   minutosLeitura: 11,
   resumoParaIA:
     "Fração m/n divide o todo em n partes iguais (denominador, nunca zero) e pega m partes (numerador). Equivalência central: 1/4 = 0,25 = 25/100 = 25%. Frações equivalentes representam a mesma parte do todo; simplificar divide numerador e denominador pelo mesmo número (30/120 = 1/4). O todo importa: R$ 30 é 1/4 de R$ 120, mas 1/2 de R$ 60. Frações e decimais podem ser maiores que 1 (100/80 = 5/4 = 1,25). Decimais: 0,5 = 5/10 = 0,50, diferente de 0,05 = 5/100. Converter fração em decimal: dividir numerador por denominador (3/8 = 0,375; 1/3 = 0,333... dízima periódica). Fração de uma quantia: 3/5 de R$ 200 = (200/5)×3 = R$ 120 = 0,6×200. Em finanças, 8% ao ano = 8/100 = 0,08 por real. Erros comuns: confundir 0,5 com 0,05, achar que 0,68 > 0,7, arredondar dízima cedo demais e confundir o valor em reais com a fração.",
-  diagramas: ["porcentagem"],
+  diagramas: ["fracoes", "porcentagem"],
   secoes: [
     {
       titulo: "Ideia central",
@@ -50,6 +50,14 @@ export const aula: AulaObecon = {
             { texto: "O caminho contrário também vale: multiplicar cima e baixo por 25 leva ao denominador 100:", tex: "\\frac{1}{4} = \\frac{1 \\times 25}{4 \\times 25} = \\frac{25}{100}" },
             { texto: "Logo, $\\frac{30}{120}$, $\\frac{1}{4}$ e $\\frac{25}{100}$ são **frações equivalentes**: números diferentes escritos, mas a mesma fatia do total." },
           ],
+        },
+        {
+          tipo: "diagrama",
+          diagrama: "fracoes",
+          acao: "equivalentes",
+          titulo: "Experimente: a mesma fatia com outros números",
+          legenda:
+            "Deixe 1/4 e aumente o corte: 2/8, 3/12, 25/100. A faixa pintada não muda de tamanho. Depois ponha o numerador acima do denominador para ver uma fração maior que 1.",
         },
         {
           tipo: "pare",

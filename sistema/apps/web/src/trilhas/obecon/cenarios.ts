@@ -73,6 +73,16 @@ export const CENARIOS: Record<IdDiagrama, Cenario[]> = {
   balanca: [
     { pergunta: "E se fizermos a mesma coisa dos dois lados?", acao: "isolar", resposta: "A balança continua equilibrada. Tirando 3 dos dois pratos e depois dividindo os dois por 2, sobra x = 4." },
   ],
+  reta: [
+    { pergunta: "E se eu devo R$ 300 e pago R$ 180?", acao: "pagar_divida", resposta: "Pagar anda para a direita na reta: −300 + 180 = −120. Ainda falta pagar R$ 120 para chegar ao zero." },
+    { pergunta: "E se eu tenho R$ 200 e gasto R$ 350?", acao: "gastar_alem", resposta: "Gastar anda para a esquerda e passa do zero: 200 − 350 = −150. Agora você deve R$ 150." },
+    { pergunta: "E se eu pagar a dívida inteira?", acao: "quitar", resposta: "−250 + 250 = 0. Zero é quitado: não deve nada, mas também não sobra nada." },
+  ],
+  fracoes: [
+    { pergunta: "E se eu cortar cada quarto ao meio?", acao: "equivalentes", resposta: "1/4 vira 2/8: o dobro de pedaços, cada um com metade do tamanho. A parte pintada não muda, e as duas valem 0,25." },
+    { pergunta: "E se eu quiser 3/5 em porcentagem?", acao: "decimal_porcentagem", resposta: "Cortando cada quinto em 20 pedaços, 3/5 vira 60/100: 0,6, ou 60%." },
+    { pergunta: "E se o numerador for maior que o denominador?", acao: "maior_que_um", resposta: "5/4 precisa de mais de um todo: um inteiro (4/4) e mais um quarto. Vale 1,25, ou 125%." },
+  ],
   investimentos: [
     { pergunta: "E se compararmos por 1 ano, com CDI de 10%?", acao: "comparar", resposta: "Depois do imposto: a poupança rende cerca de 6,2%, o CDB a 100% do CDI cerca de 8,25% e a LCI a 90% do CDI cerca de 9%, sem imposto. Taxas de exemplo, não as de hoje." },
     { pergunta: "E se o dinheiro ficar aplicado mais tempo?", acao: "prazo_ir", resposta: "O imposto de renda do CDB cai com o prazo: 22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% depois. A LCI continua isenta para pessoa física." },

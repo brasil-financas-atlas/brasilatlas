@@ -8,7 +8,7 @@ export const aula: AulaObecon = {
   minutosLeitura: 13,
   resumoParaIA:
     "Cada operação responde a uma pergunta sobre dinheiro: soma junta entradas ou saídas; subtração tira (o que sobra) ou compara (diferença, base de toda variação); multiplicação repete somas (gasto pequeno recorrente vira valor grande; aportes mensais constroem patrimônio); divisão reparte, mede quantas vezes cabe (meses até uma meta) e cria taxa (rendimento/capital, que compara tamanhos diferentes: R$ 80 em R$ 1.000 é 8%). Ordem das operações: parênteses, depois × e ÷, por último + e − (1.000 + 1.000 × 0,10 = 1.100, não 200). Negativos são dívida; zero é quitado; pagar dívida avança para a direita na reta (−300 + 180 = −120). Erros comuns: somar antes de multiplicar, olhar reais sem taxa, ignorar gasto repetido, achar que \"sem juros\" significa o mesmo preço do à vista.",
-  diagramas: ["porcentagem"],
+  diagramas: ["porcentagem", "reta"],
   secoes: [
     {
       titulo: "Ideia central",
@@ -146,6 +146,14 @@ export const aula: AulaObecon = {
             { texto: "Quem deve R$ 300 e paga R$ 180 ainda fica devendo:", tex: "-300 + 180 = -120" },
             { texto: "Chegar ao zero quita a dívida, mas ainda não é o mesmo que ter dinheiro sobrando." },
           ],
+        },
+        {
+          tipo: "diagrama",
+          diagrama: "reta",
+          acao: "pagar_divida",
+          titulo: "Experimente: o saldo andando na reta",
+          legenda:
+            "Comece em −R$ 300 e pague R$ 180: o ponto anda para a direita, mas para antes do zero. Depois troque para \"Sai (gasto)\", comece em R$ 200 e gaste R$ 350: o ponto atravessa o zero e vira dívida.",
         },
         {
           tipo: "pare",

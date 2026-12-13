@@ -3,7 +3,7 @@
  * A IA só escolhe um id daqui; o aplicativo desenha. Id fora da lista é descartado pelo código.
  */
 
-export const DIAGRAMAS = ["mercado", "jogo", "limoes", "prospect", "lorenz", "pib", "selic", "bens", "equilibrio", "juros", "inflacao", "porcentagem", "balanca", "investimentos"] as const;
+export const DIAGRAMAS = ["mercado", "jogo", "limoes", "prospect", "lorenz", "pib", "selic", "bens", "equilibrio", "juros", "inflacao", "porcentagem", "balanca", "investimentos", "reta", "fracoes"] as const;
 export type IdDiagrama = (typeof DIAGRAMAS)[number];
 
 /** Ações por desenho. A primeira é o estado neutro. */
@@ -34,6 +34,8 @@ export const ACOES_POR_DIAGRAMA = {
   porcentagem: ["parte_do_todo", "aumento_desconto", "descontos_sucessivos"],
   balanca: ["equacao", "isolar"],
   investimentos: ["comparar", "prazo_ir"],
+  reta: ["pagar_divida", "gastar_alem", "quitar"],
+  fracoes: ["equivalentes", "decimal_porcentagem", "maior_que_um"],
 } as const satisfies Record<IdDiagrama, readonly string[]>;
 
 export type AcaoDiagrama = (typeof ACOES_POR_DIAGRAMA)[IdDiagrama][number];
@@ -71,4 +73,8 @@ export const DESCRICAO_DIAGRAMAS: Record<IdDiagrama, string> = {
     "equação como balança de dois pratos: o que se faz num lado se faz no outro. Ações: equacao (2x + 3 = 11); isolar (passo a passo: tira 3 dos dois lados, divide por 2, x = 4)",
   investimentos:
     "comparação de aplicações com taxas de exemplo (CDI de 10% ao ano): poupança (regra de hoje: 0,5% ao mês se a Selic passa de 8,5%, senão 70% da Selic; sem a TR), CDB a 100% do CDI com imposto de renda e LCI isenta a 90% do CDI. Ações: comparar (1 ano); prazo_ir (tabela regressiva do imposto: 22,5% até 180 dias, 20% até 360, 17,5% até 720, 15% acima)",
+  reta:
+    "reta numérica do saldo: à esquerda do zero é dívida, à direita é dinheiro seu; entrar dinheiro anda para a direita, gastar anda para a esquerda. Ações: pagar_divida (deve R$ 300 e paga R$ 180: -300 + 180 = -120, ainda deve); gastar_alem (tem R$ 200 e gasta R$ 350: fica devendo R$ 150); quitar (deve R$ 250 e paga R$ 250: zero, quitado)",
+  fracoes:
+    "barras de frações equivalentes: o mesmo todo dividido em partes e cada parte cortada em pedaços, com decimal e porcentagem. Ações: equivalentes (1/4 = 2/8 = 0,25); decimal_porcentagem (3/5 = 60/100 = 0,6 = 60%); maior_que_um (5/4: um todo inteiro mais um quarto)",
 };
