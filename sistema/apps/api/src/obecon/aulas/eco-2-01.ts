@@ -151,6 +151,15 @@ export const aula: AulaObecon = {
             "O frio aumenta a vontade de tomar café (demanda para a direita). A geada queima parte da safra (oferta para a esquerda). Os dois efeitos empurram o preço **para cima**, então o preço sobe com certeza. Já a quantidade é puxada para cima pela demanda e para baixo pela oferta: **sem saber os tamanhos, não dá para dizer**.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Se uma tecnologia barateia a produção de pão (oferta sobe) e, ao mesmo tempo, a renda cai fazendo as pessoas comprarem menos pão (demanda cai), o que acontece com certeza?",
+          opcoes: [
+            { texto: "O preço cai, e a quantidade fica indeterminada", certa: true, porQue: "Tanto oferta maior quanto demanda menor empurram o preço para baixo; já na quantidade, elas puxam em sentidos opostos." },
+            { texto: "A quantidade cai, e o preço fica indeterminado", porQue: "Demanda menor reduz a quantidade, mas oferta maior aumenta a quantidade: quem fica indeterminada é a quantidade, não o preço." },
+            { texto: "Preço e quantidade caem com certeza", porQue: "Quando duas curvas se deslocam ao mesmo tempo, uma das duas variáveis sempre depende de qual deslocamento foi maior." },
+          ],
+        },
       ],
     },
     {
@@ -315,6 +324,45 @@ export const aula: AulaObecon = {
         "O preço que mudou é o da gasolina, não o dos carros. Então nada de movimento ao longo da curva: as curvas de demanda dos carros se deslocam.",
         "Carro a gasolina e gasolina são **complementares**: a demanda por esse carro vai para a **esquerda**.",
         "Carro elétrico é **substituto** do carro a gasolina: a demanda por ele vai para a **direita**. Alternativa **C**.",
+      ],
+    },
+    {
+      id: "eco-2-01-x4",
+      enunciado: [
+        "Uma nova máquina de colheita reduz pela metade o custo de produzir milho no Mato Grosso, sem mudar os gostos nem a renda dos compradores.",
+        "No mercado de milho, o que tende a acontecer no novo equilíbrio?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "A oferta se desloca para a direita; o preço cai e a quantidade vendida sobe.", porQue: "Isso. Custo menor aumenta a oferta (curva para a direita), baixando o preço de equilíbrio e ampliando a quantidade negociada." },
+        { letra: "B", texto: "A demanda se desloca para a direita; preço e quantidade sobem.", porQue: "A máquina mexe com o custo de quem produz (oferta), não com a disposição de quem compra (demanda)." },
+        { letra: "C", texto: "A oferta se desloca para a esquerda; o preço sobe e a quantidade cai.", porQue: "Custo menor facilita produzir mais a cada preço: a oferta vai para a direita, não para a esquerda." },
+        { letra: "D", texto: "A oferta sobe e a demanda também sobe, deixando o preço indeterminado.", porQue: "Quando o preço do milho cai, anda-se ao longo da curva de demanda (sobe a quantidade demandada), mas a curva de demanda não se desloca." },
+        { letra: "E", texto: "Nada muda no equilíbrio, pois a máquina só altera o lucro das fazendas.", porQue: "Com custo menor, mais milho é ofertado a cada preço, pressionando o preço para baixo até um novo encontro com a demanda." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Tecnologia que reduz custo de produção mexe com quem vende: a curva de **oferta** vai para a **direita**.",
+        "Com a demanda parada, o novo encontro acontece num preço menor e numa quantidade maior. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-2-01-x5",
+      enunciado: [
+        "Num mercado de marmitas de um bairro, $Q_d = 150 - 5P$ e $Q_s = 30 + 10P$, com $P$ em reais e $Q$ em marmitas por dia.",
+        "Se um restaurante tenta vender a R$ 10, qual é o equilíbrio desse mercado e o que acontece ao preço de R$ 10?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Equilíbrio em R$ 8 e 110 marmitas; a R$ 10 sobram 30 marmitas.", porQue: "Isso. $150 - 5P = 30 + 10P \\Rightarrow P = 8, Q = 110$. A R$ 10, $Q_d = 100$ e $Q_s = 130$: sobram 30 marmitas." },
+        { letra: "B", texto: "Equilíbrio em R$ 8 e 110 marmitas; a R$ 10 faltam 30 marmitas.", porQue: "O equilíbrio está certo, mas R$ 10 fica *acima* de R$ 8: acima do equilíbrio há sobra (excesso de oferta), não falta." },
+        { letra: "C", texto: "Equilíbrio em R$ 12 e 90 marmitas; a R$ 10 faltam 30 marmitas.", porQue: "Ao igualar, soma-se $5P + 10P = 15P$, dando $120 / 15 = 8$, e não $120 / 10 = 12$." },
+        { letra: "D", texto: "Equilíbrio em R$ 8 e 110 marmitas; a R$ 10 sobram 20 marmitas.", porQue: "Substitua $P = 10$ nas duas curvas: $Q_d = 100$ e $Q_s = 130$; a diferença é $130 - 100 = 30$, não 20." },
+        { letra: "E", texto: "Equilíbrio em R$ 10 e 100 marmitas; não há sobra nem falta.", porQue: "A R$ 10, $Q_d = 100$, mas $Q_s = 30 + 100 = 130$: os dois lados não coincidem." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Equilíbrio: $150 - 5P = 30 + 10P \\Rightarrow 120 = 15P \\Rightarrow P = 8$ reais e $Q = 150 - 5 \\cdot 8 = 110$ marmitas.",
+        "Ao preço de R$ 10 (acima do equilíbrio): $Q_d = 150 - 50 = 100$ e $Q_s = 30 + 100 = 130$.",
+        "Como $Q_s > Q_d$, há excesso de oferta (sobra) de $130 - 100 = 30$ marmitas por dia. Alternativa **A**.",
       ],
     },
   ],
