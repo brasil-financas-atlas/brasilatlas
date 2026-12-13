@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "O modelo de escolha racional supõe gente que calcula tudo. Gente de verdade usa atalhos, e esses atalhos erram de formas previsíveis. A economia comportamental estuda esses erros e como desenhar escolhas que ajudem as pessoas sem proibir nada.",
   minutosLeitura: 15,
   resumoParaIA:
-    "Racionalidade limitada (Herbert Simon): as pessoas usam heurísticas, atalhos que erram de forma sistemática. Vieses: custo afundado (continuar por causa do que já gastou), ancoragem (preso ao primeiro número), falácia do jogador (achar que o aleatório 'compensa'), viés de confirmação, efeito manada, viés do presente (preferir agora mesmo perdendo depois), excesso de confiança, enquadramento (mesma escolha apresentada de jeitos diferentes), contabilidade mental, efeito dotação. Teoria da perspectiva (Kahneman e Tversky): valor medido contra um ponto de referência, perdas pesam cerca de 2 vezes mais que ganhos (aversão à perda), sensibilidade decrescente. Exemplo: aposta 50% ganhar 120 e 50% perder 80 tem valor esperado +20, mas com aversão à perda de 2 vira 60 - 80 = -20 e é recusada. Nudge (Thaler e Sunstein): mudar a arquitetura da escolha sem proibir nem mudar preço, como a opção padrão. Nobel: Kahneman 2002, Thaler 2017.",
+    "Racionalidade limitada (Herbert Simon): pessoas usam heurísticas, atalhos que erram de forma sistemática. Vieses: custo afundado (continuar pelo que já gastou), ancoragem (preso ao primeiro número), falácia do jogador, viés de confirmação, efeito manada, viés do presente, excesso de confiança, enquadramento, contabilidade mental, efeito dotação. Teoria da perspectiva (Kahneman e Tversky): ponto de referência, perdas pesam ~2x mais que ganhos (aversão à perda), sensibilidade decrescente. Exemplo: aposta 50% ganhar 120 e 50% perder 80 tem valor esperado +20, mas com aversão à perda 2 vira 60 - 80 = -20 e é recusada. Nudge (Thaler e Sunstein): muda a arquitetura da escolha sem proibir nem mudar preço (opção padrão). Nobel: Kahneman 2002, Thaler 2017.",
   diagramas: ["prospect"],
   secoes: [
     {
@@ -133,6 +133,15 @@ export const aula: AulaObecon = {
             "Proibir refrigerante na escola é regra. Cobrar imposto sobre açúcar é mudar preço. Nudge mantém todas as opções abertas e com o mesmo custo. Uma crítica comum: quem decide para que lado empurrar? Por isso os defensores pedem que todo nudge seja transparente e fácil de recusar.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Uma cantina escolar coloca frutas na altura dos olhos e doces na prateleira mais baixa, sem mudar o preço de nada nem proibir os doces. Isso é um nudge?",
+          opcoes: [
+            { texto: "Sim: muda a arquitetura da escolha sem proibir nem alterar preços", certa: true, porQue: "Todas as opções continuam disponíveis pelo mesmo preço; muda apenas a facilidade de acesso." },
+            { texto: "Não, porque influencia a decisão do aluno", porQue: "Influenciar de forma transparente mantendo a liberdade de escolha é justamente a definição de nudge." },
+            { texto: "Não, porque nudge só existe em planos de previdência", porQue: "Nudges aparecem em alimentação, contas de luz, lembretes de boletos, saúde e finanças pessoais." },
+          ],
+        },
       ],
     },
     {
@@ -232,6 +241,44 @@ export const aula: AulaObecon = {
       resolucao: [
         "Nudge muda a arquitetura da escolha sem proibir e sem mudar custos.",
         "A adesão automática com saída livre faz exatamente isso: aproveita a inércia e o viés do presente a favor do servidor. Num estudo clássico com uma empresa americana (Madrian e Shea, 2001), a participação de novos funcionários passou de cerca de 37% para cerca de 86%. Alternativa **C**.",
+      ],
+    },
+    {
+      id: "eco-5-01-x4",
+      enunciado: [
+        "Depois de uma moeda honesta cair \"cara\" seis vezes seguidas, um jogador aposta tudo em \"coroa\" dizendo: \"agora tem que sair coroa para compensar\".",
+        "Qual viés explica esse raciocínio?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Falácia do jogador.", porQue: "Isso. A moeda não tem memória: a chance de coroa na sétima jogada continua exatamente 50%." },
+        { letra: "B", texto: "Efeito manada.", porQue: "Efeito manada é seguir o que a maioria faz; aqui o erro é achar que eventos aleatórios independentes se compensam." },
+        { letra: "C", texto: "Contabilidade mental.", porQue: "Contabilidade mental é separar o dinheiro em \"potes\" diferentes conforme a origem." },
+        { letra: "D", texto: "Efeito dotação.", porQue: "Efeito dotação é pedir mais para vender algo que já é seu do que você pagaria para comprar." },
+        { letra: "E", texto: "Viés do presente.", porQue: "Viés do presente é dar peso exagerado ao agora em relação ao futuro, como adiar começar a poupar." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Jogadas de uma moeda honesta são independentes: o passado não altera a probabilidade da próxima jogada (continua 50% para cada lado).",
+        "Acreditar que o acaso precisa \"compensar\" uma sequência é a **falácia do jogador**. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-5-01-x5",
+      enunciado: [
+        "Dois investidores têm a mesma ação na carteira. Ela caiu 30% desde a compra, e os fundamentos da empresa pioraram. Mesmo achando que existe outra aplicação melhor hoje, ambos seguram a ação dizendo \"só vendo quando voltar ao preço que eu paguei, para não ter prejuízo\".",
+        "Quais conceitos da economia comportamental explicam melhor essa atitude?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Ponto de referência e efeito disposição (ligado à aversão à perda).", porQue: "Isso. O preço de compra vira o ponto de referência; vender abaixo dele realiza a perda dolorosa, levando o investidor a segurar perdedoras." },
+        { letra: "B", texto: "Excesso de confiança e nudge.", porQue: "Não há arquitetura de escolha desenhada por terceiros (nudge) na decisão de esperar o preço voltar." },
+        { letra: "C", texto: "Enquadramento e efeito manada.", porQue: "O investidor não está seguindo uma multidão; está preso ao próprio preço de compra como ponto de referência." },
+        { letra: "D", texto: "Racionalidade perfeita, pois enquanto não vende o prejuízo não existe.", porQue: "A queda já reduziu o patrimônio: o custo de oportunidade de deixar o dinheiro parado numa ação ruim é real, venda ou não." },
+        { letra: "E", texto: "Falácia do jogador e contabilidade mental apenas.", porQue: "O mecanismo central descrito (recusar realizar perda abaixo do preço de compra) é o efeito disposição, impulsionado pela aversão à perda e pelo ponto de referência." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Na teoria da perspectiva, o preço pago vira o **ponto de referência**. Vender abaixo dele significa assumir uma perda, que dói cerca de duas vezes mais que um ganho equivalente.",
+        "Nas finanças, a tendência de segurar ativos que caíram e vender cedo os que subiram é o **efeito disposição**. Alternativa **A**.",
       ],
     },
   ],
