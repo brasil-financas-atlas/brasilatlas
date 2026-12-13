@@ -542,6 +542,8 @@ export interface RegistroIA {
   tentativas?: number;
   /** Motivo de recusa do filtro da dica (somente código curto, nunca texto do aluno). */
   recusa?: string;
+  /** Tokens de entrada lidos do cache de prompt (para conferir que o cache funciona). */
+  cacheLido?: number;
   /** Por que cada motor falhou ("modelo=motivo", ver falha.ts); nunca a mensagem crua. */
   falhas?: string[];
 }
@@ -560,6 +562,7 @@ export function registrarChamadaIA(reg: RegistroIA): void {
       ...(reg.estimado ? { estimado: true } : {}),
       ...(reg.reserva ? { reserva: true } : {}),
       ...(reg.tentativas && reg.tentativas > 1 ? { tentativas: reg.tentativas } : {}),
+      ...(reg.cacheLido ? { cacheLido: reg.cacheLido } : {}),
       ...(reg.recusa ? { recusa: reg.recusa } : {}),
       ...(reg.falhas?.length ? { falhas: reg.falhas } : {}),
     }),

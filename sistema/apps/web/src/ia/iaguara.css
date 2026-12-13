@@ -1,0 +1,109 @@
+/* O IAguará do canto da tela: botão e painel de conversa (ver PainelIAguara.tsx). */
+
+.iaguara-canto { display: contents; }
+/* Espaço no fim da página para o botão não cobrir o rodapé. */
+#raiz:has(.iaguara-canto) .rodape { padding-bottom: 5.5rem; }
+
+.iaguara-botao {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 44;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 52px;
+  padding: .35rem 1.1rem .35rem .4rem;
+  border: 2px solid var(--folha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 var(--sola) 0 var(--folha);
+  cursor: pointer;
+  transition: transform .12s ease-out, box-shadow .12s ease-out;
+}
+.iaguara-botao[hidden] { display: none; }
+.iaguara-botao:hover { background: var(--capim-claro); }
+.iaguara-botao:active { transform: translateY(var(--sola)); box-shadow: 0 0 0 var(--folha); }
+.iaguara-botao__avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--nevoa); }
+
+.iaguara-painel {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 46;
+  display: flex;
+  flex-direction: column;
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100dvh - 2rem));
+  padding: 1rem 1.1rem .8rem;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+  box-shadow: var(--sola) var(--sola) 0 var(--folha);
+  animation: iaguara-entrar .2s cubic-bezier(.2, .7, .2, 1) both;
+}
+.iaguara-painel__topo { display: flex; align-items: center; gap: .7rem; padding-bottom: .7rem; border-bottom: 2px solid var(--linha); }
+.iaguara-painel__topo > div { flex: 1; min-width: 0; }
+.iaguara-painel h2 { margin: 0; font-size: var(--t2); }
+.iaguara-painel__sobre { margin: .1rem 0 0; overflow: hidden; color: var(--folha-80); font-size: var(--t-1); text-overflow: ellipsis; white-space: nowrap; }
+.iaguara-fechar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--linha);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--folha);
+  cursor: pointer;
+}
+.iaguara-fechar:hover { border-color: var(--folha); }
+.iaguara-painel .jornada-ajuda { margin: .9rem 0 .4rem; }
+.iaguara-trocas { flex: 1; min-height: 6rem; max-height: none; margin: .8rem 0 .6rem; overscroll-behavior: contain; }
+.iaguara-trocas .jornada-troca { max-width: 92%; font-size: var(--t0); }
+.iaguara-sugestoes { margin-bottom: .6rem; }
+.iaguara-sugestoes button { padding: .35rem .75rem; font-size: var(--t-1); }
+.iaguara-form { flex-direction: row !important; align-items: flex-end !important; }
+.iaguara-form textarea { resize: none; }
+.iaguara-form .escola-botao { flex: none; min-width: 48px; min-height: 48px; justify-content: center; padding: 0; }
+.iaguara-nota { margin: .5rem 0 0; color: var(--folha-60); font-size: var(--t-1); }
+
+@keyframes iaguara-entrar {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Celular e tablet: o menu é uma barra fixa embaixo (base.css), o botão e o painel ficam acima dela. */
+@media (max-width: 860px) {
+  .iaguara-botao,
+  .iaguara-painel { bottom: calc(66px + .75rem + env(safe-area-inset-bottom)); }
+  .iaguara-painel { max-height: calc(100dvh - 66px - 2rem); }
+}
+
+@media (max-width: 640px) {
+  .iaguara-botao { padding-right: .9rem; font-size: var(--t0); }
+  .iaguara-painel {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 55;
+    width: auto;
+    max-height: 78dvh;
+    padding-bottom: max(.8rem, env(safe-area-inset-bottom));
+    border-width: 2px 0 0;
+    border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
+    box-shadow: 0 -6px 0 rgba(18, 58, 44, .12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iaguara-painel { animation: none; }
+  .iaguara-botao { transition: none; }
+}
+
+@media print {
+  .iaguara-botao, .iaguara-painel { display: none !important; }
+}

@@ -344,7 +344,7 @@ export async function aulaClaude(cliente: Anthropic, modelo: string, p: PedidoAu
     {
       model: modelo,
       max_tokens: 1500,
-      system: INSTRUCOES_AULA,
+      system: [{ type: "text", text: INSTRUCOES_AULA, cache_control: { type: "ephemeral" } }],
       ...rapido,
       output_config: { ...(rapido.output_config ?? {}), format: zodOutputFormat(SaidaAula) },
       messages: [{ role: "user", content: montarMensagemAula(p) }],

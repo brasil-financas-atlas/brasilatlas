@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import IAguara from "../design/IAguara";
+import { useFonteIA } from "../ia/contexto";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Icone from "./Icone";
@@ -893,6 +894,14 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
   const primeiroErro = visto?.primeiro_erro ?? null;
   const erroPendenteIdx = useMemo(() => linhaComErroPendente(visto, leiturasCaneta), [visto, leiturasCaneta]);
   const primeiroErroVisivel = erroPendenteIdx !== null ? null : primeiroErro;
+
+  // O IAguará do canto da tela lê o caderno na hora da pergunta: enunciado, linhas e o erro marcado (nunca o gabarito).
+  const naTela = useRef({ enunciado, linhas, linhaErro: primeiroErroVisivel, erro: visto?.tipo_erro ?? null });
+  naTela.current = { enunciado: enunciadoAtual ?? "", linhas, linhaErro: primeiroErroVisivel, erro: primeiroErroVisivel ? (visto?.tipo_erro ?? null) : null };
+  useFonteIA(
+    modoAtividade ? null : { tipo: "caderno", titulo: problema?.tema ?? "caderno livre", ler: () => ({ ...naTela.current }) },
+    `${modoAtividade ? "atividade" : (problema?.id ?? "livre")}`,
+  );
 
   // Se o aluno não clicar em Sim nem Corrigir em alguns segundos, o erro pendente aparece sozinho.
   useEffect(() => {

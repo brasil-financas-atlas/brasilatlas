@@ -5,6 +5,7 @@ import { Faixa } from "../escola/Faixa";
 import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
 import DuvidaAula from "./DuvidaAula";
+import { useFonteIA } from "../ia/contexto";
 import TrilhaLateral from "./TrilhaLateral";
 import { minhaComoTrilha } from "./minha";
 import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
@@ -107,6 +108,8 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
   const trilha = minha && achada && minha.modulos.includes(achada.modulo.id) ? minha : trilhaDaAula(id ?? "", trilhaId);
   const rica = achada?.aula.formato === "rica" ? aulaObecon(achada.aula.id) : undefined;
   const [estudadas, setEstudadas] = useState(() => lerEstudadas());
+  // O IAguará do canto da tela sabe qual aula está aberta (o servidor manda o texto dela ao tutor).
+  useFonteIA(achada ? { tipo: "aula", aula: achada.aula.id, titulo: achada.aula.titulo } : null, achada?.aula.id ?? "");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -158,7 +161,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
       )}
 
       {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
-      {!rica && <DuvidaAula id={aula.id} titulo={aula.titulo} />}
+      {!rica && <DuvidaAula titulo={aula.titulo} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

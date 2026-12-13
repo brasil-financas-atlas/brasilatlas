@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type MouseEvent } from "react";
 import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
@@ -48,6 +48,9 @@ function criarPaginas() {
   };
 }
 
+// O IAguará do canto da tela. Se o pedaço não carregar (rede caiu), a página segue sem ele.
+const PainelIAguara = lazy<ComponentType>(() => import("./ia/PainelIAguara").catch(() => ({ default: () => null })));
+
 export default function App() {
   const { caminho, parametros } = useRota();
   const [tentativa, setTentativa] = useState(0);
@@ -88,6 +91,9 @@ export default function App() {
   useEffect(() => {
     if (levaAoCaderno) void import("./caderno/cas/casCliente").then((m) => m.aquecerVerificador());
   }, [levaAoCaderno]);
+
+  // Páginas de estudo do aluno. Fora: a jornada (já tem a conversa), a atividade do professor e a demonstração.
+  const comIAguara = !emAtividade && !emDemonstracao() && /^\/(trilhas|trilha-|caderno|problemas|conceitos|estudos)/.test(caminho);
 
   useEffect(() => {
     if (primeiraVisita) window.location.hash = "#/comecar";
@@ -235,6 +241,11 @@ export default function App() {
           )}
         </Suspense>
       </ErroRota>
+      {comIAguara && (
+        <Suspense fallback={null}>
+          <PainelIAguara />
+        </Suspense>
+      )}
       {!emAtividade && (
         <footer className="rodape">
           <div className="rodape__dentro">
