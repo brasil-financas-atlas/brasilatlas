@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "Quando uma empresa compra outra, abre o capital na bolsa ou pega emprestado bilhões no mercado, há um banco de investimento no meio. É o famoso IB (de investment banking): o que ele faz, como ganha dinheiro e o que estudar para trabalhar lá.",
   minutosLeitura: 15,
   resumoParaIA:
-    "Banco comercial guarda depósitos e empresta; banco de investimento assessora empresas em operações grandes e ganha comissões. Áreas: fusões e aquisições (M&A: assessora quem compra ou vende uma empresa), mercado de capitais de ações (ECM: abertura de capital, IPO, e novas ofertas), mercado de capitais de dívida (DCM: debêntures e outros títulos), e, separadas por barreira de informação, vendas, mesa de operações e research. Oferta primária: ações novas, o dinheiro vai para a empresa e os sócios são diluídos. Oferta secundária: sócios vendem as próprias ações, o dinheiro vai para eles. Exemplo: empresa com 400 milhões de ações emite 100 milhões a R$ 20: capta R$ 2 bilhões, passa a ter 500 milhões de ações, quem tinha 100% fica com 80%. Usar informação privilegiada para negociar é crime. Carreira: estágio na faculdade, analista, associado, vice-presidente, diretor; pede contabilidade, valuation, Excel, comunicação e muitas horas.",
+    "Banco comercial guarda depósitos e empresta; banco de investimento assessora empresas em operações grandes e ganha comissão. Áreas: M&A (fusões e aquisições), ECM (ações, IPO), DCM (dívida, debêntures) e, separadas por barreira de informação, vendas, mesa e research. Oferta primária: ações novas, dinheiro vai para a empresa, sócios são diluídos. Secundária: sócios vendem ações próprias e ficam com o dinheiro. Exemplo: 400 milhões de ações + 100 milhões novas a R$ 20 -> capta R$ 2 bilhões, total 500 milhões, fundadores ficam com 80%. Usar informação privilegiada é crime. Carreira: estágio, analista, associado, VP, diretor; exige contabilidade, valuation, Excel e clareza.",
   diagramas: [],
   secoes: [
     {
@@ -226,6 +226,45 @@ export const aula: AulaObecon = {
       resolucao: [
         "A informação (compra por preço acima do atual) era relevante e ainda não era pública.",
         "Negociar com ela, ou repassá-la a quem negocia, é uso de informação privilegiada, crime no Brasil. É para evitar isso que existe a barreira de informação entre as áreas. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "car-1-01-x4",
+      enunciado: [
+        "Num processo de aquisição de uma empresa, depois de assinar a proposta preliminar, o comprador recebe acesso aos contratos, balanços e processos judiciais da empresa para conferir se os números informados são verdadeiros.",
+        "Qual é o nome dessa etapa e qual conceito explica o ganho esperado ao juntar duas empresas para cortar custos repetidos?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Diligência (due diligence) e sinergia.", porQue: "Isso. A diligência confere os livros e riscos antes do contrato final; sinergia é o ganho de juntar as duas empresas além da soma separada." },
+        { letra: "B", texto: "IPO e oferta secundária.", porQue: "IPO e oferta secundária são operações de venda de ações na bolsa (ECM), não etapas de uma aquisição privada." },
+        { letra: "C", texto: "Research e diluição.", porQue: "Research publica relatórios para investidores; diluição é a redução da fatia percentual dos sócios quando se emitem ações novas." },
+        { letra: "D", texto: "Muralha da China e comissão.", porQue: "A muralha da China é a barreira de informação entre áreas do banco, não a auditoria feita pelo comprador." },
+        { letra: "E", texto: "Valuation e banco comercial.", porQue: "Valuation é a estimativa de quanto a empresa vale antes das propostas; conferir os livros depois da escolha do comprador é a diligência." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Conferir contratos, balanços e passivos antes de fechar a compra é a **diligência (*due diligence*)**.",
+        "Quando juntar as duas empresas reduz custos repetidos ou aumenta receitas além da soma das partes, falamos em **sinergia**. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "car-1-01-x5",
+      enunciado: [
+        "Uma startup de logística com 200 milhões de ações (todas dos fundadores) faz um IPO vendendo apenas **ações novas**: 50 milhões de ações a R$ 16 cada. O banco de investimento cobra comissão de 4% sobre o valor captado.",
+        "Quanto a empresa capta bruto, quanto o banco recebe de comissão e com qual porcentagem das ações os fundadores ficam após o IPO?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 800 milhões; R$ 32 milhões; 80%.", porQue: "Isso. Captação: $50\\text{ mi} \\times 16 = 800$ milhões; comissão: $4\\%$ de 800 = 32 milhões; fatia: $200 / (200 + 50) = 200 / 250 = 80\\%$." },
+        { letra: "B", texto: "R$ 800 milhões; R$ 32 milhões; 75%.", porQue: "Você calculou $1 - 50/200 = 75\\%$, esquecendo que o total de ações subiu para $200 + 50 = 250$ milhões ($200 / 250 = 80\\%$)." },
+        { letra: "C", texto: "R$ 3,2 bilhões; R$ 128 milhões; 80%.", porQue: "R$ 3,2 bilhões ($200\\text{ mi} \\times 16$) é o valor das ações dos fundadores, não o valor captado na oferta das 50 milhões de ações novas." },
+        { letra: "D", texto: "R$ 800 milhões; R$ 128 milhões; 80%.", porQue: "A comissão de 4% incide sobre o valor da oferta (R$ 800 milhões -> R$ 32 milhões), não sobre o valor de mercado total da empresa." },
+        { letra: "E", texto: "R$ 800 milhões; R$ 32 milhões; 100%.", porQue: "Como foram criadas 50 milhões de ações novas (oferta primária), os fundadores são diluídos de 100% para 80%." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Valor bruto captado (oferta primária): $50 \\text{ milhões} \\times 16 = 800$ milhões de reais.",
+        "Comissão do banco (4% sobre o captado): $0{,}04 \\times 800 = 32$ milhões de reais.",
+        "Total de ações após o IPO: $200 + 50 = 250$ milhões. Fatia dos fundadores: $200 / 250 = 80\\%$. Alternativa **A**.",
       ],
     },
   ],
