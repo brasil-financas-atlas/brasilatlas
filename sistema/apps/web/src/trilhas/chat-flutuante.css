@@ -1,0 +1,126 @@
+.chat-flutuante {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .75rem;
+  pointer-events: none;
+}
+
+.chat-flutuante__gatilho {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 48px;
+  padding: .35rem .85rem;
+  border: 2px solid var(--folha);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--folha);
+  box-shadow: 0 3px 0 var(--folha);
+  font: inherit;
+  font-size: var(--t0);
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 160ms cubic-bezier(.23, 1, .32, 1), background-color 160ms ease;
+}
+
+.chat-flutuante__gatilho:hover { background: var(--nevoa); }
+.chat-flutuante__gatilho:active { transform: scale(.97); }
+
+.chat-flutuante__janela {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .8rem);
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: min(72vh, 36rem);
+  overflow: auto;
+  border: 2px solid var(--folha);
+  border-radius: 22px;
+  background: var(--papel);
+  box-shadow: 0 4px 0 var(--folha);
+  opacity: 0;
+  transform: translateY(8px) scale(.98);
+  transform-origin: bottom right;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms cubic-bezier(.23, 1, .32, 1),
+    transform 160ms cubic-bezier(.23, 1, .32, 1),
+    visibility 160ms step-end;
+}
+
+.chat-flutuante__janela[data-aberto="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 160ms cubic-bezier(.23, 1, .32, 1),
+    transform 160ms cubic-bezier(.23, 1, .32, 1),
+    visibility 0s;
+}
+
+.chat-flutuante__cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .7rem .85rem;
+  border-bottom: 1px solid var(--linha);
+  background: var(--papel);
+}
+
+.chat-flutuante__cabecalho > svg { flex: none; }
+.chat-flutuante__cabecalho h2 { margin: 0; font-size: var(--t2); }
+.chat-flutuante__cabecalho p { margin: .1rem 0 0; color: var(--folha-80); font-size: var(--t0); }
+
+.chat-flutuante__fechar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  border: 2px solid var(--linha);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--folha);
+  cursor: pointer;
+}
+
+.chat-flutuante__fechar:hover { background: var(--nevoa); }
+.chat-flutuante__conteudo { padding: .8rem .9rem 1rem; }
+.chat-flutuante__conteudo > .jornada-cartao,
+.chat-flutuante__conteudo > .rica-duvida {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.chat-flutuante__conteudo .jornada-trocas { max-height: 28vh; }
+.chat-flutuante__conteudo .jornada-form { align-items: stretch; }
+.chat-flutuante__conteudo .rica-conversa { max-height: 28vh; overflow-y: auto; }
+
+@media (max-width: 860px) {
+  .chat-flutuante {
+    right: .75rem;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 640px) {
+  .chat-flutuante__conteudo .jornada-form { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-flutuante__gatilho,
+  .chat-flutuante__janela { transition-duration: 0ms; }
+}

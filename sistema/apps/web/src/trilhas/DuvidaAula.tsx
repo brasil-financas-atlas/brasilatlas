@@ -3,6 +3,7 @@ import Icone from "../caderno/Icone";
 import { lerHistorico } from "../aluno/historico";
 import { lerCheckin, montarResumo, perguntarTutor, podeTutorIA, tutorLigado, type Troca } from "../aluno/jornada";
 import { lerRespostasLocais } from "../aluno/perguntas";
+import ChatFlutuante from "./ChatFlutuante";
 import "../aluno/jornada.css";
 
 /*
@@ -68,78 +69,76 @@ export default function DuvidaAula({ id, titulo }: { id: string; titulo: string 
   };
 
   return (
-    <section className="jornada-cartao aula-duvida" aria-labelledby="duvida-titulo">
-      <h2 id="duvida-titulo">
-        <Icone nome="lampada" tamanho={20} />
-        Ficou com dúvida? Pergunte ao IAguará
-      </h2>
-      {ligado === null ? (
-        <p className="jornada-ajuda">Vendo se o IAguará está por aqui...</p>
-      ) : !permitido ? (
-        <p className="jornada-ajuda">
-          A conversa com o IAguará é para quem está no ensino médio. Se é o seu caso, conte isso a ele em{" "}
-          <a href="#/comecar">Começar</a> (leva três minutos) e volte aqui. Do 6º ao 9º ano, a IA ajuda só nas atividades
-          que o professor abrir.
-        </p>
-      ) : !ligado ? (
-        <p className="jornada-ajuda">
-          O IAguará com IA ainda não está ligado neste endereço. Enquanto isso, o guia de <a href="#/conceitos">conceitos</a>{" "}
-          explica cada assunto.
-        </p>
-      ) : (
-        <>
+    <ChatFlutuante>
+      <section className="jornada-cartao aula-duvida" aria-label="Conversa sobre esta aula">
+        {ligado === null ? (
+          <p className="jornada-ajuda">Vendo se o IAguará está por aqui...</p>
+        ) : !permitido ? (
           <p className="jornada-ajuda">
-            Pergunte sobre o que não ficou claro nesta aula. O IAguará sabe o que ela ensina, explica com outro exemplo e não faz a conta por você.
-            A conversa some quando você sai da aula.
+            A conversa com o IAguará é para quem está no ensino médio. Se é o seu caso, conte isso a ele em{" "}
+            <a href="#/comecar">Começar</a> (leva três minutos) e volte aqui. Do 6º ao 9º ano, a IA ajuda só nas atividades
+            que o professor abrir.
           </p>
-          <div className="jornada-trocas" aria-live="polite">
-            {trocas.map((t, i) => (
-              <p key={i} className={`jornada-troca jornada-troca--${t.de}`}>
-                <span className="visualmente-oculto">{t.de === "aluno" ? "Você:" : "IAguará:"}</span>
-                {t.texto}
-              </p>
-            ))}
-            {pensando && (
-              <p className="jornada-troca jornada-troca--tutor jornada-troca--pensando" role="status">
-                O IAguará está pensando...
-              </p>
-            )}
-            <div ref={fim} />
-          </div>
-          {trocas.length === 0 && (
-            <div className="jornada-sugestoes">
-              {sugestoes.map((s) => (
-                <button key={s} type="button" onClick={() => void enviar(s)}>
-                  {s}
-                </button>
+        ) : !ligado ? (
+          <p className="jornada-ajuda">
+            O IAguará com IA ainda não está ligado neste endereço. Enquanto isso, o guia de <a href="#/conceitos">conceitos</a>{" "}
+            explica cada assunto.
+          </p>
+        ) : (
+          <>
+            <p className="jornada-ajuda">
+              Pergunte sobre o que não ficou claro nesta aula. O IAguará sabe o que ela ensina, explica com outro exemplo e não faz a conta por você.
+              A conversa some quando você sai da aula.
+            </p>
+            <div className="jornada-trocas" aria-live="polite">
+              {trocas.map((t, i) => (
+                <p key={i} className={`jornada-troca jornada-troca--${t.de}`}>
+                  <span className="visualmente-oculto">{t.de === "aluno" ? "Você:" : "IAguará:"}</span>
+                  {t.texto}
+                </p>
               ))}
+              {pensando && (
+                <p className="jornada-troca jornada-troca--tutor jornada-troca--pensando" role="status">
+                  O IAguará está pensando...
+                </p>
+              )}
+              <div ref={fim} />
             </div>
-          )}
-          <form className="jornada-form" onSubmit={aoEnviar}>
-            <label className="visualmente-oculto" htmlFor="duvida-aula">
-              Sua dúvida sobre esta aula
-            </label>
-            <textarea
-              id="duvida-aula"
-              rows={2}
-              maxLength={LIMITE}
-              value={texto}
-              placeholder="Escreva sua dúvida (sem nome nem dados pessoais)"
-              onChange={(e) => setTexto(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void enviar(texto);
-                }
-              }}
-            />
-            <button type="submit" className="escola-botao" disabled={pensando || !texto.trim()}>
-              <Icone nome="enviar" tamanho={16} />
-              Enviar
-            </button>
-          </form>
-        </>
-      )}
-    </section>
+            {trocas.length === 0 && (
+              <div className="jornada-sugestoes">
+                {sugestoes.map((s) => (
+                  <button key={s} type="button" onClick={() => void enviar(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form className="jornada-form" onSubmit={aoEnviar}>
+              <label className="visualmente-oculto" htmlFor="duvida-aula">
+                Sua dúvida sobre esta aula
+              </label>
+              <textarea
+                id="duvida-aula"
+                rows={2}
+                maxLength={LIMITE}
+                value={texto}
+                placeholder="Escreva sua dúvida (sem nome nem dados pessoais)"
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void enviar(texto);
+                  }
+                }}
+              />
+              <button type="submit" className="escola-botao" disabled={pensando || !texto.trim()}>
+                <Icone nome="enviar" tamanho={16} />
+                Enviar
+              </button>
+            </form>
+          </>
+        )}
+      </section>
+    </ChatFlutuante>
   );
 }

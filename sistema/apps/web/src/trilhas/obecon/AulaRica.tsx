@@ -3,6 +3,7 @@ import type { AcaoDiagrama, IdDiagrama } from "../../../../api/src/obecon/diagra
 import type { AulaObecon, Bloco, Exercicio, Letra } from "../../../../api/src/obecon/tipos";
 import IAguara from "../../design/IAguara";
 import { carregarKatex } from "../../katex";
+import ChatFlutuante from "../ChatFlutuante";
 import Diagrama from "../diagramas/Diagrama";
 import { estadoIAAula, pedirIAAula, type EstadoIAAula } from "./ia";
 import "./aula-rica.css";
@@ -217,13 +218,19 @@ function useEstadoIA() {
 }
 
 function AvisoSemIA({ estado }: { estado: EstadoIAAula | null }) {
-  if (estado === null || estado === "ligada") return null;
+  if (estado === null) return <p className="rica-aviso-ia">Vendo se o IAguará está por aqui...</p>;
+  if (estado === "ligada") return null;
+  if (estado === "sem_ano") {
+    return (
+      <p className="rica-aviso-ia">
+        Para conversar com o IAguará, responda antes às perguntas de <a href="#/comecar">Começar</a>. Ele precisa saber o seu ano.
+      </p>
+    );
+  }
   const texto =
-    estado === "sem_ano"
-      ? "Para conversar com o IAguará, responda antes as perguntas de Começar. Ele precisa saber o seu ano."
-      : estado === "ano_sem_ia"
-        ? "Do 6º ao 9º ano, a conversa com a IA só acontece em atividade aberta pelo professor. Aqui você vê a explicação pronta."
-        : "O IAguará está sem IA agora. Você vê a explicação pronta da equipe.";
+    estado === "ano_sem_ia"
+      ? "Do 6º ao 9º ano, a conversa com a IA só acontece em atividade aberta pelo professor. Aqui você vê a explicação pronta."
+      : "O IAguará está sem IA agora. Você vê a explicação pronta da equipe.";
   return <p className="rica-aviso-ia">{texto}</p>;
 }
 
@@ -446,8 +453,6 @@ function Duvida({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoIAAula |
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [desenho, setDesenho] = useState<{ diagrama: IdDiagrama; acao: AcaoDiagrama | null } | null>(null);
-  if (estadoIA !== "ligada") return null;
-
   async function enviar() {
     const pergunta = texto.trim();
     if (!pergunta) return;
@@ -465,45 +470,54 @@ function Duvida({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoIAAula |
   }
 
   return (
-    <section className="rica-duvida" aria-labelledby={`duvida-${aula.id}`}>
-      <h2 id={`duvida-${aula.id}`}>Ficou com dúvida?</h2>
-      <p>Pergunte ao IAguará sobre esta aula. Ele responde com pistas e perguntas, para você chegar lá.</p>
-      {conversa.length > 0 && (
-        <ol className="rica-conversa" aria-live="polite">
-          {conversa.map((t, i) => (
-            <li key={i} className={`rica-conversa__fala rica-conversa__fala--${t.de}`}>
-              <span className="visualmente-oculto">{t.de === "aluno" ? "Você:" : "IAguará:"}</span>
-              {t.texto}
-            </li>
-          ))}
-          {carregando && <li className="rica-conversa__fala rica-conversa__fala--iaguara">Pensando...</li>}
-        </ol>
-      )}
-      {desenho && <Diagrama key={`${desenho.diagrama}-${desenho.acao}`} id={desenho.diagrama} acao={desenho.acao ?? undefined} titulo="Desenho para a sua dúvida" />}
-      <form
-        className="rica-dia__form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void enviar();
-        }}
-      >
-        <label className="visualmente-oculto" htmlFor={`duvida-texto-${aula.id}`}>
-          Sua dúvida
-        </label>
-        <textarea
-          id={`duvida-texto-${aula.id}`}
-          value={texto}
-          maxLength={300}
-          rows={2}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Ex.: por que o peso morto é um triângulo?"
-        />
-        <button type="submit" className="bt bt--secundario" disabled={carregando || !texto.trim() || conversa.length >= 12}>
-          Perguntar
-        </button>
-      </form>
-      <p className="rica-fala__nota">{LINHA_IA}</p>
-    </section>
+    <ChatFlutuante>
+      <section className="rica-duvida" aria-label="Conversa sobre esta aula">
+        {estadoIA === "ligada" ? (
+          <>
+            <p>Pergunte sobre esta aula. O IAguará responde com pistas e perguntas, para você chegar lá.</p>
+            {conversa.length > 0 && (
+              <ol className="rica-conversa" aria-live="polite">
+                {conversa.map((t, i) => (
+                  <li key={i} className={`rica-conversa__fala rica-conversa__fala--${t.de}`}>
+                    <span className="visualmente-oculto">{t.de === "aluno" ? "Você:" : "IAguará:"}</span>
+                    {t.texto}
+                  </li>
+                ))}
+                {carregando && <li className="rica-conversa__fala rica-conversa__fala--iaguara">Pensando...</li>}
+              </ol>
+            )}
+            {desenho && (
+              <Diagrama key={`${desenho.diagrama}-${desenho.acao}`} id={desenho.diagrama} acao={desenho.acao ?? undefined} titulo="Desenho para a sua dúvida" />
+            )}
+            <form
+              className="rica-dia__form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void enviar();
+              }}
+            >
+              <label className="visualmente-oculto" htmlFor={`duvida-texto-${aula.id}`}>
+                Sua dúvida
+              </label>
+              <textarea
+                id={`duvida-texto-${aula.id}`}
+                value={texto}
+                maxLength={300}
+                rows={2}
+                onChange={(e) => setTexto(e.target.value)}
+                placeholder="Ex.: por que o peso morto é um triângulo?"
+              />
+              <button type="submit" className="bt bt--secundario" disabled={carregando || !texto.trim() || conversa.length >= 12}>
+                Perguntar
+              </button>
+            </form>
+            <p className="rica-fala__nota">{LINHA_IA}</p>
+          </>
+        ) : (
+          <AvisoSemIA estado={estadoIA} />
+        )}
+      </section>
+    </ChatFlutuante>
   );
 }
 
