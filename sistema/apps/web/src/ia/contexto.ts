@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { TipoErro } from "../caderno/cas/tipos";
+// O servidor reconhece estes textos e guarda a resposta para todos: não reescreva aqui.
+import { SUGESTOES_AULA, SUGESTOES_CADERNO, SUGESTOES_CADERNO_COM_ERRO, SUGESTOES_GERAIS } from "../../../api/src/ia/sugestoes-tutor";
 
 /*
  * Onde o aluno está, para o IAguará do canto da tela. Cada página diz o que tem na tela (a aula
@@ -78,12 +80,7 @@ export function chaveConversa(fonte: FonteIA | null): string {
 
 /** Sugestões de pergunta para o que está na tela. */
 export function sugestoesPara(fonte: FonteIA | null, caderno: CadernoNaTela | null): string[] {
-  if (fonte?.tipo === "aula") {
-    return ["Explica esta aula de outro jeito", "Onde eu uso isso na vida real?", "Qual é o erro mais comum nesse assunto?"];
-  }
-  if (fonte?.tipo === "caderno") {
-    if (caderno?.linhaErro) return ["Onde eu errei?", "Me dá uma pista sem a resposta", "Que conceito eu preciso revisar?"];
-    return ["Por onde eu começo?", "Qual fórmula serve aqui?", "Estou no caminho certo?"];
-  }
-  return ["O que eu mais erro?", "O que estudar hoje?", "Me explica juros compostos"];
+  if (fonte?.tipo === "aula") return SUGESTOES_AULA;
+  if (fonte?.tipo === "caderno") return caderno?.linhaErro ? SUGESTOES_CADERNO_COM_ERRO : SUGESTOES_CADERNO;
+  return SUGESTOES_GERAIS;
 }

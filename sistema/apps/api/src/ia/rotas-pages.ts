@@ -23,7 +23,9 @@ import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
 import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obecon-ia.js";
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { aulaObecon } from "../obecon/aulas/index.js";
-import { lerContextoCaderno, LIMITE_PERGUNTA, planoClaude, respostaClaude, type ContextoCaderno, type TrocaTutor } from "./tutor.js";
+import { lerContextoCaderno, LIMITE_PERGUNTA, planoClaude, respostaClaude, VERSAO_PROMPT_PERGUNTA, type ContextoCaderno, type TrocaTutor } from "./tutor.js";
+import { PERGUNTAS_COMPARTILHADAS } from "./sugestoes-tutor.js";
+import { chaveResposta, guardarResposta, lerResposta } from "./cache-respostas.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
@@ -550,17 +552,32 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
   // Resolução CNE/CP 1/2026: do 6º ao 9º ano, IA só em atividade aberta pelo professor.
   if (!tutorIAPermitido(resumo.perfil)) return semIA("ano");
 
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+
+  // Pergunta pronta sem conversa: a resposta não depende do aluno. Se outro aluno já perguntou o
+  // mesmo na mesma tela, devolve a guardada, sem gastar cota nem chamar o modelo.
+  const compartilhada = corpo.tipo === "pergunta" && conversa.length === 0 && PERGUNTAS_COMPARTILHADAS.has(pergunta);
+  const chaveGuardada = compartilhada
+    ? await chaveResposta(request.url, { prompt: VERSAO_PROMPT_PERGUNTA, modelo, pergunta, aula: aula ? corpo.aula : null, caderno: caderno ?? null })
+    : null;
+  if (chaveGuardada) {
+    const guardada = await lerResposta(chaveGuardada);
+    if (guardada) {
+      registrarChamadaIA({ rota: "tutor", motor: "guardada", ms: 0, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+      return json({ resposta: guardada });
+    }
+  }
+
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "tutor", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio.status === 429 ? semIA("limite") : bloqueio;
 
-  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
   const cliente = new Anthropic({ apiKey: chave, maxRetries: 0 });
   const inicio = performance.now();
   try {
     const r =
       corpo.tipo === "plano"
         ? await planoClaude(cliente, modelo, resumo, request.signal)
-        : await respostaClaude(cliente, modelo, resumo, pergunta, conversa, request.signal, { aula, caderno });
+        : await respostaClaude(cliente, modelo, compartilhada ? null : resumo, pergunta, conversa, request.signal, { aula, caderno });
     const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
     registrarChamadaIA({
       rota: "tutor",
@@ -574,6 +591,7 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
       ...(r.recusa ? { recusa: r.recusa } : {}),
     });
     if ("plano" in r) return json(r.plano ? { plano: r.plano } : { plano: base, motivo: r.recusa ?? "sem_resposta" });
+    if (r.resposta && chaveGuardada) await guardarResposta(chaveGuardada, r.resposta);
     return json(r.resposta ? { resposta: r.resposta } : { resposta: null, motivo: r.recusa ?? "sem_resposta" });
   } catch (erro) {
     const f = classificarFalha(erro);

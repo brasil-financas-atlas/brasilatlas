@@ -1,5 +1,6 @@
 import Icone from "../caderno/Icone";
 import { abrirIAguara } from "../ia/contexto";
+import { SUGESTOES_AULA } from "../../../api/src/ia/sugestoes-tutor";
 import "../aluno/jornada.css";
 
 /*
@@ -7,8 +8,9 @@ import "../aluno/jornada.css";
  * que já sabe qual aula está aberta. As regras (ensino médio, IA ligada, sem dado pessoal) ficam lá.
  */
 
-export default function DuvidaAula({ titulo }: { titulo: string }) {
-  const sugestoes = [`Pode explicar "${titulo}" com outro exemplo?`, "Onde eu uso isso na vida real?", "Qual é o erro mais comum nesse assunto?"];
+// As mesmas perguntas do painel: a resposta de cada aula fica guardada e serve a todos.
+export default function DuvidaAula() {
+  const sugestoes = SUGESTOES_AULA;
   return (
     <section className="jornada-cartao aula-duvida" aria-labelledby="duvida-titulo">
       <h2 id="duvida-titulo">

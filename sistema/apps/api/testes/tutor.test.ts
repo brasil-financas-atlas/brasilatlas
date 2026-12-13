@@ -4,7 +4,7 @@ import { limparPerfil } from "../src/perguntas-iniciais.js";
 import { tutorPages } from "../src/ia/rotas-pages.js";
 import type { SessaoIA } from "../src/ia/seguranca-pages.js";
 import { AULAS_TUTOR } from "../src/ia/aulas.gerado.js";
-import { lerContextoCaderno, motivoRecusaTutor, montarMensagemPergunta, montarPedidoPergunta, resumoEmTexto } from "../src/ia/tutor.js";
+import { cortarNaFrase, lerContextoCaderno, motivoRecusaTutor, montarMensagemPergunta, montarPedidoPergunta, resumoEmTexto } from "../src/ia/tutor.js";
 
 const sessaoAluno = async (): Promise<SessaoIA> => ({ usuarioId: "aluno-1", papel: "aluno" });
 
@@ -44,7 +44,10 @@ const mensagemClaude = (saida: unknown) =>
     { status: 200, headers: { "content-type": "application/json", "request-id": "req_teste" } },
   );
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("perfil versão 2", () => {
   it("pergunta de acompanhamento só vale quando a resposta que a liga foi dada", () => {
@@ -265,5 +268,84 @@ describe("rota do tutor", () => {
       verificarSessao: sessaoAluno,
     });
     expect(r.status).toBe(400);
+  });
+});
+
+describe("economia do tutor", () => {
+  /** Cache da borda em memória, no formato do caches.default da Cloudflare. */
+  function cacheFalso() {
+    const guardado = new Map<string, Response>();
+    const cache = {
+      match: async (r: Request) => guardado.get(r.url)?.clone(),
+      put: async (r: Request, resp: Response) => void guardado.set(r.url, resp),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    return guardado;
+  }
+
+  it("resposta longa é cortada na última frase inteira em vez de jogada fora", () => {
+    const longa = `${"Primeira ideia aqui. ".repeat(30)}Final sem ponto`;
+    const cortada = cortarNaFrase(longa, 300);
+    expect(cortada.length).toBeLessThanOrEqual(300);
+    expect(cortada.endsWith(".")).toBe(true);
+    expect(cortarNaFrase("curta.", 300)).toBe("curta.");
+    expect(cortarNaFrase("x".repeat(400), 300)).toHaveLength(400); // sem frase para cortar: o filtro decide
+  });
+
+  it("sem resumo, a mensagem não leva dado do aluno", () => {
+    const m = montarMensagemPergunta(null, "Onde eu uso isso na vida real?", []);
+    expect(m).not.toContain("<resumo>");
+    expect(m).toContain("<pergunta>");
+  });
+
+  it("pergunta pronta: o segundo aluno recebe a resposta guardada, sem chamar o modelo", async () => {
+    const guardado = cacheFalso();
+    const enviados: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_u, init) => {
+      const corpo = JSON.parse(String((init as RequestInit).body)) as { messages: { content: { text: string }[] }[] };
+      enviados.push(corpo.messages[0]!.content.map((b) => b.text).join("\n"));
+      return mensagemClaude({ resposta: "No cartão de crédito parcelado, por exemplo." });
+    });
+    const env = { ANTHROPIC_API_KEY: "sk-ant-falsa", verificarSessao: sessaoAluno };
+    const corpo = { tipo: "pergunta", pergunta: "Onde eu uso isso na vida real?", aula: "mat-2-02" };
+
+    const a = await tutorPages(pedido({ ...corpo, resumo: resumo() }), env);
+    const b = await tutorPages(pedido({ ...corpo, resumo: resumo({ resolvidos: 7, temas: ["Inflação"] }) }), env);
+    expect(await a.json()).toEqual({ resposta: "No cartão de crédito parcelado, por exemplo." });
+    expect(await b.json()).toEqual({ resposta: "No cartão de crédito parcelado, por exemplo." });
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]).not.toContain("<resumo>");
+    expect(guardado.size).toBe(1);
+
+    // Outra aula é outra chave.
+    await tutorPages(pedido({ ...corpo, aula: "mat-2-01", resumo: resumo() }), env);
+    expect(enviados).toHaveLength(2);
+  });
+
+  it("pergunta do próprio aluno, ou com conversa antes, não é guardada e leva o resumo", async () => {
+    const guardado = cacheFalso();
+    const enviados: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_u, init) => {
+      const corpo = JSON.parse(String((init as RequestInit).body)) as { messages: { content: { text: string }[] }[] };
+      enviados.push(corpo.messages[0]!.content.map((b) => b.text).join("\n"));
+      return mensagemClaude({ resposta: "Você erra mais porcentagem." });
+    });
+    const env = { ANTHROPIC_API_KEY: "sk-ant-falsa", verificarSessao: sessaoAluno };
+    await tutorPages(pedido({ tipo: "pergunta", resumo: resumo(), pergunta: "O que eu mais erro?" }), env);
+    await tutorPages(pedido({ tipo: "pergunta", resumo: resumo(), pergunta: "O que é juro composto?" }), env);
+    await tutorPages(
+      pedido({ tipo: "pergunta", resumo: resumo(), pergunta: "Onde eu uso isso na vida real?", aula: "mat-2-02", conversa: [{ de: "aluno", texto: "oi" }] }),
+      env,
+    );
+    expect(guardado.size).toBe(0);
+    expect(enviados.every((e) => e.includes("<resumo>"))).toBe(true);
+  });
+
+  it("resposta barrada pelo filtro não é guardada", async () => {
+    const guardado = cacheFalso();
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => mensagemClaude({ resposta: "Antes, me diga a sua idade." }));
+    const env = { ANTHROPIC_API_KEY: "sk-ant-falsa", verificarSessao: sessaoAluno };
+    await tutorPages(pedido({ tipo: "pergunta", resumo: resumo(), pergunta: "Por onde eu começo?", caderno: { enunciado: "Quanto é 10% de 50?", linhas: [], linhaErro: null, erro: null } }), env);
+    expect(guardado.size).toBe(0);
   });
 });

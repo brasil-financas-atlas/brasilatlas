@@ -47,7 +47,7 @@ const INSTRUCOES_PLANO = `Escreva o plano da semana para este aluno.
 - "foco": o assunto a treinar agora, em até 6 palavras.
 - "proximoProblema": o id de UM dos candidatos (copie exatamente), ou "" se nenhum servir.`;
 
-const INSTRUCOES_PERGUNTA = `Responda à pergunta do aluno em até 120 palavras, levando em conta o objetivo e o jeito de aprender dele. Se ele aprende melhor com exemplo, use um exemplo curto com números diferentes dos problemas dele. Termine, quando fizer sentido, com uma pergunta curta que o faça pensar no próximo passo.`;
+const INSTRUCOES_PERGUNTA = `Responda à pergunta do aluno em até 90 palavras, levando em conta o objetivo e o jeito de aprender dele. Se não vier <resumo>, responda para um aluno qualquer do ensino médio, sem supor nada sobre ele. Se ele aprende melhor com exemplo, use um exemplo curto com números diferentes dos problemas dele. Termine, quando fizer sentido, com uma pergunta curta que o faça pensar no próximo passo.`;
 
 const INSTRUCOES_AULA = `Quando vier uma aula dentro de <aula>, o aluno está estudando essa aula e a dúvida é sobre ela. Explique a partir do que a aula ensina, com os mesmos nomes, símbolos e passos que ela usa, e diga em que parte da aula a ideia aparece. Se a aula só tem vídeo (sem texto), use o título e o módulo para entender o assunto. Se a dúvida for além da aula, responda assim mesmo e avise que isso vai além do que a aula cobre.`;
 
@@ -58,6 +58,9 @@ const INSTRUCOES_CADERNO = `Quando vier <caderno>, o aluno está resolvendo esse
 - Se não houver erro marcado, ajude com a próxima etapa do raciocínio, sem fazer a conta por ele.`;
 
 const INSTRUCOES_FIXAS_PERGUNTA = [INSTRUCOES_PERGUNTA, INSTRUCOES_AULA, INSTRUCOES_CADERNO].join("\n\n");
+
+/** Entra na chave das respostas guardadas: mudar as instruções invalida o que foi guardado. */
+export const VERSAO_PROMPT_PERGUNTA = `${INSTRUCOES_TUTOR}\n${INSTRUCOES_FIXAS_PERGUNTA}`;
 
 export const SaidaPlano = z.object({ mensagem: z.string(), foco: z.string(), proximoProblema: z.string() });
 export const SaidaResposta = z.object({ resposta: z.string() });
@@ -153,12 +156,13 @@ export function cadernoEmTexto(c: ContextoCaderno): string {
 }
 
 /** A parte da pergunta que muda a cada vez (vai depois dos blocos com cache). */
-export function montarMensagemPergunta(r: ResumoJornada, pergunta: string, conversa: TrocaTutor[], caderno?: ContextoCaderno): string {
+export function montarMensagemPergunta(r: ResumoJornada | null, pergunta: string, conversa: TrocaTutor[], caderno?: ContextoCaderno): string {
   const trocas = conversa
     .slice(-4)
     .map((t) => `${t.de === "aluno" ? "Aluno" : "Tutor"}: ${semMarcas(t.texto)}`)
     .join("\n");
-  return `<resumo>\n${resumoEmTexto(r)}\n</resumo>${caderno ? `\n\n<caderno>\n${cadernoEmTexto(caderno)}\n</caderno>` : ""}${
+  const partes = r ? `<resumo>\n${resumoEmTexto(r)}\n</resumo>` : "Pergunta sem resumo do aluno.";
+  return `${partes}${caderno ? `\n\n<caderno>\n${cadernoEmTexto(caderno)}\n</caderno>` : ""}${
     trocas ? `\n\n<conversa>\n${trocas}\n</conversa>` : ""
   }\n\n<pergunta>\n${semMarcas(pergunta)}\n</pergunta>`;
 }
@@ -170,7 +174,7 @@ const CACHE = { type: "ephemeral" } as const;
  * pergunta), depois o texto da aula (igual para a mesma aula), por fim o que muda.
  */
 export function montarPedidoPergunta(
-  r: ResumoJornada,
+  r: ResumoJornada | null,
   pergunta: string,
   conversa: TrocaTutor[],
   { aula, caderno }: { aula?: AulaTutor | undefined; caderno?: ContextoCaderno | undefined } = {},
@@ -185,6 +189,14 @@ export function montarPedidoPergunta(
     ],
     content,
   };
+}
+
+/** Até `limite` caracteres, terminando numa frase inteira. Sem fim de frase razoável, devolve como está (o filtro recusa). */
+export function cortarNaFrase(t: string, limite: number): string {
+  if (t.length <= limite) return t;
+  const trecho = t.slice(0, limite);
+  const fim = Math.max(trecho.lastIndexOf(". "), trecho.lastIndexOf("? "), trecho.lastIndexOf("! "), trecho.lastIndexOf(".\n"));
+  return fim >= limite * 0.5 ? trecho.slice(0, fim + 1).trim() : t;
 }
 
 /** Tira o que o cartão não mostra (LaTeX, markdown, espaços sobrando). */
@@ -268,7 +280,8 @@ export async function planoClaude(
 export async function respostaClaude(
   cliente: Anthropic,
   modelo: string,
-  r: ResumoJornada,
+  /** null nas perguntas prontas compartilhadas: a resposta vale para qualquer aluno. */
+  r: ResumoJornada | null,
   pergunta: string,
   conversa: TrocaTutor[],
   sinal: AbortSignal,
@@ -278,7 +291,8 @@ export async function respostaClaude(
   const resp = await cliente.messages.parse(
     {
       model: modelo,
-      max_tokens: 1500,
+      // 90 palavras cabem em ~250 tokens; o teto só barra resposta desandada.
+      max_tokens: 700,
       system,
       ...pensamentoRapido(modelo),
       output_config: { ...(pensamentoRapido(modelo).output_config ?? {}), format: zodOutputFormat(SaidaResposta) },
@@ -290,7 +304,8 @@ export async function respostaClaude(
   if (resp.stop_reason === "refusal" || resp.stop_reason === "max_tokens" || !resp.parsed_output) {
     return { resposta: null, uso, recusa: "sem_resposta" };
   }
-  const texto = limparTexto(resp.parsed_output.resposta);
+  // Resposta longa já foi paga: corta na última frase que cabe em vez de jogar fora.
+  const texto = cortarNaFrase(limparTexto(resp.parsed_output.resposta), LIMITE_RESPOSTA);
   const recusa = motivoRecusaTutor(texto, LIMITE_RESPOSTA);
   return recusa ? { resposta: null, uso, recusa } : { resposta: texto, uso };
 }

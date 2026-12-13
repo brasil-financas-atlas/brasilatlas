@@ -161,7 +161,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
       )}
 
       {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
-      {!rica && <DuvidaAula titulo={aula.titulo} />}
+      {!rica && <DuvidaAula />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button
