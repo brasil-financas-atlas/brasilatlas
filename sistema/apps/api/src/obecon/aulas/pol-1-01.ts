@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "\"Vou baixar o preço da gasolina.\" \"Vou acabar com o imposto da cesta básica.\" \"Vou dar um auxílio para quem ganha pouco.\" Toda campanha tem propostas assim. Esta aula não diz em quem votar: ela dá cinco perguntas que servem para avaliar qualquer proposta, de qualquer lado.",
   minutosLeitura: 15,
   resumoParaIA:
-    "Cinco perguntas para avaliar uma proposta econômica, sem tomar partido: 1) que problema resolve e como medir se resolveu; 2) quem ganha e quem paga (incidência depende de quem é menos sensível ao preço, não de quem a lei aponta); 3) quanto custa e de onde vem o dinheiro (imposto, dívida — imposto futuro com juros — ou corte em outro gasto; restrição orçamentária); 4) que comportamento muda (incentivos e efeitos não intencionais: teto abaixo do equilíbrio gera falta, fila e mercado paralelo); 5) que evidência existe (experimentos, comparações naturais, avaliações oficiais; correlação não é causa). Economia positiva (testável) vs normativa (depende de valores). Transferência focada nos mais pobres reduz o Gini por menos custo.",
+    "Cinco perguntas para avaliar uma proposta econômica, sem tomar partido: 1) que problema resolve e como medir se resolveu; 2) quem ganha e quem paga (incidência depende de quem é menos sensível ao preço, não de quem a lei aponta); 3) quanto custa e de onde vem o dinheiro (imposto, dívida, que é imposto futuro com juros, ou corte em outro gasto; restrição orçamentária); 4) que comportamento muda (incentivos e efeitos não intencionais: teto abaixo do equilíbrio gera falta, fila e mercado paralelo); 5) que evidência existe (experimentos, comparações naturais, avaliações oficiais; correlação não é causa). Economia positiva (testável) vs normativa (depende de valores). Transferência focada nos mais pobres reduz o Gini por menos custo.",
   diagramas: ["mercado", "lorenz"],
   secoes: [
     {
@@ -257,7 +257,7 @@ export const aula: AulaObecon = {
         "Pela pergunta 4 (que comportamento muda), qual efeito não intencional esse desenho pode provocar?",
       ],
       alternativas: [
-        { letra: "A", texto: "Trabalhadores perto do limite podem recusar horas extras ou um emprego formal de R$ 1.600, pois ficariam com renda total menor.", porQue: "Isso. A R$ 1.500 a família fica com R$ 1.900 ($1.500 + 400$); ganhando R$ 1.600 sem o auxílio, cai para R$ 1.600 — um desincentivo criado pelo degrau brusco." },
+        { letra: "A", texto: "Trabalhadores perto do limite podem recusar horas extras ou um emprego formal de R$ 1.600, pois ficariam com renda total menor.", porQue: "Isso. A R$ 1.500 a família fica com R$ 1.900 ($1.500 + 400$); ganhando R$ 1.600 sem o auxílio, cai para R$ 1.600, um desincentivo criado pelo degrau brusco." },
         { letra: "B", texto: "Todas as famílias passam a ganhar menos de R$ 400.", porQue: "O degrau afeta quem está perto da faixa de corte (R$ 1.500), criando desincentivo a cruzar a linha, não derrubando a renda para abaixo de R$ 400." },
         { letra: "C", texto: "Nenhum comportamento muda, porque as pessoas sempre preferem salário maior, mesmo perdendo renda total.", porQue: "Pessoas reagem a incentivos: trocar R$ 1.900 totais por R$ 1.600 piora o orçamento da família." },
         { letra: "D", texto: "O programa deixa de custar dinheiro ao governo.", porQue: "O auxílio continua custando R$ 400 por família beneficiada; o problema aqui é o incentivo perverso na faixa de saída." },
@@ -265,7 +265,7 @@ export const aula: AulaObecon = {
       ],
       correta: "A",
       resolucao: [
-        "Com o degrau brusco, uma família com R$ 1.500 de trabalho soma R$ 1.900 totais ($1.500 + 400$). Se aceitar um aumento para R$ 1.600, perde os R$ 400 e fica com R$ 1.600 — R$ 300 a menos no bolso.",
+        "Com o degrau brusco, uma família com R$ 1.500 de trabalho soma R$ 1.900 totais ($1.500 + 400$). Se aceitar um aumento para R$ 1.600, perde os R$ 400 e fica com R$ 1.600, ou R$ 300 a menos no bolso.",
         "Esse efeito não intencional desestimula aceitar formalização ou aumento pequeno; muitos programas evitam isso reduzindo o benefício gradualmente. Alternativa **A**.",
       ],
     },
