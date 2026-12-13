@@ -2,7 +2,7 @@
  * "Depois do vídeo": três perguntas rápidas e uma pergunta para responder com as próprias palavras,
  * escritas pela equipe a partir do texto de cada aula. Valem para qualquer ano (sem IA). Do ensino
  * médio em diante, a resposta aberta e os erros viram conversa com o IAguará.
- * fin-1-02 e fin-1-03 só têm o vídeo: ficam sem perguntas até o texto (ou a transcrição) existir.
+ * fin-1-02 e fin-1-03 só têm o vídeo: as perguntas saíram da transcrição (public/legendas/<id>.json).
  */
 
 export interface OpcaoVideo {
@@ -53,6 +53,72 @@ export const DEPOIS_DO_VIDEO: Record<string, DepoisDoVideo> = {
       pergunta: "Com as suas palavras: por que quem quer mais retorno precisa aceitar mais risco?",
       respostaPossivel:
         "Ninguém paga mais à toa. Quem oferece um retorno alto costuma ter mais chance de não pagar ou de o negócio dar errado. Para aceitar essa chance, o investidor exige ganhar mais.",
+    },
+  },
+  "fin-1-02": {
+    rapidas: [
+      {
+        pergunta: "No Sistema Financeiro Nacional, quem cria as regras gerais da moeda e do crédito?",
+        opcoes: [
+          { texto: "O Conselho Monetário Nacional (CMN)", certa: true, porQue: "Isso. O CMN é órgão normativo: define as diretrizes, e o Banco Central executa." },
+          { texto: "O Banco Central", porQue: "O Banco Central executa a política monetária e fiscaliza os bancos. As diretrizes vêm do CMN." },
+          { texto: "A CVM", porQue: "A CVM cuida do mercado de valores mobiliários, como as ações. Moeda e crédito são do CMN." },
+        ],
+      },
+      {
+        pergunta: "Uma empresa vai vender ações na bolsa. Quem fiscaliza se ela segue as regras?",
+        opcoes: [
+          { texto: "O Banco Central", porQue: "O Banco Central supervisiona bancos e outras instituições financeiras. Ações ficam com a CVM." },
+          { texto: "A Comissão de Valores Mobiliários (CVM)", certa: true, porQue: "Isso. A CVM regula e fiscaliza o mercado de valores mobiliários, que inclui as ações." },
+          { texto: "A Susep", porQue: "A Susep cuida de seguros, capitalização e previdência aberta." },
+        ],
+      },
+      {
+        pergunta: "Seu tio entrou num fundo de previdência que só os funcionários da empresa dele podem ter. Quem supervisiona esse fundo?",
+        opcoes: [
+          { texto: "A Susep", porQue: "A Susep supervisiona a previdência aberta, que qualquer pessoa pode contratar." },
+          { texto: "O Banco Central", porQue: "Previdência não fica com o Banco Central. A fechada é com a Previc." },
+          { texto: "A Previc", certa: true, porQue: "Isso. Previdência só para um grupo específico é previdência complementar fechada, e quem supervisiona é a Previc." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta: "Qual a diferença entre quem faz as regras, quem fiscaliza e quem opera no sistema financeiro? Dê um exemplo de cada.",
+      respostaPossivel:
+        "Quem faz as regras gerais é o órgão normativo: o CMN define as diretrizes da moeda e do crédito. Quem fiscaliza é a entidade supervisora: o Banco Central acompanha os bancos, e a CVM acompanha a bolsa. Quem opera atende as pessoas na prática: o banco onde você abre conta ou a corretora por onde você investe.",
+    },
+  },
+  "fin-1-03": {
+    rapidas: [
+      {
+        pergunta: "Quem compra um título do Tesouro Direto está...",
+        opcoes: [
+          { texto: "Emprestando dinheiro ao governo federal", certa: true, porQue: "Isso. O título público é uma dívida do governo, que devolve com juros no vencimento." },
+          { texto: "Emprestando dinheiro a um banco", porQue: "Esse é o CDB. No Tesouro Direto quem pega o dinheiro é o governo." },
+          { texto: "Comprando um pedaço de uma empresa", porQue: "Isso é comprar ações. O Tesouro Direto é empréstimo." },
+        ],
+      },
+      {
+        pergunta: "A inflação do período foi 6% e o Tesouro IPCA+ paga 4% acima dela. Qual a rentabilidade nominal?",
+        opcoes: [
+          { texto: "10%", porQue: "Quase. As taxas se multiplicam, não se somam: 1,06 × 1,04 = 1,1024." },
+          { texto: "10,24%", certa: true, porQue: "Isso: 1,06 × 1,04 = 1,1024, ou seja, 10,24% no período." },
+          { texto: "24%", porQue: "Não se multiplica 6 por 4. Multiplica-se 1,06 por 1,04." },
+        ],
+      },
+      {
+        pergunta: "Você tem um Tesouro Prefixado e os juros do mercado sobem. Se vender antes do vencimento, o preço do seu título tende a...",
+        opcoes: [
+          { texto: "Cair", certa: true, porQue: "Isso. Os títulos novos passam a pagar mais. Para alguém aceitar o seu, que paga menos, ele precisa ficar mais barato. Isso é a marcação a mercado." },
+          { texto: "Subir", porQue: "Sobe quando os juros do mercado caem: aí o seu título paga mais que os novos." },
+          { texto: "Ficar igual", porQue: "A taxa combinada só fica garantida se você esperar o vencimento. Antes disso o preço muda com o mercado." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta: "Por que o Tesouro Selic é o título que menos oscila de preço? Explique como se fosse para um amigo.",
+      respostaPossivel:
+        "Porque ele rende a própria Selic acumulada. Se os juros sobem, o rendimento dele sobe junto, então ninguém precisa pagar menos por ele para compensar. O prefixado fica preso à taxa combinada na compra e perde valor quando os juros sobem. Por isso o Tesouro Selic serve para a reserva de emergência, quando pode ser preciso tirar o dinheiro antes.",
     },
   },
   "fin-1-04": {

@@ -13,7 +13,7 @@ type Fonte = { tipo: "verificando" } | { tipo: "mp4"; src: string } | { tipo: "y
 
 export const minutos = (seg: number) => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;
 
-/** Legenda opcional em /aulas/<id>.legenda.json: [{ s: segundo do início, t: texto }]. */
+/** Legenda opcional em /legendas/<id>.json: [{ s: segundo do início, t: texto }]. */
 type Legenda = { s: number; t: string }[];
 
 /** O que foi dito nos ~30 s antes do momento (e um pouco depois), para ir junto da pergunta. */
@@ -72,7 +72,7 @@ export default function VideoAula({
     let fala = "";
     if (aulaId && tempo > 0) {
       try {
-        const r = await fetch(`/aulas/${encodeURIComponent(aulaId)}.legenda.json`);
+        const r = await fetch(`/legendas/${encodeURIComponent(aulaId)}.json`);
         if (r.ok && (r.headers.get("content-type") ?? "").includes("json")) fala = falaPerto((await r.json()) as Legenda, tempo);
       } catch {
         /* sem legenda: vai só o minuto */

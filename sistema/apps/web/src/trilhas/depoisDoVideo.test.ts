@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { aulaPorId } from "./trilhas";
 import { DEPOIS_DO_VIDEO } from "./depoisDoVideo";
@@ -23,8 +25,18 @@ describe("depois do vídeo", () => {
     expect(1000 * 1.1 ** 2).toBeCloseTo(1210);
     expect(11e12).toBe(1.1e13);
     expect(6.2e-4).toBeCloseTo(0.00062);
+    expect(1.06 * 1.04).toBeCloseTo(1.1024);
     expect(10000 * 1.099 ** 10).toBeCloseTo(25700, -2);
     expect(10000 * 1.08 ** 10).toBeCloseTo(21590, -1);
+  });
+
+  it("cada vídeo com perguntas tem legenda, e a legenda está em ordem", () => {
+    for (const id of Object.keys(DEPOIS_DO_VIDEO)) {
+      const arq = fileURLToPath(new URL(`../../public/legendas/${id}.json`, import.meta.url));
+      const leg = JSON.parse(readFileSync(arq, "utf8")) as { s: number; t: string }[];
+      expect(leg.length, id).toBeGreaterThan(100);
+      for (let i = 1; i < leg.length; i++) expect(leg[i]!.s).toBeGreaterThanOrEqual(leg[i - 1]!.s);
+    }
   });
 
   it("minuto do vídeo e o que foi dito perto dele", () => {
