@@ -287,6 +287,24 @@ export async function identidadeAnonima(request: Request, env: AmbienteSeguranca
 
 /** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403.
  *  Quando permitirAnonimo=true e IA_ABERTA=1, exige SAL_COTA (503 se ausente) e cf-connecting-ip (401 se ausente). */
+/**
+ * Só o aluno avulso logado pela Neon Auth (token EdDSA da Neon), sem cookie da escola, sem
+ * Supabase e sem anônimo: o id volta como o uuid de neon_auth."user". Para o que grava no banco
+ * da Neon em nome do aluno (perfil-pages.ts).
+ */
+export async function sessaoNeon(
+  request: Request,
+  env: AmbienteSegurancaPages,
+  buscar: typeof fetch = fetch,
+): Promise<SessaoIA | null> {
+  if (env.verificarSessao) return env.verificarSessao(request);
+  const auth = request.headers.get("authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const jwks = env.NEON_AUTH_JWKS_URL?.trim() || NEON_AUTH_JWKS_URL_PADRAO;
+  const base = env.NEON_AUTH_BASE_URL?.trim() || NEON_AUTH_BASE_URL_PADRAO;
+  return verificarJwtJwks(auth.slice(7).trim(), jwks, buscar, { audEsperado: null, issOrigem: base, papelFixo: "aluno" });
+}
+
 export async function exigirSessao(
   request: Request,
   env: AmbienteSegurancaPages,

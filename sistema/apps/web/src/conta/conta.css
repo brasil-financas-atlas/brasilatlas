@@ -33,3 +33,5 @@
 .conta-ver-senha { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); }
 .conta-dica-senha { margin: -0.2rem 0 0; font-size: 0.85rem; }
 .conta-aviso { margin: 0; color: var(--certo); font-weight: 700; }
+
+.conta-apagar { display: grid; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--linha); }

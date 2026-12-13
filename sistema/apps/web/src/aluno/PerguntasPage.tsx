@@ -1,3 +1,4 @@
+import { sincronizarPerfil } from "./perfilConta";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   completarDerivados,
@@ -114,6 +115,7 @@ export default function PerguntasPage() {
     const local = guardarRespostasLocais(perfil, lista, false);
     setMinha(null);
     void montarTrilha(local, textoLivre);
+    void sincronizarPerfil();
     const situacao = await enviarPerguntasPendentes();
     setSalvo(lerRespostasLocais() ?? local);
     setEnvio(situacao);
