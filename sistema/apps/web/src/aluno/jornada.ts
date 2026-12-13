@@ -14,6 +14,7 @@ import type { TipoErro } from "../caderno/cas/tipos";
 import { TRILHA_BRHSIC } from "../estudos/trilha";
 import { PROBLEMAS } from "../problemas";
 import { comConta } from "../conta/sessao";
+import type { CadernoNaTela } from "../ia/contexto";
 import { aulaPorId } from "../trilhas/trilhas";
 import { lerHistorico, problemasQueTreinam, type Registro } from "./historico";
 import { lerRespostasLocais, sugerirProblemas } from "./perguntas";
@@ -178,13 +179,14 @@ export function guardarConversa(lista: Troca[]): void {
 
 /**
  * Pergunta ao tutor. null quando não deu (o aplicativo sugere o guia de conceitos).
- * Com "aula" (id da trilha), o servidor manda junto o texto da aula.
+ * Com "aula" (id da trilha), o servidor manda junto o texto da aula. Com "caderno", vai o que está
+ * na tela do caderno (enunciado, linhas e o erro que o verificador achou), nunca o gabarito.
  */
 export async function perguntarTutor(
   r: ResumoJornada,
   pergunta: string,
   conversa: Troca[],
-  { aula, buscar = fetch }: { aula?: string; buscar?: typeof fetch } = {},
+  { aula, caderno, buscar = fetch }: { aula?: string; caderno?: CadernoNaTela | null; buscar?: typeof fetch } = {},
 ): Promise<string | null> {
   try {
     const resp = await buscar("/v1/caderno/tutor", await comConta({
@@ -197,6 +199,7 @@ export async function perguntarTutor(
         pergunta: pergunta.slice(0, 300),
         conversa: conversa.slice(-4).map((t) => ({ de: t.de, texto: t.texto.slice(0, 900) })),
         ...(aula ? { aula } : {}),
+        ...(caderno ? { caderno: cadernoParaEnviar(caderno) } : {}),
       }),
     }));
     if (!resp.ok) return null;
@@ -205,6 +208,14 @@ export async function perguntarTutor(
   } catch {
     return null;
   }
+}
+
+/** Corta o caderno nos limites do servidor (apps/api/src/ia/tutor.ts: lerContextoCaderno). */
+export function cadernoParaEnviar(c: CadernoNaTela): CadernoNaTela {
+  const linhas = c.linhas.slice(0, 14).map((l) => l.slice(0, 160));
+  while (linhas.length > 1 && !linhas.at(-1)?.trim()) linhas.pop();
+  const linhaErro = c.linhaErro && c.linhaErro <= linhas.length ? c.linhaErro : null;
+  return { enunciado: c.enunciado.slice(0, 700), linhas, linhaErro, erro: linhaErro ? c.erro : null };
 }
 
 /** O resumo passa no mesmo conferidor do servidor (usado no teste, para não mandar algo que volta 400). */

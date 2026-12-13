@@ -22,7 +22,10 @@ import { lerResumo, planoBase, tutorIAPermitido } from "../jornada.js";
 import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
 import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obecon-ia.js";
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
-import { LIMITE_PERGUNTA, planoClaude, respostaClaude, type TrocaTutor } from "./tutor.js";
+import { aulaObecon } from "../obecon/aulas/index.js";
+import { lerContextoCaderno, LIMITE_PERGUNTA, planoClaude, respostaClaude, VERSAO_PROMPT_PERGUNTA, type ContextoCaderno, type TrocaTutor } from "./tutor.js";
+import { PERGUNTAS_COMPARTILHADAS } from "./sugestoes-tutor.js";
+import { chaveResposta, guardarResposta, lerResposta } from "./cache-respostas.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
 import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
@@ -479,6 +482,13 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
 
 const MAX_TUTOR_BYTES = 16_000;
 
+/** O texto da aula para o tutor: as da trilha (aulas.gerado.ts) ou o resumo das aulas OBECON. */
+function aulaParaTutor(id: string): AulaTutor | undefined {
+  if (Object.hasOwn(AULAS_TUTOR, id)) return AULAS_TUTOR[id];
+  const obecon = aulaObecon(id);
+  return obecon ? { titulo: obecon.titulo, onde: "Economia (trilha OBECON)", texto: obecon.resumoParaIA } : undefined;
+}
+
 function lerConversa(d: unknown): TrocaTutor[] | null {
   if (d === undefined) return [];
   if (!Array.isArray(d) || d.length > 8) return null;
@@ -495,6 +505,7 @@ function lerConversa(d: unknown): TrocaTutor[] | null {
  * POST /v1/caderno/tutor: o tutor da jornada.
  * Corpo: { tipo: "plano", resumo } ou { tipo: "pergunta", resumo, pergunta, conversa?, aula? }.
  * "aula" é o id de uma aula da trilha (ex.: "mat-2-02"): a pergunta vai com o texto dela.
+ * "caderno" é o que está na tela do caderno ({ enunciado, linhas, linhaErro, erro }), sem gabarito.
  * Sem chave do Claude, fora do ensino médio ou com falha, o plano volta automático (origem "base")
  * e a pergunta volta com resposta null: o aplicativo mostra o plano e o guia de conceitos.
  */
@@ -514,6 +525,7 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
   let pergunta = "";
   let conversa: TrocaTutor[] = [];
   let aula: AulaTutor | undefined;
+  let caderno: ContextoCaderno | undefined;
   if (corpo.tipo === "pergunta") {
     const lidaConversa = lerConversa(corpo.conversa);
     if (typeof corpo.pergunta !== "string" || !corpo.pergunta.trim() || corpo.pergunta.length > LIMITE_PERGUNTA || !lidaConversa) {
@@ -522,9 +534,14 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
     pergunta = corpo.pergunta.trim();
     conversa = lidaConversa;
     if (corpo.aula !== undefined) {
-      if (typeof corpo.aula !== "string" || !/^(mat|fin)-\d-\d{2}$/.test(corpo.aula)) return json({ title: "Pedido inválido" }, 400);
+      if (typeof corpo.aula !== "string" || !/^[a-z]{3}-\d-\d{2}$/.test(corpo.aula)) return json({ title: "Pedido inválido" }, 400);
       // Aula ainda sem texto para o tutor (fora de aulas.gerado.ts): a pergunta segue sem ele.
-      aula = Object.hasOwn(AULAS_TUTOR, corpo.aula) ? AULAS_TUTOR[corpo.aula] : undefined;
+      aula = aulaParaTutor(corpo.aula);
+    }
+    if (corpo.caderno !== undefined) {
+      const lido = lerContextoCaderno(corpo.caderno);
+      if (!lido) return json({ title: "Pedido inválido" }, 400);
+      caderno = lido;
     }
   }
   const semIA = (motivo: string) =>
@@ -535,17 +552,32 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
   // Resolução CNE/CP 1/2026: do 6º ao 9º ano, IA só em atividade aberta pelo professor.
   if (!tutorIAPermitido(resumo.perfil)) return semIA("ano");
 
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+
+  // Pergunta pronta sem conversa: a resposta não depende do aluno. Se outro aluno já perguntou o
+  // mesmo na mesma tela, devolve a guardada, sem gastar cota nem chamar o modelo.
+  const compartilhada = corpo.tipo === "pergunta" && conversa.length === 0 && PERGUNTAS_COMPARTILHADAS.has(pergunta);
+  const chaveGuardada = compartilhada
+    ? await chaveResposta(request.url, { prompt: VERSAO_PROMPT_PERGUNTA, modelo, pergunta, aula: aula ? corpo.aula : null, caderno: caderno ?? null })
+    : null;
+  if (chaveGuardada) {
+    const guardada = await lerResposta(chaveGuardada);
+    if (guardada) {
+      registrarChamadaIA({ rota: "tutor", motor: "guardada", ms: 0, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+      return json({ resposta: guardada });
+    }
+  }
+
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "tutor", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio.status === 429 ? semIA("limite") : bloqueio;
 
-  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
   const cliente = new Anthropic({ apiKey: chave, maxRetries: 0 });
   const inicio = performance.now();
   try {
     const r =
       corpo.tipo === "plano"
         ? await planoClaude(cliente, modelo, resumo, request.signal)
-        : await respostaClaude(cliente, modelo, resumo, pergunta, conversa, request.signal, aula);
+        : await respostaClaude(cliente, modelo, compartilhada ? null : resumo, pergunta, conversa, request.signal, { aula, caderno });
     const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
     registrarChamadaIA({
       rota: "tutor",
@@ -555,9 +587,11 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
       tokensSaida: r.uso.saida,
       custoUsd: custo,
       status: 200,
+      ...(r.uso.cacheLido ? { cacheLido: r.uso.cacheLido } : {}),
       ...(r.recusa ? { recusa: r.recusa } : {}),
     });
     if ("plano" in r) return json(r.plano ? { plano: r.plano } : { plano: base, motivo: r.recusa ?? "sem_resposta" });
+    if (r.resposta && chaveGuardada) await guardarResposta(chaveGuardada, r.resposta);
     return json(r.resposta ? { resposta: r.resposta } : { resposta: null, motivo: r.recusa ?? "sem_resposta" });
   } catch (erro) {
     const f = classificarFalha(erro);

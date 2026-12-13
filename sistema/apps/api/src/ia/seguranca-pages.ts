@@ -287,6 +287,24 @@ export async function identidadeAnonima(request: Request, env: AmbienteSeguranca
 
 /** Exige sessão válida com um dos papéis aceitos. Sem sessão -> 401; papel errado -> 403.
  *  Quando permitirAnonimo=true e IA_ABERTA=1, exige SAL_COTA (503 se ausente) e cf-connecting-ip (401 se ausente). */
+/**
+ * Só o aluno avulso logado pela Neon Auth (token EdDSA da Neon), sem cookie da escola, sem
+ * Supabase e sem anônimo: o id volta como o uuid de neon_auth."user". Para o que grava no banco
+ * da Neon em nome do aluno (perfil-pages.ts).
+ */
+export async function sessaoNeon(
+  request: Request,
+  env: AmbienteSegurancaPages,
+  buscar: typeof fetch = fetch,
+): Promise<SessaoIA | null> {
+  if (env.verificarSessao) return env.verificarSessao(request);
+  const auth = request.headers.get("authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const jwks = env.NEON_AUTH_JWKS_URL?.trim() || NEON_AUTH_JWKS_URL_PADRAO;
+  const base = env.NEON_AUTH_BASE_URL?.trim() || NEON_AUTH_BASE_URL_PADRAO;
+  return verificarJwtJwks(auth.slice(7).trim(), jwks, buscar, { audEsperado: null, issOrigem: base, papelFixo: "aluno" });
+}
+
 export async function exigirSessao(
   request: Request,
   env: AmbienteSegurancaPages,
@@ -542,6 +560,8 @@ export interface RegistroIA {
   tentativas?: number;
   /** Motivo de recusa do filtro da dica (somente código curto, nunca texto do aluno). */
   recusa?: string;
+  /** Tokens de entrada lidos do cache de prompt (para conferir que o cache funciona). */
+  cacheLido?: number;
   /** Por que cada motor falhou ("modelo=motivo", ver falha.ts); nunca a mensagem crua. */
   falhas?: string[];
 }
@@ -560,6 +580,7 @@ export function registrarChamadaIA(reg: RegistroIA): void {
       ...(reg.estimado ? { estimado: true } : {}),
       ...(reg.reserva ? { reserva: true } : {}),
       ...(reg.tentativas && reg.tentativas > 1 ? { tentativas: reg.tentativas } : {}),
+      ...(reg.cacheLido ? { cacheLido: reg.cacheLido } : {}),
       ...(reg.recusa ? { recusa: reg.recusa } : {}),
       ...(reg.falhas?.length ? { falhas: reg.falhas } : {}),
     }),

@@ -5,6 +5,7 @@ import { contaAtual, contaDisponivel, criarConta, entrarComSenha, pedirCodigoDeS
 import "../escola/escola.css";
 import "../aluno/aluno.css";
 import "./conta.css";
+import ApagarRespostas from "./ApagarRespostas";
 
 /*
  * #/conta: aluno avulso entra com e-mail e senha (ou cria a conta). Esqueceu a senha: código no e-mail.
@@ -288,6 +289,7 @@ export default function ContaPage({ volta }: { volta: string | null }) {
           >
             Sair desta conta
           </button>
+          <ApagarRespostas />
         </div>
       )}
     </main>

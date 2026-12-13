@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type MouseEvent } from "react";
 import ErroRota from "./ErroRota";
 import { useRota } from "./rota";
 import { jaViuBoasVindas, marcarBoasVindas } from "./aluno/perguntas";
@@ -6,6 +6,8 @@ import { emDemonstracao, encerrarDemonstracao, passoDoRoteiro } from "./escola/e
 import { COM_ESCOLAS, destinoEscola, ESCOLA_VISIVEL } from "./escola/acesso";
 import Icone, { type NomeIcone } from "./caderno/Icone";
 import LinkConta from "./conta/LinkConta";
+import { aoMudarConta } from "./conta/sessao";
+import { sincronizarPerfil } from "./aluno/perfilConta";
 
 /** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
@@ -48,6 +50,9 @@ function criarPaginas() {
   };
 }
 
+// O IAguará do canto da tela. Se o pedaço não carregar (rede caiu), a página segue sem ele.
+const PainelIAguara = lazy<ComponentType>(() => import("./ia/PainelIAguara").catch(() => ({ default: () => null })));
+
 export default function App() {
   const { caminho, parametros } = useRota();
   const [tentativa, setTentativa] = useState(0);
@@ -89,9 +94,19 @@ export default function App() {
     if (levaAoCaderno) void import("./caderno/cas/casCliente").then((m) => m.aquecerVerificador());
   }, [levaAoCaderno]);
 
+  // Páginas de estudo do aluno. Fora: a jornada (já tem a conversa), a atividade do professor e a demonstração.
+  const comIAguara = !emAtividade && !emDemonstracao() && /^\/(trilhas|trilha-|caderno|problemas|conceitos|estudos)/.test(caminho);
+
   useEffect(() => {
     if (primeiraVisita) window.location.hash = "#/comecar";
   }, [primeiraVisita]);
+
+  // Respostas da primeira visita na conta: sobe o que só está no aparelho (inclusive de quem já
+  // estava logado antes) e traz de volta num aparelho novo. Sem login, não sai nada.
+  useEffect(() => {
+    void sincronizarPerfil();
+    return aoMudarConta(() => void sincronizarPerfil());
+  }, []);
 
   const pularParaConteudo = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -235,6 +250,11 @@ export default function App() {
           )}
         </Suspense>
       </ErroRota>
+      {comIAguara && (
+        <Suspense fallback={null}>
+          <PainelIAguara />
+        </Suspense>
+      )}
       {!emAtividade && (
         <footer className="rodape">
           <div className="rodape__dentro">

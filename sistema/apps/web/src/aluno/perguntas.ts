@@ -80,6 +80,8 @@ export function guardarRespostasLocais(
   try {
     localStorage.setItem(CHAVE_RESPOSTAS, JSON.stringify(salvo));
     localStorage.setItem(CHAVE_VISTO, "1");
+    // Respostas novas: a conta precisa recebê-las de novo (aluno/perfilConta.ts).
+    localStorage.removeItem("atlas.perfil.naConta");
   } catch {
     // Segue sem travar se o navegador bloquear o armazenamento.
   }

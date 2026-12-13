@@ -196,6 +196,9 @@ importers:
       '@hono/zod-openapi':
         specifier: ^1.6.4
         version: 1.6.4(hono@4.13.23)(zod@4.6.7)
+      '@neondatabase/serverless':
+        specifier: 1.2.2
+        version: 1.2.2
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)))
@@ -692,6 +695,10 @@ packages:
         optional: true
       react-dom:
         optional: true
+
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
+    engines: {node: '>=19.0.0'}
 
   '@noble/ciphers@2.4.0':
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
@@ -2401,6 +2408,8 @@ snapshots:
       - svelte
       - vitest
       - vue
+
+  '@neondatabase/serverless@1.2.2': {}
 
   '@noble/ciphers@2.4.0': {}
 

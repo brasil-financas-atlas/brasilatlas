@@ -18,6 +18,7 @@ export default defineConfig({
       "testes/obecon-ia.test.ts",
       "testes/neon-auth.test.ts",
       "testes/conta-pages.test.ts",
+      "testes/perfil.test.ts",
       "testes/estresse-filtros/*.test.ts",
     ],
   },
