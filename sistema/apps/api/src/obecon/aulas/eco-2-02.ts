@@ -189,6 +189,15 @@ export const aula: AulaObecon = {
             "David Card ganhou o Nobel de 2021 em parte por esse tipo de estudo. Na prova, o que se espera é saber o que o modelo prevê e reconhecer quando a questão pede a evidência ou uma hipótese do modelo que não vale.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Se o preço de equilíbrio do botijão de gás é R$ 100 e a lei fixa um preço máximo de R$ 120, o que acontece no mercado?",
+          opcoes: [
+            { texto: "Falta botijão e formam-se filas", porQue: "Falta só ocorre quando o teto fica *abaixo* do equilíbrio. A R$ 100, o mercado já respeita o teto de R$ 120." },
+            { texto: "Nada muda: o mercado continua negociando a R$ 100", certa: true, porQue: "Um preço máximo acima do equilíbrio não restringe o mercado, pois o preço livre já está abaixo do teto." },
+            { texto: "O preço sobe imediatamente para R$ 120", porQue: "O teto é um limite máximo, não um preço obrigatório; a R$ 120 sobraria gás e os vendedores baixariam de volta para R$ 100." },
+          ],
+        },
       ],
     },
     {
@@ -328,6 +337,46 @@ export const aula: AulaObecon = {
         "O teto (R$ 1.200) está abaixo do equilíbrio (R$ 1.800), então ele vale.",
         "A esse preço, a quantidade demandada sobe e a ofertada cai. A negociada é a menor das duas, a ofertada: menos imóveis alugados do que antes.",
         "A diferença entre procura e oferta é a falta. Como o preço não pode subir, a disputa aparece como fila, exigência de fiador, pagamento por fora e menos manutenção. Alternativa **D**.",
+      ],
+    },
+    {
+      id: "eco-2-02-x4",
+      enunciado: [
+        "No mercado de ingressos de um festival, a demanda é $P = 80 - Q$ e a oferta é $P = 20 + Q$, com $P$ em reais e $Q$ em milhares de ingressos.",
+        "No equilíbrio sem imposto, qual é o **excedente do consumidor**?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 450 mil", porQue: "Isso. No equilíbrio $80 - Q = 20 + Q \\Rightarrow Q = 30$ e $P = 50$. O triângulo do consumidor tem base 30 e altura $80 - 50 = 30$: $\\tfrac{1}{2} \\cdot 30 \\cdot 30 = 450$ mil." },
+        { letra: "B", texto: "R$ 900 mil", porQue: "Você calculou base vezes altura ($30 \\cdot 30 = 900$) sem dividir por 2. A área do triângulo é metade do retângulo." },
+        { letra: "C", texto: "R$ 1.500 mil", porQue: "R$ 1.500 mil ($50 \\cdot 30$) é o valor total pago pelos ingressos, não o excedente acima do preço pago." },
+        { letra: "D", texto: "R$ 300 mil", porQue: "A altura do triângulo do consumidor vai do preço de equilíbrio (50) até o topo da demanda (80), ou seja, 30, não 20." },
+        { letra: "E", texto: "R$ 225 mil", porQue: "Confira a base: no equilíbrio $Q = 30$ (e não 15), então $\\tfrac{1}{2} \\cdot 30 \\cdot 30 = 450$ mil." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Equilíbrio: $80 - Q = 20 + Q \\Rightarrow 2Q = 60 \\Rightarrow Q^* = 30$ mil ingressos e $P^* = 50$ reais.",
+        "O excedente do consumidor é o triângulo entre o preço máximo da demanda ($P = 80$ quando $Q = 0$) e o preço de equilíbrio ($P = 50$), com base $Q = 30$.",
+        "Área: $\\tfrac{1}{2} \\cdot 30 \\cdot (80 - 50) = \\tfrac{1}{2} \\cdot 30 \\cdot 30 = 450$ mil reais. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-2-02-x5",
+      enunciado: [
+        "No mercado de leite de uma região, $Q_d = 120 - 2P$ e $Q_s = 2P$, com $P$ em reais por litro e $Q$ em milhares de litros. O governo cria um imposto de R$ 8 por litro.",
+        "Qual é o **peso morto** gerado por esse imposto, e o resultado mudaria se o imposto fosse cobrado do comprador em vez do vendedor?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 32 mil; não muda quem paga nem o peso morto.", porQue: "Isso. Sem imposto: $P = 30, Q = 60$. Com $t = 8$: $P_c = 34, P_v = 26, Q_t = 52$. Peso morto: $\\tfrac{1}{2} \\cdot 8 \\cdot (60 - 52) = 32$ mil, igual dos dois lados." },
+        { letra: "B", texto: "R$ 64 mil; não muda quem paga nem o peso morto.", porQue: "Você esqueceu o fator $\\tfrac{1}{2}$ na área do triângulo ($8 \\cdot 8 = 64$, metade dá 32 mil)." },
+        { letra: "C", texto: "R$ 32 mil; se o comprador recolhesse, ele pagaria o imposto inteiro.", porQue: "O peso morto está certo, mas quem recolhe na lei não altera a divisão econômica do imposto." },
+        { letra: "D", texto: "R$ 416 mil; não muda quem paga nem o peso morto.", porQue: "R$ 416 mil ($8 \\cdot 52$) é a arrecadação do governo (o retângulo), não o peso morto (o triângulo)." },
+        { letra: "E", texto: "R$ 16 mil; mudaria apenas a quantidade negociada.", porQue: "A queda na quantidade é $60 - 52 = 8$ (não 4), então $\\tfrac{1}{2} \\cdot 8 \\cdot 8 = 32$ mil, e nada muda trocando quem recolhe." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Sem imposto: $120 - 2P = 2P \\Rightarrow P^* = 30$ e $Q^* = 60$.",
+        "Com imposto de R$ 8: $Q_s = 2(P_c - 8) = 2P_c - 16$. Igualando: $120 - 2P_c = 2P_c - 16 \\Rightarrow 4P_c = 136 \\Rightarrow P_c = 34$, $P_v = 26$ e $Q_t = 52$.",
+        "Peso morto: $\\tfrac{1}{2} \\cdot t \\cdot (Q^* - Q_t) = \\tfrac{1}{2} \\cdot 8 \\cdot (60 - 52) = 32$ mil reais. Cobrar do comprador dá exatamente a mesma cunha e o mesmo peso morto. Alternativa **A**.",
       ],
     },
   ],
