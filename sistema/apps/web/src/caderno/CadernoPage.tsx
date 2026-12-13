@@ -51,6 +51,8 @@ import { instrucaoCaneta } from "./textos";
 import { comConta, contaDisponivel } from "../conta/sessao";
 import { PAUSA_DIGITACAO_VIVO_MS, pareceCompleta } from "./aoVivo";
 import "./caderno.css";
+import RevisaoIAguara from "./RevisaoIAguara";
+import { avisoDeSentido } from "./sentido";
 
 /* ==========================================================================
    Caderno inteligente: resolução digitada, uma conta por linha.
@@ -956,10 +958,25 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     erroPendenteIdx === null &&
     (modoAtividade ? finalServidor === "nao_confere" : resultado?.final === "nao_confere");
   const ultimaLinhaPreenchida = Math.max(1, linhas.findLastIndex((l) => l.trim()) + 1);
+  // Senso do caderno (caderno/sentido.ts): com as contas certas, o raciocínio responde ao enunciado?
+  const conferido = !!resultado && !primeiroErroVisivel && erroPendenteIdx === null;
+  const sentido =
+    conferido && !modoAtividade
+      ? avisoDeSentido({
+          enunciado: enunciadoAtual ?? "",
+          linhas,
+          final: resultado.final === "confere" || resultado.final === "nao_confere" ? resultado.final : null,
+          gabarito,
+          armadilhas: problema?.armadilhas,
+        })
+      : null;
   const linhaDicaIA = primeiroErroVisivel ?? (erroInterpretacao ? ultimaLinhaPreenchida : null);
   const tipoDicaIA = primeiroErroVisivel ? tipoDoErro : erroInterpretacao ? "interpretacao" : null;
+  const textoSentido = sentido?.texto ?? null;
   useEffect(() => {
     if (modoAtividade || !linhaDicaIA || notaDoErro === "enunciado" || !iaDeTeste()) return;
+    // A regra já explica o erro de raciocínio: não gasta a IA.
+    if (tipoDicaIA === "interpretacao" && textoSentido) return;
     const controle = new AbortController();
     void comConta({
       method: "POST",
@@ -981,7 +998,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
         /* fica a dica pronta */
       });
     return () => controle.abort();
-  }, [modoAtividade, linhaDicaIA, tipoDicaIA, notaDoErro]);
+  }, [modoAtividade, linhaDicaIA, tipoDicaIA, notaDoErro, textoSentido]);
   const textoFinal = modoAtividade
     ? finalServidor === "confere"
       ? "Resposta final confere. Questão conferida."
@@ -1506,7 +1523,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
           <CartaoDica linha={dicaServidor.linha} tipo={null} texto={dicaServidor.texto} titulo="Dica" />
         )}
         {aviso && aviso.tipo && <CartaoDica linha={aviso.linha} tipo={aviso.tipo} />}
-        {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && (
+        {textoFinal && !primeiroErroVisivel && erroPendenteIdx === null && (modoAtividade || resultado) && !(erroInterpretacao && textoSentido) && (
           <p className={`caderno-final caderno-final--${finalOk ? "ok" : "atencao"}`}>
             {finalOk && <IAguara expressao="comemorando" tamanho={44} />}
             <span>{textoFinal}</span>
@@ -1519,8 +1536,17 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             tipo="interpretacao"
             titulo="Dica sobre o enunciado"
             contexto={{ enunciado: enunciadoAtual ?? "", linhas, ia: !modoAtividade && dicaIa }}
-            texto={dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined}
+            texto={
+              textoSentido ??
+              (dicaServidor && !dicaServidor.ajuda && dicaServidor.linha === ultimaLinhaPreenchida ? dicaServidor.texto : undefined)
+            }
           />
+        )}
+        {conferido && !erroInterpretacao && !finalOk && textoSentido && (
+          <CartaoDica key={`sentido-${textoSentido}`} linha={ultimaLinhaPreenchida} tipo="interpretacao" titulo="Confira o enunciado" texto={textoSentido} />
+        )}
+        {conferido && !modoAtividade && dicaIa && !erroInterpretacao && !finalOk && !textoSentido && (enunciadoAtual ?? "").trim() && (
+          <RevisaoIAguara key={linhas.join("\n")} enunciado={enunciadoAtual ?? ""} linhas={linhas} />
         )}
         {!modoAtividade && problema && resultado?.final === "confere" && (
           <p className="caderno-seguir">
@@ -1570,7 +1596,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
             ? "Versão de teste com inteligência artificial: a imagem de cada linha escrita com a caneta e as linhas com erro vão para um modelo de IA de fora, que lê a letra e escreve a dica. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
             : dicaIa
               ? "Versão de teste com inteligência artificial: quando uma linha tem erro, o enunciado e as linhas da conta (só o texto, sem imagem) vão para um modelo de IA de fora do Brasil (Claude, da Anthropic), que escreve a dica em forma de pergunta. Não escreva seu nome nem dados pessoais. A conferência das contas continua neste aparelho."
-              : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra; erros de interpretação do problema ainda dependem do gabarito e do professor."}
+              : "A conferência roda neste aparelho e nada do que você escreve é enviado. Ela prova erros de conta e de álgebra e aponta alguns erros de montagem, como um dado do enunciado que ficou de fora; o resto depende do professor."}
       </p>
     </main>
   );

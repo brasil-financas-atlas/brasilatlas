@@ -13,6 +13,7 @@ export default defineConfig({
       "testes/seguranca-ia.test.ts",
       "testes/seguranca-api.test.ts",
       "testes/falha-ia.test.ts",
+      "testes/revisao.test.ts",
       "testes/tutor.test.ts",
       "testes/dica-conversa.test.ts",
       "testes/obecon-ia.test.ts",

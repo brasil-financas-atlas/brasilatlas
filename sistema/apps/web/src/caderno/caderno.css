@@ -343,3 +343,8 @@
 
 /* Caneta sem leitura de letra: diz o que falta para o botão Conferir funcionar. */
 .caderno-caneta-aviso { margin: 1rem 0 0; padding: .8rem 1rem; border-radius: 18px; background: var(--capim-claro); font-size: var(--t1); }
+
+/* Revisão do raciocínio sob pedido (RevisaoIAguara.tsx). */
+.caderno-revisao { margin: .75rem 0 0; }
+.caderno-revisao-cartao { display: flex; gap: .75rem; align-items: flex-start; }
+.caderno-revisao-cartao p { margin: 0; }

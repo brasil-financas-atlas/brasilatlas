@@ -28,7 +28,7 @@ import { PERGUNTAS_COMPARTILHADAS } from "./sugestoes-tutor.js";
 import { chaveResposta, guardarResposta, lerResposta } from "./cache-respostas.js";
 import { classificarFalha, FalhaDosMotores, type Falha } from "./falha.js";
 import { geradorClaude } from "./dica-claude.js";
-import { geradorProprio, motivoRecusa, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
+import { geradorProprio, motivoRecusa, REVISAO_PRONTA, SEM_PROBLEMA, type DicaGerada, type PedidoDica } from "./dica-gerada.js";
 import {
   extrairPedidoLeitura,
   leitorDeLetra,
@@ -318,12 +318,13 @@ export async function lerLinhaPages(request: Request, env: AmbienteIA): Promise<
 /** Confere o corpo da dica sem bibliotecas. */
 export function lerPedidoDica(d: unknown): PedidoDica | null {
   if (!d || typeof d !== "object") return null;
-  const { enunciado, linhas, linha, tipoErro } = d as Record<string, unknown>;
+  const { enunciado, linhas, linha, tipoErro, revisao } = d as Record<string, unknown>;
   if (typeof enunciado !== "string" || enunciado.length > 1000) return null;
   if (!Array.isArray(linhas) || linhas.length > 60 || !linhas.every((l) => typeof l === "string" && l.length <= 300)) return null;
   if (typeof linha !== "number" || !Number.isInteger(linha) || linha < 1 || linha > 60) return null;
   if (tipoErro !== null && !(TIPOS_ERRO as readonly unknown[]).includes(tipoErro)) return null;
-  return { enunciado, linhas: linhas as string[], linha, tipoErro: tipoErro as TipoErro | null };
+  if (revisao !== undefined && (revisao !== true || tipoErro !== null)) return null;
+  return { enunciado, linhas: linhas as string[], linha, tipoErro: tipoErro as TipoErro | null, ...(revisao ? { revisao: true } : {}) };
 }
 
 /** POST /v1/caderno/dica-teste: dica do erro no caderno livre, com o filtro das atividades. Falhou: dica pronta. */
@@ -339,7 +340,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
   if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
   const pedido = lerPedidoDica(lido.dados);
   if (!pedido) return json({ title: "Pedido inválido" }, 400);
-  const pronta = dicaPronta(pedido.tipoErro);
+  const pronta = pedido.revisao ? REVISAO_PRONTA : dicaPronta(pedido.tipoErro);
   if (!ligada(env)) return json({ texto: pronta, origem: "pronta" });
   const inicio = performance.now();
   const usosFaturados: UsoFaturado[] = [];
@@ -372,7 +373,9 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       usosFaturados.length > 0
         ? await somarTodosGastos(env, usosFaturados)
         : await somarGastoDiario(env, motorResp, gerada.tokensEntrada, gerada.tokensSaida);
-    const recusa = motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
+    // Revisão sem nada a apontar: não é pergunta, não passa pelo filtro.
+    const semProblema = pedido.revisao && gerada.pergunta.trim().replace(/\.$/, "") === SEM_PROBLEMA;
+    const recusa = semProblema ? null : motivoRecusa(gerada.pergunta, { enunciado: pedido.enunciado, linhas: pedido.linhas, gabarito: null });
     registrarChamadaIA({
       rota: "dica",
       motor: motorResp,
@@ -385,6 +388,7 @@ export async function dicaPages(request: Request, env: AmbienteIA): Promise<Resp
       ...(resp.reserva ? { reserva: true, tentativas: resp.tentativas } : {}),
       ...(recusa ? { recusa } : {}),
     });
+    if (semProblema) return json({ texto: null, origem: "gerada", semProblema: true });
     return json(recusa ? { texto: pronta, origem: "pronta", recusa } : { texto: gerada.pergunta, origem: "gerada" });
   } catch (erro) {
     const ms = performance.now() - inicio;
