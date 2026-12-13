@@ -145,7 +145,7 @@ test("aula OBECON sem IA (ano sem IA): explicação pronta da equipe e nenhum pe
   const q1 = page.locator(".rica-exercicio").first();
   await q1.getByRole("button", { name: /R\$ 5 por unidade; R\$ 150/ }).click();
   await expect(q1).toContainText("quem vende absorve parte do imposto");
-  await expect(page.getByText(/Do 6º ao 9º ano, a conversa com a IA/)).toBeVisible();
+  await expect(page.locator(".rica-dia .aviso-ia")).toContainText("Resolução CNE/CP 1/2026");
   expect(chamadas).toBe(0);
 });
 

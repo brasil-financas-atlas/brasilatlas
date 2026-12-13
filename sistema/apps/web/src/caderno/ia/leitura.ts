@@ -211,8 +211,8 @@ export interface PaginaLida {
   linhas: string[];
 }
 
-/** Reduz a foto (no máximo 1600 px no lado maior, JPEG) e manda ao servidor, como no protótipo Atlas Ink. */
-export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetch): Promise<PaginaLida> {
+/** Reduz a foto (no máximo 1600 px no lado maior) e devolve em JPEG. */
+export async function reduzirFoto(arquivo: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(arquivo);
   const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const tela = document.createElement("canvas");
@@ -224,7 +224,12 @@ export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetc
   ctx.fillRect(0, 0, tela.width, tela.height);
   ctx.drawImage(bitmap, 0, 0, tela.width, tela.height);
   bitmap.close();
-  const jpeg = await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
+  return new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
+}
+
+/** Reduz a foto e manda ao servidor, como no protótipo Atlas Ink. */
+export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetch): Promise<PaginaLida> {
+  const jpeg = await reduzirFoto(arquivo);
   const r = await pedirComConta(buscar, "/v1/caderno/pagina", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg });
   if (!r.ok) {
     const corpo = (await r.json().catch(() => ({}))) as { title?: string };

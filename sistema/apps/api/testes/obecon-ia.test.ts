@@ -187,16 +187,28 @@ describe("rotas", () => {
         acao: "oferta_diminui",
       }),
     );
-    const r = await aulaIaPages(post("/v1/aula/ia", { tipo: "no-dia", aulaId: "eco-2-01", texto: "O preço do ovo subiu muito" }), {
+    const r = await aulaIaPages(post("/v1/aula/ia", { tipo: "no-dia", aulaId: "eco-2-01", texto: "O preço do ovo subiu muito", ano: "2em" }), {
       ANTHROPIC_API_KEY: "sk-ant-falsa",
       verificarSessao: sessao,
     });
     expect(await r.json()).toMatchObject({ diagrama: "mercado", acao: "oferta_diminui" });
   });
 
+  it("aula: do 6º ao 9º ano (ou sem ano) a IA não é chamada", async () => {
+    const buscar = vi.spyOn(globalThis, "fetch");
+    for (const ano of ["8ef", undefined]) {
+      const r = await aulaIaPages(post("/v1/aula/ia", { tipo: "no-dia", aulaId: "eco-2-01", texto: "O preço do ovo subiu", ...(ano ? { ano } : {}) }), {
+        ANTHROPIC_API_KEY: "sk-ant-falsa",
+        verificarSessao: sessao,
+      });
+      expect(await r.json()).toMatchObject({ resposta: null, motivo: "ano" });
+    }
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
   it("aula: explicação que entrega a letra certa não chega ao aluno", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => claude({ resposta: "Errou: a alternativa B é a certa.", diagrama: "", acao: "" }));
-    const r = await aulaIaPages(post("/v1/aula/ia", { tipo: "erro", exercicioId: "eco-2-02-x1", escolhida: "A", texto: "" }), {
+    const r = await aulaIaPages(post("/v1/aula/ia", { tipo: "erro", exercicioId: "eco-2-02-x1", escolhida: "A", texto: "", ano: "1em" }), {
       ANTHROPIC_API_KEY: "sk-ant-falsa",
       verificarSessao: sessao,
     });

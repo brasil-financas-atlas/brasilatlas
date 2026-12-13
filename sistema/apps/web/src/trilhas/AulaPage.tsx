@@ -6,6 +6,9 @@ import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
 import DuvidaAula from "./DuvidaAula";
 import { useFonteIA } from "../ia/contexto";
+import BarraSelecao from "../ia/BarraSelecao";
+import DuvidasGuardadas from "../ia/DuvidasGuardadas";
+import { estadoIAAula } from "./obecon/ia";
 import TrilhaLateral from "./TrilhaLateral";
 import { minhaComoTrilha } from "./minha";
 import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
@@ -32,6 +35,14 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
   // Passo a passo: aula longa abre em partes, com "Continuar", para não virar uma parede de texto.
   const [mostrados, setMostrados] = useState(PARTES_INICIAIS);
   const caixa = useRef<HTMLDivElement>(null);
+  const [podePerguntar, setPodePerguntar] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    void estadoIAAula().then((e) => ativo && setPodePerguntar(e === "ligada"));
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -78,6 +89,7 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
   const falta = blocos.length - visiveis;
   return (
     <>
+      <BarraSelecao alvo={caixa} aula={{ id: aula.id, titulo: aula.titulo }} podePerguntar={podePerguntar} />
       <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: blocos.slice(0, visiveis).join("\n") }} />
       {falta > 0 && (
         <div className="aula-passo">
@@ -163,6 +175,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
 
       {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
       {!rica && <DuvidaAula />}
+      {!rica && <DuvidasGuardadas aula={aula.id} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

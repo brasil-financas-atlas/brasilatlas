@@ -67,7 +67,7 @@ test("antes do ensino médio, o painel explica e não chama a IA", async ({ page
   const pedidos = await preparar(page, "8ef");
   await page.goto("/#/trilhas/aula?id=mat-2-02", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Pergunte ao IAguará" }).click();
-  await expect(page.getByRole("dialog", { name: "IAguará" })).toContainText("é para quem está no ensino médio");
+  await expect(page.getByRole("dialog", { name: "IAguará" })).toContainText("Resolução CNE/CP 1/2026");
   expect(pedidos).toHaveLength(0);
 });
 

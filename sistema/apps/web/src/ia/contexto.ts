@@ -26,9 +26,11 @@ interface Estado {
   aberto: boolean;
   /** Pergunta pedida por fora do painel (botão "Ficou com dúvida?", convite do caderno). */
   pedido: { pergunta: string; vez: number } | null;
+  /** Trecho da aula que o aluno selecionou e quer perguntar sobre ele (vai junto da próxima pergunta). */
+  trecho: string | null;
 }
 
-let estado: Estado = { fonte: null, aberto: false, pedido: null };
+let estado: Estado = { fonte: null, aberto: false, pedido: null, trecho: null };
 const ouvintes = new Set<() => void>();
 
 function mudar(novo: Partial<Estado>) {
@@ -65,8 +67,21 @@ export function abrirIAguara(pergunta?: string) {
 }
 
 export function fecharIAguara() {
-  mudar({ aberto: false, pedido: null });
+  mudar({ aberto: false, pedido: null, trecho: null });
 }
+
+/** Abre o painel com um trecho selecionado da aula; o aluno escreve a pergunta sobre ele. */
+export function perguntarSobreTrecho(trecho: string) {
+  const limpo = trecho.replace(/\s+/g, " ").trim().slice(0, 600);
+  if (limpo) mudar({ aberto: true, trecho: limpo });
+}
+
+export function esquecerTrecho() {
+  mudar({ trecho: null });
+}
+
+/** Perguntas prontas sobre um trecho selecionado (a resposta depende do trecho: não fica guardada). */
+export const SUGESTOES_TRECHO = ["Explique este trecho de outro jeito", "Me dê um exemplo do dia a dia", "Por que isso é verdade?"];
 
 export function esquecerPedido() {
   mudar({ pedido: null });

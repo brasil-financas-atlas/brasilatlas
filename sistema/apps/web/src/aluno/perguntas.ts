@@ -88,6 +88,16 @@ export function guardarRespostasLocais(
   return salvo;
 }
 
+/**
+ * Corrige só o ano (aviso da IA nas aulas e no painel). Guarda o resto das respostas como estava;
+ * sem respostas ainda, guarda só o ano.
+ */
+export function guardarAno(ano: string): RespostasLocais {
+  const antes = lerRespostasLocais();
+  const perfil: Record<string, string | undefined> = { ...(antes?.entrada.perfil ?? {}), ano };
+  return guardarRespostasLocais(perfil, antes?.entrada.diagnostico ?? [], false);
+}
+
 export type SituacaoEnvio = "enviado" | "sem_sessao" | "nada" | "erro";
 
 /** Se houver respostas guardadas no aparelho ainda não enviadas, tenta gravar na conta do aluno. */

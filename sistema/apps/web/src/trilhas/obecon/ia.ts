@@ -37,7 +37,8 @@ export async function pedirIAAula(pedido: PedidoIAAula, buscar: typeof fetch = f
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(pedido),
+      // O servidor confere o ano de novo (Resolução CNE/CP 1/2026).
+      body: JSON.stringify({ ...pedido, ano: lerRespostasLocais()?.entrada.perfil.ano ?? "" }),
     }));
     if (!r.ok) return null;
     const d = (await r.json()) as { resposta?: unknown; diagrama?: unknown; acao?: unknown };

@@ -107,3 +107,49 @@
 @media print {
   .iaguara-botao, .iaguara-painel { display: none !important; }
 }
+
+.iaguara-sem-ia { display: grid; gap: .6rem; margin-top: .8rem; }
+.iaguara-sem-ia .jornada-ajuda { margin: 0; }
+.iaguara-trecho {
+  display: flex;
+  align-items: start;
+  gap: .5rem;
+  margin-bottom: .5rem;
+  padding: .5rem .6rem;
+  border-left: var(--sola) solid var(--capim);
+  border-radius: var(--raio-campo);
+  background: var(--capim-claro);
+  font-size: var(--t-1);
+}
+.iaguara-trecho p { flex: 1; margin: 0; font-style: italic; }
+.iaguara-trecho span { font-style: normal; font-weight: 700; }
+.iaguara-trecho .iaguara-fechar { width: 30px; height: 30px; flex: none; }
+.iaguara-foto {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  margin-bottom: .5rem;
+  padding: .5rem .7rem;
+  border: 2px dashed var(--linha);
+  border-radius: var(--raio-campo);
+  background: transparent;
+  color: var(--folha);
+  font: inherit;
+  font-size: var(--t-1);
+  font-weight: 600;
+  cursor: pointer;
+}
+.iaguara-foto:hover { border-color: var(--folha); }
+.iaguara-questao {
+  display: grid;
+  gap: .4rem;
+  padding: .6rem .7rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+}
+.iaguara-questao p { margin: 0; }
+.iaguara-questao__titulo { font-weight: 700; font-size: var(--t-1); }
+.iaguara-questao__enunciado { white-space: pre-line; font-size: var(--t-1); }
+.iaguara-questao__acoes { display: flex; flex-wrap: wrap; gap: .4rem; }

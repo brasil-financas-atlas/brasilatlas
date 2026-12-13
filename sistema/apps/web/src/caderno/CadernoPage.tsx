@@ -3,6 +3,7 @@ import IAguara from "../design/IAguara";
 import { useFonteIA } from "../ia/contexto";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { lerEntradaCaderno } from "./entrada";
 import Icone from "./Icone";
 import FolhaCaneta, { type ControleFolha, type MotivoMudanca } from "./caneta/FolhaCaneta";
 import {
@@ -189,6 +190,8 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     [problemaId, modoAtividade],
   );
   const gabarito = problema?.gabarito ?? null;
+  // Questão vinda de outra tela (exercício da aula, foto de questão): enunciado pronto e link de volta.
+  const entrada = useMemo(() => (modoAtividade || problema ? null : lerEntradaCaderno(problemaId)), [problemaId, modoAtividade, problema]);
 
   const [enunciado, setEnunciado] = useState("");
   const [linhas, setLinhas] = useState<string[]>(LINHAS_INICIAIS);
@@ -266,7 +269,7 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
     geracaoConferenciaRef.current += 1;
     linhasDoResultadoRef.current = null;
     setLinhas(salvo ? salvo.linhas : [""]);
-    setEnunciado(salvo?.enunciado ?? "");
+    setEnunciado(salvo?.enunciado || lerEntradaCaderno(problemaId)?.enunciado || "");
     setResultado(null);
     setParcial(null);
     setLeiturasCaneta([]);
@@ -1029,6 +1032,13 @@ export default function CadernoPage({ problemaId, atividadeId = null, questaoId 
                 Questão {indice + 1} de {atividade.questoes.length}
               </span>
             )}
+          </nav>
+        ) : entrada?.volta ? (
+          <nav className="caderno-trilha" aria-label="De onde veio a questão">
+            <a href={entrada.volta.href}>
+              <Icone nome="voltar" tamanho={16} />
+              {entrada.volta.rotulo}
+            </a>
           </nav>
         ) : (
           <p className="caderno-sobretitulo">Caderno inteligente</p>
