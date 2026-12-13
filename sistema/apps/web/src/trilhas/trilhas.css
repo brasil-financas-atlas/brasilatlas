@@ -300,6 +300,7 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 
 .trilhas-cartao__link {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -312,6 +313,36 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
   text-decoration: none;
   box-shadow: var(--sola) var(--sola) 0 var(--folha);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.trilhas-cartao__link > * {
+  position: relative;
+  z-index: 1;
+}
+
+.trilhas-cartao--brhsic .trilhas-cartao__link::before,
+.trilhas-cartao--obecon .trilhas-cartao__link::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-repeat: no-repeat;
+  content: "";
+  opacity: 0.11;
+  pointer-events: none;
+}
+
+.trilhas-cartao--brhsic .trilhas-cartao__link::before {
+  inset: 0.5rem;
+  background-image: url("/marcas/brhsic-simbolo.png");
+  background-position: center;
+  background-size: contain;
+}
+
+.trilhas-cartao--obecon .trilhas-cartao__link::before {
+  inset: 0.5rem;
+  background-image: url("/marcas/obecon.png");
+  background-position: center;
+  background-size: contain;
 }
 
 .trilhas-cartao__link:hover {

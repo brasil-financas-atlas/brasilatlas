@@ -21,6 +21,7 @@ const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone:
 function criarPaginas() {
   return {
     InicioPage: lazy(() => import("./inicio/InicioPage")),
+    SobrePage: lazy(() => import("./sobre/SobrePage")),
     CadernoPage: lazy(() => import("./caderno/CadernoPage")),
     EntrarPage: lazy(() => import("./escola/EntrarPage")),
     EscolaPage: lazy(() => import("./escola/EscolaPage")),
@@ -53,6 +54,7 @@ export default function App() {
   const [tentativa, setTentativa] = useState(0);
   const {
     InicioPage,
+    SobrePage,
     CadernoPage,
     EntrarPage,
     EscolaPage,
@@ -139,6 +141,9 @@ export default function App() {
             {!COM_ESCOLAS && <span className="topo-escola-demo"> (demonstração)</span>}
           </a>
         )}
+        <a className="topo-quem-somos" href="#/sobre" aria-current={caminho === "/sobre" ? "page" : undefined}>
+          Quem somos nós?
+        </a>
       </header>
       {emDemonstracao() && caminho !== "/" && (caminho !== "/caderno" || emAtividade) && (
         <div className="faixa-demonstracao" role="note">
@@ -200,6 +205,8 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
+          ) : caminho === "/sobre" ? (
+            <SobrePage />
           ) : caminho === "/conta" ? (
             <ContaPage volta={parametros.get("volta")} />
           ) : caminho === "/trilhas" ? (
