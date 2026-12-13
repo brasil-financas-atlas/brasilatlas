@@ -27,7 +27,7 @@ function CartaoTrilha({ trilha, selo }: { trilha: Trilha; selo: string }) {
   const total = modulosDaTrilha(trilha).reduce((n, m) => n + m.aulas.length, 0);
   const feitas = abertas.filter((a) => estudadas.has(a.id)).length;
   return (
-    <li className="trilhas-cartao revelar">
+    <li className={`trilhas-cartao trilhas-cartao--${trilha.id} revelar`}>
       <a href={rotaDaTrilha(trilha)} className="trilhas-cartao__link">
         <span className="trilhas-cartao__selo">{selo}</span>
         <span className="trilhas-cartao__titulo">{trilha.titulo}</span>
