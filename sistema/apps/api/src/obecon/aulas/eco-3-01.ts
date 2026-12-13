@@ -136,6 +136,15 @@ export const aula: AulaObecon = {
           texto:
             "No **dilema dos prisioneiros**, delatar é dominante para os dois, e o equilíbrio (delatar, delatar) é pior para ambos do que (calado, calado). O que é racional para cada um não é o melhor para o grupo.",
         },
+        {
+          tipo: "pare",
+          pergunta: "Em um jogo de coordenação (como duas pessoas decidindo se usam o mesmo aplicativo de mensagens), existe estratégia dominante?",
+          opcoes: [
+            { texto: "Não: a melhor escolha depende do que o outro escolhe, e há dois equilíbrios de Nash", certa: true, porQue: "Se o outro escolhe o app A, sua melhor resposta é A; se escolhe B, é B. Não há estratégia dominante, mas tanto (A, A) quanto (B, B) são equilíbrios de Nash." },
+            { texto: "Sim: todo equilíbrio de Nash vem de uma estratégia dominante", porQue: "Estratégia dominante garante equilíbrio, mas muitos jogos (como o de coordenação) têm equilíbrios de Nash sem nenhuma estratégia dominante." },
+            { texto: "Não, e por isso o jogo não tem equilíbrio de Nash", porQue: "Mesmo sem estratégia dominante, sempre que nenhum jogador ganha mudando sozinho há equilíbrio de Nash." },
+          ],
+        },
       ],
     },
     {
@@ -272,6 +281,46 @@ export const aula: AulaObecon = {
         "Sem leniência, calar é bom para todas: ninguém é punido. Com leniência, quem confessa primeiro escapa da maior parte da pena, e quem ficou calado leva tudo.",
         "Para cada empresa, delatar é a melhor resposta tanto se a outra cala (escapa da pena) quanto se a outra delata (evita ser a única punida). É a estrutura do dilema dos prisioneiros.",
         "O cartel, que já era instável, fica ainda mais difícil de manter. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "eco-3-01-x4",
+      enunciado: [
+        "Em uma cidade, instalar dutos de distribuição de água exige um investimento inicial altíssimo, mas ligar uma casa a mais à rede custa muito pouco.",
+        "Como a economia classifica esse mercado e qual é a política pública mais comum nesse caso?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Concorrência perfeita; incentivar dez empresas a abrir redes paralelas na mesma rua.", porQue: "Dez redes de canos na mesma rua multiplicariam o custo fixo e deixariam a água mais cara para todos." },
+        { letra: "B", texto: "Monopólio natural; permitir uma operadora e regular tarifas e qualidade.", porQue: "Isso. Quando o custo fixo é enorme e o custo marginal é baixo, uma empresa só produz mais barato; a regulação evita abuso de preço." },
+        { letra: "C", texto: "Oligopólio; aplicar acordo de leniência do CADE.", porQue: "Aqui o problema não é um cartel ilegal, e sim a estrutura de custos que torna ineficiente duplicar a rede." },
+        { letra: "D", texto: "Concorrência monopolística; criar marcas diferentes de água encanada.", porQue: "Concorrência monopolística tem entrada fácil e muitas empresas, o oposto de uma rede de saneamento." },
+        { letra: "E", texto: "Monopólio sem regulação, pois o monopolista escolhe sozinho o preço igual ao custo marginal.", porQue: "Sem regulação, o monopolista iguala receita marginal ao custo marginal e cobra preço acima do custo marginal, gerando peso morto." },
+      ],
+      correta: "B",
+      resolucao: [
+        "Custo fixo altíssimo e custo marginal baixo caracterizam um **monopólio natural**: uma única empresa atende a cidade a um custo total menor que várias redes duplicadas.",
+        "A saída padrão é manter uma operadora sob **regulação** de preço e qualidade. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "eco-3-01-x5",
+      enunciado: [
+        "Uma empresa detém o monopólio de um software escolar com demanda $P = 100 - Q$ (com $Q$ em milhares de licenças) e custo marginal constante de R$ 20 por licença.",
+        "Qual é o **peso morto** gerado por esse monopólio em comparação à concorrência perfeita?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 800 mil", porQue: "Isso. Monopólio: $\\text{RMg} = 100 - 2Q = 20 \\Rightarrow Q_m = 40, P_m = 60$. Concorrência: $100 - Q = 20 \\Rightarrow Q_c = 80$. Peso morto: $\\tfrac{1}{2}(60 - 20)(80 - 40) = 800$ mil." },
+        { letra: "B", texto: "R$ 1.600 mil", porQue: "R$ 1.600 mil é o lucro do monopolista ($(60 - 20) \\cdot 40$), ou a área do retângulo sem dividir por 2. O peso morto é o triângulo: metade disso." },
+        { letra: "C", texto: "R$ 400 mil", porQue: "Confira as quantidades: $Q_m = 40$ e $Q_c = 80$, então a diferença é 40 (e não 20): $\\tfrac{1}{2} \\cdot 40 \\cdot 40 = 800$ mil." },
+        { letra: "D", texto: "R$ 2.400 mil", porQue: "R$ 2.400 mil ($60 \\cdot 40$) é a receita total do monopolista, não o peso morto." },
+        { letra: "E", texto: "R$ 0, pois o monopolista atende todos os clientes dispostos a pagar R$ 60.", porQue: "Os clientes dispostos a pagar entre R$ 20 e R$ 60 ficam de fora, mesmo valendo mais que o custo de R$ 20: essas trocas perdidas formam o peso morto." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Receita marginal: $\\text{RMg} = 100 - 2Q$. Igualando ao custo marginal ($20$): $100 - 2Q = 20 \\Rightarrow Q_m = 40$ mil licenças.",
+        "Preço de monopólio na demanda: $P_m = 100 - 40 = 60$ reais.",
+        "Na concorrência perfeita ($P = \\text{CMg}$): $100 - Q = 20 \\Rightarrow Q_c = 80$ mil licenças.",
+        "Peso morto (triângulo das 40 mil licenças não vendidas): $\\tfrac{1}{2} \\cdot (60 - 20) \\cdot (80 - 40) = 800$ mil reais. Alternativa **A**.",
       ],
     },
   ],
