@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "A fábrica que solta fumaça não paga pela tosse do vizinho. O apicultor não cobra do pomar ao lado pelas abelhas que polinizam as flores. Quando parte do custo ou do benefício cai em quem não está no negócio, o mercado erra a quantidade.",
   minutosLeitura: 16,
   resumoParaIA:
-    "Externalidade: custo ou benefício que cai em terceiros. Negativa (poluição, barulho, trânsito): custo social = custo privado + custo externo, o mercado produz demais e há peso morto. Positiva (vacina, educação, polinização): o mercado produz de menos. Soluções: imposto de Pigou igual ao custo externo por unidade, subsídio para positivas, regulação, licenças negociáveis de poluição, e o teorema de Coase (com direitos de propriedade claros e negociação barata, as partes chegam ao resultado eficiente; muda só quem paga a quem). Exemplo: demanda P = 50 - Q, custo privado P = 10 + Q, custo externo 10: mercado Q = 20, ótimo Q = 15, imposto de Pigou 10, peso morto 25. Bens: rival e excluível (privado), rival e não excluível (recurso comum, tragédia dos comuns), não rival e excluível (clube), não rival e não excluível (público, problema do carona). Ostrom mostrou comunidades gerindo recursos comuns.",
+    "Externalidade: custo ou benefício sobre terceiros. Negativa (poluição, barulho, trânsito): custo social = custo privado + custo externo, o mercado produz demais e gera peso morto. Positiva (vacina, educação, polinização): o mercado produz de menos. Soluções: imposto de Pigou igual ao custo externo por unidade, subsídio para positivas, regulação, licenças negociáveis e teorema de Coase (com direitos claros e negociação barata, chega-se à quantidade eficiente; muda só quem paga). Exemplo: demanda P = 50 - Q, custo privado P = 10 + Q, custo externo 10: mercado Q = 20, ótimo Q = 15, Pigou 10, peso morto 25. Bens: privado (rival e excluível), recurso comum (rival, não excluível: tragédia dos comuns), clube (não rival, excluível), público (não rival, não excluível: carona). Ostrom mostrou comunidades gerindo recursos comuns.",
   diagramas: ["mercado", "bens"],
   secoes: [
     {
@@ -155,6 +155,24 @@ export const aula: AulaObecon = {
             "Ostrom, primeira mulher a ganhar o Nobel de Economia (2009), estudou pastos, florestas e sistemas de irrigação mantidos por séculos pelas próprias comunidades, sem governo nem dono privado. Funciona quando o grupo define limites claros, vigia o uso e pune quem abusa, com punições que crescem aos poucos.",
           ],
         },
+        {
+          tipo: "quadro",
+          estilo: "cuidado",
+          titulo: "Nem tudo que o governo oferece é bem público",
+          texto: [
+            "No dia a dia, chamamos de \"público\" tudo o que é mantido pelo Estado. Em economia, uma escola ou um hospital lotado é excluível (há matrícula ou triagem) e rival (uma vaga ocupada tira a de outro): não é bem público no sentido técnico.",
+            "Cuidado também com o imposto de Pigou: ele não busca zerar a poluição, e sim levar a produção ao ponto ótimo em que o custo de reduzir mais passaria a superar o dano evitado.",
+          ],
+        },
+        {
+          tipo: "pare",
+          pergunta: "Um lago aberto onde qualquer pescador pode pescar sem pagar sofre com sobrepesca. Pelos dois testes econômicos, os peixes desse lago são:",
+          opcoes: [
+            { texto: "Recurso comum (rival e não excluível)", certa: true, porQue: "O peixe que um pesca o outro não pega (rival), e não se barra quem entra no lago (não excluível): cenário clássico da tragédia dos comuns." },
+            { texto: "Bem público (não rival e não excluível)", porQue: "Se fosse não rival, a pesca de um não reduziria os peixes disponíveis para o outro." },
+            { texto: "Bem de clube (não rival e excluível)", porQue: "Bem de clube barra quem não paga e não se esgota com mais usuários, como um serviço de streaming." },
+          ],
+        },
       ],
     },
     {
@@ -256,6 +274,45 @@ export const aula: AulaObecon = {
         "O teorema de Coase vale com direitos de propriedade claros e negociação barata, como no caso.",
         "Se o direito é do condomínio, o sítio compra o direito de criar alguns porcos. Se é do sítio, o condomínio paga para ele criar menos. Em ambos, a negociação para onde o valor do último porco para o sítio iguala o incômodo dele para o condomínio.",
         "O direito decide a divisão do dinheiro, não a quantidade. Alternativa **C**.",
+      ],
+    },
+    {
+      id: "eco-4-01-x4",
+      enunciado: [
+        "Quando uma pessoa toma vacina contra gripe, reduz tanto a própria chance de adoecer quanto a chance de contagiar colegas de escola e familiares.",
+        "Que falha de mercado aparece nessa situação e o que acontece sem nenhuma política pública?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Externalidade positiva; o mercado sozinho vacina menos gente do que seria ótimo para a sociedade.", porQue: "Isso. Cada pessoa decide olhando só o próprio benefício e deixa de contar a proteção que gera aos outros, resultando em vacinação abaixo do ótimo." },
+        { letra: "B", texto: "Externalidade negativa; o mercado sozinho vacina gente demais.", porQue: "O efeito sobre terceiros é benéfico (menos contágio), não prejudicial: é externalidade positiva." },
+        { letra: "C", texto: "Problema do carona em bem privado; as clínicas fecham por falta de clientes.", porQue: "A vacina aplicada é rival e excluível (bem privado), mas gera externalidade positiva — por isso o governo costuma subsidiá-la ou oferecê-la gratuitamente." },
+        { letra: "D", texto: "Tragédia dos comuns; os estoques de vacina se esgotam por excesso de uso.", porQue: "Tragédia dos comuns ocorre com recursos comuns usados demais; na externalidade positiva o problema é uso de menos." },
+        { letra: "E", texto: "Não há falha de mercado, pois quem quer se proteger pode comprar a vacina.", porQue: "Mesmo quem pode pagar desconsidera o benefício que gera aos vizinhos, então o equilíbrio privado fica abaixo do ótimo social." },
+      ],
+      correta: "A",
+      resolucao: [
+        "A vacinação cria benefício para terceiros que não participaram da compra: é uma **externalidade positiva**.",
+        "Como o comprador considera só o benefício privado, a quantidade negociada no mercado fica **abaixo** do ótimo social, justificando subsídio ou vacinação pública gratuita. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-4-01-x5",
+      enunciado: [
+        "Em uma bacia industrial, a demanda por um produto químico é $P = 60 - Q$, o custo marginal privado é $P = 12 + Q$ e cada tonelada produzida causa R$ 12 de dano ambiental à comunidade.",
+        "Qual é o **peso morto** quando o mercado funciona sem imposto de Pigou?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 36", porQue: "Isso. Mercado: $60 - Q = 12 + Q \\Rightarrow Q = 24$. Ótimo: $60 - Q = 24 + Q \\Rightarrow Q = 18$. Peso morto: $\\tfrac{1}{2} \\cdot 12 \\cdot (24 - 18) = 36$." },
+        { letra: "B", texto: "R$ 72", porQue: "Você multiplicou dano por excesso de produção ($12 \\cdot 6 = 72$) sem dividir por 2. O peso morto é um triângulo." },
+        { letra: "C", texto: "R$ 216", porQue: "R$ 216 ($12 \\cdot 18$) seria a arrecadação do imposto de Pigou na quantidade ótima, não o peso morto." },
+        { letra: "D", texto: "R$ 288", porQue: "R$ 288 ($12 \\cdot 24$) é o dano externo total no equilíbrio de mercado, mas boa parte dessa produção gera benefício maior que o dano; o peso morto conta só as 6 unidades em excesso." },
+        { letra: "E", texto: "R$ 18", porQue: "Confira o excesso de quantidade: $24 - 18 = 6$ (e não 3), então $\\tfrac{1}{2} \\cdot 12 \\cdot 6 = 36$." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Equilíbrio de mercado (custo privado): $60 - Q = 12 + Q \\Rightarrow 2Q = 48 \\Rightarrow Q_{\\text{merc}} = 24$.",
+        "Custo marginal social: $12 + Q + 12 = 24 + Q$. Ótimo social: $60 - Q = 24 + Q \\Rightarrow 2Q = 36 \\Rightarrow Q_{\\text{ótimo}} = 18$.",
+        "Peso morto das $24 - 18 = 6$ toneladas em excesso: $\\tfrac{1}{2} \\cdot 12 \\cdot 6 = 36$. Alternativa **A**.",
       ],
     },
   ],
