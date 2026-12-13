@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "\"O PIB cresceu 3%\", \"a inflação do mês foi 0,4%\", \"o Gini caiu\". Três números abrem o noticiário de economia. Saber de onde eles vêm é o que separa quem repete a manchete de quem entende o que ela diz, e o que ela esconde.",
   minutosLeitura: 17,
   resumoParaIA:
-    "PIB: valor de mercado dos bens e serviços finais produzidos no país num período. Só bens finais (ou soma dos valores adicionados) para não contar duas vezes: trigo 200, farinha 500, pão 900 dão PIB 900. Ótica da despesa: PIB = C + I + G + X - M. PIB nominal usa preços do ano; real usa preços fixos; crescimento real = (1 + nominal)/(1 + inflação) - 1. PIB per capita e limites do PIB (informalidade, trabalho doméstico, meio ambiente, distribuição; IDH complementa). Inflação: variação de um índice de preços de uma cesta (IPCA, do IBGE); acumula multiplicando, não somando: 0,4%, 0,5% e 0,6% dão cerca de 1,51% no trimestre. Juro real pela equação de Fisher: (1 + nominal) = (1 + real)(1 + inflação). Desigualdade: curva de Lorenz, Gini de 0 (todos iguais) a 1; Brasil perto de 0,52. Se todas as rendas dobram, o Gini não muda.",
+    "PIB: valor de mercado dos bens e serviços finais produzidos no país num período. Só bens finais (ou soma dos valores adicionados) evitam dupla contagem: trigo 200, farinha 500, pão 900 -> PIB 900. Despesa: PIB = C + I + G + X - M (transferências não entram em G). PIB nominal usa preços do ano; real usa preços fixos: crescimento real = (1 + nominal)/(1 + inflação) - 1. Limites do PIB: informalidade, trabalho doméstico, meio ambiente, distribuição (IDH complementa). Inflação: variação de cesta de preços (IPCA/IBGE); acumula multiplicando (0,4%, 0,5% e 0,6% -> ~1,51%). Juro real (Fisher): (1 + i) = (1 + r)(1 + inflação). Desigualdade: curva de Lorenz, Gini de 0 a 1 (Brasil ~0,52); dobrar todas as rendas não muda o Gini.",
   diagramas: ["pib", "lorenz"],
   secoes: [
     {
@@ -154,6 +154,15 @@ export const aula: AulaObecon = {
           tex: "1 + i = (1 + r)(1 + \\pi)",
           legenda: "$i$: juro nominal. $r$: juro real. Uma aplicação que rende 10% com inflação de 4% tem juro real de $1{,}10/1{,}04 - 1 \\approx 5{,}8\\%$.",
         },
+        {
+          tipo: "pare",
+          pergunta: "Se a inflação foi de 1% em cada um dos 12 meses do ano, a inflação acumulada no ano foi:",
+          opcoes: [
+            { texto: "Exatamente 12%", porQue: "12% é a soma simples. Cada mês aplica 1% sobre preços que já subiram nos meses anteriores." },
+            { texto: "Cerca de 12,68%", certa: true, porQue: "Inflação acumula multiplicando fatores: $1{,}01^{12} - 1 \\approx 12{,}68\\%$." },
+            { texto: "Cerca de 11,32%", porQue: "Como a inflação de cada mês incide sobre uma base maior, o acumulado fica *acima* da soma, não abaixo." },
+          ],
+        },
       ],
     },
     {
@@ -286,6 +295,45 @@ export const aula: AulaObecon = {
       resolucao: [
         "A curva de Lorenz marca que fração da renda total cada fatia da população tem.",
         "Multiplicar todas as rendas por 2 multiplica o total por 2: as frações não mudam, nem a curva, nem o Gini. Alternativa **C**.",
+      ],
+    },
+    {
+      id: "eco-6-01-x4",
+      enunciado: [
+        "Num ano, uma economia registrou em bilhões de reais: consumo das famílias ($C$) = 600, investimento das empresas ($I$) = 180, compras do governo ($G$) = 220, transferências do governo às famílias (aposentadorias e auxílios) = 90, exportações ($X$) = 140 e importações ($M$) = 160.",
+        "Qual é o PIB dessa economia pela ótica da despesa?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "R$ 980 bilhões", porQue: "Isso. $\\text{PIB} = C + I + G + X - M = 600 + 180 + 220 + 140 - 160 = 980$. Transferências não entram em $G$." },
+        { letra: "B", texto: "R$ 1.070 bilhões", porQue: "Você somou os R$ 90 bilhões de transferências em $G$. Transferências não compram bens; entram no PIB só quando gastas em $C$." },
+        { letra: "C", texto: "R$ 1.300 bilhões", porQue: "Você somou as importações ($+160$) em vez de subtrair ($-160$). Importações não foram produzidas no país." },
+        { letra: "D", texto: "R$ 1.140 bilhões", porQue: "Você esqueceu de descontar as importações ($-160$). Elas já estão dentro de $C$, $I$ ou $G$ e precisam sair da conta." },
+        { letra: "E", texto: "R$ 890 bilhões", porQue: "Você subtraiu as transferências (90) do PIB. Elas simplesmente não entram nem somando nem subtraindo na fórmula $C + I + G + X - M$." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Pela ótica da despesa, $\\text{PIB} = C + I + G + X - M$.",
+        "Transferências (R$ 90 bilhões) não entram em $G$ porque não são compra de bens ou serviços novos (aparecem em $C$ quando as famílias gastam).",
+        "Logo: $\\text{PIB} = 600 + 180 + 220 + 140 - 160 = 980$ bilhões de reais. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-6-01-x5",
+      enunciado: [
+        "Em um país, o PIB real cresceu 2% em um ano, enquanto a população cresceu 3% no mesmo período. Além disso, o corte de árvores derrubou parte de uma floresta nativa para vender madeira, gerando receita registrada no PIB.",
+        "O que se pode afirmar com segurança sobre o **PIB per capita** e sobre os **limites do PIB** nesse caso?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "O PIB per capita caiu cerca de 1%, e o PIB registrou a venda da madeira sem descontar a perda ambiental.", porQue: "Isso. Como a população cresceu mais que o PIB real ($1{,}02 / 1{,}03 - 1 \\approx -0{,}97\\%$), o per capita caiu; e o PIB não desconta degradação ambiental." },
+        { letra: "B", texto: "O PIB per capita subiu 2%, porque a população não entra na conta do PIB real.", porQue: "PIB per capita divide o PIB pela população. Se o denominador (população) cresce mais que o numerador (PIB), o per capita cai." },
+        { letra: "C", texto: "O PIB per capita caiu, mas o PIB já desconta automaticamente a destruição da floresta.", porQue: "O PIB mede produção de mercado e não desconta a perda de recursos naturais; esse é justamente um de seus limites." },
+        { letra: "D", texto: "O PIB per capita subiu 5%, somando o crescimento da produção com o da população.", porQue: "População vai no denominador da divisão, não se soma ao crescimento do PIB." },
+        { letra: "E", texto: "O IDH também caiu obrigatoriamente na mesma proporção do PIB per capita.", porQue: "O IDH combina renda, educação e saúde; mesmo com ligeira queda da renda per capita, avanços em saúde e educação podem compensar." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Variação do PIB per capita real: $\\frac{1{,}02}{1{,}03} - 1 \\approx -0{,}0097$, ou queda próxima de **1%**.",
+        "Além disso, o PIB soma o valor de mercado da madeira vendida sem descontar o custo ambiental da floresta derrubada, um dos limites clássicos do indicador. Alternativa **A**.",
       ],
     },
   ],
