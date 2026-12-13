@@ -27,7 +27,7 @@ async function preparar(page: Page, ano = "2em") {
 
 test("na aula, o atalho do fim abre o IAguará e a pergunta vai com o id da aula", async ({ page }) => {
   const pedidos = await preparar(page);
-  await page.goto("/#/trilhas/aula?id=mat-2-02", { waitUntil: "networkidle" });
+  await page.goto("/#/trilhas/aula?id=fin-1-04", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Onde eu uso isso na vida real?" }).click();
 
   const painel = page.getByRole("dialog", { name: "IAguará" });
@@ -35,7 +35,7 @@ test("na aula, o atalho do fim abre o IAguará e a pergunta vai com o id da aula
   await expect(painel).toContainText("Sobre a aula:");
   await expect(painel).toContainText("Olhe a linha 1");
   expect(pedidos).toHaveLength(1);
-  expect(pedidos[0]).toMatchObject({ tipo: "pergunta", pergunta: "Onde eu uso isso na vida real?", aula: "mat-2-02" });
+  expect(pedidos[0]).toMatchObject({ tipo: "pergunta", pergunta: "Onde eu uso isso na vida real?", aula: "fin-1-04" });
   expect(pedidos[0]!.caderno).toBeUndefined();
 
   // Esc fecha e o foco volta ao botão do canto.
