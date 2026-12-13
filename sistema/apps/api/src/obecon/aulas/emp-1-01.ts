@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "Vender bastante não garante lucro. Quem vende brigadeiro, capinha de celular ou aula particular precisa saber três números: quanto custa cada unidade, quanto custa manter o negócio aberto e quantas unidades precisa vender para começar a ganhar.",
   minutosLeitura: 14,
   resumoParaIA:
-    "Custo fixo: não muda com a quantidade vendida no mês (taxa do MEI, aluguel, divulgação, gás). Custo variável: por unidade (ingredientes, embalagem). Margem de contribuição por unidade = preço - custo variável: é o que cada venda deixa para pagar o custo fixo. Ponto de equilíbrio = custo fixo / (preço - custo variável). Exemplo: brigadeiro a R$ 3, custo variável R$ 1,20, custo fixo R$ 300 por mês: margem de contribuição R$ 1,80, ponto de equilíbrio 167 unidades; vendendo 300, lucro de 300 x 1,80 - 300 = R$ 240. Markup é sobre o custo, margem é sobre o preço: preço R$ 3 com custo R$ 1,20 é markup de 150% e margem de 60%. Para ter margem m sobre o preço, preço = custo / (1 - m); multiplicar o custo por (1 + m) dá margem menor. Desconto reduz a margem de contribuição e aumenta o ponto de equilíbrio: a R$ 2,50, são 231 unidades.",
+    "Custo fixo não muda com a quantidade vendida no mês (MEI, aluguel, divulgação); custo variável cresce por unidade (ingredientes, embalagem, taxa da maquininha). Margem de contribuição = preço - custo variável. Ponto de equilíbrio Q* = custo fixo / (preço - custo variável), arredondado para cima. Ex.: brigadeiro a R$ 3, custo variável R$ 1,20, custo fixo R$ 300/mês -> margem R$ 1,80, Q* = 167; vendendo 300, lucro = 300×1,80 - 300 = R$ 240. Markup é sobre o custo; margem é sobre o preço (R$ 3 com custo R$ 1,20 -> markup 150%, margem 60%). Para margem m sobre o preço: preço = custo / (1 - m). Desconto reduz a margem de contribuição e eleva Q* (a R$ 2,50, Q* = 231). Erros: confundir faturamento com lucro, esquecer pró-labore e custos invisíveis.",
   diagramas: ["equilibrio"],
   secoes: [
     {
@@ -211,6 +211,47 @@ export const aula: AulaObecon = {
         "Nova margem de contribuição: $8 - 4 = 4$ reais.",
         "Ponto de equilíbrio: $450 / 4 = 112{,}5$, arredondando para cima, **113** pulseiras (antes eram 75).",
         "Um desconto de 20% no preço exigiu vender 50% a mais só para empatar. Alternativa **C**.",
+      ],
+    },
+    {
+      id: "emp-1-01-x4",
+      enunciado: [
+        "Diego vende sanduíches naturais a R$ 15 cada. Os ingredientes e a embalagem custam R$ 7 por sanduíche, e a maquininha de cartão cobra 5% sobre cada venda (R$ 0,75 por sanduíche). Os custos fixos do mês são R$ 580. Num mês ele vendeu 100 sanduíches.",
+        "Qual foi o **faturamento** e qual foi o **lucro** de Diego nesse mês?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Faturamento de R$ 1.500 e lucro de R$ 145.", porQue: "Isso. Faturamento: $100 \\times 15 = 1.500$. Custo variável por unidade: $7 + 0{,}75 = 7{,}75$ (margem R$ 7,25). Lucro: $100 \\times 7{,}25 - 580 = 145$." },
+        { letra: "B", texto: "Faturamento de R$ 1.500 e lucro de R$ 220.", porQue: "Você esqueceu de incluir a taxa da maquininha (R$ 0,75 por sanduíche = R$ 75 no mês) nos custos variáveis." },
+        { letra: "C", texto: "Faturamento de R$ 1.500 e lucro de R$ 725.", porQue: "R$ 725 ($100 \\times 7{,}25$) é a margem de contribuição total; ainda falta descontar os R$ 580 de custos fixos." },
+        { letra: "D", texto: "Faturamento de R$ 1.500 e lucro de R$ 920.", porQue: "Você descontou só o custo fixo (R$ 580) e esqueceu os custos variáveis dos 100 sanduíches." },
+        { letra: "E", texto: "Faturamento de R$ 725 e lucro de R$ 145.", porQue: "O lucro está certo, mas faturamento é tudo o que entrou das vendas ($100 \\times 15 = 1.500$), antes de descontar qualquer custo." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Faturamento: $100 \\times 15 = 1.500$ reais.",
+        "Custo variável por unidade (ingredientes + taxa da maquininha): $7{,}00 + 0{,}75 = 7{,}75$ reais.",
+        "Margem de contribuição por unidade: $15{,}00 - 7{,}75 = 7{,}25$ reais.",
+        "Lucro mensal: $100 \\times 7{,}25 - 580 = 725 - 580 = 145$ reais. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "emp-1-01-x5",
+      enunciado: [
+        "Clara vende velas artesanais a R$ 25 cada. O custo variável por vela (cera, pavio, pote e etiqueta) é R$ 10, e os custos fixos mensais somam R$ 600.",
+        "Quantas velas Clara precisa vender no mês para pagar os custos fixos e ter **R$ 900 de lucro**?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "40 velas", porQue: "40 velas ($600 / 15$) é o ponto de equilíbrio (lucro zero). Para lucrar R$ 900, é preciso cobrir $600 + 900 = 1.500$." },
+        { letra: "B", texto: "60 velas", porQue: "60 velas ($900 / 15$) geram R$ 900 de margem de contribuição, mas R$ 600 vão para o custo fixo e o lucro fica em só R$ 300." },
+        { letra: "C", texto: "100 velas", porQue: "Isso. Cada vela deixa $25 - 10 = 15$ reais; para pagar R$ 600 fixos e sobrar R$ 900, precisa de $(600 + 900) / 15 = 100$ velas." },
+        { letra: "D", texto: "60 velas para o fixo e 36 para o lucro, totalizando 96 velas", porQue: "Com 96 velas, o lucro é $96 \\times 15 - 600 = 840$ reais, abaixo da meta de R$ 900." },
+        { letra: "E", texto: "150 velas", porQue: "Você dividiu R$ 1.500 pelo custo variável (R$ 10) em vez de dividir pela margem de contribuição (R$ 15)." },
+      ],
+      correta: "C",
+      resolucao: [
+        "Margem de contribuição por vela: $25 - 10 = 15$ reais.",
+        "Total que a margem acumulada precisa cobrir (custo fixo + lucro desejado): $600 + 900 = 1.500$ reais.",
+        "Quantidade necessária: $1.500 / 15 = 100$ velas. Conferência: $100 \\times 15 - 600 = 900$ reais de lucro. Alternativa **C**.",
       ],
     },
   ],
