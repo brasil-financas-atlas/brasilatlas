@@ -24,6 +24,9 @@ export const MODULOS: Modulo[] = [
         "titulo": "Frações e decimais",
         "estado": "pronta",
         "origem": "matematica-modulo-1-algebra-do-zero-aula-02-fracoes-e-decimais",
+        "video": {
+          "mp4": "mat-1-02.mp4"
+        },
         "minutosLeitura": 7
       },
       {
@@ -40,6 +43,9 @@ export const MODULOS: Modulo[] = [
         "titulo": "Regra de três",
         "estado": "pronta",
         "origem": "matematica-modulo-1-algebra-do-zero-aula-04-regra-de-tres",
+        "video": {
+          "mp4": "mat-1-04.mp4"
+        },
         "minutosLeitura": 11
       },
       {
@@ -70,6 +76,9 @@ export const MODULOS: Modulo[] = [
         "titulo": "Equações de 1º grau",
         "estado": "pronta",
         "origem": "matematica-modulo-1-algebra-do-zero-aula-07-equacoes-1-grau",
+        "video": {
+          "mp4": "mat-1-07.mp4"
+        },
         "minutosLeitura": 13
       }
     ]
@@ -111,6 +120,9 @@ export const MODULOS: Modulo[] = [
         "titulo": "Rentabilidade líquida",
         "estado": "pronta",
         "origem": "matematica-modulo-2-aplicada-aula-04-rentabilidade-liquida",
+        "video": {
+          "mp4": "mat-2-04.mp4"
+        },
         "minutosLeitura": 5
       },
       {
