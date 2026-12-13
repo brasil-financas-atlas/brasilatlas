@@ -93,7 +93,7 @@ export const aula: AulaObecon = {
           passos: [
             { texto: "Um serviço de entrega cobra R$ 8 de taxa fixa mais R$ 3 por quilômetro." },
             { texto: "Para 2 km, o preço é:", tex: "8 + 3 \\times 2 = 14 \\text{ reais}" },
-            { texto: "Para 4 km (o dobro da distância), o preço é:", tex: "8 + 3 \\times 4 = 20 \\text{ reais (e não R\\$ 28)}" },
+            { texto: "Para 4 km (o dobro da distância), o preço é (e não R$ 28):", tex: "8 + 3 \\times 4 = 20 \\text{ reais}" },
           ],
         },
         {
