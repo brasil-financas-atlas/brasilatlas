@@ -1,8 +1,8 @@
 /*
  * Respostas do IAguará guardadas no cache da Cloudflare (por data center, 7 dias).
  * Só para as perguntas prontas de sugestoes-tutor.ts, sem conversa e sem o resumo do aluno:
- * a chave é o hash da tela (aula ou caderno), da pergunta, do modelo e das instruções, então
- * mudar o prompt invalida tudo sozinho. Fora da Cloudflare (testes, Node) não guarda nada.
+ * a chave é o hash da tela (aula com o texto dela, ou caderno), da pergunta, do modelo e das instruções,
+ * então mudar o prompt ou o texto da aula invalida tudo sozinho. Fora da Cloudflare (testes, Node) não guarda nada.
  */
 const SETE_DIAS = 7 * 24 * 3600;
 

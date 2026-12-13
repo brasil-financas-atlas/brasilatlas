@@ -4,7 +4,9 @@ As aulas escritas continuam sendo editadas no painel do site antigo (atlas-c2i.p
 Estes scripts copiam o que o site antigo **mostra** (texto do repositório `atlas` + edições publicadas no
 painel, com fórmulas, tabelas e quadros) para a aba **Trilha BRHSIC** do site novo.
 
-Só o texto das aulas marcadas como **concluída** no painel é publicado. Aula com vídeo e sem texto pronto
+Só o texto das aulas marcadas como **concluída** no painel é publicado, mais as da lista `LIBERADAS` do
+`gerar.mjs` (texto pronto, ainda sem a marca). Erros de digitação e de conta achados na importação são ajustados por
+`scripts/aulas/correcoes.json`; o gerador avisa quando o painel já foi corrigido e o ajuste sobrou. Aula com vídeo e sem texto pronto
 aparece só com o vídeo. As demais aparecem na trilha como "em produção" ou "em breve".
 
 ## Rodar de novo (uns 5 minutos)

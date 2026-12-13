@@ -1,5 +1,5 @@
 // Gerado por scripts/aulas/gerar.mjs a partir do site antigo. Não edite à mão: rode o gerador de novo.
-// Painel do site antigo publicado em 2026-12-11T14:49:11.989774+00:00.
+// Painel do site antigo publicado em 2026-12-12T23:40:08.240453+00:00.
 import type { Modulo } from "./tipos";
 
 export const MODULOS: Modulo[] = [
@@ -24,7 +24,7 @@ export const MODULOS: Modulo[] = [
         "titulo": "Frações e decimais",
         "estado": "pronta",
         "origem": "matematica-modulo-1-algebra-do-zero-aula-02-fracoes-e-decimais",
-        "minutosLeitura": 7
+        "minutosLeitura": 8
       },
       {
         "id": "mat-1-03",
@@ -51,7 +51,7 @@ export const MODULOS: Modulo[] = [
         "video": {
           "mp4": "mat-1-05.mp4"
         },
-        "minutosLeitura": 11
+        "minutosLeitura": 12
       },
       {
         "id": "mat-1-06",
@@ -62,7 +62,7 @@ export const MODULOS: Modulo[] = [
         "video": {
           "mp4": "mat-1-06.mp4"
         },
-        "minutosLeitura": 11
+        "minutosLeitura": 12
       },
       {
         "id": "mat-1-07",
@@ -276,27 +276,29 @@ export const MODULOS: Modulo[] = [
         "video": {
           "mp4": "fin-1-01.mp4"
         },
-        "minutosLeitura": 3
+        "minutosLeitura": 4
       },
       {
         "id": "fin-1-02",
         "numero": 2,
         "titulo": "Sistema Financeiro Brasileiro",
-        "estado": "so-video",
+        "estado": "pronta",
         "origem": "financas-modulo-1-fundamentos-aula-02-sistema-financeiro-brasileiro",
         "video": {
           "mp4": "fin-1-02.mp4"
-        }
+        },
+        "minutosLeitura": 4
       },
       {
         "id": "fin-1-03",
         "numero": 3,
         "titulo": "Tesouro Direto",
-        "estado": "so-video",
+        "estado": "pronta",
         "origem": "financas-modulo-1-fundamentos-aula-03-tesouro-direto",
         "video": {
           "mp4": "fin-1-03.mp4"
-        }
+        },
+        "minutosLeitura": 8
       },
       {
         "id": "fin-1-04",
@@ -338,22 +340,25 @@ export const MODULOS: Modulo[] = [
         "id": "fin-1-07",
         "numero": 7,
         "titulo": "Fundos Imobiliários (FIIs)",
-        "estado": "em-producao",
-        "origem": "financas-modulo-1-fundamentos-aula-07-fiis"
+        "estado": "pronta",
+        "origem": "financas-modulo-1-fundamentos-aula-07-fiis",
+        "minutosLeitura": 8
       },
       {
         "id": "fin-1-08",
         "numero": 8,
         "titulo": "Risco e diversificação",
-        "estado": "em-producao",
-        "origem": "financas-modulo-1-fundamentos-aula-08-risco-e-diversificacao"
+        "estado": "pronta",
+        "origem": "financas-modulo-1-fundamentos-aula-08-risco-e-diversificacao",
+        "minutosLeitura": 16
       },
       {
         "id": "fin-1-09",
         "numero": 9,
         "titulo": "Macroeconomia para investidores",
-        "estado": "em-producao",
-        "origem": "financas-modulo-1-fundamentos-aula-09-macro-para-investidores"
+        "estado": "pronta",
+        "origem": "financas-modulo-1-fundamentos-aula-09-macro-para-investidores",
+        "minutosLeitura": 17
       }
     ]
   },

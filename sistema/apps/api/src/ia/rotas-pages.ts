@@ -558,7 +558,7 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
   // mesmo na mesma tela, devolve a guardada, sem gastar cota nem chamar o modelo.
   const compartilhada = corpo.tipo === "pergunta" && conversa.length === 0 && PERGUNTAS_COMPARTILHADAS.has(pergunta);
   const chaveGuardada = compartilhada
-    ? await chaveResposta(request.url, { prompt: VERSAO_PROMPT_PERGUNTA, modelo, pergunta, aula: aula ? corpo.aula : null, caderno: caderno ?? null })
+    ? await chaveResposta(request.url, { prompt: VERSAO_PROMPT_PERGUNTA, modelo, pergunta, aula: aula ? [corpo.aula, aula.texto] : null, caderno: caderno ?? null })
     : null;
   if (chaveGuardada) {
     const guardada = await lerResposta(chaveGuardada);

@@ -54,6 +54,13 @@ describe("texto publicado", () => {
       expect(html).not.toContain('class="katex');
       // A página da aula já tem o h1; o texto começa abaixo dele.
       expect(html).not.toMatch(/<h1\b/i);
+      // Cada parte é uma seção inteira ("Continuar a leitura" mostra uma por vez): nunca só um título.
+      for (const parte of texto.blocos) {
+        const corpo = parte.replace(/^\s*<h2\b[^>]*>[\s\S]*?<\/h2>/i, "").replace(/<[^>]+>/g, "").trim();
+        expect(corpo.length, parte.slice(0, 80)).toBeGreaterThan(0);
+      }
+      // Marca de quadro do editor antigo não pode aparecer como texto.
+      expect(html).not.toMatch(/(^|\n)\s*!!!/);
     });
   }
 });

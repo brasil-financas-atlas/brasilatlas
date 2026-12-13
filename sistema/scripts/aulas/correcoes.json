@@ -1,0 +1,42 @@
+{
+  "_leia": "Ajustes feitos na importação, sem mexer no site antigo. Quando o texto for corrigido no painel, o gerador avisa que o ajuste sobrou: aí é só apagar a linha.",
+  "trocar": [
+    { "aula": "fin-1-02", "de": "evita que você saiba de tudo que acontece no país, e que não seja enganado", "para": "ajuda você a entender o que acontece no país e evita que seja enganado", "motivo": "a frase dizia o contrário" },
+    { "aula": "fin-1-02", "de": "anti-éticos", "para": "antiéticos", "motivo": "grafia" },
+    { "aula": "fin-1-02", "de": "infrasetrutura", "para": "infraestrutura", "motivo": "grafia" },
+    { "aula": "fin-1-02", "de": "instiuição", "para": "instituição", "motivo": "grafia" },
+    { "aula": "fin-1-02", "de": "Ministro(a) da Economia", "para": "Ministro(a) da Fazenda", "motivo": "o Ministério da Economia foi dividido em 2023; o CMN tem Fazenda, Planejamento e Banco Central" },
+    { "aula": "fin-1-02", "de": "uma órgao", "para": "uma instituição privada", "motivo": "o FGC é uma associação privada, não um órgão" },
+    { "aula": "fin-1-03", "de": "os títulos dívida do Brasil", "para": "os títulos da dívida do Brasil", "motivo": "grafia" },
+    { "aula": "fin-1-03", "de": "três principais tipos principais", "para": "três tipos principais", "motivo": "palavra repetida" },
+    { "aula": "fin-1-03", "de": "Por causa uma coisa", "para": "Por causa de uma coisa", "motivo": "grafia" },
+    { "aula": "fin-1-03", "de": "principaia", "para": "principais", "motivo": "grafia" },
+    { "aula": "fin-1-03", "de": "esxistir", "para": "existir", "motivo": "grafia" },
+    { "aula": "fin-1-03", "de": " --------------&gt; ", "para": " ", "motivo": "seta de digitação" },
+    { "aula": "fin-1-07", "de": "papéizinhos", "para": "papeizinhos", "motivo": "grafia" },
+    { "aula": "fin-1-07", "de": "dimuinir", "para": "diminuir", "motivo": "grafia" },
+    { "aula": "fin-1-07", "de": "Preço da cota / Valor Patrimonial do fundo", "para": "Preço da cota / Valor Patrimonial por cota", "motivo": "a fórmula compara preço e patrimônio de uma cota" },
+    { "aula": "fin-1-08", "de": "quanto incerteza", "para": "quanta incerteza", "motivo": "grafia" },
+    { "aula": "fin-1-08", "de": "resultaos", "para": "resultados", "motivo": "grafia" },
+    { "aula": "fin-1-08", "de": "doiminuir", "para": "diminuir", "motivo": "grafia" },
+    { "aula": "fin-1-08", "de": "Inclusive, investimentos até investimentos muuuito", "para": "Inclusive, até investimentos muuuito", "motivo": "palavra repetida" },
+    { "aula": "fin-1-09", "de": "paga ao ao longo", "para": "paga ao longo", "motivo": "palavra repetida" },
+    { "aula": "fin-1-09", "de": "R$10.050,00", "para": "R$10.500,00", "motivo": "5% de R$10.000 são R$500; o texto e a fórmula usam 5%" },
+    { "aula": "fin-1-09", "de": "SUCIFIENTE", "para": "SUFICIENTE", "motivo": "grafia" },
+    { "aula": "fin-1-09", "de": "INGVESTIDOR", "para": "INVESTIDOR", "motivo": "grafia" },
+    { "aula": "fin-1-09", "de": "DEPENDE EM ONDE INVESTE", "para": "DEPENDE DE ONDE INVESTE", "motivo": "grafia" },
+    { "aula": "fin-1-09", "de": "Porque Selic alta", "para": "Por que Selic alta", "motivo": "grafia" },
+    { "aula": "fin-1-09", "de": "R$15 milhões por ano em, já", "para": "R$15 milhões por ano, já", "motivo": "grafia" },
+    { "aula": "fin-1-09", "de": "BANCO CENTRAL CENTRAL", "para": "BANCO CENTRAL", "motivo": "palavra repetida" },
+    { "aula": "fin-1-09", "de": "instituições financeira.", "para": "instituições financeiras.", "motivo": "grafia" },
+    { "aula": "mat-1-01", "de": "que envolta quantidades", "para": "que envolva quantidades", "motivo": "grafia" },
+    { "aula": "mat-1-01", "de": "segunda função possuí", "para": "segunda função possui", "motivo": "grafia" }
+  ],
+  "omitir": [
+    {
+      "aula": "fin-1-02",
+      "titulo": "Exemplo real - o atual Grupo Casas Bahia",
+      "motivo": "afirma que a CVM suspendeu as ações, multou diretores e exigiu novos balanços de uma empresa real, sem fonte (13/12). Volta quando a aula tiver a fonte."
+    }
+  ]
+}
