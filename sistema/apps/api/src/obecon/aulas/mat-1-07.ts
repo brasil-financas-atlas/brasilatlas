@@ -150,7 +150,7 @@ export const aula: AulaObecon = {
           tipo: "tabela",
           cabecalho: ["Pergunta financeira", "Equação", "Solução"],
           linhas: [
-            ["Quanto foi aplicado para virar R$ 1.296 após um período com 8% de rendimento?", "$1{,}08x = 1.296$", "$x = \\text{R\\$ } 1.200$"],
+            ["Quanto foi aplicado para virar R$ 1.296 após um período com 8% de rendimento?", "$1{,}08x = 1.296$", "$x = 1.200$ reais"],
             ["Começando com R$ 150 e guardando R$ 50/mês, em quantos meses chega a R$ 600?", "$150 + 50m = 600$", "$m = 9 \\text{ meses}$"],
             ["Receita de R$ 28/unidade vs. custo de R$ 120 mais R$ 16/unidade: quando empatam?", "$28q = 120 + 16q$", "$q = 10 \\text{ unidades}$"],
           ],
