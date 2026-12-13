@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
 import type { IdDiagrama } from "../../../../api/src/obecon/diagramas";
+import Balanca from "./Balanca";
 import Bens from "./Bens";
+import Inflacao from "./Inflacao";
+import Investimentos from "./Investimentos";
+import Juros from "./Juros";
 import Jogo from "./Jogo";
 import Limoes from "./Limoes";
 import Lorenz from "./Lorenz";
 import Mercado from "./Mercado";
 import Pib from "./Pib";
+import Porcentagem from "./Porcentagem";
 import PontoEquilibrio from "./PontoEquilibrio";
 import Prospect from "./Prospect";
 import Selic from "./Selic";
@@ -23,6 +28,11 @@ const COMPONENTES = {
   selic: Selic,
   bens: Bens,
   equilibrio: PontoEquilibrio,
+  juros: Juros,
+  inflacao: Inflacao,
+  porcentagem: Porcentagem,
+  balanca: Balanca,
+  investimentos: Investimentos,
 } satisfies Record<IdDiagrama, unknown>;
 
 export default function Diagrama({

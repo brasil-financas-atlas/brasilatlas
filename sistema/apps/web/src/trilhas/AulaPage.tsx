@@ -106,7 +106,8 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
   const achada = id ? aulaPorId(id) : undefined;
   const minha = trilhaId === "minha" ? minhaComoTrilha() : undefined;
   const trilha = minha && achada && minha.modulos.includes(achada.modulo.id) ? minha : trilhaDaAula(id ?? "", trilhaId);
-  const rica = achada?.aula.formato === "rica" ? aulaObecon(achada.aula.id) : undefined;
+  // Aula reescrita no formato rico (OBECON ou BRHSIC) ganha da versão em HTML do site antigo.
+  const rica = achada ? aulaObecon(achada.aula.id) : undefined;
   const [estudadas, setEstudadas] = useState(() => lerEstudadas());
   // O IAguará do canto da tela sabe qual aula está aberta (o servidor manda o texto dela ao tutor).
   useFonteIA(achada ? { tipo: "aula", aula: achada.aula.id, titulo: achada.aula.titulo } : null, achada?.aula.id ?? "");
