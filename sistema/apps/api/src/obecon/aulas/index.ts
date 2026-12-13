@@ -17,6 +17,7 @@ import { aula as mat_1_04 } from "./mat-1-04.js";
 import { aula as mat_1_07 } from "./mat-1-07.js";
 import { aula as mat_2_01 } from "./mat-2-01.js";
 import { aula as mat_2_02 } from "./mat-2-02.js";
+import { aula as mat_2_03 } from "./mat-2-03.js";
 
 /* Aulas no formato rico prontas (OBECON e objetivos). A ordem aqui não importa: a trilha define a ordem. */
 export const AULAS_OBECON: readonly AulaObecon[] = [
@@ -38,6 +39,7 @@ export const AULAS_OBECON: readonly AulaObecon[] = [
   mat_1_07,
   mat_2_01,
   mat_2_02,
+  mat_2_03,
 ];
 
 const POR_ID = new Map(AULAS_OBECON.map((a) => [a.id, a]));
