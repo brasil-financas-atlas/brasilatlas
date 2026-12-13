@@ -9,11 +9,14 @@ import { useFonteIA } from "../ia/contexto";
 import BarraSelecao from "../ia/BarraSelecao";
 import DuvidasGuardadas from "../ia/DuvidasGuardadas";
 import { estadoIAAula } from "./obecon/ia";
+import { useAnoMudou } from "../ia/AvisoIA";
 import TrilhaLateral from "./TrilhaLateral";
 import { minhaComoTrilha } from "./minha";
 import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
+import DepoisDoVideoView from "./DepoisDoVideoView";
+import { DEPOIS_DO_VIDEO } from "./depoisDoVideo";
 import "../escola/escola.css";
 import "./trilhas.css";
 import "./aula-texto.css";
@@ -30,19 +33,27 @@ const PARTES_INICIAIS = 2;
 
 type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
 
+/** O IAguará pode conversar nesta aula? (ensino médio em diante e IA ligada). Refaz a conta se o ano mudar. */
+function useIaNaAula(): boolean {
+  const [ligada, setLigada] = useState(false);
+  const [vez, setVez] = useState(0);
+  useAnoMudou(() => setVez((v) => v + 1));
+  useEffect(() => {
+    let ativo = true;
+    void estadoIAAula().then((e) => ativo && setLigada(e === "ligada"));
+    return () => {
+      ativo = false;
+    };
+  }, [vez]);
+  return ligada;
+}
+
 function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
   const [estado, setEstado] = useState<EstadoTexto>({ tipo: "carregando" });
   // Passo a passo: aula longa abre em partes, com "Continuar", para não virar uma parede de texto.
   const [mostrados, setMostrados] = useState(PARTES_INICIAIS);
   const caixa = useRef<HTMLDivElement>(null);
-  const [podePerguntar, setPodePerguntar] = useState(false);
-  useEffect(() => {
-    let ativo = true;
-    void estadoIAAula().then((e) => ativo && setPodePerguntar(e === "ligada"));
-    return () => {
-      ativo = false;
-    };
-  }, []);
+  const podePerguntar = useIaNaAula();
 
   useEffect(() => {
     let ativo = true;
@@ -116,6 +127,7 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
 
 export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId?: string | null }) {
   const achada = id ? aulaPorId(id) : undefined;
+  const iaNaAula = useIaNaAula();
   const minha = trilhaId === "minha" ? minhaComoTrilha() : undefined;
   const trilha = minha && achada && minha.modulos.includes(achada.modulo.id) ? minha : trilhaDaAula(id ?? "", trilhaId);
   // Aula reescrita no formato rico (OBECON ou BRHSIC) ganha da versão em HTML do site antigo.
@@ -161,7 +173,10 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
       <div className="aula-corpo">
         <TrilhaLateral trilha={trilha} aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
         <div className="aula-principal">
-      {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
+      {aula.video && <VideoAula key={aula.id} aulaId={aula.id} titulo={aula.titulo} video={aula.video} podePerguntar={iaNaAula} />}
+      {aula.video && DEPOIS_DO_VIDEO[aula.id] && (
+        <DepoisDoVideoView key={`dv-${aula.id}`} conteudo={DEPOIS_DO_VIDEO[aula.id]!} titulo={aula.titulo} iaLigada={iaNaAula} />
+      )}
 
       {rica ? (
         <Suspense fallback={<p className="carregando">Abrindo a aula...</p>}>

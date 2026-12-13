@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AcaoDiagrama, IdDiagrama } from "../../../../api/src/obecon/diagramas";
 import type { AulaObecon, Bloco, Exercicio, Letra } from "../../../../api/src/obecon/tipos";
 import IAguara from "../../design/IAguara";
 import AvisoIA, { useAnoMudou } from "../../ia/AvisoIA";
 import BarraSelecao from "../../ia/BarraSelecao";
+import ConversaPausa from "../../ia/ConversaPausa";
 import DuvidasGuardadas from "../../ia/DuvidasGuardadas";
 import { guardarEntradaCaderno, textoSimples } from "../../caderno/entrada";
 import { lembretesDaAula, registrarTentativaAula } from "../../aluno/memoria";
@@ -75,8 +76,16 @@ export function Rico({ texto }: { texto: string }) {
 
 const ROTULO_QUADRO = { ideia: "Guarde isto", exemplo: "Exemplo", cuidado: "Cuidado", obecon: "Na OBECON", historia: "História" } as const;
 
-/** "Pare e pense": pergunta rápida no meio da aula, para não ler um bloco enorme sem pensar. */
+/** O que as pausas precisam saber da aula: o título e se o IAguará pode conversar. */
+const AulaCtx = createContext<{ titulo: string; iaLigada: boolean }>({ titulo: "", iaLigada: false });
+
+/**
+ * "Pare e pense": pergunta rápida no meio da aula, para não ler um bloco enorme sem pensar.
+ * Errou: a explicação pronta aparece, dá para tentar de novo e, do ensino médio em diante,
+ * o IAguará pergunta como o aluno pensou e conversa a partir disso.
+ */
 function Pare({ b }: { b: Extract<Bloco, { tipo: "pare" }> }) {
+  const { titulo, iaLigada } = useContext(AulaCtx);
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const op = escolhida === null ? null : b.opcoes[escolhida]!;
   return (
@@ -106,6 +115,19 @@ function Pare({ b }: { b: Extract<Bloco, { tipo: "pare" }> }) {
           </>
         )}
       </p>
+      {op && !op.certa && (
+        <>
+          <button type="button" className="rica-pare__denovo" onClick={() => setEscolhida(null)}>
+            Tentar de novo
+          </button>
+          {iaLigada && (
+            <ConversaPausa
+              key={escolhida}
+              contexto={`Pausa da aula "${titulo}". Pergunta: ${textoSimples(b.pergunta)} Eu marquei: ${textoSimples(op.texto)}`}
+            />
+          )}
+        </>
+      )}
     </aside>
   );
 }
@@ -614,6 +636,7 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
   const tituloTreino = obecon ? "Treine no estilo OBECON" : "Treine";
   const raiz = useRef<HTMLDivElement>(null);
   return (
+    <AulaCtx.Provider value={{ titulo: aula.titulo, iaLigada: estadoIA === "ligada" }}>
     <div className="rica" ref={raiz}>
       <BarraSelecao alvo={raiz} aula={{ id: aula.id, titulo: aula.titulo }} podePerguntar={estadoIA === "ligada"} />
       <p className="rica-chamada">
@@ -673,5 +696,6 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
       <DuvidasGuardadas aula={aula.id} />
       {rodape}
     </div>
+    </AulaCtx.Provider>
   );
 }

@@ -76,6 +76,17 @@ export function perguntarSobreTrecho(trecho: string) {
   if (limpo) mudar({ aberto: true, trecho: limpo });
 }
 
+/**
+ * Abre o painel com um contexto (pausa da aula, pergunta de depois do vídeo, minuto do vídeo) e já manda
+ * a pergunta do aluno. O contexto vai como trecho: o servidor limita o tamanho e nunca guarda a resposta.
+ */
+export function conversarSobre(contexto: string, pergunta: string) {
+  const limpo = contexto.replace(/\s+/g, " ").trim().slice(0, 600);
+  const p = pergunta.replace(/\s+/g, " ").trim().slice(0, 300);
+  if (!limpo || !p) return;
+  mudar({ aberto: true, trecho: limpo, pedido: { pergunta: p, vez: (estado.pedido?.vez ?? 0) + 1 } });
+}
+
 export function esquecerTrecho() {
   mudar({ trecho: null });
 }

@@ -1,0 +1,10 @@
+/* Convite do IAguará depois de um erro: "me conta como você pensou". */
+.conversa-pausa { margin-top: 0.7rem; display: grid; gap: 0.5rem; }
+.conversa-pausa__rotulo { display: grid; gap: 0.4rem; font-weight: 700; color: var(--folha); }
+.conversa-pausa__convite { display: flex; align-items: center; gap: 0.5rem; }
+.conversa-pausa textarea { font: inherit; font-weight: 400; width: 100%; box-sizing: border-box; padding: 0.55rem 0.7rem; border: 2px solid var(--folha); border-radius: 12px; resize: vertical; min-height: 3.2rem; background: var(--papel); color: var(--folha); }
+.conversa-pausa textarea:focus-visible { outline: 3px solid var(--capim); outline-offset: 1px; }
+.conversa-pausa__enviar { justify-self: start; }
+.conversa-pausa__ok { margin: 0.7rem 0 0; color: var(--folha-80); }
+.conversa-pausa__link { font: inherit; background: none; border: 0; padding: 0; color: var(--guara-escuro); text-decoration: underline; cursor: pointer; font-weight: 700; }
+.conversa-pausa__convite > svg { flex: none; }

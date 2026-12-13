@@ -158,3 +158,103 @@ test("foto de qualquer questão: o IAguará lê, indica a aula e abre no caderno
   await painel.getByRole("link", { name: "Resolver no caderno" }).click();
   await expect(page.locator(".caderno-campo-enunciado textarea")).toHaveValue(/R\$ 2.000 rende 10% ao ano/);
 });
+
+/* ---------- IA que puxa a conversa: pausas, depois do vídeo e o minuto do vídeo ---------- */
+
+type PedidoTutor = { pergunta: string; trecho?: string; aula?: string };
+
+async function tutor(page: Page) {
+  const pedidos: PedidoTutor[] = [];
+  await page.route("**/v1/caderno/tutor", (r) => {
+    pedidos.push(r.request().postDataJSON() as PedidoTutor);
+    return r.fulfill({ json: { resposta: "Boa pergunta. O que muda quando o preço do próprio produto sobe?" } });
+  });
+  // O vídeo do YouTube não carrega no teste.
+  await page.route(/youtube/, (r) => r.abort());
+  return pedidos;
+}
+
+test("pausa da aula: errou, tenta de novo e, no ensino médio, conversa com o IAguará sobre o que pensou", async ({ page }) => {
+  await perfil(page, "2em");
+  await iaLigada(page);
+  const pedidos = await tutor(page);
+  await page.goto("/#/trilhas/aula?id=eco-2-01&t=obecon", { waitUntil: "networkidle" });
+  const pare = page.locator(".rica-pare").filter({ hasText: "O preço do sorvete sobe" });
+  await pare.scrollIntoViewIfNeeded();
+  const errada = pare.locator(".rica-pare__opcao").filter({ hasText: /^Sim/ }).first();
+  await errada.click();
+  await expect(pare).toContainText("Ainda não.");
+  await pare.getByRole("textbox").fill("achei que preço mais alto tira gente da curva");
+  await pare.getByRole("button", { name: "Conversar com o IAguará" }).click();
+  await expect(page.getByRole("dialog", { name: "IAguará" })).toContainText("O que muda quando o preço");
+  expect(pedidos).toHaveLength(1);
+  expect(pedidos[0]!.trecho).toContain("O preço do sorvete sobe");
+  expect(pedidos[0]!.trecho).toContain("Eu marquei");
+  expect(pedidos[0]!.pergunta).toContain("achei que preço mais alto");
+  await page.keyboard.press("Escape");
+  await pare.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(pare.locator(".rica-pare__opcao--errada")).toHaveCount(0);
+});
+
+test("pausa no 8º ano: explicação pronta e tentar de novo, sem convite para a IA", async ({ page }) => {
+  await perfil(page, "8ef");
+  await iaLigada(page);
+  const pedidos = await tutor(page);
+  await page.goto("/#/trilhas/aula?id=eco-2-01&t=obecon", { waitUntil: "networkidle" });
+  const pare = page.locator(".rica-pare").filter({ hasText: "O preço do sorvete sobe" });
+  await pare.locator(".rica-pare__opcao").filter({ hasText: /^Sim/ }).first().click();
+  await expect(pare.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await expect(pare.getByRole("textbox")).toHaveCount(0);
+  expect(pedidos).toHaveLength(0);
+});
+
+test("depois do vídeo: o IAguará pergunta, a resposta aberta vai para ele no médio", async ({ page }) => {
+  await perfil(page, "1em");
+  await iaLigada(page);
+  const pedidos = await tutor(page);
+  await page.goto("/#/trilhas/aula?id=fin-1-04", { waitUntil: "networkidle" });
+  const dv = page.locator(".dv");
+  await expect(dv).toContainText("Depois do vídeo, o IAguará pergunta");
+  const p2 = dv.locator(".dv-pergunta").nth(1);
+  await p2.getByRole("button", { name: "Cerca de 20% ao ano" }).click();
+  await expect(p2).toContainText("É 1,1 vez o CDI");
+  await p2.getByRole("button", { name: "Cerca de 11% ao ano" }).click();
+  await expect(p2).toContainText("Isso");
+  await dv.locator("#dv-aberta").fill("o banco paga pouco e cobra muito");
+  await dv.getByRole("button", { name: "Mostrar ao IAguará" }).click();
+  await expect(page.getByRole("dialog", { name: "IAguará" })).toBeVisible();
+  await expect.poll(() => pedidos.length).toBe(1);
+  expect(pedidos[0]!.trecho).toContain("spread");
+  expect(pedidos[0]!.pergunta).toContain("o banco paga pouco e cobra muito");
+  expect(pedidos[0]!.aula).toBe("fin-1-04");
+});
+
+test("depois do vídeo no 7º ano: compara com a resposta da equipe e guarda a dúvida do vídeo", async ({ page }) => {
+  await perfil(page, "7ef");
+  await iaLigada(page);
+  const pedidos = await tutor(page);
+  await page.goto("/#/trilhas/aula?id=fin-1-04", { waitUntil: "networkidle" });
+  const dv = page.locator(".dv");
+  await expect(dv.getByRole("button", { name: "Mostrar ao IAguará" })).toHaveCount(0);
+  await dv.locator("#dv-aberta").fill("o banco ganha na diferença dos juros");
+  await dv.getByRole("button", { name: "Comparar com a resposta da equipe" }).click();
+  await expect(dv).toContainText("Uma resposta possível");
+  await page.getByRole("button", { name: "Guardar dúvida deste momento" }).click();
+  await expect(page.locator(".aula-video__nota")).toContainText("Guardei a dúvida");
+  await expect(page.locator(".duvidas-guardadas")).toContainText("Vídeo da aula");
+  expect(pedidos).toHaveLength(0);
+});
+
+test("minuto do vídeo: no médio, a pergunta abre o IAguará com o momento do vídeo", async ({ page }) => {
+  await perfil(page, "3em");
+  await iaLigada(page);
+  const pedidos = await tutor(page);
+  await page.goto("/#/trilhas/aula?id=fin-1-05", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Perguntar sobre este momento/ }).click();
+  const painel = page.getByRole("dialog", { name: "IAguará" });
+  await expect(painel.locator(".iaguara-trecho")).toContainText("Vídeo da aula");
+  await painel.getByRole("textbox").last().fill("o que é IPO?");
+  await painel.getByRole("textbox").last().press("Enter");
+  await expect.poll(() => pedidos.length).toBe(1);
+  expect(pedidos[0]!.trecho).toContain("Ações e a bolsa de valores");
+});

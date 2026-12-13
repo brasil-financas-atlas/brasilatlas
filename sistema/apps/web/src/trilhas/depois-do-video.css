@@ -1,0 +1,23 @@
+/* "Depois do vídeo": o IAguará pergunta. Mesmo desenho das pausas das aulas ricas. */
+.dv { margin: 1.6rem 0; padding: 1rem 1.15rem 1.2rem; border-radius: var(--raio-cartao, 18px); border: 2px solid var(--folha); background: var(--capim-claro); }
+.dv-topo { display: flex; gap: 0.75rem; align-items: flex-start; }
+.dv-topo h2 { margin: 0.15rem 0 0.2rem; font-size: var(--t3); color: var(--folha); }
+.dv-topo p { margin: 0; color: var(--folha-80); }
+.dv-lista { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.9rem; }
+.dv-pergunta { padding: 0.8rem 0.95rem; background: var(--papel); border-radius: 14px; border: 1.5px solid var(--linha); }
+.dv-pergunta__texto { margin: 0 0 0.6rem; font-weight: 700; color: var(--folha); display: flex; gap: 0.55rem; align-items: baseline; }
+.dv-pergunta__n { flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--folha); color: var(--papel); font-size: 0.85rem; }
+.dv-opcoes { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.dv-opcao { font: inherit; font-size: 0.95rem; min-height: 44px; padding: 0.4rem 0.9rem; border-radius: 999px; border: 2px solid var(--folha); background: var(--papel); color: var(--folha); cursor: pointer; text-align: left; }
+.dv-opcao--certa { background: var(--certo-claro); border-color: var(--certo); }
+.dv-opcao--errada { background: var(--erro-claro); border-color: var(--erro); }
+.dv-retorno { margin: 0.55rem 0 0; min-height: 1.2em; }
+.dv-link { font: inherit; font-weight: 700; background: none; border: 0; padding: 0.2rem 0; min-height: 44px; color: var(--guara-escuro); text-decoration: underline; cursor: pointer; }
+.dv-aberta { margin-top: 1rem; display: grid; gap: 0.5rem; }
+.dv-aberta__rotulo { font-weight: 700; color: var(--folha); }
+.dv-aberta textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border: 2px solid var(--folha); border-radius: 12px; resize: vertical; background: var(--papel); color: var(--folha); }
+.dv-aberta textarea:focus-visible { outline: 3px solid var(--capim); outline-offset: 1px; }
+.dv-aberta__acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dv-dica { margin: 0; color: var(--folha-80); font-size: var(--t0); }
+.dv-resposta { margin: 0.2rem 0 0; padding: 0.7rem 0.85rem; background: var(--papel); border-left: 4px solid var(--certo); border-radius: 8px; }
+.dv-topo > svg, .conversa-pausa__convite > svg { flex: none; }

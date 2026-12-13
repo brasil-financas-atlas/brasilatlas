@@ -435,3 +435,5 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 .aula-passo__barra { display: block; height: 8px; border-radius: 999px; background: var(--nevoa-forte); overflow: hidden; }
 .aula-passo__barra > span { display: block; height: 100%; background: var(--guara); }
 .aula-passo__botoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.aula-video__duvida { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.7rem; }
+.aula-video__nota { color: var(--folha-80); font-size: var(--t0); }
