@@ -65,15 +65,15 @@ describe("foto de uma questão", () => {
     expect((await fotoQuestaoPages(foto("8ef"), ENV)).status).toBe(403);
     expect((await fotoQuestaoPages(foto(), ENV)).status).toBe(403);
     expect((await fotoQuestaoPages(foto("2em"), { ...ENV, IA_IMAGENS: "desligado" })).status).toBe(503);
-    expect((await fotoQuestaoPages(foto("2em"), { ...ENV, IA_FOTO_QUESTAO: undefined })).status).toBe(503);
+    expect((await fotoQuestaoPages(foto("2em"), { ...ENV, IA_FOTO_QUESTAO: "desligado" })).status).toBe(503);
     expect(buscar).not.toHaveBeenCalled();
   });
 
   it("o site só mostra o botão com as duas chaves ligadas", async () => {
-    const estado = async (env: typeof ENV | object) => ((await estadoIA(env).json()) as { fotoQuestao: boolean }).fotoQuestao;
+    const estado = async (env: typeof ENV) => ((await estadoIA(env).json()) as { fotoQuestao: boolean }).fotoQuestao;
     expect(await estado(ENV)).toBe(true);
-    expect(await estado({ ...ENV, IA_FOTO_QUESTAO: undefined })).toBe(false);
-    expect(await estado({ ...ENV, IA_IMAGENS: undefined })).toBe(false);
+    expect(await estado({ ...ENV, IA_FOTO_QUESTAO: "desligado" })).toBe(false);
+    expect(await estado({ ...ENV, IA_IMAGENS: "desligado" })).toBe(false);
   });
 
   it("arquivo que não é JPEG nem PNG é recusado", async () => {
