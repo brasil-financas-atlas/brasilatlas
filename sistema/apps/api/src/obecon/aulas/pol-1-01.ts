@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "\"Vou baixar o preço da gasolina.\" \"Vou acabar com o imposto da cesta básica.\" \"Vou dar um auxílio para quem ganha pouco.\" Toda campanha tem propostas assim. Esta aula não diz em quem votar: ela dá cinco perguntas que servem para avaliar qualquer proposta, de qualquer lado.",
   minutosLeitura: 15,
   resumoParaIA:
-    "Cinco perguntas para avaliar uma proposta econômica, sem tomar partido: 1) que problema ela resolve e como saber se resolveu; 2) quem ganha e quem paga (incidência: quem arca com um imposto ou recebe um subsídio depende de quem é menos sensível ao preço, não de quem a lei aponta); 3) quanto custa e de onde vem o dinheiro (todo gasto sai de imposto, de dívida, que é imposto futuro, ou de corte em outro gasto; restrição orçamentária); 4) que comportamento muda (incentivos, efeitos não intencionais: preço tabelado abaixo do equilíbrio gera falta, fila e mercado paralelo); 5) que evidência existe (experimentos, comparação com outros lugares, avaliação de políticas). Distinguir economia positiva (o que acontece, testável) de normativa (o que deveria acontecer, depende de valores). Transferência focada nos mais pobres reduz desigualdade (Gini) com menos custo do que benefício para todos.",
+    "Cinco perguntas para avaliar uma proposta econômica, sem tomar partido: 1) que problema resolve e como medir se resolveu; 2) quem ganha e quem paga (incidência depende de quem é menos sensível ao preço, não de quem a lei aponta); 3) quanto custa e de onde vem o dinheiro (imposto, dívida, que é imposto futuro com juros, ou corte em outro gasto; restrição orçamentária); 4) que comportamento muda (incentivos e efeitos não intencionais: teto abaixo do equilíbrio gera falta, fila e mercado paralelo); 5) que evidência existe (experimentos, comparações naturais, avaliações oficiais; correlação não é causa). Economia positiva (testável) vs normativa (depende de valores). Transferência focada nos mais pobres reduz o Gini por menos custo.",
   diagramas: ["mercado", "lorenz"],
   secoes: [
     {
@@ -229,6 +229,44 @@ export const aula: AulaObecon = {
       resolucao: [
         "Economia positiva descreve o que acontece e pode ser testada. Economia normativa diz o que deveria acontecer e depende de valores.",
         "Só a alternativa C traz um julgamento de valor (priorizar a igualdade mesmo com menos crescimento). Alternativa **C**.",
+      ],
+    },
+    {
+      id: "pol-1-01-x4",
+      enunciado: [
+        "O governo propõe zerar um imposto sobre um alimento básico cuja demanda varia muito pouco com o preço, em um mercado com poucos fornecedores.",
+        "Usando a pergunta 2 (quem ganha e quem paga), qual análise faz mais sentido?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "O preço na prateleira cai exatamente o valor do imposto em qualquer mercado.", porQue: "O repasse integral só acontece em casos extremos de sensibilidade e concorrência; com pouca concorrência e demanda inelástica, parte da isenção pode virar margem do vendedor." },
+        { letra: "B", texto: "É preciso verificar quanto da isenção chega de fato ao preço final, pois parte dela pode ficar como margem dos vendedores.", porQue: "Isso. A incidência depende da sensibilidade ao preço e do grau de concorrência, não apenas da intenção escrita na lei." },
+        { letra: "C", texto: "Como o imposto foi zerado, o preço do alimento sobe automaticamente.", porQue: "Cortar imposto não empurra o preço para cima; o risco é o preço cair *menos* que o imposto cortado." },
+        { letra: "D", texto: "A isenção não tem custo fiscal porque o alimento é essencial.", porQue: "Abrir mão de receita reduz o orçamento público: pela pergunta 3, continua sendo preciso compensar com outra receita, corte ou dívida." },
+        { letra: "E", texto: "A pergunta 2 não se aplica a isenções, apenas a aumentos de imposto.", porQue: "A mesma lógica de incidência vale nos dois sentidos: tanto para quem arca com um imposto novo quanto para quem captura uma isenção." },
+      ],
+      correta: "B",
+      resolucao: [
+        "Assim como um imposto é dividido entre compradores e vendedores conforme a sensibilidade ao preço e a concorrência, uma **isenção** também é dividida.",
+        "Com demanda pouco sensível e poucos vendedores, parte da isenção pode aumentar a margem das empresas em vez de baixar o preço na prateleira. Por isso a pergunta certa é quanto do corte chega ao consumidor. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "pol-1-01-x5",
+      enunciado: [
+        "Um programa dá um auxílio de R$ 400 por mês a famílias com renda de até R$ 1.500; quem passa a ganhar R$ 1.501 perde o auxílio inteiro de uma vez.",
+        "Pela pergunta 4 (que comportamento muda), qual efeito não intencional esse desenho pode provocar?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Trabalhadores perto do limite podem recusar horas extras ou um emprego formal de R$ 1.600, pois ficariam com renda total menor.", porQue: "Isso. A R$ 1.500 a família fica com R$ 1.900 ($1.500 + 400$); ganhando R$ 1.600 sem o auxílio, cai para R$ 1.600, um desincentivo criado pelo degrau brusco." },
+        { letra: "B", texto: "Todas as famílias passam a ganhar menos de R$ 400.", porQue: "O degrau afeta quem está perto da faixa de corte (R$ 1.500), criando desincentivo a cruzar a linha, não derrubando a renda para abaixo de R$ 400." },
+        { letra: "C", texto: "Nenhum comportamento muda, porque as pessoas sempre preferem salário maior, mesmo perdendo renda total.", porQue: "Pessoas reagem a incentivos: trocar R$ 1.900 totais por R$ 1.600 piora o orçamento da família." },
+        { letra: "D", texto: "O programa deixa de custar dinheiro ao governo.", porQue: "O auxílio continua custando R$ 400 por família beneficiada; o problema aqui é o incentivo perverso na faixa de saída." },
+        { letra: "E", texto: "A desigualdade medida pelo Gini sobe automaticamente por causa do auxílio.", porQue: "Transferir renda para famílias de baixa renda tende a *reduzir* o Gini; o problema do degrau é o efeito sobre a oferta de trabalho na fronteira." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Com o degrau brusco, uma família com R$ 1.500 de trabalho soma R$ 1.900 totais ($1.500 + 400$). Se aceitar um aumento para R$ 1.600, perde os R$ 400 e fica com R$ 1.600, ou R$ 300 a menos no bolso.",
+        "Esse efeito não intencional desestimula aceitar formalização ou aumento pequeno; muitos programas evitam isso reduzindo o benefício gradualmente. Alternativa **A**.",
       ],
     },
   ],

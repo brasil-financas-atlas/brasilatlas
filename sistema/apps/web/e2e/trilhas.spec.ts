@@ -145,7 +145,7 @@ test("aula OBECON sem IA (ano sem IA): explicação pronta da equipe e nenhum pe
   const q1 = page.locator(".rica-exercicio").first();
   await q1.getByRole("button", { name: /R\$ 5 por unidade; R\$ 150/ }).click();
   await expect(q1).toContainText("quem vende absorve parte do imposto");
-  await expect(page.getByText(/Do 6º ao 9º ano, a conversa com a IA/)).toBeVisible();
+  await expect(page.locator(".rica-dia .aviso-ia")).toContainText("Resolução CNE/CP 1/2026");
   expect(chamadas).toBe(0);
 });
 
@@ -191,16 +191,32 @@ test("#/comecar: \"para que você quer aprender?\" monta a conversa; a frase opc
   expect(erros).toEqual([]);
 });
 
-test("aula de texto da BRHSIC abre em partes, com Continuar e Ver a aula inteira", async ({ page }) => {
+test("aula de texto da BRHSIC abre inteira, sem botão de continuar", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  const resposta = page.waitForResponse((r) => r.url().endsWith("/aulas/fin-1-04.json"));
   await page.goto("/#/trilha-brhsic/aula?id=fin-1-04", { waitUntil: "networkidle" });
-  const passo = page.locator(".aula-passo");
-  await expect(passo).toContainText("Parte 2 de");
-  const total = Number((await passo.locator(".aula-passo__conta").innerText()).match(/de (\d+)/)![1]);
-  await page.getByRole("button", { name: "Continuar a leitura" }).click();
-  await expect(passo).toContainText(`Parte 3 de ${total}`);
-  await page.getByRole("button", { name: "Ver a aula inteira" }).click();
-  await expect(page.locator(".aula-passo")).toHaveCount(0);
+  const { blocos } = (await (await resposta).json()) as { blocos: string[] };
+  const secoes = blocos.join("").match(/<h2\b/g)!.length;
+  expect(secoes).toBeGreaterThan(2);
+  await expect(page.locator(".aula-texto h2")).toHaveCount(secoes);
+  await expect(page.getByRole("button", { name: /Continuar a leitura|Ver a aula inteira/ })).toHaveCount(0);
+});
+
+test("aula de Matemática tem o texto completo e, ao lado, desenhos e questões", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
+  await page.goto("/#/trilha-brhsic/aula?id=mat-2-02", { waitUntil: "networkidle" });
+  const versoes = page.getByRole("group", { name: "Como você quer estudar esta aula?" });
+  await expect(versoes.getByRole("button", { name: "Aula completa" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".aula-texto")).toContainText("3.555,33");
+  await expect(page.locator(".rica")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver desenhos e questões" }).click();
+  await expect(page.locator(".rica-exercicio")).toHaveCount(5);
+  await expect(page.locator(".aula-texto")).toHaveCount(0);
+  // Quem vai ao caderno e volta continua nas questões; um toque volta ao texto.
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.locator(".rica-exercicio")).toHaveCount(5);
+  await versoes.getByRole("button", { name: "Aula completa" }).click();
+  await expect(page.locator(".aula-texto h2").first()).toBeVisible();
 });
 
 test("logo Brasil Atlas no topo e no rodapé", async ({ page }) => {

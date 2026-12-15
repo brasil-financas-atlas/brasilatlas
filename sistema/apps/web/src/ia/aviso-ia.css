@@ -1,0 +1,37 @@
+.aviso-ia {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--linha);
+  border-left: var(--sola) solid var(--capim);
+  border-radius: var(--raio-campo);
+  background: var(--capim-claro);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--folha);
+}
+.aviso-ia p {
+  margin: 0;
+}
+.aviso-ia__titulo {
+  font-weight: 700;
+}
+.aviso-ia__ano {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+.aviso-ia__ano label {
+  display: grid;
+  gap: 0.2rem;
+  font-weight: 600;
+}
+.aviso-ia__ano select {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-campo);
+  background: var(--papel);
+  font: inherit;
+}

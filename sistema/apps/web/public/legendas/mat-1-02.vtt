@@ -1,0 +1,475 @@
+WEBVTT
+
+00:00:01.900 --> 00:00:06.600
+Olá, você que está assistindo a esta aula mais uma vez, eu me chamo Mateus Marques
+
+00:00:06.600 --> 00:00:11.800
+e hoje iremos tratar de um assunto que é crucial à matemática financeira
+
+00:00:11.800 --> 00:00:18.700
+e também é um complemento da nossa aula anterior, que se chama Frações e Decimais.
+
+00:00:18.700 --> 00:00:28.800
+Bom, vocês lembram quando na última aula eu tratei das quatro funções,
+
+00:00:28.800 --> 00:00:33.400
+as quatro operações matemáticas básicas que nós temos, que é a adição,
+
+00:00:33.400 --> 00:00:44.500
+que eu vou abreviar para ADD, a subtração, a multiplicação e a divisão.
+
+00:00:44.500 --> 00:00:53.500
+Dessas quatro eu quero dar um destaque importante para a função de divisão,
+
+00:00:53.500 --> 00:01:01.000
+porque é ela que vai reger basicamente todos os conceitos que nós abordaremos nessa aula de hoje.
+
+00:01:01.000 --> 00:01:04.100
+Bom, o que são frações e o que são decimais?
+
+00:01:04.100 --> 00:01:11.100
+Matematicamente falando, uma fração é literalmente a divisão de um número M por um número N,
+
+00:01:11.100 --> 00:01:21.600
+onde esse número M é o numerador da fração e o número N é o denominador.
+
+00:01:21.600 --> 00:01:30.600
+É basicamente isso. E por que tem muito a ver com a divisão?
+
+00:01:30.600 --> 00:01:35.600
+Porque essa barra aqui, a qual eu apontei, significa divisão.
+
+00:01:35.600 --> 00:01:38.600
+Ou seja, você está dividindo um número M por um número N.
+
+00:01:38.600 --> 00:01:41.600
+É a mesma coisa que nós representarmos por essa forma aqui.
+
+00:01:44.900 --> 00:01:51.900
+Ok, então vamos seguir em frente. Nós temos três maneiras de representarmos uma fração, ou seja, uma porção de um número.
+
+00:01:51.900 --> 00:01:56.900
+E para poder explicar isso, eu acho que a melhor maneira de representar é por meio de um círculo.
+
+00:01:56.900 --> 00:01:58.900
+O que seria esse círculo? Uma pizza.
+
+00:01:58.900 --> 00:02:03.900
+Vamos pensar numa pizza. A pizza você come, você divide ela em fatias.
+
+00:02:03.900 --> 00:02:08.900
+Vamos dizer que você está num grupo de quatro amigos, você vai dividir essa fatia de pizza em quatro partes.
+
+00:02:08.900 --> 00:02:13.900
+Quando você não sabe o tamanho da área exata da pizza, mas pouco importa,
+
+00:02:13.900 --> 00:02:21.500
+pouco importa. Mas você quer saber quanto você comeu? Essa pizza é você. Você pega a
+
+00:02:21.500 --> 00:02:30.100
+parte inteira dessa pizza e você, no sentido de falar quantos pedaços ela tem, 4. E você
+
+00:02:30.100 --> 00:02:34.300
+pega o pedaço que você vai comer, que é esse aqui. É um. Ou seja, você vai comer
+
+00:02:34.300 --> 00:02:42.200
+um quarto dessa pizza. Se você fizer a divisão, você consegue uma outra variação da representação
+
+00:02:42.200 --> 00:02:54.200
+desse número: 1 dividido por 4. Dá 0, abrimos uma casa, 10 dividido por 4, multiplicamos por 2,
+
+00:03:00.900 --> 00:03:11.100
+sobra 2, puxa mais um 0, multiplicamos por 5, 0. Ou seja, 1/4 é a mesma coisa que 0,25.
+
+00:03:11.100 --> 00:03:16.600
+Isso daí são os decimais, que é outra maneira de você representar uma porção,
+
+00:03:16.600 --> 00:03:23.800
+uma parcela de um certo inteiro e ainda assim você tem como representar de uma outra maneira
+
+00:03:23.800 --> 00:03:31.400
+isso aqui é a mesma coisa 0,25 é a mesma coisa que 25 dividido por 100
+
+00:03:31.400 --> 00:03:36.400
+só que se você prestar atenção na última aula eu falei que tudo que tem em base 100
+
+00:03:36.400 --> 00:03:41.400
+que tem denominador 100, pode ser transformado em porcentagem ou seja
+
+00:03:41.400 --> 00:03:48.400
+Isto aqui é a mesma coisa que dizer 25%, o por cento sempre equivale a um denominador 100.
+
+00:03:48.400 --> 00:03:56.600
+Então aqui você tem três maneiras de representar 25%, uma fração, um decimal e uma porcentagem.
+
+00:03:56.600 --> 00:04:04.500
+Se você compreender esse conceito para entender finanças, especialmente juros, dívida, etc.,
+
+00:04:04.500 --> 00:04:07.100
+tudo isso vai facilitar muito para você.
+
+00:04:07.100 --> 00:04:10.800
+Agora, e se, por exemplo, a gente tivesse, ao invés de quatro amigos, oito amigos,
+
+00:04:10.800 --> 00:04:15.900
+e nós dividíssemos a nossa pizza em oito pedaços?
+
+00:04:15.900 --> 00:04:26.400
+Você vai pensar, Uai, como é que eu vou representar a fatia que eu comi agora?
+
+00:04:26.400 --> 00:04:33.000
+Oito pedaços vira o denominador, aqui você comeu, vira um, beleza.
+
+00:04:33.000 --> 00:04:37.600
+Agora vamos supor que dois desses seus amigos desistiram de comer e cederam a pizza.
+
+00:04:37.600 --> 00:04:44.400
+Na verdade, vamos supor que um desses seus amigos cedeu o pedaço de pizza dele a você.
+
+00:04:44.400 --> 00:04:47.400
+Então, o que era dele vira seu também.
+
+00:04:48.800 --> 00:04:57.900
+Você vai perceber que esse pedaço ocupado pelas suas duas pizzas que eu vou representar por dois oitavos
+
+00:04:57.900 --> 00:05:02.900
+é a mesma quantidade de pizza que você comia antes, que era um quarto.
+
+00:05:02.900 --> 00:05:03.900
+Lembra do desenho?
+
+00:05:03.900 --> 00:05:09.900
+Então, isso significa que dois oitavos e um quarto são frações equivalentes.
+
+00:05:09.900 --> 00:05:11.900
+E como é que você consegue comprovar isso?
+
+00:05:11.900 --> 00:05:20.900
+Você percebe que o numerador é 2, e o denominador é 8, e 8 também pode ser escrito como 2 vezes 2 vezes 2.
+
+00:05:21.900 --> 00:05:25.900
+Então você tem uma fração que é 2 dividido por 2 vezes 2 vezes 2.
+
+00:05:25.900 --> 00:05:28.900
+E o que nós podemos tirar de conclusão disso?
+
+00:05:28.900 --> 00:05:33.900
+Sempre que você tem um número divisível, tanto no denominador quanto no numerador,
+
+00:05:33.900 --> 00:05:40.900
+você pode cortá-los, ou seja, dividir um número pelo outro, o resultado vai ser 1, e você fica com uma fração mais simplificada.
+
+00:05:40.900 --> 00:05:46.500
+Então, sempre que você for fazer alguma questão com alguma fração, ou com algum decimal,
+
+00:05:46.500 --> 00:05:50.900
+sempre vai ser, na maioria das vezes, vai ser pedido o número mais, uma fração irredutível.
+
+00:05:50.900 --> 00:05:51.800
+O que significa isso?
+
+00:05:51.800 --> 00:05:56.000
+Quando você não consegue mais dividir o numerador pelo denominador ou vice-versa,
+
+00:05:56.000 --> 00:06:02.400
+os fatores que compõem essas partes da fração, sem deixar o numerador inteiro.
+
+00:06:02.400 --> 00:06:05.800
+Ou seja, um número tipo 1, por exemplo.
+
+00:06:06.700 --> 00:06:10.400
+Então, é basicamente isso que significa uma fração irredutível.
+
+00:06:10.900 --> 00:06:15.500
+Um quarto é a fração irredutível de dois oitavos e assim por diante.
+
+00:06:15.500 --> 00:06:25.600
+Agora vamos para uma situação mais prática, vamos ver, vamos supor, agora passando para a
+
+00:06:25.600 --> 00:06:31.700
+aplicação de dinheiro, vamos supor que você tenha 200 reais e aí você tem cinco amigos
+
+00:06:31.700 --> 00:06:37.000
+e vocês querem dividir esse dinheiro entre vocês, uma maneira simples seria aplicar
+
+00:06:37.000 --> 00:06:43.600
+a divisão e você descobriria que cada um de vocês vai ter 40 reais desses 200, mas
+
+00:06:43.600 --> 00:06:47.600
+Mas agora, quanto que seria, por exemplo, se alguém perguntasse 3 quintos desse valor?
+
+00:06:47.600 --> 00:06:49.600
+O que você faria?
+
+00:06:49.600 --> 00:06:51.600
+Bom, lembremos da definição.
+
+00:06:51.600 --> 00:06:54.600
+A fração é o que é uma divisão de um número por um outro.
+
+00:06:54.600 --> 00:06:59.900
+Ou seja, você vai querer 3 quintos de um número,
+
+00:06:59.900 --> 00:07:02.900
+que é a mesma coisa que 0,6 de um número.
+
+00:07:02.900 --> 00:07:05.900
+Sempre que você tem o operador, não é operador formal,
+
+00:07:05.900 --> 00:07:10.900
+mas toda vez que você quer alguma coisa "de" outra coisa,
+
+00:07:10.900 --> 00:07:13.900
+esse "de" pode ser substituído pela multiplicação.
+
+00:07:13.900 --> 00:07:20.900
+E por que isso funciona? Porque nesse caso 0,6 é uma parcela não menor que 1, né?
+
+00:07:20.900 --> 00:07:25.900
+É, como é que fala? É menor do que 1, exato.
+
+00:07:25.900 --> 00:07:30.900
+E significa que você vai pegar apenas uma parte do valor que você está querendo.
+
+00:07:30.900 --> 00:07:35.900
+E no caso, como você quer uma parte de 200, você vai pegar 0,6 de 200.
+
+00:07:35.900 --> 00:07:39.900
+E você vai multiplicar e você vai achar 120.
+
+00:07:39.900 --> 00:07:45.300
+Uma outra opção, se você não quiser usar o decimal, você pode simplesmente pegar o 200 e multiplicar pela fração.
+
+00:07:45.300 --> 00:07:52.300
+E aí, fazendo uma matemática básica, você multiplica em cima primeiro, ou você pode dividir e simplificar em baixo.
+
+00:07:52.300 --> 00:07:58.500
+Se você multiplicar em cima primeiro, você tem 600 dividido por 5, e depois você divide e acha 120.
+
+00:07:58.500 --> 00:08:05.600
+Se você simplificar em baixo, você divide 200 por 5, que dá 40, e você divide 5 por 5, que dá 1.
+
+00:08:05.600 --> 00:08:08.700
+Você multiplica o que nos leva a 120.
+
+00:08:08.700 --> 00:08:16.300
+Então, é você voltar ao conceito de o que é uma fração e entender e aplicar, lembrando
+
+00:08:16.300 --> 00:08:17.300
+sempre desse macete.
+
+00:08:17.300 --> 00:08:24.000
+Toda vez que você tiver um "de", você vai considerar como uma multiplicação.
+
+00:08:24.000 --> 00:08:27.300
+Agora, uma situação inédita.
+
+00:08:27.300 --> 00:08:31.500
+Se você tem uma fração que é maior do que um, ou seja, vamos supor que você quer
+
+00:08:31.500 --> 00:08:32.500
+saber.
+
+00:08:32.500 --> 00:08:38.200
+Você teve um lucro de seis quintos na sua venda, da sua limonada.
+
+00:08:38.200 --> 00:08:41.800
+Vamos pegar o exemplo da Ana, da primeira aula.
+
+00:08:41.800 --> 00:08:46.800
+E ela vendeu R$ 230 de limonada e brownies.
+
+00:08:46.800 --> 00:08:52.200
+E aí você quer saber qual foi o lucro dela, se ela teve um lucro de 6/5 sobre o valor
+
+00:08:52.200 --> 00:08:55.400
+sobre a receita total, ou seja, quanto ela arrecadou no total, lembramos, isso aqui não
+
+00:08:55.400 --> 00:08:56.400
+é o lucro total.
+
+00:08:56.400 --> 00:09:00.100
+Isso aqui é apenas o valor que entrou, a gente não considerou a saída que foi de
+
+00:09:00.100 --> 00:09:01.100
+R$45.
+
+00:09:01.100 --> 00:09:06.900
+Se você quer saber qual é o lucro dela, sendo que ela teve um lucro de 6/5 sobre
+
+00:09:06.900 --> 00:09:10.000
+a receita total, você multiplica normalmente.
+
+00:09:10.000 --> 00:09:16.000
+vai ter um valor maior do que o inicial ao passo que na outra fração, na outra, no
+
+00:09:16.000 --> 00:09:19.400
+outro caso, quando a fração é menor do que um, você tem um valor menor do que o
+
+00:09:19.400 --> 00:09:23.800
+inicial. Ou seja, quando a fração é menor do que um, você tem um valor final
+
+00:09:23.800 --> 00:09:27.000
+menor do que o inicial. Quando você tem uma fração maior do que um, você tem
+
+00:09:27.000 --> 00:09:34.500
+um valor maior do que o inicial. Então, nessa multiplicação de 230 vezes 6
+
+00:09:34.500 --> 00:09:45.700
+sobre 5 ou vezes 6 quintos nós temos em cima 1380 e dividido por 5 e dividido por 5 nós
+
+00:09:45.700 --> 00:09:53.600
+chegamos à conclusão de que ela teve um lucro de 276 reais então mais uma vez só provando
+
+00:09:53.600 --> 00:09:59.100
+que eu disse só retorne ao conceito entendam que uma fração é uma divisão de número
+
+00:09:59.100 --> 00:10:05.100
+por outro e tem como você transformar sempre um quarto em um decimal em uma
+
+00:10:05.100 --> 00:10:09.100
+porcentagem também lembre-se a porcentagem tem sempre é sempre uma fração
+
+00:10:09.100 --> 00:10:15.100
+com a base 100 um decimal vai ter uma vírgula nele um zero vírgula um vírgula
+
+00:10:15.100 --> 00:10:19.800
+alguma coisa e alguma coisa depois da vírgula e a fração é conceito mais
+
+00:10:19.800 --> 00:10:24.300
+básico a divisão é dele que varia que é dele que se baseiam os outros conceitos
+
+00:10:24.300 --> 00:10:30.400
+que eu disse aqui agora. Então, para terminarmos a aula, vamos pegar um exemplo resolvido, vamos
+
+00:10:30.400 --> 00:10:33.700
+resolver um exemplo aqui na nossa aula digital.
+
+00:10:33.700 --> 00:10:38.900
+Taxas de juros são sempre frações do capital, do dinheiro total que você possui. Quando
+
+00:10:38.900 --> 00:10:46.300
+o investimento rende 8% ao ano, isso significa que ele rende 8 centésimos ou 0,08, ou seja,
+
+00:10:46.300 --> 00:10:54.900
+8% é a mesma coisa que 8 sobre 100 e se você transformar em decimal você sempre lembra
+
+00:10:54.900 --> 00:11:00.500
+que a cada zero que possui no denominador você arrasta a vírgula uma casa pra esquerda
+
+00:11:00.500 --> 00:11:09.300
+então a gente teria 8,0 sobre 100 arrastando pra esquerda ficaria 0,08 isso tudo é o mesmo
+
+00:11:09.300 --> 00:11:15.100
+valor são frações equivalentes. Saber operar com frações e decimais é o que
+
+00:11:15.100 --> 00:11:20.100
+permite transformar 8% ao ano no número que você consegue calcular.
+
+00:11:20.100 --> 00:11:25.600
+Lucas reservou R$ 240 para comprar peças de um projeto, até agora usou 3/8 desse dinheiro.
+
+00:11:25.600 --> 00:11:30.300
+Quanto gastou, quanto sobrou, como representar o saldo por uma fração e por um decimal.
+
+00:11:30.300 --> 00:11:33.900
+Ou seja, vamos pegar os dados das questões aqui.
+
+00:11:33.900 --> 00:11:36.800
+Lucas reservou R$ 240 para comprar peças.
+
+00:11:36.800 --> 00:11:42.100
+Ele usou 3/8, então vamos para metáfora da pizza, mais uma vez.
+
+00:11:42.100 --> 00:11:48.100
+em oito pedaços e o Lucas vai ter gastado três oitavos desses.
+
+00:11:48.100 --> 00:11:51.300
+Só que como é que a gente sabe quanto que é um pedaço, uma fatia?
+
+00:11:51.300 --> 00:11:56.900
+A gente divide 240 por 8 e a gente chega à conclusão de que são 30 por fatia, ou seja,
+
+00:11:56.900 --> 00:12:01.200
+30, 30, assim por diante.
+
+00:12:01.200 --> 00:12:05.300
+Tendo em vista que ele gastou os três oitavos desse dinheiro, vamos pegar 30, multiplicar
+
+00:12:05.300 --> 00:12:11.700
+por 3, porque se 30 é um oitavo, três vezes vai ser 30 vezes 3.
+
+00:12:11.700 --> 00:12:20.500
+Vamos só consertar aqui que eu escrevi errado, 30 vezes 3 que é 90. O que que a gente fez?
+
+00:12:20.500 --> 00:12:26.500
+A gente pegou 240 e multiplicou por 3 oitavos, que é aquilo que eu falei anteriormente.
+
+00:12:26.500 --> 00:12:33.100
+Você multiplica 3 por 240 dá 720 dividido por 8, nós temos 90.
+
+00:12:33.100 --> 00:12:34.100
+Muito simples.
+
+00:12:34.100 --> 00:12:35.100
+Agora quanto sobrou?
+
+00:12:35.100 --> 00:12:39.400
+Você pode fazer isso de duas formas, ou você pode pegar as frações que sobraram,
+
+00:12:39.400 --> 00:12:43.900
+remanescentes, que são 5 oitavos, ou você pode subtrair do total que ele usou.
+
+00:12:43.900 --> 00:12:51.000
+subtraindo, nós temos 240 menos 90 o que nos resta com 150 e multiplicando pelas
+
+00:12:51.000 --> 00:12:56.900
+frações remanescentes nós temos 240 vezes 5 oitavos multiplicando por cima nós
+
+00:12:56.900 --> 00:13:06.400
+temos 1200 dividindo pelo denominador nós temos 150 são duas maneiras de
+
+00:13:06.400 --> 00:13:12.100
+chegar no resultado e como representar o saldo por uma fração ou e por um decimal
+
+00:13:12.100 --> 00:13:20.500
+É a mesma coisa que a gente fez aqui, 5 oitavos, 3 oitavos e agora o decimal, o decimal lembra
+
+00:13:20.500 --> 00:13:26.300
+é dividir o numerador pelo denominador, então vamos dividir aqui, 3 é menor do que 8,
+
+00:13:26.300 --> 00:13:36.200
+então a gente coloca um 0, abre uma casa, 30 dividido por 8, nós temos 3, que vira
+
+00:13:36.200 --> 00:13:47.200
+24 cujo resto é 6 mais um 0 nós temos 7 que é 56 sobra 4 puxamos mais uma casa
+
+00:13:47.200 --> 00:13:59.200
+40 dividido por 8 5 resto 0 ou seja 3 oitavos é 0,375 para obter os 5 oitavos
+
+00:14:00.000 --> 00:14:06.500
+nós podemos fazer a divisão ou subtrair subtraindo 1 que é 8 sobre 8 ou 8
+
+00:14:06.500 --> 00:14:18.500
+ou a pizza inteira que nós temos 0,625. Vamos ver se a divisão comprova isso. Nós temos 6, dá 48, sobram 2, puxa um 0,
+
+00:14:23.000 --> 00:14:33.000
+20 dividido por 8 não é exato, mas a gente multiplica por 2, sobra 4 e o 0 novamente, 40 dividido por 8 é 5,
+
+00:14:33.000 --> 00:14:36.000
+o resto deu zero, o que nos leva a esse resultado de novo.
+
+00:14:36.000 --> 00:14:38.000
+Então, basicamente é isso.
+
+00:14:38.000 --> 00:14:45.000
+Os exercícios de fixação são muito importantes para você poder pegar a prática e fazer de uma forma mais rápida e mais intuitiva,
+
+00:14:45.000 --> 00:14:47.000
+de modo que você não tenha
+
+00:14:47.000 --> 00:14:51.000
+problema nenhum, com o cálculo de fração em matemática financeira.
+
+00:14:51.000 --> 00:14:54.000
+É isso para a aula de hoje. Muito obrigado e até a próxima.

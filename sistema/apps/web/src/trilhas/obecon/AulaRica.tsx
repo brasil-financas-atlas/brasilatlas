@@ -1,10 +1,17 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AcaoDiagrama, IdDiagrama } from "../../../../api/src/obecon/diagramas";
 import type { AulaObecon, Bloco, Exercicio, Letra } from "../../../../api/src/obecon/tipos";
 import IAguara from "../../design/IAguara";
+import AvisoIA, { useAnoMudou } from "../../ia/AvisoIA";
+import BarraSelecao from "../../ia/BarraSelecao";
+import ConversaPausa from "../../ia/ConversaPausa";
+import DuvidasGuardadas from "../../ia/DuvidasGuardadas";
+import { guardarEntradaCaderno, textoSimples } from "../../caderno/entrada";
+import { lembretesDaAula, registrarTentativaAula } from "../../aluno/memoria";
 import { carregarKatex } from "../../katex";
 import Diagrama from "../diagramas/Diagrama";
-import { estadoIAAula, pedirIAAula, type EstadoIAAula } from "./ia";
+import { CENARIOS } from "./cenarios";
+import { estadoIAAula, pedirIAAula, podeAbrirPergunta, type EstadoIAAula } from "./ia";
 import "./aula-rica.css";
 
 /* Aula OBECON: texto com fórmulas, desenhos interativos, exercícios e as três ajudas do IAguará. */
@@ -69,8 +76,16 @@ export function Rico({ texto }: { texto: string }) {
 
 const ROTULO_QUADRO = { ideia: "Guarde isto", exemplo: "Exemplo", cuidado: "Cuidado", obecon: "Na OBECON", historia: "História" } as const;
 
-/** "Pare e pense": pergunta rápida no meio da aula, para não ler um bloco enorme sem pensar. */
+/** O que as pausas precisam saber da aula: o título e se o IAguará pode conversar. */
+const AulaCtx = createContext<{ titulo: string; iaLigada: boolean }>({ titulo: "", iaLigada: false });
+
+/**
+ * "Pare e pense": pergunta rápida no meio da aula, para não ler um bloco enorme sem pensar.
+ * Errou: a explicação pronta aparece, dá para tentar de novo e, do ensino médio em diante,
+ * o IAguará pergunta como o aluno pensou e conversa a partir disso.
+ */
 function Pare({ b }: { b: Extract<Bloco, { tipo: "pare" }> }) {
+  const { titulo, iaLigada } = useContext(AulaCtx);
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const op = escolhida === null ? null : b.opcoes[escolhida]!;
   return (
@@ -100,7 +115,88 @@ function Pare({ b }: { b: Extract<Bloco, { tipo: "pare" }> }) {
           </>
         )}
       </p>
+      {op && !op.certa && (
+        <>
+          <button type="button" className="rica-pare__denovo" onClick={() => setEscolhida(null)}>
+            Tentar de novo
+          </button>
+          {iaLigada && (
+            <ConversaPausa
+              key={escolhida}
+              contexto={`Pausa da aula "${titulo}". Pergunta: ${textoSimples(b.pergunta)} Eu marquei: ${textoSimples(op.texto)}`}
+            />
+          )}
+        </>
+      )}
     </aside>
+  );
+}
+
+/** "O IAguará lembra": o que ficou para trás nesta aula e o erro do caderno que combina com ela. */
+function MemoriaErros({ aula }: { aula: AulaObecon }) {
+  const [lembretes] = useState(() => lembretesDaAula({ id: aula.id, titulo: aula.titulo }));
+  if (lembretes.length === 0) return null;
+  return (
+    <aside className="rica-memoria" aria-label="O IAguará lembra">
+      <IAguara expressao="atento" tamanho={44} />
+      <div>
+        <p className="rica-memoria__titulo">O IAguará lembra</p>
+        {lembretes.map((l) => (
+          <p key={l.tipo}>
+            {l.texto}{" "}
+            {l.exercicio && (
+              <button
+                type="button"
+                className="bt bt--quieto bt--pequeno"
+                onClick={() => document.getElementById(`ex-${l.exercicio}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              >
+                Ir para a questão
+              </button>
+            )}
+          </p>
+        ))}
+        <p className="rica-memoria__nota">Isso fica só neste aparelho.</p>
+      </div>
+    </aside>
+  );
+}
+
+/** Desenho da aula com as perguntas "E se...?" prontas: cada uma mexe no desenho e explica. */
+function DiagramaComESe({ b }: { b: Extract<Bloco, { tipo: "diagrama" }> }) {
+  const cenarios = CENARIOS[b.diagrama].filter((c) => c.acao !== b.acao);
+  const [escolhido, setEscolhido] = useState<number | null>(null);
+  const [todos, setTodos] = useState(false);
+  const c = escolhido === null ? null : cenarios[escolhido]!;
+  const visiveis = todos ? cenarios : cenarios.slice(0, 3);
+  return (
+    <div className="rica-diagrama">
+      <Diagrama
+        key={c?.acao ?? "aula"}
+        id={b.diagrama}
+        acao={c?.acao ?? b.acao}
+        titulo={b.titulo}
+        legenda={c ? <span>{c.resposta}</span> : <Rico texto={b.legenda} />}
+      />
+      {cenarios.length > 0 && (
+        <div className="rica-ese" role="group" aria-label="E se...? Mude o desenho">
+          {visiveis.map((x, i) => (
+            <button key={x.acao} type="button" className="rica-chip" aria-pressed={escolhido === i} onClick={() => setEscolhido(escolhido === i ? null : i)}>
+              {x.pergunta}
+            </button>
+          ))}
+          {cenarios.length > 3 && !todos && (
+            <button type="button" className="rica-chip rica-chip--mais" onClick={() => setTodos(true)}>
+              Mais {cenarios.length - 3}
+            </button>
+          )}
+          {c && (
+            <button type="button" className="rica-chip rica-chip--mais" onClick={() => setEscolhido(null)}>
+              Voltar ao desenho da aula
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -185,7 +281,7 @@ function BlocoView({ b }: { b: Bloco }) {
         </div>
       );
     case "diagrama":
-      return <Diagrama id={b.diagrama} acao={b.acao} titulo={b.titulo} legenda={<Rico texto={b.legenda} />} />;
+      return <DiagramaComESe b={b} />;
     case "passos":
       return (
         <div className="rica-passos">
@@ -207,25 +303,23 @@ function BlocoView({ b }: { b: Bloco }) {
 
 function useEstadoIA() {
   const [estado, setEstado] = useState<EstadoIAAula | null>(null);
+  const [vez, setVez] = useState(0);
+  useAnoMudou(useCallback(() => setVez((v) => v + 1), []));
   useEffect(() => {
     let ativo = true;
     void estadoIAAula().then((e) => ativo && setEstado(e));
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [vez]);
   return estado;
 }
 
-function AvisoSemIA({ estado }: { estado: EstadoIAAula | null }) {
+/** Um aviso só por aula (no primeiro lugar onde a IA faria falta); os outros ficam curtos. */
+function AvisoSemIA({ estado, compacto = false }: { estado: EstadoIAAula | null; compacto?: boolean }) {
   if (estado === null || estado === "ligada") return null;
-  const texto =
-    estado === "sem_ano"
-      ? "Para conversar com o IAguará, responda antes as perguntas de Começar. Ele precisa saber o seu ano."
-      : estado === "ano_sem_ia"
-        ? "Do 6º ao 9º ano, a conversa com a IA só acontece em atividade aberta pelo professor. Aqui você vê a explicação pronta."
-        : "O IAguará está sem IA agora. Você vê a explicação pronta da equipe.";
-  return <p className="rica-aviso-ia">{texto}</p>;
+  if (compacto) return <p className="rica-aviso-ia">Sem conversa com a IA aqui: veja o aviso no começo da aula.</p>;
+  return <AvisoIA motivo={estado} />;
 }
 
 const LINHA_IA = "O IAguará usa inteligência artificial. Ela pode errar: confira com o texto da aula.";
@@ -248,9 +342,22 @@ function ExercicioView({ ex, n, estadoIA }: { ex: Exercicio; n: number; estadoIA
     setIa({ carregando: false, texto: r?.resposta ?? alt(ultima).porQue });
   }
 
+  const levarAoCaderno = () => {
+    const enunciado = [...ex.enunciado, ...ex.alternativas.map((a) => `(${a.letra}) ${a.texto}`)].map(textoSimples).join("\n");
+    window.location.hash = guardarEntradaCaderno(`aula-${ex.id}`, {
+      enunciado,
+      volta: { href: window.location.hash || "#/trilhas", rotulo: "Voltar para a aula" },
+    });
+  };
+
   return (
-    <li className="rica-exercicio">
-      <p className="rica-exercicio__numero">Questão {n}</p>
+    <li className="rica-exercicio" id={`ex-${ex.id}`}>
+      <div className="rica-exercicio__topo">
+        <p className="rica-exercicio__numero">Questão {n}</p>
+        <button type="button" className="bt bt--quieto bt--pequeno" onClick={levarAoCaderno}>
+          Resolver no caderno
+        </button>
+      </div>
       {ex.enunciado.map((t, i) => (
         <p key={i}>
           <Rico texto={t} />
@@ -270,6 +377,7 @@ function ExercicioView({ ex, n, estadoIA }: { ex: Exercicio; n: number; estadoIA
               onClick={() => {
                 setTentativas((t) => [...t, a.letra]);
                 setIa({ carregando: false, texto: null });
+                registrarTentativaAula({ aula: ex.id.replace(/-x\d+$/, ""), exercicio: ex.id, numero: n, escolhida: a.letra, acertou: a.letra === ex.correta });
               }}
             >
               <span className="rica-alternativa__letra">{a.letra}</span>
@@ -344,7 +452,15 @@ const EXEMPLOS_DIA = [
   "A prefeitura vai cobrar uma taxa de quem joga lixo no rio",
 ];
 
+const EXEMPLOS_FINANCAS = [
+  "A loja oferece 10x sem juros ou 10% de desconto à vista",
+  "O banco me ofereceu um CDB a 110% do CDI",
+  "A conta de luz subiu 15% e meu salário 5%",
+];
+
 function EconomiaNoDia({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoIAAula | null }) {
+  const obecon = aula.id.startsWith("eco-");
+  const exemplos = obecon ? EXEMPLOS_DIA : EXEMPLOS_FINANCAS;
   const [texto, setTexto] = useState("");
   const [r, setR] = useState<{ resposta: string; diagrama: IdDiagrama | null; acao: AcaoDiagrama | null } | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -366,8 +482,12 @@ function EconomiaNoDia({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoI
       <div className="rica-dia__topo">
         <IAguara expressao="atento" tamanho={64} />
         <div>
-          <h2 id={`dia-${aula.id}`}>Economia no seu dia</h2>
-          <p>Conte uma notícia ou algo que você viu acontecer. O IAguará explica com o que você aprendeu e mexe no desenho para mostrar.</p>
+          <h2 id={`dia-${aula.id}`}>{obecon ? "Economia no seu dia" : "Finanças no seu dia"}</h2>
+          <p>
+            {obecon
+              ? "Conte uma notícia ou algo que você viu acontecer. O IAguará explica com o que você aprendeu e mexe no desenho para mostrar."
+              : "Conte uma conta, uma oferta ou uma notícia de dinheiro. O IAguará explica com o que você aprendeu e mexe no desenho para mostrar."}
+          </p>
         </div>
       </div>
       <AvisoSemIA estado={estadoIA} />
@@ -389,14 +509,14 @@ function EconomiaNoDia({ aula, estadoIA }: { aula: AulaObecon; estadoIA: EstadoI
               maxLength={300}
               rows={2}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder="Ex.: o preço do ovo subiu muito este mês"
+              placeholder={obecon ? "Ex.: o preço do ovo subiu muito este mês" : "Ex.: vale a pena parcelar em 12x com juros de 2% ao mês?"}
             />
             <button type="submit" className="bt" disabled={carregando || !texto.trim()}>
               {carregando ? "Pensando..." : "Explicar"}
             </button>
           </form>
           <div className="rica-dia__exemplos">
-            {EXEMPLOS_DIA.map((ex) => (
+            {exemplos.map((ex) => (
               <button
                 key={ex}
                 type="button"
@@ -514,11 +634,15 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
   const estadoIA = useEstadoIA();
   const obecon = aula.id.startsWith("eco-");
   const tituloTreino = obecon ? "Treine no estilo OBECON" : "Treine";
+  const raiz = useRef<HTMLDivElement>(null);
   return (
-    <div className="rica">
+    <AulaCtx.Provider value={{ titulo: aula.titulo, iaLigada: estadoIA === "ligada" }}>
+    <div className="rica" ref={raiz}>
+      <BarraSelecao alvo={raiz} aula={{ id: aula.id, titulo: aula.titulo }} podePerguntar={podeAbrirPergunta(estadoIA)} />
       <p className="rica-chamada">
         <Rico texto={aula.chamada} />
       </p>
+      <MemoriaErros aula={aula} />
       <nav className="rica-sumario" aria-label="Nesta aula">
         <p>Nesta aula</p>
         <ol>
@@ -569,7 +693,9 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
 
       <EconomiaNoDia aula={aula} estadoIA={estadoIA} />
       <Duvida aula={aula} estadoIA={estadoIA} />
+      <DuvidasGuardadas aula={aula.id} />
       {rodape}
     </div>
+    </AulaCtx.Provider>
   );
 }

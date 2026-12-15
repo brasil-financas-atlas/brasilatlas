@@ -30,7 +30,15 @@
     { "aula": "fin-1-09", "de": "BANCO CENTRAL CENTRAL", "para": "BANCO CENTRAL", "motivo": "palavra repetida" },
     { "aula": "fin-1-09", "de": "instituições financeira.", "para": "instituições financeiras.", "motivo": "grafia" },
     { "aula": "mat-1-01", "de": "que envolta quantidades", "para": "que envolva quantidades", "motivo": "grafia" },
-    { "aula": "mat-1-01", "de": "segunda função possuí", "para": "segunda função possui", "motivo": "grafia" }
+    { "aula": "mat-1-01", "de": "segunda função possuí", "para": "segunda função possui", "motivo": "grafia" },
+    { "aula": "mat-2-02", "de": "1{,}30996 = 32.749{,}10", "para": "1{,}3099645 = 32.749{,}11", "motivo": "arredondamento: 25.000 × e^0,27 = 32.749,11" },
+    { "aula": "mat-2-02", "de": "R$ 32.749,10", "para": "R$ 32.749,11", "motivo": "mesmo arredondamento, na frase" },
+    { "aula": "mat-2-02", "de": "\\frac{1.400}{1 - 0{,}60642} = \\frac{1.400}{0{,}39358} \\approx 3.558{,}57", "para": "\\frac{1.400}{1 - 0{,}60622} = \\frac{1.400}{0{,}39378} \\approx 3.555{,}33", "motivo": "conta: 1,014^-36 = 0,60622; a parcela é R$ 3.555,33" },
+    { "aula": "mat-2-02", "de": "R$ 3.558,57", "para": "R$ 3.555,33", "motivo": "mesma conta, na frase" },
+    { "aula": "mat-2-02", "de": "26{,}973 = 53.947{,}00", "para": "26{,}97346 = 53.946{,}93", "motivo": "arredondamento: 2.000 × 26,97346 = 53.946,93" },
+    { "aula": "mat-2-02", "de": "R$ 53.947,00", "para": "R$ 53.946,93", "motivo": "mesmo arredondamento, na frase" },
+    { "aula": "mat-2-03", "de": "R$ 4.000 na moeda da compra.", "para": "R$ 4.000 na moeda da venda (na moeda da compra, 80.000 ÷ 1,40 = 57.142,86: perda de R$ 2.857,14).", "motivo": "84.000 está em reais da venda; em reais da compra a perda é 2.857,14" },
+    { "aula": "mat-2-05", "de": "Nesse exemplo, a LCI teria retorno nominal líquido maior, mas", "para": "Nesse exemplo, o CDB teria retorno nominal líquido maior (9,35% contra 9,2%), mas", "motivo": "9,35% é maior que 9,2%" }
   ],
   "omitir": [
     {

@@ -19,6 +19,12 @@ export async function estadoIAAula(buscar: typeof fetch = fetch): Promise<Estado
   return (await tutorLigado(buscar)) ? "ligada" : "desligada";
 }
 
+/**
+ * Mostrar "Perguntar ao IAguará"? Sim com a IA ligada e também quando falta marcar o ano: o painel abre com o
+ * trecho e pede o ano ali mesmo. Do 6º ao 9º ano fica só o que não usa IA (Resolução CNE/CP 1/2026).
+ */
+export const podeAbrirPergunta = (e: EstadoIAAula | null): boolean => e === "ligada" || e === "sem_ano";
+
 export type PedidoIAAula =
   | { tipo: "no-dia"; aulaId: string; texto: string }
   | { tipo: "erro"; exercicioId: string; escolhida: string; texto: string }
@@ -37,7 +43,8 @@ export async function pedirIAAula(pedido: PedidoIAAula, buscar: typeof fetch = f
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(pedido),
+      // O servidor confere o ano de novo (Resolução CNE/CP 1/2026).
+      body: JSON.stringify({ ...pedido, ano: lerRespostasLocais()?.entrada.perfil.ano ?? "" }),
     }));
     if (!r.ok) return null;
     const d = (await r.json()) as { resposta?: unknown; diagrama?: unknown; acao?: unknown };

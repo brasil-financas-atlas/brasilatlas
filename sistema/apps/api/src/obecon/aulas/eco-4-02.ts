@@ -130,6 +130,15 @@ export const aula: AulaObecon = {
             "\"Carro em ótimo estado\" no anúncio não custa nada para quem vende limão. Por isso não convence ninguém. Um sinal só funciona quando custa mais para o tipo ruim do que para o bom.",
           ],
         },
+        {
+          tipo: "pare",
+          pergunta: "Uma seguradora oferece dois contratos: mensalidade baixa com franquia alta, ou mensalidade alta com franquia baixa. Esse mecanismo é:",
+          opcoes: [
+            { texto: "Triagem", certa: true, porQue: "Quem não tem a informação (a seguradora) desenhou um menu de contratos para que os próprios clientes revelem seu perfil de risco ao escolher." },
+            { texto: "Sinalização", porQue: "Na sinalização, quem toma a iniciativa é o lado *informado* (como o vendedor oferecendo garantia longa ou o candidato apresentando diploma)." },
+            { texto: "Risco moral", porQue: "Risco moral é a mudança de comportamento depois do contrato; o menu de franquias serve para separar perfis antes do contrato (além de incentivar cuidado)." },
+          ],
+        },
       ],
     },
     {
@@ -232,6 +241,45 @@ export const aula: AulaObecon = {
       resolucao: [
         "Um sinal funciona quando é caro de imitar para o tipo ruim.",
         "Para quem vende produto bom, 2 anos de garantia custam pouco: quase nada volta. Para quem vende produto ruim, a garantia viraria um rio de consertos. Só a loja boa tem interesse em oferecê-la. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "eco-4-02-x4",
+      enunciado: [
+        "Uma operadora de plano de saúde individual reajusta a mensalidade para cobrir o custo médio dos clientes. Ao ver o preço mais alto, os clientes mais jovens e saudáveis cancelam o plano, enquanto os que precisam de mais consultas permanecem. No ano seguinte, o custo médio sobe ainda mais.",
+        "Que fenômeno explica essa sequência?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Espiral da seleção adversa, porque a saída dos clientes de menor risco eleva o custo médio restante.", porQue: "Isso. Quem tem informação sobre a própria saúde sai quando o preço passa do que vale para si, concentrando o plano nos de maior risco." },
+        { letra: "B", texto: "Risco moral, porque os clientes jovens ficaram mais descuidados após cancelar.", porQue: "O processo ocorre na decisão de entrar ou sair do contrato (tipo escondido), não em descuido dentro do contrato." },
+        { letra: "C", texto: "Sinalização de Spence, porque cancelar o plano envia sinal de boa saúde ao mercado.", porQue: "Sinalização busca provar qualidade a quem contrata; aqui o problema é o encolhimento do mercado por preço médio." },
+        { letra: "D", texto: "Problema principal-agente entre médicos e hospitais.", porQue: "A assimetria descrita está entre a operadora e os clientes que conhecem melhor o próprio risco de saúde." },
+        { letra: "E", texto: "Externalidade positiva, porque menos gente no plano libera consultas para os demais.", porQue: "Com a saída dos saudáveis, o custo por cliente sobe e o plano pode até ficar inviável: é falha de seleção adversa." },
+      ],
+      correta: "A",
+      resolucao: [
+        "Os clientes conhecem melhor seu próprio risco de saúde antes de renovar o contrato.",
+        "Quando a mensalidade sobe pelo custo médio, os de baixo risco saem e a média restante piora ainda mais: é a **espiral da seleção adversa**. Alternativa **A**.",
+      ],
+    },
+    {
+      id: "eco-4-02-x5",
+      enunciado: [
+        "Num mercado de notebooks usados, um aparelho bom vale R$ 3.000 para o comprador e o dono aceita vender a partir de R$ 2.500. Um aparelho com defeito vale R$ 1.000 para o comprador e o dono aceita vender a partir de R$ 800.",
+        "Se quem compra paga o valor médio esperado sem conseguir testar os aparelhos, qual é a **menor porcentagem de aparelhos bons** no mercado para que os donos dos bons não desistam de vender?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "50%", porQue: "Com 50% bons, o valor médio é $0{,}5 \\cdot 3.000 + 0{,}5 \\cdot 1.000 = 2.000$, abaixo dos R$ 2.500 exigidos pelos donos dos bons." },
+        { letra: "B", texto: "60%", porQue: "Com 60% bons, o valor médio é $0{,}6 \\cdot 3.000 + 0{,}4 \\cdot 1.000 = 2.200$, ainda abaixo de R$ 2.500." },
+        { letra: "C", texto: "75%", porQue: "Isso. Para o valor médio atingir R$ 2.500: $3.000p + 1.000(1 - p) = 2.500 \\Rightarrow 2.000p = 1.500 \\Rightarrow p = 0{,}75 = 75\\%$." },
+        { letra: "D", texto: "80%", porQue: "Com 80% bons, a média chega a R$ 2.600, acima do necessário. A partir de 75% os donos dos bons já ficam no mercado." },
+        { letra: "E", texto: "25%", porQue: "Você calculou a fração máxima de aparelhos com defeito ($25\\%$), e não a fração mínima de aparelhos bons ($75\\%$)." },
+      ],
+      correta: "C",
+      resolucao: [
+        "Chamando de $p$ a fração de aparelhos bons, o valor médio para o comprador é $3.000p + 1.000(1 - p) = 1.000 + 2.000p$.",
+        "Para os donos dos bons aceitarem vender, precisamos de $1.000 + 2.000p \\ge 2.500$.",
+        "Resolvendo: $2.000p \\ge 1.500 \\Rightarrow p \\ge 0{,}75$, ou **75%**. Alternativa **C**.",
       ],
     },
   ],

@@ -6,11 +6,17 @@ import { carregarKatex } from "../katex";
 import { lerEstudadas, marcarEstudada } from "./progresso";
 import DuvidaAula from "./DuvidaAula";
 import { useFonteIA } from "../ia/contexto";
+import BarraSelecao from "../ia/BarraSelecao";
+import DuvidasGuardadas from "../ia/DuvidasGuardadas";
+import { estadoIAAula, podeAbrirPergunta, type EstadoIAAula } from "./obecon/ia";
+import { useAnoMudou } from "../ia/AvisoIA";
 import TrilhaLateral from "./TrilhaLateral";
 import { minhaComoTrilha } from "./minha";
 import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
+import DepoisDoVideoView from "./DepoisDoVideoView";
+import { DEPOIS_DO_VIDEO } from "./depoisDoVideo";
 import "../escola/escola.css";
 import "./trilhas.css";
 import "./aula-texto.css";
@@ -22,15 +28,40 @@ const AulaRica = lazy(() => import("./obecon/AulaRica"));
  * a dúvida com o IAguará e o caminho para a próxima aula da mesma matéria.
  */
 
-/** Partes mostradas logo de cara nas aulas de texto (cada parte é uma seção da aula). */
-const PARTES_INICIAIS = 2;
-
 type EstadoTexto = { tipo: "carregando" } | { tipo: "pronto"; texto: TextoAula } | { tipo: "erro" };
 
-function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
+/** O IAguará pode conversar nesta aula? (ensino médio em diante e IA ligada). Refaz a conta se o ano mudar. */
+function useIaNaAula(): EstadoIAAula | null {
+  const [estado, setEstado] = useState<EstadoIAAula | null>(null);
+  const [vez, setVez] = useState(0);
+  useAnoMudou(() => setVez((v) => v + 1));
+  useEffect(() => {
+    let ativo = true;
+    void estadoIAAula().then((e) => ativo && setEstado(e));
+    return () => {
+      ativo = false;
+    };
+  }, [vez]);
+  return estado;
+}
+
+/** Como usar a seleção de texto, dito conforme o que o aluno pode fazer com ela. */
+function DicaSelecao({ estadoIA }: { estadoIA: EstadoIAAula | null }) {
+  if (estadoIA === null) return null;
+  return (
+    <p className="aula-dica-selecao">
+      <Icone nome="lampada" tamanho={18} />
+      <span>
+        {podeAbrirPergunta(estadoIA)
+          ? "Não entendeu um pedaço? Selecione o trecho e pergunte ao IAguará só sobre ele."
+          : "Não entendeu um pedaço? Selecione o trecho para ouvir ou para guardar a dúvida e mostrar ao professor."}
+      </span>
+    </p>
+  );
+}
+
+function TextoDaAula({ aula, estadoIA }: { aula: AulaCatalogo; estadoIA: EstadoIAAula | null }) {
   const [estado, setEstado] = useState<EstadoTexto>({ tipo: "carregando" });
-  // Passo a passo: aula longa abre em partes, com "Continuar", para não virar uma parede de texto.
-  const [mostrados, setMostrados] = useState(PARTES_INICIAIS);
   const caixa = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,7 +94,7 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
     return () => {
       ativo = false;
     };
-  }, [estado, mostrados]);
+  }, [estado]);
 
   if (estado.tipo === "carregando") return <p className="carregando">Abrindo o texto da aula...</p>;
   if (estado.tipo === "erro")
@@ -73,40 +104,64 @@ function TextoDaAula({ aula }: { aula: AulaCatalogo }) {
       </p>
     );
   // O HTML vem de public/aulas, gerado e limpo por scripts/aulas/gerar.mjs (sem script, estilo embutido ou eventos).
-  const blocos = estado.texto.blocos;
-  const visiveis = Math.min(mostrados, blocos.length);
-  const falta = blocos.length - visiveis;
+  // A aula abre inteira, sem botão de continuar.
   return (
     <>
-      <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: blocos.slice(0, visiveis).join("\n") }} />
-      {falta > 0 && (
-        <div className="aula-passo">
-          <p className="aula-passo__conta" aria-live="polite">
-            <span className="aula-passo__barra" aria-hidden="true">
-              <span style={{ width: `${(visiveis / blocos.length) * 100}%` }} />
-            </span>
-            Parte {visiveis} de {blocos.length}
-          </p>
-          <div className="aula-passo__botoes">
-            <button type="button" className="bt" onClick={() => setMostrados((n) => n + 1)}>
-              Continuar a leitura
-              <Icone nome="seta" tamanho={16} />
-            </button>
-            <button type="button" className="bt bt--quieto" onClick={() => setMostrados(blocos.length)}>
-              Ver a aula inteira
-            </button>
-          </div>
-        </div>
-      )}
+      <BarraSelecao alvo={caixa} aula={{ id: aula.id, titulo: aula.titulo }} podePerguntar={podeAbrirPergunta(estadoIA)} />
+      <DicaSelecao estadoIA={estadoIA} />
+      <div ref={caixa} className="aula-texto" dangerouslySetInnerHTML={{ __html: estado.texto.blocos.join("\n") }} />
     </>
+  );
+}
+
+/* Aula com as duas versões: o texto completo da equipe (abre primeiro) e a versão com desenhos e questões. */
+
+type Versao = "texto" | "pratica";
+const chaveVersao = (id: string) => `atlas.aula.versao.${id}`;
+
+/** Lembra a versão nesta aba: quem vai ao caderno resolver uma questão volta para as questões. */
+function lerVersao(id: string): Versao {
+  try {
+    return sessionStorage.getItem(chaveVersao(id)) === "pratica" ? "pratica" : "texto";
+  } catch {
+    return "texto";
+  }
+}
+
+function EscolherVersao({ versao, questoes, aoTrocar }: { versao: Versao; questoes: number; aoTrocar: (v: Versao) => void }) {
+  return (
+    <div className="aula-versoes" role="group" aria-label="Como você quer estudar esta aula?">
+      <button type="button" aria-pressed={versao === "texto"} onClick={() => aoTrocar("texto")}>
+        Aula completa
+      </button>
+      <button type="button" aria-pressed={versao === "pratica"} onClick={() => aoTrocar("pratica")}>
+        Desenhos e {questoes} questões
+      </button>
+    </div>
   );
 }
 
 export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId?: string | null }) {
   const achada = id ? aulaPorId(id) : undefined;
+  const estadoIA = useIaNaAula();
+  const iaLigada = estadoIA === "ligada";
   const minha = trilhaId === "minha" ? minhaComoTrilha() : undefined;
   const trilha = minha && achada && minha.modulos.includes(achada.modulo.id) ? minha : trilhaDaAula(id ?? "", trilhaId);
-  const rica = achada?.aula.formato === "rica" ? aulaObecon(achada.aula.id) : undefined;
+  // Aula no formato rico: sozinha nas trilhas OBECON; ao lado do texto completo da equipe nas da BRHSIC.
+  const rica = achada ? aulaObecon(achada.aula.id) : undefined;
+  const duasVersoes = Boolean(rica) && achada?.aula.estado === "pronta" && achada.aula.formato !== "rica";
+  const [versao, setVersao] = useState<Versao>(() => lerVersao(id ?? ""));
+  const mostraRica = rica && (!duasVersoes || versao === "pratica") ? rica : undefined;
+  const topoConteudo = useRef<HTMLDivElement>(null);
+  const trocarVersao = (v: Versao, subir = false) => {
+    setVersao(v);
+    try {
+      sessionStorage.setItem(chaveVersao(id ?? ""), v);
+    } catch {
+      // Sem armazenamento: vale só nesta tela.
+    }
+    if (subir) topoConteudo.current?.scrollIntoView({ block: "start" });
+  };
   const [estudadas, setEstudadas] = useState(() => lerEstudadas());
   // O IAguará do canto da tela sabe qual aula está aberta (o servidor manda o texto dela ao tutor).
   useFonteIA(achada ? { tipo: "aula", aula: achada.aula.id, titulo: achada.aula.titulo } : null, achada?.aula.id ?? "");
@@ -148,20 +203,39 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
       <div className="aula-corpo">
         <TrilhaLateral trilha={trilha} aulaAtual={aula.id} materiaAtual={modulo.materia} moduloAtual={modulo.id} estudadas={estudadas} />
         <div className="aula-principal">
-      {aula.video && <VideoAula key={aula.id} titulo={aula.titulo} video={aula.video} />}
+      {aula.video && <VideoAula key={aula.id} aulaId={aula.id} titulo={aula.titulo} video={aula.video} podePerguntar={podeAbrirPergunta(estadoIA)} />}
+      {aula.video && DEPOIS_DO_VIDEO[aula.id] && (
+        <DepoisDoVideoView key={`dv-${aula.id}`} conteudo={DEPOIS_DO_VIDEO[aula.id]!} titulo={aula.titulo} iaLigada={iaLigada} />
+      )}
 
-      {rica ? (
+      <div ref={topoConteudo} className="aula-topo-conteudo">
+        {duasVersoes && rica && <EscolherVersao versao={versao} questoes={rica.exercicios.length} aoTrocar={(v) => trocarVersao(v)} />}
+      </div>
+      {mostraRica ? (
         <Suspense fallback={<p className="carregando">Abrindo a aula...</p>}>
-          <AulaRica aula={rica} />
+          <AulaRica aula={mostraRica} />
         </Suspense>
       ) : aula.estado === "pronta" ? (
-        <TextoDaAula aula={aula} />
+        <>
+          <TextoDaAula aula={aula} estadoIA={estadoIA} />
+          {duasVersoes && rica && (
+            <section className="aula-treino" aria-labelledby="aula-treino-titulo">
+              <h2 id="aula-treino-titulo">Agora treine</h2>
+              <p>A mesma aula com desenhos que mexem e {rica.exercicios.length} questões com resolução comentada. Ninguém vê o que você marcou.</p>
+              <button type="button" className="bt" onClick={() => trocarVersao("pratica", true)}>
+                Ver desenhos e questões
+                <Icone nome="seta" tamanho={16} />
+              </button>
+            </section>
+          )}
+        </>
       ) : (
         <p className="aula-aviso">O texto desta aula ainda está sendo escrito pela equipe. Por enquanto, assista ao vídeo.</p>
       )}
 
-      {/* A aula OBECON já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
-      {!rica && <DuvidaAula />}
+      {/* A aula rica já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
+      {!mostraRica && <DuvidaAula />}
+      {!mostraRica && <DuvidasGuardadas aula={aula.id} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

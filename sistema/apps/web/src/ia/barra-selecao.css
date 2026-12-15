@@ -1,0 +1,94 @@
+.barra-selecao {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(92vw, 460px);
+  padding: 0.35rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-campo);
+  background: var(--folha);
+  color: var(--papel);
+  box-shadow: 0 6px 20px rgba(18, 58, 44, 0.25);
+}
+.barra-selecao--embaixo {
+  transform: translate(-50%, 0);
+}
+.barra-selecao__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.barra-selecao button {
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: calc(var(--raio-campo) - 2px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.barra-selecao button:hover,
+.barra-selecao button:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+}
+.barra-selecao button.barra-selecao__principal {
+  background: var(--capim);
+  color: var(--folha);
+}
+.barra-selecao__conceito {
+  margin-top: 0.35rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: calc(var(--raio-campo) - 2px);
+  background: var(--papel);
+  color: var(--folha);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.barra-selecao__conceito p {
+  margin: 0 0 0.3rem;
+}
+.barra-selecao__conceito p:last-child {
+  margin: 0;
+}
+.barra-selecao__aviso:empty {
+  display: none;
+}
+.barra-selecao__aviso {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 1.2rem;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--raio-campo);
+  background: var(--folha);
+  color: var(--papel);
+  font-size: 0.9rem;
+}
+
+.duvidas-guardadas ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.duvidas-guardadas li {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-left: var(--sola) solid var(--capim);
+  border-radius: var(--raio-campo);
+  background: var(--capim-claro);
+}
+.duvidas-guardadas q {
+  font-style: italic;
+}

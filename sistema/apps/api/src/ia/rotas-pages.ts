@@ -23,6 +23,7 @@ import { conversaClaude, lerPedidoConversa } from "./dica-conversa.js";
 import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obecon-ia.js";
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { aulaObecon } from "../obecon/aulas/index.js";
+import { fotoQuestaoClaude } from "./questao-foto.js";
 import { lerContextoCaderno, LIMITE_PERGUNTA, planoClaude, respostaClaude, VERSAO_PROMPT_PERGUNTA, type ContextoCaderno, type TrocaTutor } from "./tutor.js";
 import { PERGUNTAS_COMPARTILHADAS } from "./sugestoes-tutor.js";
 import { chaveResposta, guardarResposta, lerResposta } from "./cache-respostas.js";
@@ -68,6 +69,8 @@ export interface AmbienteIA extends AmbienteSegurancaPages {
   IA_RESERVA_APROVADA_DICA?: string;
   IA_URL?: string;
   IA_IMAGENS?: string;
+  /** Foto de qualquer questão no painel do IAguará: precisa de IA_IMAGENS=ligado e também desta, "ligado". */
+  IA_FOTO_QUESTAO?: string;
 }
 
 /** O que cada motor sabe fazer: ler uma linha, ler uma página e escrever uma dica. */
@@ -234,12 +237,14 @@ const ligada = (env: AmbienteIA) => !!(env.ANTHROPIC_API_KEY?.trim() || env.OPEN
 
 /** Leitura de letra e de foto: além da chave, só com a decisão explícita IA_IMAGENS=ligado. */
 const imagensLigadas = (env: AmbienteIA) => ligada(env) && env.IA_IMAGENS === "ligado";
+/** Foto de qualquer questão: decisão à parte, porque aparece em todas as aulas (produção só com texto, 11/12/2026). */
+const fotoQuestaoLigada = (env: AmbienteIA) => !!env.ANTHROPIC_API_KEY?.trim() && imagensLigadas(env) && env.IA_FOTO_QUESTAO === "ligado";
 
 /** GET /v1/caderno/ia. "teste" liga a dica gerada também no caderno livre (rota dica-teste). */
 export function estadoIA(env: AmbienteIA): Response {
   const sim = ligada(env);
   const imagens = imagensLigadas(env);
-  return json({ leitura: imagens, dicaGerada: sim, teste: sim, foto: imagens, tutor: !!env.ANTHROPIC_API_KEY?.trim() });
+  return json({ leitura: imagens, dicaGerada: sim, teste: sim, foto: imagens, fotoQuestao: fotoQuestaoLigada(env), tutor: !!env.ANTHROPIC_API_KEY?.trim() });
 }
 
 const PNG = [0x89, 0x50, 0x4e, 0x47];
@@ -481,6 +486,8 @@ export async function lerPaginaPages(request: Request, env: AmbienteIA): Promise
 }
 
 const MAX_TUTOR_BYTES = 16_000;
+/** O site corta no mesmo tamanho (apps/web/src/ia/trecho.ts). */
+export const LIMITE_TRECHO = 1200;
 
 /** O texto da aula para o tutor: as da trilha (aulas.gerado.ts) ou o resumo das aulas OBECON. */
 function aulaParaTutor(id: string): AulaTutor | undefined {
@@ -532,6 +539,12 @@ export async function tutorPages(request: Request, env: AmbienteIA): Promise<Res
       return json({ title: "Pedido inválido" }, 400);
     }
     pergunta = corpo.pergunta.trim();
+    // Trecho da aula que o aluno selecionou na tela: vai junto da pergunta (e não entra no cache de respostas).
+    if (corpo.trecho !== undefined) {
+      if (typeof corpo.trecho !== "string" || corpo.trecho.length > LIMITE_TRECHO) return json({ title: "Pedido inválido" }, 400);
+      const trecho = corpo.trecho.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+      if (trecho) pergunta = `Trecho da aula que eu selecionei: "${trecho}"\nMinha pergunta: ${pergunta}`;
+    }
     conversa = lidaConversa;
     if (corpo.aula !== undefined) {
       if (typeof corpo.aula !== "string" || !/^[a-z]{3}-\d-\d{2}$/.test(corpo.aula)) return json({ title: "Pedido inválido" }, 400);
@@ -723,6 +736,9 @@ export async function aulaIaPages(request: Request, env: AmbienteIA): Promise<Re
   const vazio = { resposta: null, diagrama: null, acao: null };
   const chave = env.ANTHROPIC_API_KEY?.trim();
   if (!chave) return json({ ...vazio, motivo: "desligada" });
+  // Resolução CNE/CP 1/2026: do 6º ao 9º ano, IA generativa só em atividade com o professor.
+  const ano = (lido.dados as Record<string, unknown> | null)?.ano;
+  if (!tutorIAPermitido({ ano: typeof ano === "string" ? ano : undefined })) return json({ ...vazio, motivo: "ano" });
   const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "aula", { anonimo: Boolean(auth.sessao.anonimo) });
   if (bloqueio) return bloqueio.status === 429 ? json({ ...vazio, motivo: "limite" }) : bloqueio;
   const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
@@ -745,5 +761,49 @@ export async function aulaIaPages(request: Request, env: AmbienteIA): Promise<Re
     const f = classificarFalha(erro);
     registrarChamadaIA({ rota: "aula", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: `aula_${pedido.tipo}_falhou`, falhas: [`${modelo}=${f}`] });
     return comFalha(json({ ...vazio, motivo: "falhou" }), f);
+  }
+}
+
+/**
+ * POST /v1/aula/foto-questao: foto (JPEG ou PNG, até 3 MB) de uma questão qualquer. Devolve o enunciado
+ * lido, a aula do site que ensina aquilo e a primeira pista, sem a resposta. O ano vem no cabeçalho
+ * x-atlas-ano (o corpo é a imagem). Usa a cota da foto do caderno.
+ */
+export async function fotoQuestaoPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave || !fotoQuestaoLigada(env)) return json({ title: "Leitura de foto desligada" }, 503);
+  if (!tutorIAPermitido({ ano: request.headers.get("x-atlas-ano") ?? undefined })) return json({ title: "Só para o ensino médio", motivo: "ano" }, 403);
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "pagina", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio;
+  const foto = await lerCorpoLimitado(request, MAX_FOTO_BYTES);
+  if (foto === null) return respostaProblema(413, "Foto grande demais (limite de 3 MB).");
+  const jpeg = foto[0] === 0xff && foto[1] === 0xd8;
+  const png = PNG.every((b, i) => foto[i] === b);
+  if (foto.length === 0 || (!jpeg && !png)) return json({ title: "Mande a foto em JPEG ou PNG, com até 3 MB" }, 400);
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const inicio = performance.now();
+  try {
+    const r = await fotoQuestaoClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, foto, jpeg ? "image/jpeg" : "image/png", request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "pagina",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `questao_${r.recusa}` } : {}),
+    });
+    return json({ enunciado: r.enunciado, aula: r.aula, pista: r.pista });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({ rota: "pagina", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: "questao_falhou", falhas: [`${modelo}=${f}`] });
+    return comFalha(json({ title: "Não deu para ler a foto. Tente com mais luz e a questão inteira no enquadramento." }, 503), f);
   }
 }

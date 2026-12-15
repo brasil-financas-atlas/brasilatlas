@@ -49,10 +49,16 @@ export function leituraSuspeita(latex: string, tracos: number): boolean {
 let leitor: LeitorDeLetra | null = null;
 let teste = false;
 let foto = false;
+let fotoQuestao = false;
 
 /** O servidor lê a foto de uma página inteira (POST /v1/caderno/pagina). */
 export function fotoDisponivel(): boolean {
   return foto;
+}
+
+/** O IAguará aceita a foto de qualquer questão (POST /v1/aula/foto-questao). */
+export function fotoQuestaoDisponivel(): boolean {
+  return fotoQuestao;
 }
 
 /** O servidor é o de teste da IA (apps/api/src/servidor-teste-ia.ts, só em desenvolvimento). */
@@ -185,9 +191,10 @@ async function consultarLeituraDoServidor(buscar: typeof fetch): Promise<boolean
     if (!r.ok) return false;
     const tipo = r.headers.get("content-type") ?? "";
     if (tipo.includes("html")) return false;
-    const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean };
+    const estado = (await r.json()) as { leitura?: boolean; teste?: boolean; foto?: boolean; fotoQuestao?: boolean };
     teste = estado.teste === true;
     foto = estado.foto === true;
+    fotoQuestao = estado.fotoQuestao === true;
     if (estado.leitura !== true || pedeEntrar) return false;
     registrarLeitor(leitorDoServidor(buscar));
     return true;
@@ -211,8 +218,8 @@ export interface PaginaLida {
   linhas: string[];
 }
 
-/** Reduz a foto (no máximo 1600 px no lado maior, JPEG) e manda ao servidor, como no protótipo Atlas Ink. */
-export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetch): Promise<PaginaLida> {
+/** Reduz a foto (no máximo 1600 px no lado maior) e devolve em JPEG. */
+export async function reduzirFoto(arquivo: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(arquivo);
   const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const tela = document.createElement("canvas");
@@ -224,7 +231,12 @@ export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetc
   ctx.fillRect(0, 0, tela.width, tela.height);
   ctx.drawImage(bitmap, 0, 0, tela.width, tela.height);
   bitmap.close();
-  const jpeg = await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
+  return new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error("foto vazia"))), "image/jpeg", 0.85));
+}
+
+/** Reduz a foto e manda ao servidor, como no protótipo Atlas Ink. */
+export async function lerFotoDaPagina(arquivo: Blob, buscar: typeof fetch = fetch): Promise<PaginaLida> {
+  const jpeg = await reduzirFoto(arquivo);
   const r = await pedirComConta(buscar, "/v1/caderno/pagina", { method: "POST", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: jpeg });
   if (!r.ok) {
     const corpo = (await r.json().catch(() => ({}))) as { title?: string };

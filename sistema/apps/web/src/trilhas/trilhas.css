@@ -429,9 +429,23 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 .trilha-lateral__abas button { min-width: 0; overflow-wrap: anywhere; }
 .trilhas-subtitulo--depois { margin-top: 2.2rem; }
 
-/* Aula de texto em partes */
-.aula-passo { display: grid; gap: .75rem; margin: 1.5rem 0 2rem; padding: 1rem 1.2rem; border-radius: var(--raio-cartao); background: var(--nevoa); }
-.aula-passo__conta { display: grid; gap: .4rem; margin: 0; font-weight: 700; font-size: var(--t0); }
-.aula-passo__barra { display: block; height: 8px; border-radius: 999px; background: var(--nevoa-forte); overflow: hidden; }
-.aula-passo__barra > span { display: block; height: 100%; background: var(--guara); }
-.aula-passo__botoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* Aula com duas versões (texto completo; desenhos e questões) e a dica de selecionar um trecho */
+.aula-topo-conteudo { scroll-margin-top: 5rem; }
+.aula-versoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; max-width: 46rem; margin: 1.5rem 0; padding: .25rem; border-radius: 14px; background: var(--nevoa); }
+.aula-versoes button { min-height: 2.75rem; padding: .45rem .6rem; border: 0; border-radius: 11px; background: transparent; color: var(--folha); font: inherit; font-weight: 800; line-height: 1.2; cursor: pointer; }
+.aula-versoes button[aria-pressed="true"] { background: var(--folha); color: #fff; }
+.aula-dica-selecao { display: flex; align-items: flex-start; gap: .5rem; max-width: 46rem; margin: 0 0 1.5rem; padding: .6rem .8rem; border-radius: var(--raio-campo); background: var(--capim-claro); font-size: var(--t0); line-height: 1.45; }
+.aula-dica-selecao svg { flex: none; margin-top: .1rem; }
+.aula-treino { max-width: 46rem; margin: 2.5rem 0; padding: 1.2rem 1.4rem; border-radius: var(--raio-cartao); background: var(--nevoa); }
+.aula-treino h2 { margin: 0 0 .4rem; }
+.aula-treino p { margin: 0 0 1rem; }
+.aula-video__duvida { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 0.7rem; }
+.aula-video__nota { color: var(--folha-80); font-size: var(--t0); }
+.transcricao { margin-top: .8rem; border: 2px solid var(--linha); border-radius: var(--raio-campo); }
+.transcricao summary { min-height: 2.75rem; padding: .65rem .9rem; font-weight: 800; cursor: pointer; }
+.transcricao__nota { margin: 0; padding: 0 .9rem .6rem; color: var(--folha-80); font-size: var(--t0); }
+.transcricao__falas { max-height: 20rem; overflow-y: auto; padding: .3rem .9rem .9rem; line-height: 1.55; }
+.transcricao__fala { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: .5rem; align-items: baseline; margin: 0; padding: .25rem .3rem; border-radius: 8px; }
+.transcricao__fala--agora { background: var(--capim-claro); }
+.transcricao__minuto { padding: .15rem 0; border: 0; background: none; color: var(--guara-escuro); font: inherit; font-size: var(--t0); font-weight: 800; text-align: left; user-select: none; }
+button.transcricao__minuto { cursor: pointer; text-decoration: underline; }

@@ -15,6 +15,7 @@ import { TRILHA_BRHSIC } from "../estudos/trilha";
 import { PROBLEMAS } from "../problemas";
 import { comConta } from "../conta/sessao";
 import type { CadernoNaTela } from "../ia/contexto";
+import { MAXIMO_TRECHO } from "../ia/trecho";
 import { aulaPorId } from "../trilhas/trilhas";
 import { lerHistorico, problemasQueTreinam, type Registro } from "./historico";
 import { lerRespostasLocais, sugerirProblemas } from "./perguntas";
@@ -186,7 +187,7 @@ export async function perguntarTutor(
   r: ResumoJornada,
   pergunta: string,
   conversa: Troca[],
-  { aula, caderno, buscar = fetch }: { aula?: string; caderno?: CadernoNaTela | null; buscar?: typeof fetch } = {},
+  { aula, caderno, trecho, buscar = fetch }: { aula?: string; caderno?: CadernoNaTela | null; trecho?: string; buscar?: typeof fetch } = {},
 ): Promise<string | null> {
   try {
     const resp = await buscar("/v1/caderno/tutor", await comConta({
@@ -200,6 +201,7 @@ export async function perguntarTutor(
         conversa: conversa.slice(-4).map((t) => ({ de: t.de, texto: t.texto.slice(0, 900) })),
         ...(aula ? { aula } : {}),
         ...(caderno ? { caderno: cadernoParaEnviar(caderno) } : {}),
+        ...(trecho ? { trecho: trecho.slice(0, MAXIMO_TRECHO) } : {}),
       }),
     }));
     if (!resp.ok) return null;

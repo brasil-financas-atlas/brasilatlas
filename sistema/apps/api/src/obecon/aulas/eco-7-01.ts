@@ -7,7 +7,7 @@ export const aula: AulaObecon = {
     "A cada 45 dias, nove pessoas numa sala em Brasília decidem um número que muda o preço do financiamento do carro, o rendimento da poupança e o valor do dólar. Por que subir juros segura a inflação, e por que o efeito demora meses para chegar?",
   minutosLeitura: 16,
   resumoParaIA:
-    "O Banco Central do Brasil busca a estabilidade de preços pelo regime de metas de inflação: o Conselho Monetário Nacional define a meta (3% ao ano, com tolerância de 1,5 ponto) e o Copom, que se reúne 8 vezes por ano, fixa a meta da taxa Selic. Autonomia formal desde a Lei Complementar 179 de 2021. Transmissão da Selic: crédito mais caro e poupar rende mais, consumo e investimento caem; real se valoriza e importados ficam baratos; expectativas ancoradas; efeito com defasagem de 6 a 18 meses. Juro sobe não baixa o nível de preços: reduz o ritmo de alta. Regra de Taylor: i = r* + pi + 0,5(pi - meta) + 0,5 hiato. Juro real pela equação de Fisher: (1 + i) = (1 + r)(1 + pi); Selic 12% com inflação 5% dá real de cerca de 6,7%. Choque de oferta (alimento, energia) sobe preços e o BC reage aos efeitos secundários. Plano Real (1994) e a URV acabaram com a hiperinflação.",
+    "Banco Central busca estabilidade de preços no regime de metas de inflação: CMN define a meta (3% a.a., tolerância de 1,5 p.p.) e o Copom (8 reuniões/ano) fixa a meta da Selic. Autonomia formal desde a LC 179/2021. Transmissão da Selic: crédito mais caro e renda fixa mais atraente reduzem consumo e investimento; real se valoriza e barateia importados; expectativas ancoradas; defasagem de 6 a 18 meses. Juro alto desacelera a inflação, não baixa o nível de preços. Regra de Taylor: i = r* + pi + 0,5(pi - meta) + 0,5 hiato. Juro real (Fisher): (1 + i) = (1 + r)(1 + pi); Selic 12% e inflação 5% dão real ~6,7%. Choque de oferta (alimento, energia) sobe preços e reduz produto; BC reage a efeitos secundários. Plano Real (1994) e URV venceram a hiperinflação.",
   diagramas: ["selic"],
   secoes: [
     {
@@ -122,6 +122,15 @@ export const aula: AulaObecon = {
           tipo: "formula",
           tex: "1 + i = (1 + r)(1 + \\pi) \\quad\\Rightarrow\\quad r = \\frac{1 + i}{1 + \\pi} - 1",
           legenda: "Selic de 12% e inflação de 5%: $r = 1{,}12 / 1{,}05 - 1 \\approx 6{,}7\\%$. A conta de cabeça ($12 - 5 = 7$) só é boa para números pequenos.",
+        },
+        {
+          tipo: "pare",
+          pergunta: "No Brasil, se a inflação cai de 8% ao ano para 4% ao ano após uma alta da Selic, o que aconteceu com os preços em geral?",
+          opcoes: [
+            { texto: "Os preços caíram pela metade", porQue: "Inflação menor não significa queda de preços; significa que os preços continuam subindo, só que mais devagar." },
+            { texto: "Os preços continuaram subindo, mas num ritmo menor", certa: true, porQue: "Inflação é a velocidade de alta dos preços: cair de 8% para 4% é desaceleração (desinflação), não deflação." },
+            { texto: "O país entrou em deflação", porQue: "Deflação só existe quando a taxa de inflação fica negativa (abaixo de 0%)." },
+          ],
         },
       ],
     },
@@ -239,6 +248,42 @@ export const aula: AulaObecon = {
       resolucao: [
         "Pela equação de Fisher: $1 + r = \\dfrac{1{,}12}{1{,}05} \\approx 1{,}0667$.",
         "Rendimento real de cerca de **6,7%**. A aproximação de 7% superestima um pouco. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "eco-7-01-x4",
+      enunciado: [
+        "No regime brasileiro de metas de inflação, qual alternativa associa corretamente cada instituição ao seu papel?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "O Copom define a meta de inflação, e o IBGE define a meta da Selic.", porQue: "Os papéis estão trocados: o IBGE mede o IPCA, e o Copom define a meta da Selic (não a meta de inflação)." },
+        { letra: "B", texto: "O CMN define a meta de inflação, o Copom define a meta da Selic e o IBGE mede o IPCA.", porQue: "Isso. O Conselho Monetário Nacional fixa a meta, o Copom decide a Selic 8 vezes por ano para persegui-la e o IBGE apura o IPCA." },
+        { letra: "C", texto: "O Banco Central mede o IPCA e o CMN opera diariamente no mercado de títulos públicos.", porQue: "Quem mede o IPCA é o IBGE, e quem opera diariamente para manter a Selic na meta é o próprio Banco Central." },
+        { letra: "D", texto: "O presidente da República altera a Selic a cada 45 dias após consultar o Copom.", porQue: "O Copom (do Banco Central, com autonomia formal pela LC 179/2021) decide a Selic de forma independente." },
+        { letra: "E", texto: "O IBGE define a meta de inflação e o CMN escolhe a taxa de câmbio fixa.", porQue: "O IBGE calcula índices estatísticos (como o IPCA), sem definir metas de política econômica." },
+      ],
+      correta: "B",
+      resolucao: [
+        "No arranjo institucional brasileiro: o **CMN** define a meta de inflação; o **Copom** (do Banco Central) fixa a meta da Selic 8 vezes por ano; o **Banco Central** opera títulos para manter a Selic na meta; e o **IBGE** calcula o IPCA. Alternativa **B**.",
+      ],
+    },
+    {
+      id: "eco-7-01-x5",
+      enunciado: [
+        "Uma seca severa reduz a safra de alimentos e faz o preço do arroz e do feijão disparar, derrubando também a produção agrícola do trimestre.",
+        "Como a política monetária costuma tratar esse **choque de oferta**?",
+      ],
+      alternativas: [
+        { letra: "A", texto: "Subindo a Selic imediatamente para fazer chover mais e recompor a safra no mês seguinte.", porQue: "Juro alto atua sobre a demanda e com defasagem de meses; não resolve uma seca nem recompõe a oferta agrícola." },
+        { letra: "B", texto: "Olhando através do impacto inicial temporário, mas agindo se o choque contaminar outros preços e as expectativas (efeitos secundários).", porQue: "Isso. O BC não evita o choque inicial na comida, mas precisa agir se ele espalhar reajustes para o resto da economia e desancorar expectativas." },
+        { letra: "C", texto: "Congelando por lei o preço do arroz e do feijão, como foi feito com sucesso antes do Plano Real.", porQue: "Os congelamentos antes do Plano Real geraram desabastecimento e não resolveram a inflação; o Plano Real funcionou ao reorganizar expectativas com a URV." },
+        { letra: "D", texto: "Zerando a Selic para compensar a queda da produção agrícola, mesmo que as expectativas de inflação disparem.", porQue: "Cortar juros com expectativas de inflação desancoradas alimenta ainda mais a alta generalizada de preços." },
+        { letra: "E", texto: "Nunca reagindo a choques de oferta, pois eles jamais afetam a inflação dos outros bens.", porQue: "Choques de oferta podem gerar efeitos secundários sobre salários, contratos e expectativas, exigindo resposta do BC." },
+      ],
+      correta: "B",
+      resolucao: [
+        "Um choque de oferta negativo eleva preços e reduz a produção ao mesmo tempo, criando um dilema para o Banco Central.",
+        "A prática padrão é tolerar o efeito direto e temporário sobre os itens atingidos, mas reagir com juros caso o choque gere **efeitos secundários** (contaminação de outros preços e desancoragem das expectativas). Alternativa **B**.",
       ],
     },
   ],

@@ -1,0 +1,2323 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:06.900
+Tudo bem? Eu sou o Raul e essa aqui é a quinta aula do módulo 1 de matemática, tudo bem?
+
+00:00:06.900 --> 00:00:13.100
+E a gente vai aprender hoje a matemática por trás dos juros compostos, que é algo muito importante nesse curso, tudo bem?
+
+00:00:13.100 --> 00:00:17.100
+Primeiro, o que você vai aprender? Você vai aprender a calcular as potências, certo?
+
+00:00:17.100 --> 00:00:21.300
+A usar juros compostos, entender o que é base expoente, certo?
+
+00:00:21.300 --> 00:00:26.600
+E descobrir taxa de retorno, ou seja, se você tem um investimento, você tem o início dele e o final dele,
+
+00:00:26.600 --> 00:00:32.800
+você vai descobrir quanto que rendeu, você vai ter a taxa de retorno dele, certo?
+
+00:00:32.800 --> 00:00:35.200
+Então, perfeito.
+
+00:00:35.200 --> 00:00:40.800
+Tem cinco palavras que a gente tem que começar nesse curso aqui para a gente montar o LCS e montar a nossa base, certo?
+
+00:00:40.800 --> 00:00:48.200
+Que vai ser a palavra base, expoente, potência, raiz e índice, tudo bem?
+
+00:00:48.200 --> 00:00:50.900
+Então, vamos lá.
+
+00:00:50.900 --> 00:00:53.900
+Inicialmente, eu trouxe esse exemplo aqui, certo? Que é 2³ igual a 8.
+
+00:00:53.900 --> 00:00:55.200
+Um exemplo bem fácil, tá?
+
+00:00:55.200 --> 00:01:00.100
+Basicamente, a base vai ser o que se repete, então eu tenho 2 vezes 2 vezes 2.
+
+00:01:00.100 --> 00:01:03.800
+A base é esse número que se repete, esse 2, tudo bem?
+
+00:01:03.800 --> 00:01:05.200
+Então, ele é a base.
+
+00:01:05.200 --> 00:01:09.600
+E o expoente é quantas vezes ele se repete, então 1, 2, 3.
+
+00:01:09.600 --> 00:01:12.000
+Esse é o expoente, 3, certo?
+
+00:01:12.000 --> 00:01:14.000
+Porque é a quantidade de vezes que ele se repete.
+
+00:01:14.000 --> 00:01:16.500
+E a potência é o número 8, certo?
+
+00:01:16.500 --> 00:01:20.500
+Que vai ser o resultado de 2 vezes 2 vezes 2, que vai ser 8, tá?
+
+00:01:20.500 --> 00:01:22.800
+Por enquanto, bem simples, certo?
+
+00:01:22.800 --> 00:01:25.900
+Raiz começa a ficar um pouco mais abstrato, mas vamos lá.
+
+00:01:25.900 --> 00:01:28.000
+É basicamente, ela está te perguntando uma coisa.
+
+00:01:28.000 --> 00:01:30.200
+Qual que é a base que gera esse resultado?
+
+00:01:30.200 --> 00:01:31.200
+O que é isso?
+
+00:01:31.200 --> 00:01:33.300
+Imagina que você tem um quadrado.
+
+00:01:33.300 --> 00:01:36.500
+Esse quadrado, ele tem área 25.
+
+00:01:36.500 --> 00:01:38.100
+Ele tem área 25.
+
+00:01:38.100 --> 00:01:41.900
+A raiz, ela está te perguntando qual que é o lado, certo?
+
+00:01:41.900 --> 00:01:43.400
+X e X.
+
+00:01:43.400 --> 00:01:44.900
+É isso que a base te pergunta, certo?
+
+00:01:44.900 --> 00:01:47.900
+É isso que a raiz te pergunta, tudo bem?
+
+00:01:47.900 --> 00:01:53.800
+Ela vai te perguntar quanto que é um número vezes ele mesmo que dê 25, tá?
+
+00:01:53.800 --> 00:01:55.900
+Nesse caso, a nossa resposta é 5, tudo bem?
+
+00:01:55.900 --> 00:01:57.000
+Então, essa é a raiz.
+
+00:01:57.000 --> 00:02:03.600
+A raiz, ela está te perguntando qual número que vezes ele mesmo vai dar o resultado, né?
+
+00:02:03.600 --> 00:02:06.100
+Então, você pode também ter uma raiz terceira, certo?
+
+00:02:06.100 --> 00:02:10.400
+Que nesse caso aqui, ela está te perguntando quanto que aquele número, vezes ele mesmo,
+
+00:02:10.400 --> 00:02:13.000
+três vezes, daria o resultado, certo?
+
+00:02:13.000 --> 00:02:15.100
+Então, no caso do 8, certo?
+
+00:02:15.100 --> 00:02:20.300
+Ele está me perguntando qual base que se eu multiplicar ela por ela mesmo três vezes,
+
+00:02:20.300 --> 00:02:25.300
+ou seja, 2 vezes 2 vezes 2, certo?
+
+00:02:25.300 --> 00:02:27.900
+Que é 2 à terceira, ok?
+
+00:02:27.900 --> 00:02:29.600
+Então, claramente, o resultado é 2, né?
+
+00:02:29.600 --> 00:02:31.300
+Perfeito.
+
+00:02:31.300 --> 00:02:32.200
+Vamos lá.
+
+00:02:32.200 --> 00:02:35.700
+Em relação ao índice, o que se coloca na raiz, certo?
+
+00:02:35.700 --> 00:02:40.500
+Se eu tenho aqui a raiz de 25, tem aqui subentendido, né?
+
+00:02:40.500 --> 00:02:43.000
+Que a gente colocou 2 aqui subentendido, certo?
+
+00:02:43.000 --> 00:02:46.000
+Quando é raiz quadrada, não precisa botar esse 2, tá?
+
+00:02:46.000 --> 00:02:48.000
+Ele pode ficar escondido, tudo bem?
+
+00:02:48.000 --> 00:02:49.500
+Que não seja a raiz quadrada, certo?
+
+00:02:49.500 --> 00:02:54.100
+Se for a raiz cúbica, você pode, você deve, né, colocar o número, certo?
+
+00:02:54.100 --> 00:02:57.700
+Se for a raiz quarta também, quinta, enfim.
+
+00:02:57.700 --> 00:03:01.600
+Mas a raiz quadrada quadrada não precisa, você pode omitir.
+
+00:03:01.600 --> 00:03:02.500
+Mas é isso, tá?
+
+00:03:02.500 --> 00:03:06.900
+Essa é a parte de índice e raiz, potência, expoente, base.
+
+00:03:06.900 --> 00:03:08.500
+Vamos lá, certo?
+
+00:03:08.500 --> 00:03:10.900
+Agora, um erro que é muito clássico é esse aqui, tá?
+
+00:03:10.900 --> 00:03:18.500
+Que é, o aluno, ele pega esse expoente e, por algum motivo, ele multiplica pela base, tá?
+
+00:03:18.500 --> 00:03:21.400
+E resulta em 2 vezes 3, que é claramente errado, né?
+
+00:03:21.400 --> 00:03:23.100
+É estado errado.
+
+00:03:23.100 --> 00:03:24.100
+Então, perfeito.
+
+00:03:24.100 --> 00:03:25.200
+O certo é isso aqui, né?
+
+00:03:25.200 --> 00:03:29.900
+É você pegar o 2 e multiplicar ele por ele mesmo 3 vezes, tá?
+
+00:03:29.900 --> 00:03:33.100
+Que é a definição de expoente, a definição de base que a gente acabou de ver, tá?
+
+00:03:33.100 --> 00:03:37.200
+E é isso, a potência é só essas multiplicações repetidas, né?
+
+00:03:37.200 --> 00:03:38.800
+Você vai repetindo quantas vezes você quiser.
+
+00:03:38.800 --> 00:03:44.100
+Então, perfeito, certo?
+
+00:03:44.100 --> 00:03:47.500
+Isso aqui é muito importante em relação ao 10, tá?
+
+00:03:47.500 --> 00:03:50.700
+Quando você tem um 10 elevado a algum expoente, certo?
+
+00:03:50.700 --> 00:03:52.600
+Pode ser um expoente x, tanto faz, tá?
+
+00:03:52.600 --> 00:03:54.200
+10 elevado a algum expoente.
+
+00:03:54.200 --> 00:04:00.100
+O resultado sempre vai ser 1 e a quantidade de zeros que tiver o expoente.
+
+00:04:00.100 --> 00:04:03.600
+Então, por exemplo, vai ser 1, quantos...
+
+00:04:03.600 --> 00:04:04.400
+Quanto que é o número do expoente?
+
+00:04:04.400 --> 00:04:05.300
+É 2, né?
+
+00:04:05.300 --> 00:04:07.700
+Então, a gente vai ter dois zeros, tá?
+
+00:04:07.700 --> 00:04:08.300
+É basicamente isso.
+
+00:04:08.300 --> 00:04:12.500
+Se eu tivesse 10 a 3, eu teria 1.000, né?
+
+00:04:12.500 --> 00:04:14.600
+Eu teria 3 zeros, tá?
+
+00:04:14.600 --> 00:04:17.400
+É a quantidade do expoente, a quantidade de zeros.
+
+00:04:17.400 --> 00:04:18.700
+Perfeito.
+
+00:04:18.700 --> 00:04:21.500
+Então, essa parte é muito simples, tá?
+
+00:04:21.500 --> 00:04:23.800
+De potência, enfim, vamos lá.
+
+00:04:23.800 --> 00:04:24.700
+Certo?
+
+00:04:24.700 --> 00:04:27.200
+Essa potência de 10 aqui, como eu expliquei agora, certo?
+
+00:04:27.200 --> 00:04:28.600
+Pra você contar os zeros.
+
+00:04:28.600 --> 00:04:32.100
+Ela vai ser muito importante na aula de notação científica,
+
+00:04:32.100 --> 00:04:33.500
+que vai ser a próxima aula, certo?
+
+00:04:33.500 --> 00:04:38.500
+Então, umas perguntas que podem acontecer, por exemplo,
+
+00:04:38.500 --> 00:04:40.600
+é perguntar quantos zeros tem 1 milhão, certo?
+
+00:04:40.600 --> 00:04:42.400
+Quantos zeros tem 1 bilhão, certo?
+
+00:04:42.400 --> 00:04:43.800
+E é só você contar, tudo bem?
+
+00:04:43.800 --> 00:04:45.100
+É muito simples.
+
+00:04:45.100 --> 00:04:48.400
+E pra notação científica, a gente vai usar bastante isso daqui,
+
+00:04:48.400 --> 00:04:50.900
+que vai ser a próxima aula, tudo bem?
+
+00:04:50.900 --> 00:04:52.100
+Então, perfeito.
+
+00:04:52.100 --> 00:04:54.600
+Essas aqui são algumas propriedades, certo?
+
+00:04:54.600 --> 00:04:58.000
+Eu trouxe elas de modo geral, mas também trouxe vários exemplos, tá?
+
+00:04:58.000 --> 00:04:58.500
+Então, vamos lá.
+
+00:04:58.500 --> 00:05:01.800
+A primeira propriedade é a propriedade dos produtos, tá?
+
+00:05:01.800 --> 00:05:03.800
+Se você tem uma base igual,
+
+00:05:03.800 --> 00:05:05.300
+sempre vai somar os produtos.
+
+00:05:05.300 --> 00:05:07.300
+Vai somar os expoentes, perdão.
+
+00:05:07.300 --> 00:05:07.900
+Certo?
+
+00:05:07.900 --> 00:05:09.200
+Então, imagina nesse caso aqui.
+
+00:05:09.200 --> 00:05:11.300
+Terceira vezes 2 ao quadrado.
+
+00:05:11.300 --> 00:05:14.800
+Tem 2 vezes 2 vezes 2, que é isso aqui, né?
+
+00:05:14.800 --> 00:05:16.000
+Que é isso aqui.
+
+00:05:16.000 --> 00:05:22.600
+E depois, tem isso aqui multiplicado por 2 vezes 2, certo?
+
+00:05:22.600 --> 00:05:24.500
+Repara, o que eu tenho aqui?
+
+00:05:24.500 --> 00:05:28.100
+Eu tenho uma multiplicação de 5 vezes 2, certo?
+
+00:05:28.100 --> 00:05:30.400
+5 vezes o número 2.
+
+00:05:30.400 --> 00:05:31.900
+De uma vez, tá?
+
+00:05:31.900 --> 00:05:32.400
+Então, é isso.
+
+00:05:32.400 --> 00:05:32.900
+Foi isso que eu fiz.
+
+00:05:32.900 --> 00:05:36.400
+Eu somei o 3 daqui com esse 2 daqui, certo?
+
+00:05:36.400 --> 00:05:38.200
+Esses 2 daqui com esses 3.
+
+00:05:38.200 --> 00:05:39.700
+Foi isso que aconteceu.
+
+00:05:39.700 --> 00:05:40.500
+Tá?
+
+00:05:40.500 --> 00:05:42.600
+Então, isso aqui é um exemplo muito elementar, tá?
+
+00:05:42.600 --> 00:05:43.600
+O produto vai ser isso.
+
+00:05:43.600 --> 00:05:44.300
+Vai ser...
+
+00:05:44.300 --> 00:05:48.200
+Se você tem a mesma base, você vai somar os expoentes, tá?
+
+00:05:48.200 --> 00:05:49.400
+A segunda propriedade, certo?
+
+00:05:49.400 --> 00:05:50.400
+A gente chama de P2.
+
+00:05:50.400 --> 00:05:51.500
+P1, P2, né?
+
+00:05:51.500 --> 00:05:52.400
+Ok.
+
+00:05:52.400 --> 00:05:54.500
+É divisão de mesma base, certo?
+
+00:05:54.500 --> 00:05:55.700
+Vai ser...
+
+00:05:55.700 --> 00:05:58.800
+A base vai permanecer a mesma, né?
+
+00:05:58.800 --> 00:06:00.400
+E você vai subtrair os expoentes.
+
+00:06:00.400 --> 00:06:01.000
+Tá?
+
+00:06:01.000 --> 00:06:02.500
+Então, se você tem o mesmo exemplo lá.
+
+00:06:02.500 --> 00:06:04.000
+2 à terceira.
+
+00:06:04.000 --> 00:06:06.300
+Vai ser 2 vezes 2 vezes 2.
+
+00:06:06.300 --> 00:06:07.900
+Dividido por 2 ao quadrado.
+
+00:06:07.900 --> 00:06:10.800
+Que é 2 vezes 2, certo?
+
+00:06:10.800 --> 00:06:13.200
+Você pode cortar esse 2 aqui com esse 2.
+
+00:06:13.200 --> 00:06:14.500
+Esse 2 com esse 2.
+
+00:06:14.500 --> 00:06:17.800
+Isso vai resultar aqui em 2.
+
+00:06:17.800 --> 00:06:18.500
+Tá?
+
+00:06:18.500 --> 00:06:22.700
+Ou se você quiser fazer a conta, vai ficar 8 dividido por 4, né?
+
+00:06:22.700 --> 00:06:24.100
+Vai ficar 2 também, certo?
+
+00:06:24.100 --> 00:06:24.800
+Tem que dar 2 de tudo.
+
+00:06:24.800 --> 00:06:26.300
+Então, ótimo.
+
+00:06:26.300 --> 00:06:27.500
+Percebe que foi isso que aconteceu, né?
+
+00:06:27.500 --> 00:06:32.000
+Eu tinha o 2, a terceira, e o 2 ao quadrado.
+
+00:06:32.000 --> 00:06:32.700
+E eu fiz o quê?
+
+00:06:32.700 --> 00:06:36.200
+Eu subtraí esse expoente, eu saí esse expoente desse.
+
+00:06:36.200 --> 00:06:39.100
+Então, eu fiquei com 2 à terceira menos 2.
+
+00:06:39.100 --> 00:06:41.200
+Que deu 2 elevado a 1.
+
+00:06:41.200 --> 00:06:42.700
+Que é igual a 2.
+
+00:06:42.700 --> 00:06:44.000
+Perfeito, né?
+
+00:06:44.000 --> 00:06:44.500
+Tá.
+
+00:06:44.300 --> 00:06:47.500
+A terceira propriedade, certo?
+
+00:06:47.500 --> 00:06:50.400
+É a propriedade da potência de potência.
+
+00:06:50.400 --> 00:06:56.700
+Ou seja, você tem aqui 2 à terceira, certo?
+
+00:06:56.700 --> 00:06:57.500
+Que está ao quadrado.
+
+00:06:57.500 --> 00:06:59.000
+O que é que está ao quadrado?
+
+00:06:59.000 --> 00:07:00.600
+É só você multiplicar ele por ele mesmo, né?
+
+00:07:00.600 --> 00:07:06.100
+Então, é 2 à terceira vezes 2 à terceira.
+
+00:07:06.100 --> 00:07:07.300
+Que vai ser, a gente viu, né?
+
+00:07:07.300 --> 00:07:09.000
+A propriedade de 1 aqui, certo?
+
+00:07:09.000 --> 00:07:11.200
+Vezes uma base.
+
+00:07:11.200 --> 00:07:12.500
+E os expoentes, tá?
+
+00:07:12.500 --> 00:07:13.800
+Então, você vai somar os expoentes.
+
+00:07:13.800 --> 00:07:16.300
+Os expoentes vão ser 2 à sexta, certo?
+
+00:07:16.300 --> 00:07:19.300
+Então, é a mesma coisa de você multiplicar esses dois aqui, tá?
+
+00:07:19.300 --> 00:07:21.300
+Sempre vai ser isso, ok?
+
+00:07:21.300 --> 00:07:27.100
+Vai ser 2 elevado a 3 elevado ao quadrado.
+
+00:07:27.100 --> 00:07:29.500
+Vai ser 2 vezes 3.
+
+00:07:29.500 --> 00:07:31.700
+2 elevado a 3 vezes 2, né?
+
+00:07:31.700 --> 00:07:32.700
+É isso aqui.
+
+00:07:32.700 --> 00:07:34.600
+Tudo bem?
+
+00:07:34.600 --> 00:07:35.800
+Beleza.
+
+00:07:35.800 --> 00:07:37.900
+Propriedade 4.
+
+00:07:37.900 --> 00:07:39.400
+Potência de um produto, certo?
+
+00:07:39.400 --> 00:07:43.300
+Eu tenho um produto de 2 que eles têm a mesma potência, certo?
+
+00:07:43.300 --> 00:07:51.300
+Eu tenho aqui 2, 2 à quinta, vezes 5 à quinta, certo?
+
+00:07:52.000 --> 00:07:57.200
+Você vai botar o expoente por fora e vai multiplicar eles dois por dentro, tá?
+
+00:07:57.200 --> 00:08:02.700
+Vai ficar 2 vezes 5 elevado a quinta, tudo bem?
+
+00:08:02.700 --> 00:08:03.400
+Certo?
+
+00:08:03.400 --> 00:08:05.000
+Vai ficar 10 aqui, né?
+
+00:08:05.000 --> 00:08:06.000
+Elevado a 5.
+
+00:08:06.000 --> 00:08:10.000
+Aí você conta os zeros e vai ficar com 1 e 5 zeros em seguida, tá?
+
+00:08:10.000 --> 00:08:10.600
+Muito simples, né?
+
+00:08:10.600 --> 00:08:14.500
+Ok, essa aqui é a P4, propriedade 4.
+
+00:08:14.500 --> 00:08:17.100
+Ok, quinta propriedade.
+
+00:08:17.100 --> 00:08:25.000
+É que a potência de um quociente, você vai trazer o expoente para os dois de dentro, certo?
+
+00:08:25.000 --> 00:08:26.000
+Vai ser isso.
+
+00:08:26.000 --> 00:08:30.200
+Então, se eu tenho aqui 5 sobre 4 elevado ao quadrado.
+
+00:08:30.200 --> 00:08:38.200
+Isso aqui vai ser 5 ao quadrado sobre 4, vai ser 25 sobre 16, certo?
+
+00:08:44.800 --> 00:08:46.500
+Muito simples, né?
+
+00:08:46.500 --> 00:08:48.800
+Essa aqui é a propriedade, tá?
+
+00:08:48.800 --> 00:08:51.200
+A sexta propriedade, ela é muito fácil, certo?
+
+00:08:51.200 --> 00:08:55.500
+Que qualquer número elevado a zero é 1, tá?
+
+00:08:55.500 --> 00:08:56.500
+Isso aqui é um...
+
+00:08:56.500 --> 00:08:59.400
+Geralmente, os alunos têm dificuldade nisso, eles perguntam por que isso acontece.
+
+00:08:59.400 --> 00:09:00.300
+Vamos lá.
+
+00:09:00.300 --> 00:09:03.200
+Imagine que você tem um número 6, certo?
+
+00:09:03.200 --> 00:09:03.700
+Elevado a zero.
+
+00:09:03.700 --> 00:09:06.500
+O que é isso, tá?
+
+00:09:06.500 --> 00:09:08.000
+Eu vou fazer o seguinte, eu vou provar isso aqui depois.
+
+00:09:08.000 --> 00:09:09.600
+Eu vou provar isso aqui.
+
+00:09:09.600 --> 00:09:10.700
+6 elevado a zero.
+
+00:09:10.700 --> 00:09:14.200
+Vou provar isso depois dessa propriedade aqui, tá?
+
+00:09:14.200 --> 00:09:15.400
+Vamos lá.
+
+00:09:15.400 --> 00:09:17.200
+Então, isso aqui vai ficar...
+
+00:09:17.200 --> 00:09:18.500
+Vou ver, certo?
+
+00:09:18.500 --> 00:09:20.300
+Vou ficar para provar aqui.
+
+00:09:20.300 --> 00:09:20.800
+Mas...
+
+00:09:20.700 --> 00:09:22.300
+Por enquanto, acredite em mim, tá?
+
+00:09:22.300 --> 00:09:26.200
+Que esse a elevado a zero vai ser 1, tá?
+
+00:09:26.200 --> 00:09:27.100
+7.
+
+00:09:27.100 --> 00:09:28.400
+Expoente 1.
+
+00:09:28.400 --> 00:09:29.500
+Ele vai ser ele mesmo, tá?
+
+00:09:29.500 --> 00:09:32.900
+Se você tem um número 9, pode ser 7.
+
+00:09:32.900 --> 00:09:35.200
+Elevado a 1 vai ser igual a 7, tá?
+
+00:09:35.200 --> 00:09:39.300
+É como se você estivesse multiplicando ele por ele mesmo uma vez, tá?
+
+00:09:39.300 --> 00:09:45.000
+Então, basicamente, você não está multiplicando por nada, basicamente, tá?
+
+00:09:45.000 --> 00:09:45.800
+Então, é isso.
+
+00:09:45.800 --> 00:09:48.700
+Vamos multiplicar por 1.
+
+00:09:48.700 --> 00:09:50.000
+Muito simples.
+
+00:09:50.000 --> 00:09:50.500
+Tá.
+
+00:09:50.100 --> 00:09:53.500
+É esse aqui que é importante, né?
+
+00:09:53.500 --> 00:09:55.300
+O expoente negativo, tá?
+
+00:09:55.300 --> 00:09:59.400
+Quando o expoente for negativo, vai acontecer isso aqui, ó.
+
+00:09:59.400 --> 00:10:02.100
+Você tem 1 sobre 2, tá?
+
+00:10:02.100 --> 00:10:04.600
+Isso aqui é a mesma coisa que 2 elevado a menos 1, tá?
+
+00:10:04.600 --> 00:10:06.300
+Esse expoente aqui, ele é 1, certo?
+
+00:10:06.300 --> 00:10:09.700
+Você vai, basicamente, trazer ele para cima negativo, tá?
+
+00:10:09.700 --> 00:10:10.600
+Para você perder a fração.
+
+00:10:10.600 --> 00:10:14.500
+Então, se você tem 1 terço, ou melhor, 1 nono, certo?
+
+00:10:14.500 --> 00:10:15.500
+1 nono.
+
+00:10:15.500 --> 00:10:19.100
+Isso aqui é 1 sobre 3 ao quadrado, certo?
+
+00:10:19.100 --> 00:10:24.300
+Pode ser escrito também como 3 elevado a menos 2, tá?
+
+00:10:24.300 --> 00:10:25.300
+Menos 2.
+
+00:10:25.300 --> 00:10:25.800
+Ok.
+
+00:10:25.600 --> 00:10:28.500
+Como agora a gente sabe essa propriedade 8, tem como a gente voltar para a propriedade 6 aqui.
+
+00:10:28.500 --> 00:10:29.900
+Vamos lá.
+
+00:10:29.900 --> 00:10:31.500
+Essa propriedade aqui é interessante, certo?
+
+00:10:31.500 --> 00:10:34.200
+Que qualquer número elevado a 0 vai dar 1, certo?
+
+00:10:34.200 --> 00:10:36.000
+A gente vai fazer o seguinte nessa propriedade.
+
+00:10:36.000 --> 00:10:36.500
+Vamos lá.
+
+00:10:36.400 --> 00:10:42.800
+Você vai fazer o seguinte, você vai escrever 6 elevado a 1 menos 1, tá?
+
+00:10:42.800 --> 00:10:44.000
+1 menos 1.
+
+00:10:44.000 --> 00:10:46.500
+Isso aqui vai ser 6, né?
+
+00:10:46.500 --> 00:10:49.800
+E, repara, aqui eu faço...
+
+00:10:49.800 --> 00:10:51.400
+Eu uso a propriedade 2, tá?
+
+00:10:51.400 --> 00:10:54.100
+Da divisão de mesma base, tá?
+
+00:10:54.100 --> 00:11:00.100
+Então, eu vou ter o 6 elevado a 1 dividido pelo 6 elevado a 1, certo?
+
+00:11:00.100 --> 00:11:01.700
+Fácil, porque foi isso que eu fiz, né?
+
+00:11:01.700 --> 00:11:06.400
+Eu só fiz o caminho inverso.
+
+00:11:06.400 --> 00:11:07.900
+Da propriedade 2, tá?
+
+00:11:07.900 --> 00:11:08.900
+Eu estava com...
+
+00:11:08.900 --> 00:11:14.700
+Eu tinha isso daqui e eu vim para cá, tá?
+
+00:11:14.700 --> 00:11:15.200
+Ok.
+
+00:11:15.100 --> 00:11:16.900
+E 6 dividido para 6, né?
+
+00:11:16.900 --> 00:11:19.400
+6 elevado a 1 dividido pelo 6 elevado a 1 vai ser 1, né?
+
+00:11:19.400 --> 00:11:22.200
+Então, eu posso fazer isso aqui com qualquer elemento, tá?
+
+00:11:22.200 --> 00:11:23.200
+Podia fazer com x, tá?
+
+00:11:23.200 --> 00:11:25.300
+x 1 menos 1, tá?
+
+00:11:25.300 --> 00:11:26.300
+Ia ficar a mesma coisa.
+
+00:11:26.300 --> 00:11:27.100
+Ia ficar...
+
+00:11:27.100 --> 00:11:29.600
+x sobre x 1, tá?
+
+00:11:29.600 --> 00:11:31.200
+Ia ficar igual a 1.
+
+00:11:31.200 --> 00:11:31.900
+Então, é por isso, tá?
+
+00:11:31.900 --> 00:11:34.700
+Que a elevado a 0 vai ser sempre igual a 1.
+
+00:11:34.700 --> 00:11:35.200
+Então, perfeito.
+
+00:11:35.100 --> 00:11:35.800
+A gente viu tudo...
+
+00:11:35.800 --> 00:11:36.300
+Ah, não.
+
+00:11:36.000 --> 00:11:36.500
+Falta 1, né?
+
+00:11:36.500 --> 00:11:38.000
+Ok.
+
+00:11:38.000 --> 00:11:40.000
+Sobre expoente fracionário.
+
+00:11:40.000 --> 00:11:41.700
+Isso aqui é importante, tá?
+
+00:11:41.700 --> 00:11:43.100
+Se você tiver o a...
+
+00:11:43.100 --> 00:11:43.700
+Ah, não.
+
+00:11:43.700 --> 00:11:45.600
+Vou pegar o número 4.
+
+00:11:45.600 --> 00:11:48.500
+Ele vai dar 1,5, certo?
+
+00:11:48.500 --> 00:11:50.600
+Lembra que a fração...
+
+00:11:50.600 --> 00:11:51.300
+A fração, não.
+
+00:11:51.300 --> 00:11:51.900
+A raiz.
+
+00:11:51.900 --> 00:11:54.200
+Ela é o contrário do expoente.
+
+00:11:54.200 --> 00:11:56.100
+Ela é o contrário da potenciação.
+
+00:11:56.100 --> 00:12:01.800
+Então, se você tiver o inverso da potência, né?
+
+00:12:01.800 --> 00:12:02.700
+Vai ser a raiz.
+
+00:12:02.700 --> 00:12:04.600
+Então, é isso, tá?
+
+00:12:04.600 --> 00:12:07.300
+Você vai botar aqui a raiz de 2.
+
+00:12:07.300 --> 00:12:08.600
+Raiz de 4, quer dizer.
+
+00:12:08.600 --> 00:12:10.100
+E aqui vai ser o índice, né?
+
+00:12:10.100 --> 00:12:10.900
+Que vai ser 2 aqui.
+
+00:12:10.900 --> 00:12:13.500
+Só que a gente não precisa botar porque eu falei pra vocês que a gente pode omitir isso, né?
+
+00:12:13.500 --> 00:12:17.600
+Então, se aqui fosse a terceira, né?
+
+00:12:17.600 --> 00:12:21.500
+Se fosse a terceira, aqui ia ficar a raiz cúbica.
+
+00:12:21.500 --> 00:12:22.600
+Tudo bem?
+
+00:12:22.600 --> 00:12:28.100
+E se aqui fosse ao quadrado, por exemplo, a parte de cima, fosse ao quadrado, aqui dentro ia ficar ao quadrado.
+
+00:12:28.100 --> 00:12:28.600
+Certo?
+
+00:12:28.500 --> 00:12:31.900
+Porque o de cima, ele é a potência normal.
+
+00:12:31.900 --> 00:12:32.700
+O inverso, né?
+
+00:12:32.700 --> 00:12:34.100
+A parte de baixo que vai ser a raiz, tá?
+
+00:12:34.100 --> 00:12:37.800
+Então, ficou claro isso, certo?
+
+00:12:37.800 --> 00:12:38.800
+Vamos lá.
+
+00:12:38.800 --> 00:12:41.500
+Essas são todas as propriedades, tá?
+
+00:12:41.500 --> 00:12:43.200
+Tudo bem.
+
+00:12:43.200 --> 00:12:43.700
+Vamos lá.
+
+00:12:43.700 --> 00:12:46.600
+E como que isso se aplica a juros compostos, tá?
+
+00:12:46.600 --> 00:12:49.700
+Quando você vai falar de juros compostos, o que acontece?
+
+00:12:49.700 --> 00:12:52.800
+Um erro muito comum é as pessoas acharem que você vai ter...
+
+00:12:52.800 --> 00:12:55.200
+Ah, eu vou ter um investimento aqui de 10% ao ano.
+
+00:12:55.200 --> 00:12:58.400
+Um investimento aqui de 10% ao ano, certo?
+
+00:12:58.400 --> 00:13:04.800
+Esse investimento de 10% ao ano, ele pode ser a juros simples ou a juros compostos.
+
+00:13:04.800 --> 00:13:08.700
+Se ele fosse a juros simples, você ganharia 100% todos os meses, tá?
+
+00:13:08.700 --> 00:13:11.100
+Independente do quanto você está lucrando, certo?
+
+00:13:11.100 --> 00:13:12.700
+Só que em juros compostos, não.
+
+00:13:12.700 --> 00:13:15.600
+Em juros compostos, você ganha juros pelo que você ganhou.
+
+00:13:15.600 --> 00:13:18.800
+Então, você tinha 1.000 antes e você ganhou 10%.
+
+00:13:18.800 --> 00:13:21.800
+Então, agora você tem 1.100, certo?
+
+00:13:21.800 --> 00:13:25.800
+Só que agora esses 10%, eles não são mais sobre esses 1.000 aqui.
+
+00:13:25.800 --> 00:13:28.400
+Esses 10% são sobre os 1.100.
+
+00:13:28.400 --> 00:13:29.400
+Certo?
+
+00:13:29.400 --> 00:13:33.500
+Então, você vai ter agora 1.210.
+
+00:13:33.500 --> 00:13:37.500
+E agora, os 10% não são mais sobre o 1.100.
+
+00:13:37.500 --> 00:13:40.200
+É sobre o 1.210, tá?
+
+00:13:40.200 --> 00:13:42.700
+Então, você vai ter 1.331.
+
+00:13:42.700 --> 00:13:47.800
+Então, repara, isso aqui não fica tão claro de ver quando a gente escreve assim, tá?
+
+00:13:47.800 --> 00:13:52.800
+Mas depois a gente vai formalizar isso e vai ficar claro como isso aqui é uma potenciação, tá?
+
+00:13:52.800 --> 00:13:54.000
+Então, é isso, tá?
+
+00:13:54.000 --> 00:13:56.400
+É juros sobre juros, tá?
+
+00:13:56.400 --> 00:13:57.100
+Então, vamos lá.
+
+00:13:57.100 --> 00:14:02.500
+Essa daqui é a fórmula dos juros compostos, tá?
+
+00:14:02.500 --> 00:14:04.800
+A fórmula dos juros compostos, tá?
+
+00:14:04.800 --> 00:14:06.400
+E ela é basicamente o seguinte.
+
+00:14:06.400 --> 00:14:07.700
+Você tem o montante, certo?
+
+00:14:07.700 --> 00:14:08.900
+Esse M, ele é o montante.
+
+00:14:08.900 --> 00:14:11.900
+Ele é a quantidade que você tem no final, depois do investimento.
+
+00:14:11.900 --> 00:14:13.500
+Esse é o capital inicial, certo?
+
+00:14:13.500 --> 00:14:20.400
+É quanto que você colocou, quanto que você investiu, multiplicado por 1 mais a taxa de retorno, certo?
+
+00:14:20.400 --> 00:14:22.100
+Por que 1 mais a taxa de retorno?
+
+00:14:22.100 --> 00:14:24.800
+Essa taxa de retorno aqui tem que estar em porcentagem, certo?
+
+00:14:24.800 --> 00:14:26.500
+Então, por exemplo...
+
+00:14:26.500 --> 00:14:27.700
+Tem que estar em decimal, perdão.
+
+00:14:27.700 --> 00:14:30.800
+Então, se eu tenho, por exemplo, 1 mais i, certo?
+
+00:14:30.800 --> 00:14:35.300
+E esse i, ele é 10%, eu não vou botar aqui 1 mais 10.
+
+00:14:35.300 --> 00:14:37.000
+Vai dar 11, certo?
+
+00:14:37.000 --> 00:14:38.100
+Isso é absurdo.
+
+00:14:38.100 --> 00:14:39.900
+Não é assim que a gente trabalha, certo?
+
+00:14:39.900 --> 00:14:41.600
+Isso é o seguinte.
+
+00:14:41.600 --> 00:14:43.000
+Isso é somente em decimal, tá?
+
+00:14:43.000 --> 00:14:46.500
+Se você tem 10%, isso aqui é 0,1, né?
+
+00:14:46.500 --> 00:14:50.400
+Se você tem 50%, isso aqui é 0,5.
+
+00:14:50.400 --> 00:14:54.900
+Se você tem 5%, isso aqui é igual a 0,05.
+
+00:14:54.900 --> 00:14:56.900
+Então, vamos supor que você tenha um investimento, tá?
+
+00:14:56.900 --> 00:14:58.800
+Você tenha um investimento de 5%.
+
+00:14:58.800 --> 00:15:03.300
+Então, o i, ele vai ser igual a 0,05.
+
+00:15:03.300 --> 00:15:06.800
+Sempre vai trabalhar com o i em decimal, tá?
+
+00:15:06.800 --> 00:15:07.400
+Sempre.
+
+00:15:07.400 --> 00:15:08.500
+Sempre em decimal.
+
+00:15:08.500 --> 00:15:09.600
+É basicamente dividir por 100, né?
+
+00:15:09.600 --> 00:15:11.300
+Só dividir por 100.
+
+00:15:11.300 --> 00:15:12.900
+Só isso, tá?
+
+00:15:12.900 --> 00:15:15.800
+Então, a gente vai supor esse i igual a 5%, tá?
+
+00:15:15.800 --> 00:15:18.200
+Então, a gente vai ter um montante, que vai ser igual a um capital,
+
+00:15:18.200 --> 00:15:24.900
+vezes 1,05, levado a N, tá?
+
+00:15:24.900 --> 00:15:25.800
+O que é isso aqui?
+
+00:15:25.800 --> 00:15:26.900
+O que está acontecendo, tá?
+
+00:15:26.900 --> 00:15:28.700
+Eu estou pegando esse capital, certo?
+
+00:15:28.700 --> 00:15:30.500
+Que eu tinha antes.
+
+00:15:30.500 --> 00:15:34.300
+E estou multiplicando ele por 1,5, que é minha taxa de retorno.
+
+00:15:34.300 --> 00:15:35.400
+N vezes, tá?
+
+00:15:35.400 --> 00:15:39.800
+Estou multiplicando o capital inicial por ele.
+
+00:15:39.800 --> 00:15:40.400
+N vezes.
+
+00:15:40.400 --> 00:15:41.200
+O que é esse N aqui?
+
+00:15:41.200 --> 00:15:43.800
+Esse N é a quantidade de tempo, certo?
+
+00:15:43.800 --> 00:15:46.300
+Se essa taxa aqui for uma taxa mensal,
+
+00:15:46.300 --> 00:15:49.500
+se essa taxa for uma taxa mensal,
+
+00:15:49.500 --> 00:15:53.000
+esse N aqui vai representar os meses.
+
+00:15:53.000 --> 00:15:56.000
+Se for uma taxa anual,
+
+00:15:56.000 --> 00:15:57.000
+anual,
+
+00:15:57.000 --> 00:15:59.100
+esse N vai representar os anos.
+
+00:15:59.100 --> 00:16:00.600
+E assim vai, tá?
+
+00:16:00.600 --> 00:16:02.300
+Então, no exemplo anterior que a gente tinha, por exemplo,
+
+00:16:02.300 --> 00:16:03.400
+esse daqui, certo?
+
+00:16:03.400 --> 00:16:07.100
+A gente tem o capital inicial, sendo 1.000, né?
+
+00:16:07.100 --> 00:16:08.100
+Deixa eu escrever bonitinho aqui.
+
+00:16:08.100 --> 00:16:08.600
+1.000.
+
+00:16:08.300 --> 00:16:11.700
+0.000.0.5 elevado a
+
+00:16:11.700 --> 00:16:12.200
+N.
+
+00:16:12.200 --> 00:16:13.200
+Aqui a gente tem quanto tempo?
+
+00:16:13.200 --> 00:16:16.800
+A gente tem 4 anos, né?
+
+00:16:16.800 --> 00:16:18.000
+Não, 3 anos, né?
+
+00:16:18.000 --> 00:16:20.600
+O ano inicial não conta, tá?
+
+00:16:20.600 --> 00:16:21.900
+Esse ano aqui ele não conta, certo?
+
+00:16:21.900 --> 00:16:23.600
+Você vai contar só o ano 1, 2 e 3,
+
+00:16:23.600 --> 00:16:24.800
+Que é os anos que você está ganhando dinheiro
+
+00:16:24.800 --> 00:16:26.900
+Então, perfeito
+
+00:16:26.900 --> 00:16:28.400
+Se você fizer essa conta aqui
+
+00:16:28.400 --> 00:16:30.600
+Você pode fazer na calculadora
+
+00:16:30.600 --> 00:16:33.800
+Você vai chegar num valor bonito
+
+00:16:33.800 --> 00:16:36.900
+E você vai ver que vai ser maior do que juros simples
+
+00:16:36.900 --> 00:16:38.200
+Se você estivesse só adicionando
+
+00:16:38.200 --> 00:16:40.500
+Mais 100, depois mais 100
+
+00:16:40.500 --> 00:16:41.600
+Quer dizer, no caso mais 50
+
+00:16:41.600 --> 00:16:44.400
+Se você estiver adicionando mais 50
+
+00:16:44.400 --> 00:16:46.500
+Mais 50 e mais 50
+
+00:16:46.500 --> 00:16:50.800
+Como é 5%, 5% de 1000 vai ser 50
+
+00:16:50.800 --> 00:16:52.000
+Então, beleza
+
+00:16:52.000 --> 00:16:53.600
+Certo?
+
+00:16:53.600 --> 00:16:54.800
+Esse aqui vai ser a base
+
+00:16:54.800 --> 00:16:56.400
+Essa aqui vai ser a base do expoente
+
+00:16:56.400 --> 00:16:58.600
+E é o fator de crescimento
+
+00:16:58.600 --> 00:17:00.000
+Beleza, o expoente ainda é o tempo
+
+00:17:00.000 --> 00:17:00.900
+Isso eu já expliquei pra vocês
+
+00:17:00.900 --> 00:17:06.500
+Então, essa daqui é a pegadinha
+
+00:17:06.500 --> 00:17:07.900
+Que o aluno vai confundir
+
+00:17:07.900 --> 00:17:10.600
+O juros simples com o juros compostos
+
+00:17:10.600 --> 00:17:12.700
+O aluno vai perguntar
+
+00:17:12.700 --> 00:17:16.100
+Você tem um investimento de 10% ao ano
+
+00:17:16.100 --> 00:17:16.800
+Por 3 anos
+
+00:17:16.800 --> 00:17:17.900
+Aí ele vai falar
+
+00:17:17.900 --> 00:17:20.300
+Não, certamente é 3 vezes 10%
+
+00:17:20.300 --> 00:17:22.100
+Porque uma vez por ano, enfim
+
+00:17:22.100 --> 00:17:24.000
+Aí vai aumentar 30%
+
+00:17:24.000 --> 00:17:24.600
+Não, tá errado
+
+00:17:24.600 --> 00:17:26.300
+Você tem que usar a potenciação
+
+00:17:26.300 --> 00:17:28.000
+Vai ser esse 1,10
+
+00:17:28.000 --> 00:17:29.300
+Que é o i
+
+00:17:29.300 --> 00:17:31.100
+Que é o 1 mais i
+
+00:17:31.100 --> 00:17:32.900
+1 mais i
+
+00:17:32.900 --> 00:17:34.200
+1 mais i
+
+00:17:34.200 --> 00:17:35.300
+O i, nesse caso aqui
+
+00:17:35.300 --> 00:17:36.000
+É 0,1
+
+00:17:36.000 --> 00:17:37.200
+Que ele deu 10%
+
+00:17:37.200 --> 00:17:39.500
+Então vai ser 1,1
+
+00:17:39.500 --> 00:17:41.000
+Elevado a quantos
+
+00:17:41.000 --> 00:17:41.800
+Ao tempo
+
+00:17:41.800 --> 00:17:42.300
+O período
+
+00:17:42.200 --> 00:17:43.000
+Que vai ser 3 anos
+
+00:17:43.000 --> 00:17:43.500
+Nesse caso
+
+00:17:43.300 --> 00:17:44.800
+Que vai dar isso aí
+
+00:17:44.800 --> 00:17:47.100
+Vai dar 1,331
+
+00:17:47.100 --> 00:17:48.500
+Aí ele multiplicou por mil
+
+00:17:48.500 --> 00:17:49.500
+Multiplicou por mil
+
+00:17:49.500 --> 00:17:51.100
+Porque era o capitão inicial
+
+00:17:51.100 --> 00:17:52.500
+Então perfeito
+
+00:17:52.500 --> 00:17:54.300
+Ok
+
+00:17:54.300 --> 00:17:55.500
+Então
+
+00:17:55.500 --> 00:17:57.600
+A gente tem que decorar
+
+00:17:57.600 --> 00:17:59.300
+Principalmente as novas propriedades
+
+00:17:59.300 --> 00:18:00.000
+Que eu dei
+
+00:18:00.000 --> 00:18:01.500
+Mas essas duas aqui
+
+00:18:01.500 --> 00:18:02.300
+São as mais importantes
+
+00:18:02.300 --> 00:18:03.900
+As que vão te poupar mais tempo
+
+00:18:03.900 --> 00:18:05.300
+Que é do expoente 0
+
+00:18:05.300 --> 00:18:05.800
+Certo
+
+00:18:05.800 --> 00:18:06.500
+Que vai ser igual a 1
+
+00:18:06.500 --> 00:18:07.600
+Eu já demonstrei aqui
+
+00:18:07.600 --> 00:18:09.600
+E a da mesma base
+
+00:18:09.600 --> 00:18:11.000
+Que é quando você soma
+
+00:18:11.000 --> 00:18:11.500
+Certo
+
+00:18:11.300 --> 00:18:14.200
+E essa leva atenção aqui
+
+00:18:14.200 --> 00:18:14.700
+Com o sinal
+
+00:18:14.600 --> 00:18:16.400
+Só que
+
+00:18:16.400 --> 00:18:18.400
+Isso aqui é muito
+
+00:18:18.400 --> 00:18:19.000
+Muito
+
+00:18:19.000 --> 00:18:20.000
+Muito
+
+00:18:20.000 --> 00:18:20.500
+Elementar
+
+00:18:20.500 --> 00:18:21.900
+Isso aqui é muito importante
+
+00:18:21.900 --> 00:18:23.900
+Que é a questão de
+
+00:18:23.900 --> 00:18:24.500
+De sinais
+
+00:18:24.500 --> 00:18:25.700
+Você tem aqui o
+
+00:18:25.700 --> 00:18:28.200
+O menos 2
+
+00:18:28.200 --> 00:18:29.900
+Multiplicado pelo menos 2
+
+00:18:29.900 --> 00:18:33.100
+Esse menos
+
+00:18:33.100 --> 00:18:33.600
+Com esse menos
+
+00:18:33.500 --> 00:18:34.000
+Vai dar mais
+
+00:18:34.000 --> 00:18:35.400
+Então vai ser mais 4
+
+00:18:35.400 --> 00:18:36.200
+Cuidado
+
+00:18:36.200 --> 00:18:37.400
+Só que esse aqui
+
+00:18:37.400 --> 00:18:38.200
+Debaixo
+
+00:18:38.200 --> 00:18:39.100
+Por causa dos parênteses
+
+00:18:39.100 --> 00:18:40.800
+Só que esse aqui de baixo
+
+00:18:40.800 --> 00:18:42.000
+Você vai ter menos
+
+00:18:42.000 --> 00:18:42.600
+Menos
+
+00:18:42.600 --> 00:18:43.800
+2
+
+00:18:43.800 --> 00:18:44.700
+Vezes 2
+
+00:18:44.700 --> 00:18:46.200
+Como não está em parênteses
+
+00:18:46.200 --> 00:18:47.000
+Esse
+
+00:18:47.000 --> 00:18:48.100
+E só isso aqui
+
+00:18:48.100 --> 00:18:48.600
+Aconta
+
+00:18:48.500 --> 00:18:49.400
+Aconta só isso aqui
+
+00:18:49.400 --> 00:18:50.500
+Esse aqui está de fora
+
+00:18:50.500 --> 00:18:51.900
+Então isso aqui vai ser
+
+00:18:51.900 --> 00:18:52.500
+Menos 4
+
+00:18:52.500 --> 00:18:53.800
+Então é importante
+
+00:18:53.800 --> 00:18:54.800
+Você atentar esses sinais aqui
+
+00:18:54.800 --> 00:18:56.200
+Para não errar isso
+
+00:18:56.200 --> 00:18:57.600
+Na hora de fazer
+
+00:18:57.600 --> 00:18:58.100
+O
+
+00:18:58.000 --> 00:19:00.000
+A potenciação
+
+00:19:00.000 --> 00:19:00.500
+Certo
+
+00:19:00.500 --> 00:19:02.000
+Então
+
+00:19:02.000 --> 00:19:02.500
+Perfeito
+
+00:19:02.500 --> 00:19:03.200
+A raiz
+
+00:19:03.200 --> 00:19:04.200
+Ela é o caminho de volta
+
+00:19:04.200 --> 00:19:06.400
+Quando você leva ao quadrado
+
+00:19:06.400 --> 00:19:07.300
+Você chega
+
+00:19:07.300 --> 00:19:08.800
+Se você fizer isso com 5
+
+00:19:08.800 --> 00:19:09.900
+Você vai chegar no 25
+
+00:19:09.900 --> 00:19:10.400
+Certo
+
+00:19:10.100 --> 00:19:11.000
+Vai ser ele vezes ele mesmo
+
+00:19:11.000 --> 00:19:12.200
+A raiz quadrada pergunta
+
+00:19:12.200 --> 00:19:12.800
+Qual número
+
+00:19:12.800 --> 00:19:13.400
+Vezes ele mesmo
+
+00:19:13.400 --> 00:19:14.100
+Que vai dar aquele
+
+00:19:14.100 --> 00:19:15.100
+Ele pergunta qual que é
+
+00:19:15.100 --> 00:19:15.900
+A base
+
+00:19:15.900 --> 00:19:18.200
+Então
+
+00:19:18.200 --> 00:19:18.700
+Perfeito
+
+00:19:18.600 --> 00:19:19.900
+Na
+
+00:19:19.900 --> 00:19:21.300
+Em finanças
+
+00:19:21.300 --> 00:19:22.000
+A gente vai usar isso
+
+00:19:22.000 --> 00:19:23.400
+Para achar qualquer taxa
+
+00:19:23.400 --> 00:19:23.900
+Certo
+
+00:19:23.700 --> 00:19:25.700
+Você vai pegar a raiz quadrada
+
+00:19:25.700 --> 00:19:26.400
+Se ele te dá
+
+00:19:26.400 --> 00:19:26.900
+Por exemplo
+
+00:19:26.900 --> 00:19:27.900
+O
+
+00:19:27.900 --> 00:19:29.600
+O investimento inicial
+
+00:19:29.600 --> 00:19:30.600
+Ele fala que foi
+
+00:19:30.600 --> 00:19:31.100
+2 mil
+
+00:19:31.100 --> 00:19:31.800
+O montante
+
+00:19:31.800 --> 00:19:32.300
+Certo
+
+00:19:32.100 --> 00:19:32.800
+Quanto que ele recebeu
+
+00:19:32.800 --> 00:19:34.300
+Ele fala que foi 4 mil
+
+00:19:34.300 --> 00:19:35.800
+E ele fala que foi
+
+00:19:35.800 --> 00:19:37.500
+Mil
+
+00:19:37.500 --> 00:19:38.200
+O investimento
+
+00:19:38.200 --> 00:19:39.200
+Inicial
+
+00:19:39.200 --> 00:19:39.700
+Certo
+
+00:19:39.500 --> 00:19:40.400
+Aí você vai botar naquela
+
+00:19:40.400 --> 00:19:40.900
+Fórmula lá
+
+00:19:40.800 --> 00:19:41.700
+Que a gente aprendeu aqui agora
+
+00:19:41.700 --> 00:19:43.800
+Na fórmula inicial
+
+00:19:43.800 --> 00:19:44.500
+Que a gente aprendeu agora
+
+00:19:44.500 --> 00:19:45.000
+Tá
+
+00:19:44.900 --> 00:19:47.400
+Você vai colocar
+
+00:19:47.400 --> 00:19:48.000
+Vai ficar
+
+00:19:48.000 --> 00:19:48.800
+1 mais i
+
+00:19:48.800 --> 00:19:50.700
+Elevado a n
+
+00:19:50.700 --> 00:19:51.500
+Aí ele fala que o
+
+00:19:51.500 --> 00:19:52.800
+O tempo foi
+
+00:19:52.800 --> 00:19:53.800
+De 2 anos
+
+00:19:53.800 --> 00:19:55.100
+Em 2 anos
+
+00:19:55.100 --> 00:19:55.800
+Ele saiu de
+
+00:19:55.800 --> 00:19:56.800
+Mil reais
+
+00:19:56.800 --> 00:19:57.900
+Para 4 mil
+
+00:19:57.900 --> 00:19:58.400
+É um investimento
+
+00:19:58.300 --> 00:19:59.200
+No mínimo arriscado
+
+00:19:59.200 --> 00:20:00.600
+Mas tá bom
+
+00:20:00.600 --> 00:20:01.100
+Aconteceu
+
+00:20:01.000 --> 00:20:02.200
+Você vai cortar os zeros
+
+00:20:02.200 --> 00:20:04.500
+Perfeito
+
+00:20:04.500 --> 00:20:05.800
+Você vai ficar com 4
+
+00:20:05.800 --> 00:20:08.500
+Vai ser igual a
+
+00:20:08.500 --> 00:20:09.900
+1 mais i
+
+00:20:09.900 --> 00:20:11.600
+Elevado a 2
+
+00:20:11.600 --> 00:20:12.200
+Né
+
+00:20:12.200 --> 00:20:13.500
+Aí você vai fazer o que agora
+
+00:20:13.500 --> 00:20:14.500
+Você vai tirar a raiz quadrada
+
+00:20:14.500 --> 00:20:16.300
+Tirar a raiz quadrada desse
+
+00:20:16.300 --> 00:20:17.500
+E tirar a raiz quadrada desse
+
+00:20:17.500 --> 00:20:18.000
+Tá
+
+00:20:17.800 --> 00:20:21.800
+Perfeito
+
+00:20:21.800 --> 00:20:22.600
+Isso aqui
+
+00:20:22.600 --> 00:20:24.400
+Vai ser 2
+
+00:20:24.400 --> 00:20:25.500
+Vai ser igual a
+
+00:20:25.500 --> 00:20:26.600
+1 mais i
+
+00:20:26.600 --> 00:20:27.300
+Repara
+
+00:20:27.300 --> 00:20:28.500
+Esse
+
+00:20:28.500 --> 00:20:30.100
+Essa raiz aqui
+
+00:20:30.100 --> 00:20:30.800
+Eu posso cortar
+
+00:20:30.800 --> 00:20:31.300
+Tá
+
+00:20:31.000 --> 00:20:32.100
+Você tem aqui um 2
+
+00:20:32.100 --> 00:20:34.400
+Eu vou usar aquela propriedade lá
+
+00:20:34.400 --> 00:20:35.500
+Eu vou ficar
+
+00:20:35.500 --> 00:20:36.500
+Qual a propriedade que é
+
+00:20:36.500 --> 00:20:38.000
+Eu acho que é a propriedade
+
+00:20:38.000 --> 00:20:39.700
+Cadê
+
+00:20:39.700 --> 00:20:41.600
+É a propriedade
+
+00:20:41.600 --> 00:20:43.300
+Da divisão, né
+
+00:20:43.300 --> 00:20:46.400
+Não, não, minto
+
+00:20:46.400 --> 00:20:48.100
+É a propriedade da fração
+
+00:20:48.100 --> 00:20:48.600
+Essa aqui
+
+00:20:48.600 --> 00:20:49.100
+Tá
+
+00:20:48.800 --> 00:20:51.000
+Você vai usar essa propriedade aqui
+
+00:20:51.000 --> 00:20:51.700
+Tudo bem
+
+00:20:51.700 --> 00:20:54.000
+Só que você vai usar o inverso dela
+
+00:20:54.000 --> 00:20:56.700
+Você vai fazer o seguinte
+
+00:20:56.700 --> 00:20:57.700
+Você vai ter que
+
+00:20:57.700 --> 00:20:58.400
+Esse número aqui
+
+00:20:58.400 --> 00:20:59.500
+Ele tá no índice 2, né
+
+00:20:59.500 --> 00:21:00.500
+E no expoente 2
+
+00:21:00.500 --> 00:21:01.800
+Então vai ser
+
+00:21:01.800 --> 00:21:03.600
+Aqui a gente tem um 4, né
+
+00:21:03.600 --> 00:21:04.100
+4
+
+00:21:04.000 --> 00:21:05.100
+Raiz de 4, certo
+
+00:21:05.100 --> 00:21:06.400
+Raiz de 4 é 2, né
+
+00:21:06.400 --> 00:21:06.900
+Por favor
+
+00:21:06.700 --> 00:21:09.700
+E aqui a gente vai ter
+
+00:21:09.700 --> 00:21:10.400
+1 mais i
+
+00:21:10.400 --> 00:21:13.000
+Aqui era a raiz, né
+
+00:21:13.000 --> 00:21:13.500
+De 2
+
+00:21:13.500 --> 00:21:15.000
+E aqui era ao quadrado
+
+00:21:15.000 --> 00:21:15.700
+Tá
+
+00:21:15.700 --> 00:21:16.800
+Então isso aqui
+
+00:21:16.800 --> 00:21:18.100
+A gente pode pegar isso aqui
+
+00:21:18.100 --> 00:21:19.500
+E colocar naquela forma de
+
+00:21:19.500 --> 00:21:21.300
+De expoente
+
+00:21:21.300 --> 00:21:22.500
+2 sobre 2
+
+00:21:22.500 --> 00:21:23.600
+2 sobre 2 é 1, né
+
+00:21:23.600 --> 00:21:24.100
+Então elevado a 1
+
+00:21:24.100 --> 00:21:24.900
+A gente sabe que
+
+00:21:24.900 --> 00:21:25.900
+Qualquer número elevado a 1
+
+00:21:25.900 --> 00:21:26.500
+É ele mesmo, né
+
+00:21:26.500 --> 00:21:27.300
+Então vai ser isso aí
+
+00:21:27.300 --> 00:21:27.800
+Tá
+
+00:21:27.600 --> 00:21:29.700
+2 vai ser igual a 1 mais i
+
+00:21:29.700 --> 00:21:31.100
+A gente vai passar isso aqui
+
+00:21:31.100 --> 00:21:31.600
+Pro outro lado, né
+
+00:21:31.600 --> 00:21:32.900
+Vai ficar com 1 igual a i
+
+00:21:32.900 --> 00:21:33.500
+Ou seja
+
+00:21:33.500 --> 00:21:34.700
+O investimento é de 100%, né
+
+00:21:34.700 --> 00:21:38.200
+O retorno de 100%, que vai ser igual a 1
+
+00:21:38.200 --> 00:21:38.800
+Tá
+
+00:21:38.800 --> 00:21:41.900
+Retorno anual de 100%
+
+00:21:41.900 --> 00:21:43.000
+Perfeito
+
+00:21:43.000 --> 00:21:43.700
+Tá
+
+00:21:43.700 --> 00:21:44.500
+Isso aqui é um exemplo
+
+00:21:44.500 --> 00:21:45.400
+De como a gente acharia
+
+00:21:45.400 --> 00:21:46.900
+Uma
+
+00:21:46.900 --> 00:21:49.000
+Uma taxa de retorno
+
+00:21:49.000 --> 00:21:50.200
+Tirando a raiz quadrada
+
+00:21:50.200 --> 00:21:50.800
+Certo
+
+00:21:50.800 --> 00:21:52.800
+Então perfeito
+
+00:21:52.800 --> 00:21:53.700
+Tá
+
+00:21:53.700 --> 00:21:54.600
+A gente poderia fazer isso também
+
+00:21:54.600 --> 00:21:55.100
+Com a raiz
+
+00:21:55.100 --> 00:21:56.100
+Raiz terceira, né
+
+00:21:56.100 --> 00:21:57.400
+Raiz cúbica, quer dizer
+
+00:21:57.400 --> 00:21:59.200
+Que ia depender
+
+00:21:59.200 --> 00:22:00.100
+Somente
+
+00:22:00.100 --> 00:22:02.000
+Do
+
+00:22:02.000 --> 00:22:02.500
+Do
+
+00:22:02.100 --> 00:22:02.600
+Do
+
+00:22:02.500 --> 00:22:03.000
+Do
+
+00:22:02.900 --> 00:22:03.500
+Do período, né
+
+00:22:03.500 --> 00:22:04.700
+Que isso vai ter
+
+00:22:04.700 --> 00:22:05.300
+M igual a c
+
+00:22:05.300 --> 00:22:06.100
+1 mais i
+
+00:22:06.100 --> 00:22:07.600
+Elevado a
+
+00:22:07.600 --> 00:22:08.700
+A 3
+
+00:22:08.700 --> 00:22:09.200
+Certo
+
+00:22:09.200 --> 00:22:10.000
+Então como aqui é 3
+
+00:22:10.000 --> 00:22:11.100
+Aí você ia ter que tirar a raiz
+
+00:22:11.100 --> 00:22:12.100
+A raiz cúbica, né
+
+00:22:12.100 --> 00:22:12.700
+Se fosse 4
+
+00:22:12.700 --> 00:22:13.400
+Você ia ter que tirar a raiz quarta
+
+00:22:13.400 --> 00:22:14.000
+Aí vai, tá
+
+00:22:14.000 --> 00:22:16.400
+Mas o pensamento é esse
+
+00:22:16.400 --> 00:22:16.900
+Tá
+
+00:22:16.700 --> 00:22:17.400
+Então tudo bem
+
+00:22:17.400 --> 00:22:18.600
+Agora o resumo da aula, né
+
+00:22:18.600 --> 00:22:20.100
+Basicamente é isso
+
+00:22:20.100 --> 00:22:21.100
+Tá uma explicação repetida
+
+00:22:21.100 --> 00:22:22.100
+É
+
+00:22:22.100 --> 00:22:23.300
+Em a elevado a n, né
+
+00:22:23.300 --> 00:22:24.000
+A é a base
+
+00:22:24.000 --> 00:22:25.800
+E n é a quantidade de vezes
+
+00:22:25.800 --> 00:22:26.500
+Que a base aparece, tá
+
+00:22:26.500 --> 00:22:28.000
+As regras a gente já viu, tá
+
+00:22:28.000 --> 00:22:28.500
+Que
+
+00:22:28.500 --> 00:22:29.900
+A elevada a 0
+
+00:22:29.900 --> 00:22:30.800
+Vai ser 1
+
+00:22:30.800 --> 00:22:31.800
+É
+
+00:22:31.800 --> 00:22:32.300
+Na
+
+00:22:32.200 --> 00:22:33.600
+Se você tiver os produtos, né
+
+00:22:33.600 --> 00:22:34.600
+Os produtos com
+
+00:22:34.600 --> 00:22:35.100
+Com
+
+00:22:35.100 --> 00:22:36.600
+Bases iguais e expoentes diferentes
+
+00:22:36.600 --> 00:22:38.800
+Não necessariamente diferentes, tá
+
+00:22:38.800 --> 00:22:39.400
+Pode ser base igual
+
+00:22:39.400 --> 00:22:40.100
+Ou expoente igual também
+
+00:22:40.100 --> 00:22:40.600
+Mas enfim
+
+00:22:40.500 --> 00:22:42.700
+Você vai somar os expoentes, tá
+
+00:22:42.700 --> 00:22:43.300
+Tomar esse cuidado
+
+00:22:43.300 --> 00:22:44.000
+Tá
+
+00:22:44.000 --> 00:22:46.600
+E a taxa
+
+00:22:46.600 --> 00:22:47.500
+A partir do montante
+
+00:22:47.500 --> 00:22:48.300
+Isso aqui
+
+00:22:48.300 --> 00:22:50.000
+É só aquela fórmula lá
+
+00:22:50.000 --> 00:22:50.500
+Só que de uma forma
+
+00:22:50.500 --> 00:22:51.500
+Uma forma mais
+
+00:22:51.500 --> 00:22:52.800
+Mais chata
+
+00:22:52.800 --> 00:22:54.000
+De se visualizar, certo
+
+00:22:54.000 --> 00:22:55.300
+Vai ser isso aqui
+
+00:22:55.300 --> 00:22:57.500
+Mais i elevado a n, tá
+
+00:22:57.500 --> 00:22:58.900
+Eu vou só explicar
+
+00:22:58.900 --> 00:22:59.800
+Como é que a gente chega
+
+00:22:59.800 --> 00:23:01.100
+Nessa
+
+00:23:01.100 --> 00:23:03.800
+Nessa equação aqui, tá
+
+00:23:03.800 --> 00:23:06.000
+A partir disso aqui, tá
+
+00:23:06.000 --> 00:23:08.400
+Fazer m igual a c
+
+00:23:08.400 --> 00:23:12.000
+1 mais i elevado a n
+
+00:23:12.000 --> 00:23:12.900
+Perfeito
+
+00:23:12.900 --> 00:23:14.700
+A gente vai passar o c pra lá, né
+
+00:23:14.700 --> 00:23:15.300
+Dividindo
+
+00:23:15.300 --> 00:23:16.200
+Vai ficar
+
+00:23:16.200 --> 00:23:18.200
+M sobre c
+
+00:23:18.200 --> 00:23:25.000
+Sobre c
+
+00:23:25.000 --> 00:23:26.000
+Raiz
+
+00:23:26.000 --> 00:23:27.100
+Enésima, certo
+
+00:23:27.100 --> 00:23:28.100
+Eu vou tirar a raiz aqui, tá
+
+00:23:28.100 --> 00:23:29.100
+Tirar a raiz de um lado
+
+00:23:29.100 --> 00:23:30.800
+E do outro, certo
+
+00:23:30.800 --> 00:23:32.300
+Vai ficar
+
+00:23:32.300 --> 00:23:33.800
+1 mais i
+
+00:23:33.800 --> 00:23:36.600
+Aqui
+
+00:23:36.600 --> 00:23:37.600
+Tava levado a n
+
+00:23:37.600 --> 00:23:38.500
+Aí eu tirei a raiz
+
+00:23:38.500 --> 00:23:39.500
+Enésima, né
+
+00:23:39.500 --> 00:23:40.500
+Vai fazer aquela
+
+00:23:40.500 --> 00:23:41.700
+Aquela propriedade da fração, tá
+
+00:23:41.700 --> 00:23:42.200
+Vai ficar
+
+00:23:42.200 --> 00:23:43.100
+N
+
+00:23:43.100 --> 00:23:44.300
+Sobre n
+
+00:23:44.300 --> 00:23:45.200
+Que vai dar 1, né
+
+00:23:45.200 --> 00:23:46.000
+Então pronto
+
+00:23:46.000 --> 00:23:47.800
+Então vai ser isso
+
+00:23:47.800 --> 00:23:48.500
+Aqui
+
+00:23:48.500 --> 00:23:49.500
+Essa é a raiz
+
+00:23:49.500 --> 00:23:55.100
+Enésima
+
+00:23:55.100 --> 00:23:56.800
+De m
+
+00:23:56.800 --> 00:23:57.800
+Sobre c
+
+00:23:57.800 --> 00:24:00.200
+Menos 1
+
+00:24:00.200 --> 00:24:00.900
+Igual a i
+
+00:24:00.900 --> 00:24:02.300
+Passei esse 1 aqui pro outro lado, né
+
+00:24:02.300 --> 00:24:03.300
+Certo
+
+00:24:03.300 --> 00:24:03.900
+Ficou claro?
+
+00:24:03.900 --> 00:24:04.400
+Só tirei
+
+00:24:04.200 --> 00:24:05.800
+Só passei esse c pra cá
+
+00:24:05.800 --> 00:24:06.800
+Tirei a raiz
+
+00:24:06.800 --> 00:24:07.300
+Enésima
+
+00:24:07.300 --> 00:24:10.000
+Aí isso aqui cancelou, né
+
+00:24:10.000 --> 00:24:11.200
+E eu passei esse 1 pra cá
+
+00:24:11.200 --> 00:24:12.100
+Pro outro lado
+
+00:24:12.100 --> 00:24:13.200
+Tá
+
+00:24:13.200 --> 00:24:14.600
+Muito simples
+
+00:24:14.600 --> 00:24:15.500
+Certo
+
+00:24:15.500 --> 00:24:16.000
+Isso aqui
+
+00:24:16.000 --> 00:24:16.700
+Nossa equação
+
+00:24:16.700 --> 00:24:19.700
+Ótimo
+
+00:24:19.700 --> 00:24:21.200
+Os compostos
+
+00:24:21.200 --> 00:24:21.800
+Essa aqui é a fórmula
+
+00:24:21.800 --> 00:24:23.400
+E a raiz, né
+
+00:24:23.400 --> 00:24:24.300
+Eu já falei pra vocês, né
+
+00:24:24.300 --> 00:24:24.800
+Que vai ser
+
+00:24:24.800 --> 00:24:26.000
+O inverso, né
+
+00:24:26.000 --> 00:24:26.700
+Sobre n
+
+00:24:26.700 --> 00:24:27.900
+Perfeito
+
+00:24:27.900 --> 00:24:29.500
+Muito obrigado, pessoal
+
+00:24:29.500 --> 00:24:30.300
+Essa foi a nossa aula
+
+00:24:30.300 --> 00:24:38.300
+Até a próxima aula
