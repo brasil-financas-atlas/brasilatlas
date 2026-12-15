@@ -1,5 +1,5 @@
 import { comConta, contaAtual, estaLogado } from "../conta/sessao";
-import { guardarRespostasLocais, lerRespostasLocais } from "./perguntas";
+import { guardarRespostasLocais, lerRespostasLocais, respondeuPerguntas, type RespostasLocais } from "./perguntas";
 import type { PerguntasEntrada } from "../escola/api";
 
 /*
@@ -8,6 +8,8 @@ import type { PerguntasEntrada } from "../escola/api";
  * - Com login e respostas no aparelho que ainda não subiram para esta conta: envia.
  *   Vale também para quem já estava logado antes desta versão: a primeira abertura do site sobe tudo.
  * - Com login e nada no aparelho (celular novo, navegador limpo): traz da conta.
+ * - Com login e só o ano no aparelho (informado no painel do IAguará): as respostas da conta valem, com o ano novo.
+ *   Sem isso, informar o ano num aparelho novo apagaria o diagnóstico guardado na conta.
  * - Sem login: nada sai do aparelho.
  * A marca "atlas.perfil.naConta" guarda o e-mail da conta que já recebeu as respostas atuais;
  * responder de novo apaga a marca (guardarRespostasLocais), e a próxima sincronização reenvia.
@@ -49,20 +51,24 @@ async function sincronizar(buscar: typeof fetch): Promise<Sincronia> {
   const conta = await contaAtual();
   if (!conta) return "sem_conta";
   const local = lerRespostasLocais();
+  const enviar = async (r: RespostasLocais): Promise<Sincronia> => {
+    const resposta = await buscar(ENDERECO, await comConta({ method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(r.entrada) }));
+    if (!resposta.ok) return "falhou";
+    marcar(conta.email);
+    return "enviado";
+  };
   try {
-    if (local) {
-      if (lerMarca() === conta.email) return "em_dia";
-      const r = await buscar(ENDERECO, await comConta({ method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(local.entrada) }));
-      if (!r.ok) return "falhou";
-      marcar(conta.email);
-      return "enviado";
-    }
+    if (local && lerMarca() === conta.email) return "em_dia";
+    if (local && respondeuPerguntas(local)) return await enviar(local);
     const r = await buscar(ENDERECO, await comConta({ method: "GET" }));
     if (!r.ok) return "falhou";
-    const { entrada } = (await r.json()) as { entrada: PerguntasEntrada | null };
-    if (!entrada) return "em_dia";
-    guardarRespostasLocais(entrada.perfil, entrada.diagnostico);
-    marcar(conta.email);
+    const { entrada } = (await r.json()) as { entrada?: PerguntasEntrada | null };
+    if (!entrada) return local ? await enviar(local) : "em_dia";
+    const ano = local?.entrada.perfil.ano;
+    const juntas = guardarRespostasLocais({ ...entrada.perfil, ...(ano ? { ano } : {}) }, entrada.diagnostico);
+    if (ano && ano !== entrada.perfil.ano) {
+      if ((await enviar(juntas)) === "falhou") return "falhou";
+    } else marcar(conta.email);
     return "trazido";
   } catch {
     return "falhou";

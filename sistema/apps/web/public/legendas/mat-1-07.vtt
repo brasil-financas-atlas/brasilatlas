@@ -1,0 +1,1093 @@
+WEBVTT
+
+00:00:00.300 --> 00:00:07.300
+E aí pessoal, tudo bem? Eu sou Raul e essa é nossa sétima e última aula do Módulo 1 do nosso curso de matemática, certo?
+
+00:00:07.300 --> 00:00:09.300
+A Aula de Equações do Primeiro Grau.
+
+00:00:09.300 --> 00:00:13.300
+Aqui, vamos lá. Nessa aula a gente vai aprender o seguinte, certo?
+
+00:00:13.300 --> 00:00:17.300
+A gente vai aprender a entender um enunciado, certo?
+
+00:00:17.300 --> 00:00:22.300
+Ele vai te dar um enunciado, você tem que transformar isso em matemática, escrever em matemática.
+
+00:00:22.300 --> 00:00:29.900
+Resolver o que você entendeu, que você escreveu e transformar essas perguntas de dinheiro,
+
+00:00:29.900 --> 00:00:34.100
+ou essas coisas quando a gente começa a trazer para a economia. Vamos lá, primeiro, aqui é uma
+
+00:00:34.100 --> 00:00:38.900
+equação, tá? Uma equação, a gente vai imaginar como se fosse isso aqui, ó, só uma balança, tudo bem.
+
+00:00:38.900 --> 00:00:44.900
+Você tem uma igualdade, você tem um valor, certo? Que é igual a outro valor, perfeito.
+
+00:00:44.900 --> 00:00:52.900
+Esses valores são iguais, tá? Que nem vamos escrever 5, igual a 5, tá? É uma igualdade.
+
+00:00:52.900 --> 00:00:58.900
+Ok, então perfeito. Nessa igualdade a gente vai ter algumas características, né?
+
+00:00:58.900 --> 00:01:04.500
+Primeiro, a gente tem a incógnita, que é o número x, é o número que a gente não conhece.
+
+00:01:04.500 --> 00:01:10.700
+Esse número aqui, ele é tipo uma caixa, e essa caixa tem um número dentro que a gente não conhece.
+
+00:01:10.700 --> 00:01:14.300
+Só que como a gente sabe que isso aqui é um número, a gente não sabe qual que é,
+
+00:01:14.300 --> 00:01:15.500
+mas a gente sabe que é um número.
+
+00:01:15.500 --> 00:01:18.900
+Então a gente opera como se fosse um número, a gente ignora, que a gente não sabe,
+
+00:01:18.900 --> 00:01:23.900
+a gente ignora isso e opera como se fosse um número, até descobrir que número é esse.
+
+00:01:23.900 --> 00:01:34.300
+Então, para achar o valor desse x, você tem que manter sempre essa igualdade e, pelo menos, nesse caso aqui, o valor do x é muito óbvio, né?
+
+00:01:34.300 --> 00:01:42.500
+A gente tem que o x é igual a 7, certo? Porque 7 mais 3 vai ser 10. Então, perfeito, tá? Isso é uma equação. Vamos lá.
+
+00:01:42.500 --> 00:01:50.800
+A equação que a gente vai trabalhar hoje é a do primeiro grau. O que é uma equação ser do primeiro grau? A gente está se referindo ao expoente.
+
+00:01:50.800 --> 00:01:53.600
+O expoente é um, certo? O expoente da incógnita é um.
+
+00:01:53.600 --> 00:01:56.500
+Se a incógnita fosse ao quadrado,
+
+00:01:56.500 --> 00:02:01.200
+seria uma equação de segundo grau e seria um pouco mais chato de trabalhar, certo?
+
+00:02:01.200 --> 00:02:04.200
+Mas por enquanto a gente vai trabalhar com a equação de primeiro grau.
+
+00:02:04.200 --> 00:02:08.400
+Futuramente a gente vai evoluir para segundo grau, enfim.
+
+00:02:09.600 --> 00:02:12.900
+Vamos lá. Isso aqui é a equação que a gente conhece, né?
+
+00:02:12.900 --> 00:02:14.100
+OK.
+
+00:02:14.100 --> 00:02:17.100
+A visualização prática é basicamente uma balança, certo?
+
+00:02:17.100 --> 00:02:20.700
+Tem um peso de 10, né? Um peso de 10 quilos.
+
+00:02:20.700 --> 00:02:22.700
+tem outro peso de três quilos,
+
+00:02:22.700 --> 00:02:26.500
+quilos,
+
+00:02:26.500 --> 00:02:28.500
+três quilos.
+
+00:02:28.500 --> 00:02:30.500
+Esse peso aqui tem que ser alguma coisa,
+
+00:02:30.500 --> 00:02:32.500
+tem que ser um peso de uma coisa.
+
+00:02:32.500 --> 00:02:34.500
+Se é 7 quilos, pra dar os 10 quilos aqui,
+
+00:02:34.500 --> 00:02:36.500
+isso é 10 quilos aqui.
+
+00:02:36.500 --> 00:02:38.500
+Muito simples, né?
+
+00:02:38.500 --> 00:02:40.500
+Pois perfeito, tá?
+
+00:02:40.500 --> 00:02:42.500
+Agora, a forma de a gente escrever isso,
+
+00:02:42.500 --> 00:02:44.500
+certo? Porque se eu pego um número
+
+00:02:44.500 --> 00:02:46.500
+muito grande aqui, ou eu pego
+
+00:02:46.500 --> 00:02:48.500
+mais de um x, né?
+
+00:02:48.500 --> 00:02:50.500
+Vai começar a ficar meio complicado
+
+00:02:50.500 --> 00:02:55.800
+eu chutar esse número x certo então a fórmula a forma mais prática de fazer
+
+00:02:55.800 --> 00:03:02.500
+isso é escrever certo a gente vai ter x mais três sendo eu vou entender agora
+
+00:03:02.500 --> 00:03:08.700
+porque eu deixei esse espaço aqui x mais igual a 10 perfeito tá que eu posso fazer
+
+00:03:08.700 --> 00:03:11.900
+eu sei que isso aqui é igualdade então isso aqui é uma balança né então se eu
+
+00:03:11.900 --> 00:03:15.700
+quiser mexer de um lado da balança eu tenho que mexer do outro tá então
+
+00:03:15.700 --> 00:03:27.700
+vou fazer o seguinte, eu vou tirar esse peso aqui de 3, vou tirar esse peso de 3, eu tirei
+
+00:03:29.200 --> 00:03:34.400
+esse peso aqui de 3, então agora eu tenho esse peso de 10, eu vou tirar ele também, antes
+
+00:03:34.400 --> 00:03:42.900
+eu tinha esse peso de 10, eu tinha esse peso de 10, e com esse peso de 10 eu vou fazer
+
+00:03:42.900 --> 00:03:48.200
+seguinte eu tinha um peso de 10 aqui né então eu tirei um peso de 3 aqui e tirei
+
+00:03:48.200 --> 00:03:52.100
+e tirei outro peso de 3 aqui né porque se eu tire um peso do lado tem que
+
+00:03:52.100 --> 00:03:55.300
+tirar outro eu tenho que tirar o mesmo peso do outro lado então tinha 3 quilos
+
+00:03:55.300 --> 00:04:01.600
+aqui e que eu tinha 10 como eu tirei esse 3 aqui então agora eu vou ter um
+
+00:04:01.600 --> 00:04:08.200
+peso de 7 aqui né porque o valor de 10 menos o 3 então então, para que o x, ele
+
+00:04:08.200 --> 00:04:15.000
+ele está equilibrado com um peso de 7, o x ele está equilibrado com um peso de 7, então
+
+00:04:15.000 --> 00:04:23.300
+x é igual a 7, muito fácil né, perfeito, qualquer o que que é fazer isso em matemática, você
+
+00:04:23.300 --> 00:04:27.100
+tem aqui a equação né x mais 3 igual a 10, que é exatamente isso aqui né, isso aqui
+
+00:04:27.100 --> 00:04:32.600
+é a representação disso tá, você vai subtrair o 3 dos dois lados, você vai tirar
+
+00:04:32.600 --> 00:04:40.400
+3 daqui e vai tirar o 3 daqui perfeito então vamos lá você tinha x mais 3 agora tem x mais 3
+
+00:04:40.400 --> 00:04:45.600
+menos 3 igual a 10 menos 3 é para como eu fiz a mesma coisa dos dois lados a igualdade
+
+00:04:45.600 --> 00:04:51.000
+permanece né permanece igual tá se você tem 10 maçãs eu tenho 10 maçãs eu tiro 3
+
+00:04:51.000 --> 00:04:56.600
+os tiro 3 minhas a quantidade de maçã que a gente tem é sempre igual tá então vamos lá
+
+00:04:56.600 --> 00:05:03.600
+Vou fazer a conta agora. Tem x mais 3, menos 3. Quanto que é? 3, menos 3 é 0, né?
+
+00:05:03.600 --> 00:05:14.600
+Isso aqui é 0. Então você vai ter x mais 0, igual a 10, menos 3. 10, menos 3. Perfeito, quanto que é 10, menos 3?
+
+00:05:14.600 --> 00:05:23.600
+10, menos 3 é 7, né? É 7. Então x mais 0 é x, né? E 10, menos 3 é 7. Então x igual a 7, tá?
+
+00:05:23.600 --> 00:05:27.600
+Esse aqui é o mecanismo que a gente faz normalmente, tá?
+
+00:05:27.600 --> 00:05:31.600
+Só que por praticidade a gente vai fazer isso aqui, ó.
+
+00:05:31.600 --> 00:05:34.600
+A gente vai falar que x mais 3 é igual a 10.
+
+00:05:34.600 --> 00:05:36.600
+Tá, essa aqui é a forma 1, tá?
+
+00:05:36.600 --> 00:05:38.600
+Essa aqui é a forma 2.
+
+00:05:38.600 --> 00:05:39.600
+Vamos lá.
+
+00:05:39.600 --> 00:05:41.600
+Por praticidade a gente vai fazer o seguinte, a gente vai falar
+
+00:05:41.600 --> 00:05:44.600
+Ah, passa para o outro lado com o sinal contrário.
+
+00:05:44.600 --> 00:05:46.600
+Talvez a gente tenha ouvido isso.
+
+00:05:46.600 --> 00:05:48.600
+Você vai pegar esse menos 3 aqui, esse 3 aqui,
+
+00:05:48.600 --> 00:05:50.600
+você vai passar para o outro lado, menos 3.
+
+00:05:50.600 --> 00:05:52.600
+É a mesma coisa, tá?
+
+00:05:52.600 --> 00:05:58.900
+x, esse 3 aqui vai embora né igual 10 menos 3 eu passei pro outro lado com o
+
+00:05:58.900 --> 00:06:03.900
+sinal contrário era mais, foi menos então vai ficar com x igual a 7 tá
+
+00:06:03.900 --> 00:06:08.400
+isso aqui é só uma forma mais rápida de fazer isso aqui subtrair 3 e subtrair
+
+00:06:08.400 --> 00:06:12.900
+três dos dois lados certo mas essencialmente a mesma coisa tá só uma
+
+00:06:12.900 --> 00:06:17.600
+forma mais rápida de fazer isso tá então pronto
+
+00:06:17.600 --> 00:06:24.600
+Vamos lá, a questão das operações inversas, que eu falei, que quando você pega o 3 você passa para o outro lado, com o sinal contrário.
+
+00:06:24.600 --> 00:06:28.600
+Você vai fazer isso com basicamente tudo, certo? Se eu tenho aqui, tá?
+
+00:06:28.600 --> 00:06:33.600
+O x mais 3, se eu quero passar, vou fazer isso aqui igual a 10, de novo.
+
+00:06:33.600 --> 00:06:36.600
+Eu quero passar o 3 para o outro lado, eu tenho que passar de negativo, né?
+
+00:06:36.600 --> 00:06:40.600
+Vou ficar com menos 3 para cá e esse x aqui vai sumir, né? Esse 3 aqui vai sumir.
+
+00:06:40.600 --> 00:06:44.300
+Então perfeito.
+
+00:06:44.300 --> 00:06:51.300
+só que se estiver subtraindo, você vai passar com o sinal contrário, vai passar somando, vai ficar igual a 10
+
+00:06:51.300 --> 00:06:59.300
+você vai passar esse menos 5 aqui, para o outro lado, somando, vai ficar mais 5
+
+00:06:59.300 --> 00:07:05.300
+então x igual a 10 mais 5, muito fácil né
+
+00:07:05.300 --> 00:07:12.100
+isso é para a subtração e para a soma
+
+00:07:12.100 --> 00:07:16.500
+Para a multiplicação, a gente tem que tomar um cuidado, um cuidado bem sutil, tá?
+
+00:07:16.500 --> 00:07:21.400
+Imagina essa equação aqui, né? Do 2x. Eu vou dizer que 2x, 2x...
+
+00:07:21.400 --> 00:07:25.200
+Escrevi aqui embaixo. Vou dizer que 2x é igual a 10, tá?
+
+00:07:25.200 --> 00:07:30.600
+Ou seja, 2x é igual a 10. O que significa essa nomenclatura aqui 2x, né?
+
+00:07:30.600 --> 00:07:37.400
+É basicamente o 2 vezes o x, né? O x ele é o quê? Ele é um número, ele é uma caixa que tem dentro da caixa tem um número.
+
+00:07:37.400 --> 00:07:39.400
+Então a gente vai operar como se ele fosse um número, tá?
+
+00:07:39.400 --> 00:07:42.100
+Então eu posso multiplicar por x, quantas vezes eu quiser, tá?
+
+00:07:42.100 --> 00:07:49.100
+Então, o que ele está fazendo aqui? Ele está somando x mais x, que é a mesma coisa que 2x, né?
+
+00:07:49.100 --> 00:07:53.100
+Igual a 10. Qual o número que é somado com ele mesmo e dá 10?
+
+00:07:53.100 --> 00:07:58.100
+Tem que ser o 5, né? Não divide por 2, tá?
+
+00:07:58.100 --> 00:08:04.100
+É isso, então aqui é igual a 5. O que eu fiz aqui? 2x igual a 10, tá?
+
+00:08:04.100 --> 00:08:11.100
+Como eu tenho uma igualdade, da mesma forma que eu posso somar um número dos dois lados
+
+00:08:11.100 --> 00:08:14.800
+E não mudando nada, eu posso dividir por dois dos dois lados.
+
+00:08:14.800 --> 00:08:16.900
+Ah, Raul, por que você está escolhendo dividir por dois?
+
+00:08:16.900 --> 00:08:20.800
+Porque dividir por dois nesse caso é a forma que eu tenho para deixar o x sozinho,
+
+00:08:20.800 --> 00:08:21.800
+para isolar ele.
+
+00:08:21.800 --> 00:08:24.200
+É isso que eu quero, eu quero isolar o x para achar o valor dele, certo?
+
+00:08:24.200 --> 00:08:26.900
+Eu só consigo achar o valor do x quando ele está isolado.
+
+00:08:26.900 --> 00:08:28.100
+É o que eu vou fazer.
+
+00:08:28.100 --> 00:08:29.800
+Eu vou dividir por dois dos dois lados.
+
+00:08:30.800 --> 00:08:33.000
+Dividir por dois e dividir por dois, tá?
+
+00:08:33.500 --> 00:08:34.500
+É, quanto que é?
+
+00:08:34.500 --> 00:08:38.000
+Dois vezes dois dividido por dois.
+
+00:08:39.500 --> 00:08:40.200
+É dois, né?
+
+00:08:40.200 --> 00:08:46.100
+Então, se eu tenho 2 vezes x dividido por 2, eu estou pegando esse x, estou multiplicando por 2, logo em cima, estou dividindo por 2.
+
+00:08:46.100 --> 00:08:49.500
+Então, não está mudando nada, né? Então posso cortar isso aqui, tá?
+
+00:08:49.500 --> 00:08:53.700
+Pronto, x igual a 10 sobre 2. Quanto que é 10 sobre 2? Igual a 5, né?
+
+00:08:53.700 --> 00:08:56.900
+Então, x é igual a 5. Perfeito?
+
+00:08:56.900 --> 00:09:00.500
+O que eu fiz na prática? Eu dividi os dois lados por 2.
+
+00:09:00.500 --> 00:09:04.100
+Só que quando a gente vai trabalhar de forma mais rápida, no dia a dia, né?
+
+00:09:04.100 --> 00:09:08.400
+Não no dia a dia, mas fazendo contas, a gente vai trabalhar passando isso aqui,
+
+00:09:08.400 --> 00:09:12.400
+dividindo, se está multiplicando, certo? Você vai passar dividindo.
+
+00:09:12.400 --> 00:09:15.400
+X igual a 10 sobre 2 também, né?
+
+00:09:15.400 --> 00:09:17.400
+Tem que dar o mesmo resultado.
+
+00:09:17.400 --> 00:09:20.400
+Ok, é isso, é passar dividindo, certo?
+
+00:09:20.400 --> 00:09:25.400
+E se eu tenho, se eu estiver multiplicando, se eu estiver dividindo na verdade, né?
+
+00:09:25.400 --> 00:09:27.400
+Eu tenho esse caso aqui do X sobre 4.
+
+00:09:27.400 --> 00:09:30.400
+X sobre 4, igual a 5, tá?
+
+00:09:30.400 --> 00:09:34.400
+Eu tenho algum número X que dividido por 4, vai dar 5.
+
+00:09:34.400 --> 00:09:41.400
+Então, vamos lá. Da mesma forma que eu podia dividir os dois lados, eu posso multiplicar os dois lados.
+
+00:09:41.400 --> 00:09:46.400
+Então, vamos multiplicar o lado esquerdo por 4 e o lado direito por 4, tá?
+
+00:09:46.400 --> 00:09:50.400
+Repara, eu estou pegando x, estou multiplicando por 4, estou dividindo por 4.
+
+00:09:50.400 --> 00:09:56.400
+Isso é a mesma coisa que ele mesmo, né? Então, eu posso remover esses dois.
+
+00:09:56.400 --> 00:10:02.400
+Perfeito. Então, eu fiquei com 4 vezes 5, igual a 20.
+
+00:10:02.400 --> 00:10:09.800
+Ótimo! Se eu tivesse aqui, isso aqui igual a 10, tá? Eu poderia fazer a mesma coisa, tá?
+
+00:10:09.800 --> 00:10:15.000
+Eu ia pegar esse 4 aqui, só que em vez de passar ele dividindo, eu ia passar ele multiplicando, certo?
+
+00:10:15.000 --> 00:10:19.800
+Porque ele está dividindo. Então, eu vou ter isso aqui, tá?
+
+00:10:19.800 --> 00:10:31.800
+40, tá? Vai ser o 4 sobre o 10, eu vou passar, quer dizer, perdão, é o 10 sobre o 4
+
+00:10:32.000 --> 00:10:36.000
+Eu vou passar o 4 multiplicando e vai dar 40, que é 4 vezes 10.
+
+00:10:37.000 --> 00:10:38.000
+Então, perfeito.
+
+00:10:38.000 --> 00:10:41.000
+Estas aqui são as operações inversas, tá?
+
+00:10:41.000 --> 00:10:44.000
+Que a gente aprendeu na quinta aula, certo?
+
+00:10:44.000 --> 00:10:46.000
+Isso funciona também para raiz, tá?
+
+00:10:46.000 --> 00:10:48.000
+Raiz e potência, mesma ideia, tá?
+
+00:10:48.000 --> 00:10:51.000
+A gente vai chegar nisso, futuramente.
+
+00:10:51.000 --> 00:10:52.000
+Então, vamos lá.
+
+00:10:52.000 --> 00:10:56.000
+Três exemplos aqui, só para a gente amadurecer isso, tá?
+
+00:10:56.000 --> 00:10:59.000
+Você tem um salário de 3 mil e quer guardar 500.
+
+00:10:59.000 --> 00:11:03.400
+500 quanto que você pode gastar né só fazer a conta certo aqui obviamente você
+
+00:11:03.400 --> 00:11:07.900
+vai responder 2500 tá mas se você quiser escrever isso em matemática que você
+
+00:11:07.900 --> 00:11:11.600
+precisa escrever né você vai escrever certo seu salário o seu
+
+00:11:11.600 --> 00:11:15.700
+salário mais do que você quer poupar tem que dar 3000 né então você vai
+
+00:11:15.700 --> 00:11:19.600
+subtrair os 500 de um lado do outro você passar esse 500 aqui para cá
+
+00:11:19.600 --> 00:11:26.300
+subtraindo né menos 500 vai chegar nisso aqui tá vai fazer vai fazer conta
+
+00:11:26.300 --> 00:11:29.800
+3.000 menos 500, vai chegar em 2.500. Muito simples, né?
+
+00:11:29.800 --> 00:11:36.700
+Ok, questão de meses, tá? Se você guarda 300 por mês e quer chegar em 2.400, né?
+
+00:11:36.700 --> 00:11:39.700
+Quantos meses vai demorar para você fazer isso, certo?
+
+00:11:39.700 --> 00:11:47.300
+Nesse caso aqui, vai ser o seguinte, você tem 300, né? 300 vezes a quantidade de meses, né?
+
+00:11:47.300 --> 00:11:54.300
+Porque cada mês você guarda 300, e você vai fazer isso uma quantidade de vezes, x,
+
+00:11:54.300 --> 00:11:57.500
+que é os meses que você quer descobrir, para chegar em 2400.
+
+00:11:57.500 --> 00:11:59.400
+Aí você vai fazer o quê?
+
+00:11:59.400 --> 00:12:02.500
+Você vai passar esses 300 aqui dividindo, né?
+
+00:12:02.500 --> 00:12:03.700
+A gente aprendeu agora.
+
+00:12:03.700 --> 00:12:08.500
+X igual a 2400 por 300, tá?
+
+00:12:08.500 --> 00:12:09.900
+Você vai cortar os zeros, né?
+
+00:12:09.900 --> 00:12:12.000
+Corta os zeros, porque eles são inúteis.
+
+00:12:12.000 --> 00:12:19.300
+E você vai dividir 24 por 3, que vai dar X igual a 8 meses.
+
+00:12:19.300 --> 00:12:20.500
+Muito simples, tá?
+
+00:12:20.500 --> 00:12:21.800
+Muito simples.
+
+00:12:21.800 --> 00:12:24.700
+Vamos lá para o terceiro exemplo.
+
+00:12:24.700 --> 00:12:30.500
+Esse exemplo aqui eu quero dar ele em nosso último assunto, de notação científica, certo?
+
+00:12:30.500 --> 00:12:33.900
+Para a gente dar a recordada. Se você quiser fazer de outra forma, pode fazer, fica a
+
+00:12:33.900 --> 00:12:35.900
+cara do leitor aí, tá?
+
+00:12:35.900 --> 00:12:41.800
+A gente tem aqui 1,1x, ah sim, o enunciado, tá, quanto investir hoje, tá?
+
+00:12:41.800 --> 00:12:48.500
+Você tem 10% ao ano e você quer 1.100 daqui a um ano, certo?
+
+00:12:48.500 --> 00:12:51.600
+Então quanto, quanto você tem que investir, né?
+
+00:12:51.600 --> 00:12:56.200
+Se você quer 1.100 daqui a um ano, quanto tem que investir hoje para daqui a um ano você receber esse valor?
+
+00:12:56.200 --> 00:13:04.200
+Então vamos lá, o que você quer? Você vai ter 1,1, que é o retorno, que é aquela taxa, lembra, que é 1 mais i, certo?
+
+00:13:04.200 --> 00:13:13.400
+Você está ganhando 10%, então é 1 vezes 1, quer dizer, 1,1, vezes x, tem que se igualar ao valor que você quer, né?
+
+00:13:13.400 --> 00:13:16.400
+Esse x aqui é o valor que você vai colocar, é o capital inicial, certo?
+
+00:13:16.400 --> 00:13:19.200
+E esse aqui é o valor final que você vai receber.
+
+00:13:19.200 --> 00:13:27.200
+Então, vamos lá. Você vai ter 1,1x igual a 1.100. Você vai dividir, passa dividindo, né?
+
+00:13:27.200 --> 00:13:33.200
+Esse 1,1 passa dividindo, certo? Lembra da última aula, a última aula a gente aprendeu o que?
+
+00:13:33.200 --> 00:13:37.200
+A gente colocou... para colocar isso aqui, em notação científica, né?
+
+00:13:37.200 --> 00:13:44.200
+A gente vai pegar 1,1,2,3, então vai ser 1,1 vezes 10 à terceira dividido por 1,1.
+
+00:13:44.200 --> 00:13:48.200
+Eu estou pegando esse 10 à terceira, estou multiplicando ele por 1,1 e dividindo por 1,1.
+
+00:13:48.200 --> 00:14:00.200
+Então eu não estou fazendo nada, né? Então eu posso remover esses dois. Perfeito. X igual a 10 à terceira. Muito simples, né?
+
+00:14:01.700 --> 00:14:12.200
+Muito simples. Tá? Então vamos lá. Certo, agora quando a gente tem que fazer os dois ao mesmo tempo, né?
+
+00:14:12.200 --> 00:14:18.200
+A gente tem que passar dividindo e passar subtraindo ou somando, né?
+
+00:14:18.200 --> 00:14:23.200
+Vamos lá, esse caso aqui, a gente não pode fazer de qualquer jeito, tá?
+
+00:14:23.200 --> 00:14:29.200
+Não pode fazer de qualquer jeito. Tem uma ordem muito, muito, muito clara para a gente fazer, tá?
+
+00:14:29.200 --> 00:14:33.200
+Primeiro, você vai remover as somas, certo? Você vai remover as somas.
+
+00:14:33.200 --> 00:14:37.200
+Então, repare, você vai pegar esse 3 aqui e vai passar para o outro lado.
+
+00:14:37.200 --> 00:14:42.200
+Você vai ficar com 2x igual a 11 menos 3, tá? Vai dar 8, né?
+
+00:14:42.200 --> 00:14:45.200
+Depois, você vai chegar disso aqui, 2x igual a 8.
+
+00:14:45.200 --> 00:14:51.000
+Quando tiramos isso aqui, aí sim você divide os dois lados por dois, ou você passa esse dois aqui dividindo, tá?
+
+00:14:51.000 --> 00:14:54.100
+Mesma coisa. Você vai chegar x igual a 8 sobre 2.
+
+00:14:54.600 --> 00:14:57.600
+Então, perfeito. Só que repara, um erro muito comum dos alunos, é isso aqui, ó.
+
+00:14:57.600 --> 00:15:02.300
+É você pegar esse dois aqui e querer dividir logo por ele, certo?
+
+00:15:02.300 --> 00:15:06.300
+Aí você vai aqui, divide por dois, e divide por dois, certo?
+
+00:15:07.100 --> 00:15:09.700
+Só que você não pode fazer isso, tá? Porque, repara,
+
+00:15:10.700 --> 00:15:13.900
+lembra, tudo que você faz de um lado, você tem que fazer do outro, tá?
+
+00:15:13.900 --> 00:15:19.900
+Então, você fez isso aqui só com 2x. Você dividiu só ele por 2. Aqui você também dividiu por 2.
+
+00:15:19.900 --> 00:15:24.900
+Faltou dividir o 3. Você teria que dividir também o 3 por 2 e começa a ficar chata a conta, tá?
+
+00:15:24.900 --> 00:15:31.900
+Então, é muito mais agradável que você pegue o 3, passe subtraindo, depois você divide por 2.
+
+00:15:31.900 --> 00:15:35.900
+Você tem que fazer um passo de cada vez, tá? Primeiro, você se preocupa com quem tá longe do x,
+
+00:15:35.900 --> 00:15:39.900
+né, com quem tá separado dele, e depois se preocupa com quem tá com ele.
+
+00:15:39.900 --> 00:15:48.900
+aqui tem o erro que eu falei aqui, o erro mais comum que o pessoal faz isso, o pessoal escreve aqui o 11 sobre 2, passa o 2
+
+00:15:48.900 --> 00:15:55.900
+dividindo, que é o errado, é o erro, e aqui é o certo que a gente mostrou no slide anterior
+
+00:15:55.900 --> 00:16:01.900
+tá bom, então perfeito né, ótimo, vamos lá
+
+00:16:01.900 --> 00:16:06.900
+quando você está trabalhando com parênteses fica um pouco mais chato, certo?
+
+00:16:06.900 --> 00:16:12.000
+Porque os parênteses... Agora, aquela caixa, aquela caixa que a gente queria descobrir,
+
+00:16:12.000 --> 00:16:15.700
+não é mais a caixa do x, tá? A gente não tem mais a caixa x.
+
+00:16:15.700 --> 00:16:21.300
+Agora, a caixa é x menos 2, nesse caso aqui, tá?
+
+00:16:21.300 --> 00:16:23.800
+É como se esses parênteses fossem uma nova caixa.
+
+00:16:23.800 --> 00:16:29.200
+Então, você tem esse 3 aqui multiplicando essa nova caixa, né?
+
+00:16:29.200 --> 00:16:33.300
+O que vai acontecer? Esse 3 vai multiplicar cada um de dentro, certo?
+
+00:16:33.300 --> 00:16:39.100
+Então, você vai ter 3x e menos 6, vai ser o 3 vezes o x e o 3 vezes o menos 2, tá?
+
+00:16:40.100 --> 00:16:42.100
+Igual a 18, né? Igual a 18.
+
+00:16:42.800 --> 00:16:47.900
+Perfeito. Você vai ter o 3x menos 6, que vai ser o 3 vezes o menos 2, certo?
+
+00:16:47.900 --> 00:16:52.900
+Você vai multiplicar cada um aqui dentro, tá?
+
+00:16:52.900 --> 00:16:58.800
+O 3 pelo x e o 3 pelo menos 2, pelo menos 2, tá? Não, é só pelo 2.
+
+00:16:59.700 --> 00:17:03.100
+Então, perfeito. Você vai ficar com 3x menos 6 igual a 18.
+
+00:17:03.300 --> 00:17:12.700
+Vou fazer o que a gente acabou de fazer, pegar isso aqui, passar somando, mais 6, vai ficar 18, mais 6, que é 24,
+
+00:17:12.700 --> 00:17:19.300
+e você vai ficar com 3x igual a 24, vai dividir por 3 dos dois lados, ou você vai passar o 3 dividindo.
+
+00:17:20.300 --> 00:17:26.100
+Você vai chegar em 24 sobre 3, que é 8, que a gente viu. Pois bem, ótimo.
+
+00:17:26.100 --> 00:17:31.700
+E também tem o outro caminho, que você pode fazer o seguinte, você pode dividir por 3 direto,
+
+00:17:31.700 --> 00:17:34.700
+Porque, repara, aqui, lembra que a nossa caixa,
+
+00:17:34.700 --> 00:17:37.100
+nossa caixa não é mais o x, certo?
+
+00:17:37.100 --> 00:17:41.600
+Então, se você tiver que dividir o lado inteiro por 3, você pode.
+
+00:17:41.600 --> 00:17:46.100
+Você divide esse lado inteiro por 3, e divide isso aqui por 3.
+
+00:17:46.100 --> 00:17:49.600
+Então, repara, você está pegando essa caixa aqui, que é o x menos 2,
+
+00:17:49.600 --> 00:17:52.400
+está multiplicando essa caixa por 3 e dividindo ela por 3.
+
+00:17:53.900 --> 00:17:57.600
+Se eu estou multiplicando o número por 3 e dividindo por 3, eu não estou fazendo nada, certo?
+
+00:17:57.600 --> 00:17:59.400
+Então, eu posso só remover os dois.
+
+00:17:59.400 --> 00:18:08.400
+Eu vou chegar nisso aqui, x-2 igual a 6, porque é 18 sobre 3, né? Que é 6, certo?
+
+00:18:08.400 --> 00:18:11.400
+Então vai ter x-2 igual a 6. Eu vou pegar esse
+
+00:18:11.400 --> 00:18:15.400
+menos 2 aqui e vou passar somando, certo? Porque ele tá negativo.
+
+00:18:15.400 --> 00:18:19.400
+Então eu vou ficar com 6 mais 2 que vai dar 8.
+
+00:18:19.400 --> 00:18:24.400
+E perfeito, esses dois caminhos, certo? Da distributiva, né, você distribuir por dentro.
+
+00:18:24.400 --> 00:18:28.400
+e esse aqui de você dividir por 3 direto, tá?
+
+00:18:28.400 --> 00:18:30.400
+dividir logo tudo por 3 e é isso.
+
+00:18:30.400 --> 00:18:33.400
+Só que repara que eu só posso fazer isso, só posso fazer isso porque tem uns parênteses.
+
+00:18:33.400 --> 00:18:36.400
+Se não tivesse os parênteses, se eu tivesse 3x
+
+00:18:36.400 --> 00:18:39.400
+menos 2 igual a 18, tá?
+
+00:18:39.400 --> 00:18:42.400
+Eu não poderia dividir por 3 direto.
+
+00:18:42.400 --> 00:18:46.400
+Porque eu não ia conseguir fazer isso aqui, ó, cortar assim.
+
+00:18:46.400 --> 00:18:50.400
+Porque o 3, está multiplicando só o x, não está multiplicando o 2 também.
+
+00:18:50.400 --> 00:18:52.400
+Certo? Então é isso.
+
+00:18:53.400 --> 00:18:54.400
+Beleza, vamos lá.
+
+00:18:55.400 --> 00:18:59.400
+Agora a gente tem que aprender a ler as questões e escrever elas, né?
+
+00:18:59.400 --> 00:19:02.400
+Como que a gente vai fazer isso, tá?
+
+00:19:02.400 --> 00:19:07.400
+Primeiro, a questão lá sempre vai te dar uma coisa que você tem que descobrir, algo que você não sabe.
+
+00:19:07.400 --> 00:19:09.400
+Essa coisa sempre vai chamar de x, tá?
+
+00:19:09.400 --> 00:19:11.400
+Descubra o que você não sabe, tá?
+
+00:19:11.400 --> 00:19:13.400
+Que vai ser o x, você vai chamar de x, tá?
+
+00:19:13.400 --> 00:19:16.400
+Você vai escrever todas as informações em matemática e vai montar a igualdade.
+
+00:19:16.400 --> 00:19:18.400
+É só isso, muito simples, tá?
+
+00:19:18.400 --> 00:19:26.400
+Então vamos lá, isso aqui são alguns exemplos né, não sei o número de meses chama de x tá, guarda 150 por mês ele quer descobrir o número de meses né
+
+00:19:26.400 --> 00:19:33.400
+Então você vai ter 150x tá, se eu já ganho 800, enfim, aí vai, tá, vamos fazer essa conta aqui, certo?
+
+00:19:33.400 --> 00:19:40.400
+Ele fala que não sabe o número de meses que guarda 150 por mês, que já tem 800 e quer chegar em 2000, o que significa isso, tá?
+
+00:19:40.400 --> 00:19:43.400
+Vamos lá, a gente não sabe o número de meses a gente chama de x, tá?
+
+00:19:43.400 --> 00:19:53.300
+X, tá? Quantos que ele ganha por mês, certo? Ele ganha 150, ele guarda 150 a cada X, tá?
+
+00:19:53.300 --> 00:20:03.800
+Ele já tem 800, então é o que, isso aqui é o que ele tem, tá? Isso aqui é o que ele tem, igual ao que ele quer chegar, que é 2.000, né?
+
+00:20:03.800 --> 00:20:13.600
+2.000, perfeito. Então você vai ter 150 vezes X vai ser igual a, vamos lá, primeiro passo, você vai pegar o que soma, né?
+
+00:20:13.600 --> 00:20:17.200
+e vai passar para o outro lado, subtraindo, menos 800.
+
+00:20:22.200 --> 00:20:24.800
+Então você vai ficar com 1200 aqui, 1200.
+
+00:20:25.600 --> 00:20:28.400
+Agora você vai passar dividindo, né? O 150.
+
+00:20:29.100 --> 00:20:30.500
+Passar dividindo, 150.
+
+00:20:31.500 --> 00:20:38.700
+Vai ficar assim, sobre, sobre, cento e cinquenta.
+
+00:20:39.400 --> 00:20:40.800
+Aí você vai cortar os zeros, né?
+
+00:20:41.600 --> 00:20:49.100
+E você vai ficar com x igual a 8, certo?
+
+00:20:49.100 --> 00:20:54.100
+Perfeito, 8 meses é o resultado, tá?
+
+00:20:54.100 --> 00:20:57.100
+É mais um exemplo como o anterior, tá?
+
+00:20:57.100 --> 00:20:59.100
+Vou só dar um pouco mais de contexto aqui.
+
+00:20:59.100 --> 00:21:01.100
+Vamos lá para outro exemplo, certo?
+
+00:21:01.100 --> 00:21:04.100
+Esse aqui é bom, tá? Esse aqui é bom.
+
+00:21:04.100 --> 00:21:08.100
+Ele fala que Pedro ganha 600,
+
+00:21:08.100 --> 00:21:11.100
+Pedro tem 600 e ganha 150 por mês.
+
+00:21:11.100 --> 00:21:15.100
+E fala que João tem 200 e ganha 250 por mês, né?
+
+00:21:15.100 --> 00:21:18.100
+Então ele pergunta, quando que eles terão o mesmo valor?
+
+00:21:18.100 --> 00:21:24.000
+É só igual lá. Ele pergunta os meses, né? Que é x, que eu não sei quantos são. Então,
+
+00:21:24.000 --> 00:21:34.000
+você vai fazer a conta. Você tem 600 mais 150 que Pedro ganha por mês e 200, né? Que quer
+
+00:21:34.000 --> 00:21:40.000
+dizer, Pedro, né? Tem 600 e ganha 150 por mês. E João tem 200 e ganha 250 por mês.
+
+00:21:40.000 --> 00:21:48.800
+tem duzentos e ganha duzentos e cinquenta, cinquenta por mês, tá, esse X aqui indica
+
+00:21:48.800 --> 00:21:53.300
+os meses né, quantidade de meses, então vamos lá, o que eu vou fazer aqui, sempre que eu
+
+00:21:53.300 --> 00:21:57.500
+vejo os X dos dois lados, isso aqui tem isso aqui me incomoda né, isso aqui é chato de
+
+00:21:57.500 --> 00:22:03.100
+visualizar, para você arrumar isso eu vou fazer o seguinte, você vai colocar X para
+
+00:22:03.100 --> 00:22:08.200
+um lado, letra para um lado e número para outro, então você tem aqui seis
+
+00:22:08.200 --> 00:22:12.100
+600 que é o número normal e 200 que é o número normal. Você vai passar a 200 para cá
+
+00:22:12.100 --> 00:22:16.800
+vai ficar com 600, menos 200, lembra? menos porque você passa com o sinal
+
+00:22:16.800 --> 00:22:22.800
+contrário sempre tá? E você vai ter 250 né? Você vai ter esse 250 aqui, 250x
+
+00:22:22.800 --> 00:22:28.700
+e se eu pegar esse 150 vai passar também para o outro lado negativo
+
+00:22:28.700 --> 00:22:33.700
+menos 150. Eu fiz algo muito simples, eu só peguei o 150 e botei para o outro lado
+
+00:22:33.700 --> 00:22:36.700
+Peguei o 200 e mudei para o outro lado. Para que? Para separar número e letra.
+
+00:22:36.700 --> 00:22:39.700
+Letra tem aqui x e x, que é o que eu quero descobrir.
+
+00:22:39.700 --> 00:22:42.700
+E o número está no outro lado. Então, vamos lá.
+
+00:22:42.700 --> 00:22:49.300
+Eu tenho 600 menos 200, que é 400.
+
+00:22:49.300 --> 00:22:52.300
+250x menos 150x.
+
+00:22:52.300 --> 00:22:56.300
+E agora, que eu tenho que operar com esse x, como é que eu vou fazer?
+
+00:22:56.300 --> 00:22:59.300
+Imagina que você tem 3x mais 2x.
+
+00:22:59.300 --> 00:23:03.300
+O que é isso? Isso aqui é somar x mais x mais x.
+
+00:23:03.300 --> 00:23:07.300
+Isso aqui, é somar x mais x, tá?
+
+00:23:07.300 --> 00:23:09.300
+Você tem mais x mais x.
+
+00:23:09.300 --> 00:23:11.300
+Isso aqui é o que? Isso aqui é 5x, né?
+
+00:23:11.300 --> 00:23:13.300
+1, 2, 3, 5x.
+
+00:23:13.300 --> 00:23:16.300
+5x. Então, é só somar os números normais, tá?
+
+00:23:16.300 --> 00:23:18.300
+Então, aqui, como tá subtraindo, vou subtrair.
+
+00:23:18.300 --> 00:23:22.300
+Então, 250, menos 150, vai dar 100x.
+
+00:23:22.300 --> 00:23:27.800
+100x, perfeito. Corta os zeros, né? Corta os zeros.
+
+00:23:27.800 --> 00:23:29.800
+Ou você pode fazer assim.
+
+00:23:29.800 --> 00:23:31.800
+Você pode passar esse 100 aqui, dividindo.
+
+00:23:31.800 --> 00:23:35.700
+Dividindo por 100.
+
+00:23:35.700 --> 00:23:44.100
+vai ficar com 400 sobre 100 que vai dar 4. Então x igual a 4 meses. Ou seja, daqui 4 meses
+
+00:23:44.100 --> 00:23:51.900
+guardando dinheiro Pedro e João terão o mesmo capital. Perfeito? Aqui, ó, um exemplozinho.
+
+00:23:51.900 --> 00:23:55.800
+Um vai ganhando 150, 150, 150, 150.
+
+00:23:55.800 --> 00:24:00.100
+Aqui, o outro ganha 250, 250, 250, 250. E atingem o mesmo valor.
+
+00:24:00.100 --> 00:24:06.200
+Tá, tão perfeito. Outro exemplo, certo? Esse aqui é legal, tá?
+
+00:24:06.200 --> 00:24:12.500
+Quanto você deve investir, qual é o seu capital inicial, para ter 120...
+
+00:24:12.500 --> 00:24:16.700
+Quer dizer, 1.210, né? Daqui a dois anos.
+
+00:24:16.700 --> 00:24:19.600
+Então, vamos lá, a gente vai aplicar a fórmula dos juros compostos, né?
+
+00:24:20.600 --> 00:24:26.100
+Vamos lá, montante igual a capital vezes 1 mais i, elevado a n, certo?
+
+00:24:26.100 --> 00:24:30.300
+ele fala que a taxa é 10%, lembra que a gente tem que colocar como 0 vírgula
+
+00:24:30.300 --> 00:24:33.300
+então a gente vai botar 1,1
+
+00:24:33.300 --> 00:24:35.600
+o tempo, que é 2 anos
+
+00:24:35.600 --> 00:24:39.500
+e o montante, que é 1.210
+
+00:24:39.500 --> 00:24:41.500
+perfeito
+
+00:24:41.500 --> 00:24:44.800
+agora só fazer essa conta, quanto que é 1,1²?
+
+00:24:44.800 --> 00:24:46.000
+vai ser
+
+00:24:46.000 --> 00:24:47.300
+isso aqui
+
+00:24:47.300 --> 00:24:51.200
+121
+
+00:24:51.200 --> 00:24:54.400
+Vou passar para cá, dividindo agora
+
+00:24:54.400 --> 00:24:55.800
+dividido por 1,21
+
+00:24:55.800 --> 00:25:00.400
+tá, olha só, vamos lembrar da nossa ordem da notação científica, certo?
+
+00:25:00.400 --> 00:25:05.700
+A gente vai pegar a virgulada daqui e vai botar 1, 2, 3 casas, né? Bota aqui.
+
+00:25:05.700 --> 00:25:10.400
+E vamos multiplicar por 10 à terceira, que é a quantidade de casas que a gente andou, tá?
+
+00:25:10.400 --> 00:25:14.300
+Então, presta atenção, você vai estar multiplicando esse 10 à terceira aqui,
+
+00:25:14.300 --> 00:25:19.200
+você vai multiplicar ele por 1, por 1,21, e dividir por 1,21.
+
+00:25:19.200 --> 00:25:22.200
+Se eu multiplico um número por ele, eu multiplico um número por um número tal,
+
+00:25:22.200 --> 00:25:25.300
+e divido ele pelo mesmo número, eu não fiz nada, não tem nada, tá?
+
+00:25:25.300 --> 00:25:35.300
+Então, o resultado é 10 à terceira, que para você colocar em números normais, vai ficar 1.000, então o capital inicial tem que ser igual a 1.000.
+
+00:25:36.300 --> 00:25:41.200
+Esse é o capital inicial que ele tem que investir.
+
+00:25:42.200 --> 00:25:44.200
+Caramba, não fica o retângulo.
+
+00:25:45.200 --> 00:25:49.200
+Muito simples, não é? Muito simples. Só usar a fórmula da aula 5.
+
+00:25:50.200 --> 00:25:55.200
+Pois bem, esse aqui é um exemplo para vocês, pode tirar a print, fazer em casa.
+
+00:25:55.200 --> 00:26:03.500
+aqui está a resposta, você veria o gabarito depois tá, perfeito, tá, o resuminho da aula
+
+00:26:03.500 --> 00:26:08.700
+certo, a gente tem que lembrar daquilo da balança, certo, que aquilo que dá a base
+
+00:26:08.700 --> 00:26:12.100
+para a gente conseguir entender as coisas, certo, que aquela balança tudo que você
+
+00:26:12.100 --> 00:26:15.400
+faz de um lado tem que fazer do outro, certo, para você conseguir manter a
+
+00:26:15.400 --> 00:26:19.300
+igualdade, isso é muito importante, tá, o segundo passo, para você isolar o x né,
+
+00:26:19.300 --> 00:26:24.200
+sempre deixar o x isolado e isso com as operações inversas né, se você
+
+00:26:24.200 --> 00:26:32.000
+Você está colocando, se ele está somando, você tem que passar para o outro lado subtraindo, se ele está multiplicando, você passa dividindo, essas coisas, tá?
+
+00:26:32.000 --> 00:26:36.900
+E o parênteses é importante, tá? Parênteses não pode esquecer que é a parte de distribuir, certo?
+
+00:26:36.900 --> 00:26:42.700
+Distribuir ou dividir direto, né? Perfeito.
+
+00:26:42.700 --> 00:26:47.200
+Os problemas é isso, né? Você não sabe, você chama de x, você vai traduzindo as coisas, certo?
+
+00:26:47.200 --> 00:26:50.800
+Você vai começar a equacionar, botar em matematiquês, né? Que a gente está aprendendo a falar.
+
+00:26:50.800 --> 00:26:56.400
+então perfeito e outra coisa é sempre você conferir tá sempre confere as
+
+00:26:56.400 --> 00:27:00.700
+respostas que colocam nas equações e ver se a conta bate tá tudo certo tá muito
+
+00:27:00.700 --> 00:27:03.900
+obrigado essa foi a nossa sétima e última aula do módulo de matemática
+
+00:27:03.900 --> 00:27:09.300
+financeira certo isso aí até o próximo módulo

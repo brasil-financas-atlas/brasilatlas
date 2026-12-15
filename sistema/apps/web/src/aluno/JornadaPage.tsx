@@ -21,7 +21,7 @@ import {
   tutorLigado,
   type Troca,
 } from "./jornada";
-import { lerRespostasLocais } from "./perguntas";
+import { lerRespostasLocais, respondeuPerguntas } from "./perguntas";
 import "../escola/escola.css";
 import "./jornada.css";
 
@@ -42,6 +42,7 @@ const DIA = 86_400_000;
 
 export default function JornadaPage() {
   const local = useMemo(() => lerRespostasLocais(), []);
+  const respondeu = respondeuPerguntas(local);
   const [checkin, setCheckin] = useState<Checkin | null>(() => lerCheckin());
   const resumo = useMemo(() => montarResumo(lerHistorico(), local, checkin), [local, checkin]);
   const [ligado, setLigado] = useState<boolean | null>(null);
@@ -96,13 +97,13 @@ export default function JornadaPage() {
         titulo="Seu plano com o tutor"
         detalhe={
           <span>
-            {local
+            {respondeu
               ? "O tutor acompanha o que você resolve no caderno e ajusta o próximo passo. Tudo fica neste aparelho."
               : "Responda às perguntas de começo para o plano ficar do seu jeito. Enquanto isso, o tutor usa o que você já resolveu."}
           </span>
         }
         atalhos={[
-          ...(local ? [] : [{ rotulo: "Responder às perguntas", icone: "caneta" as const, href: "#/comecar", destaque: true }]),
+          ...(respondeu ? [] : [{ rotulo: "Responder às perguntas", icone: "caneta" as const, href: "#/comecar", destaque: true }]),
           { rotulo: "Caderno", icone: "caderno" as const, href: "#/caderno" },
           { rotulo: "Guia de conceitos", icone: "lampada" as const, href: "#/conceitos" },
           { rotulo: "Conversar com o tutor", icone: "enviar" as const, alvo: "conversa" },
@@ -217,7 +218,7 @@ export default function JornadaPage() {
           escolhas e contagens, nunca seu nome ou o que você escreveu no caderno.
         </p>
         <a className="escola-link" href="#/comecar">
-          {local ? "Ver ou refazer as respostas" : "Responder às perguntas"}
+          {respondeu ? "Ver ou refazer as respostas" : "Responder às perguntas"}
         </a>
       </section>
     </main>

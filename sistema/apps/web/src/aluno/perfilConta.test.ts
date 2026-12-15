@@ -8,7 +8,7 @@ vi.mock("../conta/sessao", () => ({
 }));
 
 import { apagarPerfil, CHAVE_NA_CONTA, sincronizarPerfil } from "./perfilConta";
-import { guardarRespostasLocais, lerRespostasLocais } from "./perguntas";
+import { guardarAno, guardarRespostasLocais, lerRespostasLocais } from "./perguntas";
 
 let mapa: Map<string, string>;
 beforeEach(() => {
@@ -41,10 +41,10 @@ describe("perfil na conta", () => {
   });
 
   it("responder de novo ou entrar em outra conta reenvia", async () => {
-    guardarRespostasLocais({ ano: "2em" }, []);
+    guardarRespostasLocais({ ano: "2em", objetivo: "competicao" }, []);
     const buscar = responder({ ok: true });
     await sincronizarPerfil(buscar);
-    guardarRespostasLocais({ ano: "3em" }, []);
+    guardarRespostasLocais({ ano: "3em", objetivo: "competicao" }, []);
     expect(await sincronizarPerfil(buscar)).toBe("enviado");
     conta.email = "outra@exemplo.com";
     expect(await sincronizarPerfil(buscar)).toBe("enviado");
@@ -56,6 +56,27 @@ describe("perfil na conta", () => {
     expect(await sincronizarPerfil(buscar)).toBe("trazido");
     expect(lerRespostasLocais()?.entrada.perfil).toMatchObject({ ano: "1em" });
     expect(mapa.get(CHAVE_NA_CONTA)).toBe("aluna@exemplo.com");
+  });
+
+  it("só o ano no aparelho não apaga o diagnóstico da conta: junta os dois e reenvia", async () => {
+    guardarAno("3em");
+    const naConta = { versao: 5, perfil: { ano: "2em", objetivo: "competicao" }, diagnostico: [{ id: "d1", resposta: "12" }] };
+    const buscar = responder({ entrada: naConta });
+    expect(await sincronizarPerfil(buscar)).toBe("trazido");
+    const chamadas = buscar.mock.calls as unknown as [string, RequestInit][];
+    expect(chamadas.map(([, i]) => i.method)).toEqual(["GET", "PUT"]);
+    const enviado = JSON.parse(String(chamadas[1]![1].body)) as typeof naConta;
+    expect(enviado.perfil).toMatchObject({ ano: "3em", objetivo: "competicao" });
+    expect(enviado.diagnostico.find((d) => d.id === "d1")?.resposta).toBe("12");
+    expect(lerRespostasLocais()?.acertos).toBe(1);
+    expect(await sincronizarPerfil(buscar)).toBe("em_dia");
+  });
+
+  it("só o ano no aparelho e nada na conta: sobe o ano", async () => {
+    guardarAno("1em");
+    const buscar = responder({ entrada: null });
+    expect(await sincronizarPerfil(buscar)).toBe("enviado");
+    expect(buscar).toHaveBeenCalledTimes(2);
   });
 
   it("sem login não chama a rede; falha deixa para a próxima", async () => {

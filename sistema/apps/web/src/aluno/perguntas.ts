@@ -58,6 +58,15 @@ export function lerRespostasLocais(): RespostasLocais | null {
   }
 }
 
+/**
+ * O aluno respondeu às perguntas de começo. Quem só informou o ano no painel do IAguará (guardarAno)
+ * ainda não respondeu: as contas dele não foram puladas nem erradas, só não foram feitas.
+ */
+export function respondeuPerguntas(r: RespostasLocais | null): boolean {
+  if (!r) return false;
+  return r.resultado.some((q) => q.resposta !== "") || Object.keys(r.entrada.perfil).some((k) => k !== "ano");
+}
+
 export function guardarRespostasLocais(
   perfilBruto: Record<string, string | undefined>,
   diagnosticoBruto: readonly RespostaDiagnostico[],

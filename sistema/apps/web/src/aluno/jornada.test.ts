@@ -45,6 +45,19 @@ describe("resumo da jornada no aparelho", () => {
     expect(resumoValido(r)).toBe(true);
   });
 
+  it("quem só informou o ano não aparece para o tutor como quem errou todas as contas", () => {
+    const soAno: RespostasLocais = {
+      ...local,
+      entrada: { versao: 5, perfil: { ano: "2em" }, diagnostico: [] },
+      resultado: local.resultado.map((r) => ({ ...r, resposta: "", confere: false })),
+      acertos: 0,
+    };
+    const r = montarResumo([], soAno, null, agora);
+    expect(r.perfil).toEqual({ ano: "2em" });
+    expect(r.diagnostico).toEqual([]);
+    expect(resumoValido(r)).toBe(true);
+  });
+
   it("sem respostas nem histórico, ainda monta um resumo válido", () => {
     const r = montarResumo([], null, null, agora);
     expect(r.perfil).toEqual({});

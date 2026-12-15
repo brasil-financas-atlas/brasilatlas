@@ -286,4 +286,137 @@ export const DEPOIS_DO_VIDEO: Record<string, DepoisDoVideo> = {
         "O sinal da frente diz que o número é negativo: −4.200. O expoente positivo diz só que ele é grande: a vírgula anda 3 casas para a direita.",
     },
   },
+  "mat-1-02": {
+    rapidas: [
+      {
+        pergunta: "Comer 2/8 de uma pizza é o mesmo que comer...",
+        opcoes: [
+          { texto: "1/8 da pizza", porQue: "1/8 é um pedaço só. Aqui são dois." },
+          { texto: "1/4 da pizza", certa: true, porQue: "Isso. Dividindo em cima e embaixo por 2, 2/8 vira 1/4: são frações equivalentes." },
+          { texto: "4/8 da pizza", porQue: "4/8 é a metade. Simplifique 2/8 dividindo em cima e embaixo por 2." },
+        ],
+      },
+      {
+        pergunta: "Quanto é 3/5 de R$ 200?",
+        opcoes: [
+          { texto: "R$ 120", certa: true, porQue: "Isso: 200 ÷ 5 = 40, e 3 × 40 = 120. Com decimal dá igual: 0,6 × 200." },
+          { texto: "R$ 40", porQue: "R$ 40 é 1/5. Faltou pegar três dessas partes." },
+          { texto: "R$ 60", porQue: "Confira: 1/5 de 200 é 40, então 3/5 são três vezes isso." },
+        ],
+      },
+      {
+        pergunta: "Como se escreve 8% em número decimal?",
+        opcoes: [
+          { texto: "0,8", porQue: "0,8 é 80%. Dividir por 100 anda a vírgula duas casas." },
+          { texto: "8,0", porQue: "8,0 é o número 8 inteiro. O por cento quer dizer dividido por 100." },
+          { texto: "0,08", certa: true, porQue: "Isso: 8 ÷ 100 = 0,08." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta: "Lucas tinha R$ 240 e gastou 3/8. Explique como descobrir quanto sobrou.",
+      respostaPossivel:
+        "Um oitavo de 240 é 240 ÷ 8 = 30. Ele gastou três partes dessas, R$ 90, e sobraram cinco: 5 × 30 = R$ 150, que é 5/8 do dinheiro.",
+    },
+  },
+  "mat-1-04": {
+    rapidas: [
+      {
+        pergunta: "Quatro amigos dividem a gasolina e cada um paga R$ 90. Se forem seis, com o mesmo gasto total, quanto paga cada um?",
+        opcoes: [
+          { texto: "R$ 135", porQue: "Essa conta trata a relação como direta. Com mais gente dividindo, cada um paga menos." },
+          { texto: "R$ 60", certa: true, porQue: "Isso. O total é 4 × 90 = 360, e 360 ÷ 6 = 60: relação inversa." },
+          { texto: "R$ 90", porQue: "O total não mudou. São 360 reais divididos por mais pessoas." },
+        ],
+      },
+      {
+        pergunta: "R$ 100 rendem R$ 8 em um período. No mesmo período e à mesma taxa, quanto rendem R$ 450?",
+        opcoes: [
+          { texto: "R$ 36", certa: true, porQue: "Isso: 100 · x = 8 · 450, então x = 36." },
+          { texto: "R$ 358", porQue: "Aqui se somou a diferença entre os valores. Na proporção a gente multiplica: 450 é 4,5 vezes 100." },
+          { texto: "R$ 1,78", porQue: "Essa conta trata a relação como inversa. Mais dinheiro aplicado rende mais." },
+        ],
+      },
+      {
+        pergunta: "Em qual situação a regra de três NÃO funciona?",
+        opcoes: [
+          { texto: "Preço de 3 e de 5 cadernos iguais, sem desconto", porQue: "Funciona: o preço de cada caderno não muda." },
+          { texto: "Altura de uma pessoa aos 10 e aos 20 anos", certa: true, porQue: "Isso. Com o dobro da idade ninguém tem o dobro da altura: não é proporcional." },
+          { texto: "Dólares e reais, com o mesmo câmbio", porQue: "Funciona: cada dólar vale a mesma quantidade de reais." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta: "Antes de fazer a conta, como você descobre se duas grandezas são diretas ou inversas?",
+      respostaPossivel:
+        "Penso no que acontece quando uma delas dobra. Se a outra também dobra, é direta, como quantidade e preço. Se a outra cai pela metade, é inversa, como velocidade e tempo de viagem. Se não acontece nenhuma das duas, a regra de três não serve.",
+    },
+  },
+  "mat-1-07": {
+    rapidas: [
+      {
+        pergunta: "Quanto vale x em 2x + 3 = 11?",
+        opcoes: [
+          { texto: "7", porQue: "Aqui o 3 passou somando. Ele está somando, então sai subtraindo: 11 − 3." },
+          { texto: "2,5", porQue: "Aqui o 11 foi dividido por 2 antes de tirar o 3. Primeiro sai a soma, depois a multiplicação." },
+          { texto: "4", certa: true, porQue: "Isso: 2x = 8, então x = 4. Conferindo: 2 × 4 + 3 = 11." },
+        ],
+      },
+      {
+        pergunta: "Quanto vale x em 3(x − 2) = 18?",
+        opcoes: [
+          { texto: "8", certa: true, porQue: "Isso: x − 2 = 6, então x = 8. Conferindo: 3 × 6 = 18." },
+          { texto: "4", porQue: "Depois de x − 2 = 6, o 2 passa somando, porque estava subtraindo." },
+          { texto: "20/3", porQue: "O 3 multiplica tudo o que está nos parênteses: 3x − 6, e não 3x − 2." },
+        ],
+      },
+      {
+        pergunta: "Você tem R$ 800 e guarda R$ 150 por mês. Qual equação mostra em quantos meses chega a R$ 2.000?",
+        opcoes: [
+          { texto: "800x + 150 = 2.000", porQue: "O que se repete todo mês são os R$ 150. Os R$ 800 entram uma vez só." },
+          { texto: "150x + 800 = 2.000", certa: true, porQue: "Isso. Dá 150x = 1.200, então x = 8 meses." },
+          { texto: "150x = 2.000 + 800", porQue: "Os R$ 800 você já tem: eles diminuem o que falta guardar." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta:
+        "Pedro tem R$ 600 e guarda R$ 150 por mês. João tem R$ 200 e guarda R$ 250 por mês. Monte a equação e diga quando os dois terão o mesmo valor.",
+      respostaPossivel:
+        "Depois de x meses, Pedro tem 600 + 150x e João tem 200 + 250x. Igualando: 600 − 200 = 250x − 150x, ou 400 = 100x, então x = 4. Depois de 4 meses, os dois têm R$ 1.200.",
+    },
+  },
+  "mat-2-04": {
+    rapidas: [
+      {
+        pergunta: "R$ 10.000 em um CDB de 12% ao ano viram R$ 11.200 em 1 ano. Com imposto de renda de 17,5%, quanto se paga de imposto?",
+        opcoes: [
+          { texto: "R$ 1.960", porQue: "Isso é 17,5% de R$ 11.200. O imposto é só sobre o rendimento, não sobre o que você investiu." },
+          { texto: "R$ 1.750", porQue: "Isso é 17,5% de R$ 10.000, que é o seu dinheiro. O imposto é só sobre o rendimento." },
+          { texto: "R$ 210", certa: true, porQue: "Isso: o rendimento foi R$ 1.200, e 17,5% de 1.200 = 210." },
+        ],
+      },
+      {
+        pergunta: "No mesmo prazo, uma LCI isenta paga 90% do CDI, e um CDB paga 103% do CDI com imposto de 17,5%. Qual rende mais no seu bolso?",
+        opcoes: [
+          { texto: "A LCI", certa: true, porQue: "Isso. O CDB líquido fica em 103% × 0,825 = 84,975% do CDI, menos que os 90% da LCI." },
+          { texto: "O CDB", porQue: "Antes do imposto, sim. Depois dele, o CDB fica em 84,975% do CDI." },
+          { texto: "Os dois rendem igual", porQue: "Para empatar com 90% isentos, o CDB teria que pagar cerca de 109% do CDI." },
+        ],
+      },
+      {
+        pergunta: "Um investimento rendeu R$ 40 e foi resgatado no 15º dia: IOF de 50% e, depois, imposto de renda de 22,5%. Quanto sobra do rendimento?",
+        opcoes: [
+          { texto: "R$ 11,00", porQue: "Aqui as duas taxas foram somadas. O imposto de renda é sobre o que sobra depois do IOF." },
+          { texto: "R$ 15,50", certa: true, porQue: "Isso: 40 − 20 de IOF = 20, e 22,5% de 20 = 4,50. Sobram 15,50." },
+          { texto: "R$ 31,00", porQue: "Faltou o IOF, que é cobrado em resgates antes de 30 dias." },
+        ],
+      },
+    ],
+    aberta: {
+      pergunta: "Com as suas palavras: por que a maior taxa do anúncio pode não ser o melhor investimento?",
+      respostaPossivel:
+        "O anúncio mostra a taxa bruta. Do rendimento ainda podem sair imposto de renda, IOF e taxas do produto. Só dá para comparar o que sobra no fim, no mesmo prazo, olhando também o risco e quando o dinheiro fica livre.",
+    },
+  },
 };

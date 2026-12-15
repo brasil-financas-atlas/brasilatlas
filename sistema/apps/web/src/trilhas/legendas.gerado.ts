@@ -10,5 +10,6 @@ export const COM_LEGENDA: ReadonlySet<string> = new Set([
   "mat-1-04",
   "mat-1-05",
   "mat-1-06",
+  "mat-1-07",
   "mat-2-04"
 ]);

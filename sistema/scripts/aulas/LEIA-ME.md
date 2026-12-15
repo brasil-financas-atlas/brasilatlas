@@ -51,6 +51,13 @@ O site toca o MP4 de `/videos/<id>.mp4` (ex.: `/videos/fin-1-04.mp4`), só quand
 
 Ao subir um vídeo novo, ponha o id em `scripts/aulas/videos-mp4.json` e rode o gerador de novo.
 
+### Transcrição dos vídeos
+
+Cada vídeo pode ter uma transcrição em `apps/web/public/legendas/<id>.json` (`[{ s, e, t }]`: início, fim e fala, em segundos),
+feita no computador com o Whisper e corrigida à mão nas siglas. Depois de pôr ou mudar um arquivo, rode na pasta `sistema`:
+`node scripts/aulas/legendas.mjs`. Ele gera a legenda do player (`.vtt`) e a lista das aulas com transcrição. É ela que liga
+"O que foi dito no vídeo" e "Perguntar sobre este momento".
+
 ## Mudar a trilha
 
 A ordem dos módulos da Trilha BRHSIC completa fica em `apps/web/src/trilhas/trilhas.ts`. Para uma trilha de

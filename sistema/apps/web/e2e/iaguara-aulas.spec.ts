@@ -178,6 +178,23 @@ test("memória dos erros e questão da aula no caderno", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Oferta e demanda" })).toBeVisible();
 });
 
+test("quem só informou o ano no IAguará ainda faz o diagnóstico do começo", async ({ page }) => {
+  await iaLigada(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("atlas.boasVindas", "1");
+    localStorage.setItem(
+      "atlas.perguntas.respostas",
+      JSON.stringify({ entrada: { versao: 5, perfil: { ano: "2em" }, diagnostico: [] }, resultado: [{ id: "d1", habilidade: "porcentagem", resposta: "", confere: false }], acertos: 0, total: 1, enviada: false }),
+    );
+  });
+  await page.goto("/#/comecar", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /Sou aluno/i }).click();
+  await expect(page.locator(".conv__historico")).toContainText("2ª série do médio");
+  await page.getByRole("button", { name: /Ir para as continhas/i }).click();
+  // O exemplo do campo não pode ser a resposta da conta.
+  await expect(page.locator("#conv-d1")).not.toHaveAttribute("placeholder", /12/);
+});
+
 test("foto de qualquer questão: o IAguará lê, indica a aula e abre no caderno", async ({ page }) => {
   await perfil(page, "3em");
   await iaLigada(page, true);

@@ -58,7 +58,9 @@ export function montarResumo(
   agora = Date.now(),
 ): ResumoJornada {
   const perfil = perfilValido(local?.entrada.perfil ?? {});
-  const diagnostico = (local?.resultado ?? []).map((r) => ({ habilidade: r.habilidade, confere: r.confere }));
+  // Sem nenhuma conta respondida não há diagnóstico: "não fez" não pode virar "errou tudo" para o tutor.
+  const fezContas = local?.resultado.some((r) => r.resposta !== "") ?? false;
+  const diagnostico = (fezContas ? local!.resultado : []).map((r) => ({ habilidade: r.habilidade, confere: r.confere }));
 
   const contagem = new Map<TipoErro, number>();
   for (const r of historico) {
@@ -80,7 +82,7 @@ export function montarResumo(
   const topo = erros[0];
   if (topo && topo.vezes >= 2) ordem.push(...problemasQueTreinam(topo.tipo).map((p) => p.id));
   if (objetivosDe(perfil).includes("competicao")) ordem.push(...TRILHA_BRHSIC.flatMap((e) => e.problemas));
-  if (local) ordem.push(...sugerirProblemas(local.resultado, perfil).map((p) => p.id));
+  if (local) ordem.push(...sugerirProblemas(fezContas ? local.resultado : [], perfil).map((p) => p.id));
   ordem.push(...PROBLEMAS.map((p) => p.id));
   const candidatos: Candidato[] = [];
   for (const id of ordem) {

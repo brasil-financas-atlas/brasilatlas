@@ -29,6 +29,13 @@ describe("depois do vídeo", () => {
     expect(1.06 * 1.04).toBeCloseTo(1.1024);
     expect(10000 * 1.099 ** 10).toBeCloseTo(25700, -2);
     expect(10000 * 1.08 ** 10).toBeCloseTo(21590, -1);
+    // mat-1-02, mat-1-04, mat-1-07 e mat-2-04
+    expect([(3 / 5) * 200, (240 * 5) / 8, (4 * 90) / 6, (8 * 450) / 100]).toEqual([120, 150, 60, 36]);
+    expect([2 * 4 + 3, 3 * (8 - 2), 150 * 8 + 800, 600 + 150 * 4, 200 + 250 * 4]).toEqual([11, 18, 2000, 1200, 1200]);
+    expect(1200 * 0.175).toBeCloseTo(210);
+    expect(103 * 0.825).toBeCloseTo(84.975);
+    expect(90 / 0.825).toBeCloseTo(109.09);
+    expect(40 * 0.5 * 0.775).toBeCloseTo(15.5);
   });
 
   it("cada vídeo com perguntas tem legenda, e a legenda está em ordem", () => {

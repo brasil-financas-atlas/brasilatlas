@@ -177,6 +177,6 @@ Regras herdadas do doc 0007:
   - `emp-1-01` Do preço ao lucro, com o desenho novo `equilibrio` (ponto de equilíbrio).
 - **Menos parede de texto:**
   - bloco "Pare e pense" (pergunta rápida no meio da aula) em todas as aulas de formato rico;
-  - aulas de texto da BRHSIC abrem em partes, com "Continuar a leitura" e "Ver a aula inteira".
+  - aulas de texto da BRHSIC abrem inteiras, sem botão de continuar (15/12/2026); quem tem a versão desenhada mostra as duas.
 - **Logo Brasil Atlas:** o símbolo vai no topo e a logo completa no rodapé (`public/marcas/brasil-atlas.svg`). O IAguará segue
   como mascote dentro das telas.

@@ -21,6 +21,7 @@ import {
   guardarRespostasLocais,
   lerRespostasLocais,
   marcarBoasVindas,
+  respondeuPerguntas,
   sugerirProblemas,
   type RespostasLocais,
   type SituacaoEnvio,
@@ -54,13 +55,15 @@ export function resumoQualitativo(resultado: readonly { confere: boolean }[]): {
 }
 
 export default function PerguntasPage() {
-  const anterior = lerRespostasLocais();
+  const guardadas = lerRespostasLocais();
+  // Só o ano informado no painel do IAguará não é resultado: começa a conversa, com o ano já preenchido.
+  const anterior = respondeuPerguntas(guardadas) ? guardadas : null;
   const [etapa, setEtapa] = useState<Etapa>(anterior ? "resultado" : "inicio");
   // As continhas e o resultado levam ao caderno: liga o verificador já, para a primeira conferência não esperar.
   useEffect(() => {
     if (etapa === "diagnostico" || etapa === "resultado") void import("../caderno/cas/casCliente").then((m) => m.aquecerVerificador());
   }, [etapa]);
-  const [perfil, setPerfil] = useState<Record<string, string>>(() => ({ ...(anterior?.entrada.perfil ?? {}) }));
+  const [perfil, setPerfil] = useState<Record<string, string>>(() => ({ ...(guardadas?.entrada.perfil ?? {}) }));
   const [respostas, setRespostas] = useState<Record<string, string>>(() => {
     const mapa: Record<string, string> = {};
     for (const r of anterior?.entrada.diagnostico ?? []) mapa[r.id] = r.resposta;
@@ -548,7 +551,7 @@ function PerguntaAtual({
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            placeholder="Ex.: 12 ou R$ 12,00"
+            placeholder="Ex.: 25 ou R$ 25,00"
             value={valor}
             onChange={(e) => setValor(e.target.value)}
           />
