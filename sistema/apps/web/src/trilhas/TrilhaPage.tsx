@@ -203,7 +203,9 @@ export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: str
         {modulos.map((modulo) => {
           const comPagina = modulo.aulas.filter(temPagina);
           const feitasModulo = comPagina.filter((a) => estudadas.has(a.id)).length;
-          const destaqueBrhsic = trilha.id === "brhsic" && ["mat-1", "mat-2", "mat-3", "mat-4"].includes(modulo.id);
+          const destaqueBrhsic =
+            trilha.id === "brhsic" &&
+            (modulo.materia === "financas" || ["mat-1", "mat-2", "mat-3", "mat-4"].includes(modulo.id));
           return (
             <li
               key={modulo.id}
