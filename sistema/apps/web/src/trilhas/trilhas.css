@@ -298,7 +298,7 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
   gap: 1rem;
 }
 
-.trilhas-cartao__link {
+.trilhas-cartao__corpo {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -315,13 +315,36 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.trilhas-cartao__link > * {
+.trilhas-cartao__corpo > * {
   position: relative;
   z-index: 1;
 }
 
-.trilhas-cartao--brhsic .trilhas-cartao__link::before,
-.trilhas-cartao--obecon .trilhas-cartao__link::before {
+.trilhas-cartao--em-breve .trilhas-cartao__corpo {
+  filter: grayscale(1);
+}
+
+.trilhas-cartao__marca-dagua {
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 50%;
+  left: 50%;
+  padding: 0.3rem 0.8rem;
+  border: 3px solid rgba(70, 74, 72, 0.55);
+  color: rgba(70, 74, 72, 0.7);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  pointer-events: none;
+}
+
+.trilhas-cartao--brhsic .trilhas-cartao__corpo::before,
+.trilhas-cartao--obecon .trilhas-cartao__corpo::before {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -331,26 +354,26 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
   pointer-events: none;
 }
 
-.trilhas-cartao--brhsic .trilhas-cartao__link::before {
+.trilhas-cartao--brhsic .trilhas-cartao__corpo::before {
   inset: 0.5rem;
   background-image: url("/marcas/brhsic-simbolo.png");
   background-position: center;
   background-size: contain;
 }
 
-.trilhas-cartao--obecon .trilhas-cartao__link::before {
+.trilhas-cartao--obecon .trilhas-cartao__corpo::before {
   inset: 0.5rem;
   background-image: url("/marcas/obecon.png");
   background-position: center;
   background-size: contain;
 }
 
-.trilhas-cartao__link:hover {
+a.trilhas-cartao__corpo:hover {
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 var(--folha);
 }
 
-.trilhas-cartao__link:focus-visible {
+a.trilhas-cartao__corpo:focus-visible {
   outline: 3px solid var(--capim);
   outline-offset: 3px;
 }
@@ -419,7 +442,7 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trilhas-cartao__link {
+  .trilhas-cartao__corpo {
     transition: none;
   }
 }
