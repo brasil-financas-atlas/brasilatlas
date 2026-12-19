@@ -9,7 +9,7 @@ export default function LinkConta({ ativo }: { ativo: boolean }) {
   if (!contaDisponivel()) return null;
   const volta = encodeURIComponent(window.location.hash || "#/");
   return (
-    <a className="topo-conta" href={`#/conta?volta=${volta}`} aria-current={ativo ? "page" : undefined}>
+    <a className={`topo-conta${logado ? " topo-conta--logado" : ""}`} href={`#/conta?volta=${volta}`} aria-current={ativo ? "page" : undefined}>
       {logado ? "Minha conta" : "Entrar"}
     </a>
   );

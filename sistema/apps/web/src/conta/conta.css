@@ -17,12 +17,17 @@
   padding: 0 0.9rem;
   border-radius: 999px;
   font-weight: 800;
-  color: var(--folha);
+  background: var(--folha);
+  color: var(--papel);
   text-decoration: none;
   white-space: nowrap;
 }
 .topo-conta + .topo-escola { margin-left: 0; }
-.topo-conta:hover { background: var(--nevoa); }
+.topo-conta:hover { background: var(--folha-80, var(--folha)); }
+.topo-conta:focus-visible { outline: 3px solid var(--capim); outline-offset: 2px; }
+/* Já logado: "Minha conta" fica discreto; o botão cheio é só para entrar. */
+.topo-conta--logado { background: transparent; color: var(--folha); }
+.topo-conta--logado:hover { background: var(--nevoa); }
 .topo-conta[aria-current="page"] { background: var(--folha); color: var(--papel); }
 .caderno-entrar-link { font-weight: 800; color: var(--guara-escuro); margin-left: 0.3rem; }
 .conta-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; padding: 0.3rem; border-radius: 14px; background: var(--nevoa); }

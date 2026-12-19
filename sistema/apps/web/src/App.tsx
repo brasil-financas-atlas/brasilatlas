@@ -164,7 +164,8 @@ export default function App() {
           </a>
         )}
         <a className="topo-quem-somos" href="#/sobre" aria-current={caminho === "/sobre" ? "page" : undefined}>
-          Quem somos nós?
+          <span className="topo-quem-somos__longo">Quem somos nós?</span>
+          <span className="topo-quem-somos__curto">Sobre nós</span>
         </a>
       </header>
       {emDemonstracao() && caminho !== "/" && (caminho !== "/caderno" || emAtividade) && (
@@ -271,7 +272,7 @@ export default function App() {
             </span>
             <p>
               Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
-              Nada aqui dá nota ao aluno.
+              Nada aqui dá nota ao aluno. <a href="#/sobre">Quem somos nós?</a>
             </p>
           </div>
         </footer>
