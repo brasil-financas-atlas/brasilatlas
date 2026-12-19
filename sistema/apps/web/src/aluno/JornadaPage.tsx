@@ -12,6 +12,7 @@ import { minhaComoTrilha } from "../trilhas/minha";
 import { lerEstudadas } from "../trilhas/progresso";
 import { prefereOuvir } from "../trilhas/podcast";
 import { jeitosEscolhidos } from "./formatos";
+import Rotina from "./Rotina";
 import {
   aulaSugerida,
   guardarCheckin,
@@ -31,7 +32,7 @@ import "./jornada.css";
 
 /*
  * Jornada (#/jornada): responde "o que eu faço agora?". No alto, a próxima aula da trilha do aluno
- * (a dele, ou a BRHSIC). Depois o plano do tutor (IA no ensino médio com ela ligada; senão automático),
+ * (a dele, ou a BRHSIC) e a rotina (revisão, modo prova, resumo do dia em áudio, agenda). Depois o plano do tutor (IA no ensino médio com ela ligada; senão automático),
  * a semana (meta e check-in num cartão só), a conversa e, recolhido, o que o tutor sabe do aluno.
  * Nada aqui dá nota: só o próximo passo e o caminho que o aluno escolheu.
  */
@@ -89,6 +90,12 @@ export default function JornadaPage() {
     }))
     .filter((x): x is { p: PerguntaPerfil; rotulo: string } => Boolean(x.rotulo));
 
+  const proximaAulaTitulo = useMemo(() => {
+    const trilha = minhaComoTrilha() ?? TRILHA_BRHSIC_COMPLETA;
+    const estudadas = lerEstudadas();
+    return aulasAbertas(trilha).find((a) => !estudadas.has(a.id))?.titulo ?? null;
+  }, []);
+
   const marcar = (c: Checkin) => {
     guardarCheckin(c);
     setCheckin(c);
@@ -109,6 +116,8 @@ export default function JornadaPage() {
       />
 
       <Hoje respondeu={respondeu} formato={resumo.perfil.formato} />
+
+      <Rotina proximaAula={proximaAulaTitulo} tempoSemana={resumo.perfil.tempo} />
 
       <section className="jornada-tutor" aria-labelledby="plano-titulo" aria-busy={plano === null}>
         <div className="jornada-tutor__cabeca">
