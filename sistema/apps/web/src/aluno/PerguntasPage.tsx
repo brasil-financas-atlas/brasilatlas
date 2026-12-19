@@ -339,7 +339,7 @@ export default function PerguntasPage() {
           <Icone nome="mapa" tamanho={22} />
         </span>
         <span className="perg-jornada__texto">
-          <strong>Seu plano com o tutor</strong>
+          <strong>Seu plano na Jornada</strong>
           <span>Foco da semana, próximo problema e um tutor para tirar dúvidas.</span>
         </span>
         <Icone nome="seta" />

@@ -606,7 +606,7 @@ test("modo avião abre Problemas e Conceitos pré-cacheados e mostra ErrorBounda
     await expect(page.locator("#conceito-juros-compostos .katex")).toBeVisible();
 
     // Rota lazy não cacheada (#/provas) mostra ErrorBoundary amigável mantendo o cabeçalho.
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Provas" }).click();
+    await page.evaluate(() => (location.hash = "#/provas")); // Provas saiu do menu (19/12); o endereço continua.
     await expect(page).toHaveURL(/#\/provas/);
     await expect(page.locator("header.topo")).toBeVisible();
     const aviso = page.locator(".erro-rota[role='alert']");
@@ -621,7 +621,7 @@ test("modo avião abre Problemas e Conceitos pré-cacheados e mostra ErrorBounda
     await expect(page.getByRole("heading", { level: 1, name: /Resolva passo a passo/i })).toBeVisible();
 
     // Voltando a ter conexão, "Tentar de novo" recupera a rota sem precisar recarregar.
-    await page.getByRole("navigation", { name: "Principal" }).getByRole("link", { name: "Provas" }).click();
+    await page.evaluate(() => (location.hash = "#/provas")); // Provas saiu do menu (19/12); o endereço continua.
     await expect(aviso).toBeVisible();
     await context.setOffline(false);
     await aviso.getByRole("button", { name: "Tentar de novo" }).click();
