@@ -252,3 +252,8 @@
 .conv__opcao--sugerida { border-color: var(--guara); box-shadow: 0 0 0 2px var(--guara-claro); }
 .conv__sugerida { font-size: 0.78rem; font-weight: 700; color: var(--guara-escuro); }
 @media (prefers-reduced-motion: reduce) { .conv__cartao { transition: none; } }
+
+/* Do seu jeito: onde fica cada formato de estudo escolhido (aluno/formatos.ts). */
+.perg-jeitos__lista { display: grid; gap: .75rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.perg-jeitos__lista li { display: grid; gap: .3rem; padding: .9rem 1rem; border-radius: var(--raio-cartao); background: var(--nevoa); line-height: 1.45; }
+.perg-jeitos__lista .escola-link { justify-self: start; }

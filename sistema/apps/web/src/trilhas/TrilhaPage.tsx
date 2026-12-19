@@ -151,7 +151,7 @@ export default function TrilhaPage({ materia: pedida, trilhaId }: { materia: str
         titulo={
           trilha.id === "brhsic" ? (
             <>
-              Trilha <span className="trilha-titulo__brhsic">BRHSIC</span> completa
+              Trilha <span className="trilha-titulo__brhsic">BRHSIC</span>
             </>
           ) : (
             trilha.titulo

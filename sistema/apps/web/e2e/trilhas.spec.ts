@@ -33,7 +33,7 @@ test("menu Trilhas abre as trilhas e a rota antiga da BRHSIC continua valendo", 
   await expect(page.getByRole("link", { name: /Oferta e demanda/ })).toBeVisible();
 
   await page.goto("/#/trilha-brhsic", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: "Trilha BRHSIC completa" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Trilha BRHSIC", exact: true })).toBeVisible();
   expect(erros).toEqual([]);
 });
 
@@ -173,6 +173,11 @@ test("#/comecar: \"para que você quer aprender?\" monta a conversa; a frase opc
   const ib = page.getByRole("button", { name: /banco de investimento \(IB\)/ });
   await expect(ib).toContainText("pela sua frase");
   await ib.click();
+  // O jeito de estudar vem antes de começar: ninguém fica preso a vídeo e texto.
+  await expect(page.getByRole("heading", { level: 2, name: "De que jeito você prefere estudar?" })).toBeVisible();
+  await page.getByRole("button", { name: "Ouvindo, como um podcast" }).click();
+  await page.getByRole("button", { name: "Fazendo exercícios do meu próprio material" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Você faz algumas coisas que envolvem dinheiro?" })).toBeVisible();
   await page.getByRole("button", { name: "Vendo coisas" }).click();
   // A área já veio do foco (IB): a próxima é a de contabilidade, sem perguntar a área de novo.
@@ -182,6 +187,9 @@ test("#/comecar: \"para que você quer aprender?\" monta a conversa; a frase opc
   for (let i = 0; i < 8; i++) await page.getByRole("button", { name: /Pular/i }).first().click();
   await page.getByRole("button", { name: /Ver resultado/i }).click();
   await expect(page.locator(".perg-jornada--trilha")).toContainText("o mercado financeiro");
+  const jeitos = page.getByRole("region", { name: "Do seu jeito" });
+  await expect(jeitos).toContainText("Ouvir como podcast");
+  await expect(jeitos.getByRole("link", { name: "Abrir o caderno livre" })).toHaveAttribute("href", "#/caderno");
   await page.locator(".perg-jornada--trilha").click();
   await expect(page.locator(".trilha-modulo h2").first()).toHaveText("Carreira no mercado financeiro");
   await page.getByRole("main").getByRole("link", { name: "Começar", exact: true }).click();

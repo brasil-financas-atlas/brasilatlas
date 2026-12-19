@@ -449,3 +449,15 @@ a.trilha-lateral__aula--atual:hover { background: var(--folha); }
 .transcricao__fala--agora { background: var(--capim-claro); }
 .transcricao__minuto { padding: .15rem 0; border: 0; background: none; color: var(--guara-escuro); font: inherit; font-size: var(--t0); font-weight: 800; text-align: left; user-select: none; }
 button.transcricao__minuto { cursor: pointer; text-decoration: underline; }
+
+/* Estudar ouvindo: a aula em podcast (Bia e Téo) ou lida pela voz do aparelho (PodcastAula.tsx). */
+.aula-ouvir { max-width: 46rem; margin: 0 0 1.5rem; padding: 1rem 1.2rem; border: 2px solid var(--linha); border-radius: var(--raio-cartao); }
+.aula-ouvir--destaque, .aula-ouvir--tocando { border-color: transparent; background: var(--nevoa); }
+.aula-ouvir__topo { display: flex; align-items: flex-start; gap: .7rem; }
+.aula-ouvir__topo svg { flex: none; margin-top: .2rem; color: var(--guara-escuro); }
+.aula-ouvir h2 { margin: 0 0 .25rem; font-size: var(--t2, 1.15rem); }
+.aula-ouvir p { margin: 0; line-height: 1.45; }
+.aula-ouvir__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
+.aula-ouvir__onde { color: var(--folha-80); font-size: var(--t0); font-variant-numeric: tabular-nums; }
+.aula-ouvir .transcricao { background: var(--papel, #fff); }
+.aula-ouvir__falas { margin: 0; list-style: none; }
