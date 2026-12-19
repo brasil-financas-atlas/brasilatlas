@@ -250,8 +250,10 @@ test("WCAG 2.2 AA: cabeçalho .topo, tabelas com scope, gráficos, gaveta modal,
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/#/demonstracao", { waitUntil: "networkidle" });
   const alturasTopo = await page.evaluate(() =>
-    [...document.querySelectorAll(".topo a")].map((el) => el.getBoundingClientRect().height),
+    // Só os visíveis: em tela estreita, "Quem somos nós?" sai do topo e fica no rodapé.
+    [...document.querySelectorAll(".topo a")].filter((el) => el.getClientRects().length > 0).map((el) => el.getBoundingClientRect().height),
   );
+  expect(alturasTopo.length).toBeGreaterThanOrEqual(3);
   for (const h of alturasTopo) {
     expect(h, "links do cabeçalho .topo devem ter >= 24 px em 375 px").toBeGreaterThanOrEqual(24);
   }
