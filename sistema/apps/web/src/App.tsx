@@ -14,7 +14,6 @@ const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone:
   { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
   { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
   { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
-  { href: "#/estudos", rota: "/estudos", rotulo: "Estudos", icone: "calendario" },
   { href: "#/trilhas", rota: "/trilhas", rotulo: "Trilhas", icone: "caderno" },
 ];
 
