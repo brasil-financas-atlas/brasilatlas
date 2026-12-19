@@ -242,7 +242,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
 
       {/* A aula rica já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
       {!mostraRica && <DuvidaAula />}
-      {!mostraRica && <DuvidasGuardadas aula={aula.id} />}
+      {!mostraRica && <DuvidasGuardadas aula={aula.id} podePerguntar={iaLigada} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

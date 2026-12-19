@@ -92,3 +92,8 @@
 .duvidas-guardadas q {
   font-style: italic;
 }
+.duvidas-guardadas__acoes { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+@media (max-width: 560px) {
+  .duvidas-guardadas li { flex-direction: column; }
+  .duvidas-guardadas__acoes { justify-content: flex-start; }
+}

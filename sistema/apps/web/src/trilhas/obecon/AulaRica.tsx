@@ -693,7 +693,7 @@ export default function AulaRica({ aula, rodape }: { aula: AulaObecon; rodape?: 
 
       <EconomiaNoDia aula={aula} estadoIA={estadoIA} />
       <Duvida aula={aula} estadoIA={estadoIA} />
-      <DuvidasGuardadas aula={aula.id} />
+      <DuvidasGuardadas aula={aula.id} podePerguntar={estadoIA === "ligada"} />
       {rodape}
     </div>
     </AulaCtx.Provider>
