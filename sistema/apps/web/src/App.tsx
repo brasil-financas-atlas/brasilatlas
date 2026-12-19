@@ -44,6 +44,7 @@ function criarPaginas() {
     ProvasPage: lazy(() => import("./provas/ProvasPage")),
     EstudosPage: lazy(() => import("./estudos/EstudosPage")),
     JornadaPage: lazy(() => import("./aluno/JornadaPage")),
+    SimuladoPage: lazy(() => import("./simulado/SimuladoPage")),
     TrilhaPage: lazy(() => import("./trilhas/TrilhaPage")),
     ContaPage: lazy(() => import("./conta/ContaPage")),
     TrilhasPage: lazy(() => import("./trilhas/TrilhasPage")),
@@ -80,6 +81,7 @@ export default function App() {
     ProvasPage,
     EstudosPage,
     JornadaPage,
+    SimuladoPage,
     TrilhaPage,
     ContaPage,
     TrilhasPage,
@@ -164,7 +166,8 @@ export default function App() {
           </a>
         )}
         <a className="topo-quem-somos" href="#/sobre" aria-current={caminho === "/sobre" ? "page" : undefined}>
-          Quem somos nós?
+          <span className="topo-quem-somos__longo">Quem somos nós?</span>
+          <span className="topo-quem-somos__curto">Sobre nós</span>
         </a>
       </header>
       {emDemonstracao() && caminho !== "/" && (caminho !== "/caderno" || emAtividade) && (
@@ -229,6 +232,8 @@ export default function App() {
             <EstudosPage />
           ) : caminho === "/jornada" ? (
             <JornadaPage />
+          ) : caminho === "/simulado" ? (
+            <SimuladoPage key={parametros.get("revisao") ?? ""} revisao={parametros.get("revisao") === "1"} />
           ) : caminho === "/sobre" ? (
             <SobrePage />
           ) : caminho === "/conta" ? (
@@ -271,7 +276,7 @@ export default function App() {
             </span>
             <p>
               Matemática, finanças e economia, com um caderno que confere cada linha. Gratuito{ESCOLA_VISIVEL && " para escolas públicas"}.
-              Nada aqui dá nota ao aluno.
+              Nada aqui dá nota ao aluno. <a href="#/sobre">Quem somos nós?</a>
             </p>
           </div>
         </footer>

@@ -1,0 +1,87 @@
+/* Modo prova (#/simulado): escolha, prova com relógio e resultado com gabarito comentado. */
+
+.simulado { display: grid; gap: 1.5rem; }
+.simulado .escola-faixa { margin-bottom: 0; }
+.simulado h2 { margin: 0; font-size: var(--t4); }
+.simulado p { line-height: 1.5; }
+
+.simulado-revisao {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.25rem 1.4rem; border-radius: var(--raio-cartao);
+  background: var(--capim-claro); box-shadow: inset 6px 0 0 var(--capim);
+}
+.simulado-revisao p { margin: .35rem 0 0; max-width: 60ch; color: var(--folha-80); }
+
+.simulado-escolha {
+  display: grid; gap: 1.25rem; justify-items: start;
+  padding: clamp(1.25rem, 3vw, 1.75rem); border: 2px solid var(--folha); border-radius: var(--raio-cartao);
+  background: var(--papel); box-shadow: 0 6px 0 var(--folha);
+}
+.simulado-escolha fieldset { margin: 0; padding: 0; border: 0; }
+.simulado-escolha legend { margin-bottom: .5rem; font-weight: 800; }
+.simulado-opcoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.simulado-opcoes button {
+  min-height: 44px; padding: .5rem 1.1rem; border: 2px solid var(--folha); border-radius: 999px;
+  background: var(--papel); color: var(--folha); font: inherit; font-weight: 700; cursor: pointer;
+}
+.simulado-opcoes button[aria-pressed="true"] { background: var(--folha); color: #fff; }
+.simulado-opcoes button:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }
+.simulado-comecar { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.simulado .jornada-proximo { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+
+.simulado-prova { display: grid; gap: 1rem; }
+.simulado-barra {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+  padding: .75rem 1rem; border-radius: 16px; background: var(--folha); color: #fff;
+}
+.simulado-relogio {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: 999px;
+  background: rgba(255, 255, 255, .14); font-size: var(--t3); font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.simulado-relogio--pouco { background: var(--guara); }
+.simulado-mapa { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; flex: 1; }
+.simulado-mapa button {
+  width: 36px; height: 36px; border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%;
+  background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.simulado-mapa button.respondida { background: var(--capim); border-color: var(--capim); color: var(--folha); }
+.simulado-mapa button[aria-current="step"] { outline: 3px solid #fff; outline-offset: 2px; }
+.simulado-feitas { font-size: var(--t0); font-weight: 700; }
+
+.simulado-questao {
+  padding: clamp(1.25rem, 3vw, 1.75rem); border: 2px solid var(--linha); border-radius: var(--raio-cartao); background: var(--papel);
+}
+.simulado-questao__de { margin: 0 0 .5rem; font-size: var(--t0); font-weight: 800; color: var(--guara-escuro); text-transform: uppercase; letter-spacing: .04em; }
+.simulado-enunciado { margin: .4rem 0; font-size: var(--t2); }
+.rica-alternativa.simulado-marcada { border-color: var(--folha); background: var(--nevoa); }
+.rica-alternativa.simulado-marcada .rica-alternativa__letra { background: var(--folha); color: #fff; }
+
+.simulado-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.simulado-acoes .jornada-proximo { margin-left: auto; }
+.simulado-placar .simulado-acoes .jornada-proximo { margin-left: 0; }
+
+.simulado-placar {
+  padding: clamp(1.5rem, 4vw, 2.25rem); border-radius: var(--raio-cartao);
+  background: var(--folha); color: #fff; box-shadow: 0 6px 0 var(--guara);
+}
+.simulado .simulado-placar h2 { font-size: var(--t8); line-height: 1; color: var(--capim); }
+.simulado-placar p { margin: .5rem 0 0; font-size: var(--t2); }
+.simulado-placar .simulado-acoes { margin-top: 1.25rem; }
+.simulado-placar .escola-link { color: #fff; }
+
+.simulado-fracas { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.simulado-fracas a {
+  display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; border: 2px solid var(--linha);
+  border-radius: 14px; color: var(--folha); text-decoration: none;
+}
+.simulado-fracas a:hover { border-color: var(--folha); }
+
+.simulado .simulado-sub { margin-bottom: .75rem; }
+.simulado-gabarito { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.simulado-gabarito li { padding: 1rem 1.2rem; border-radius: 16px; background: var(--papel); border: 2px solid var(--linha); }
+.simulado-gabarito li.certa { box-shadow: inset 6px 0 0 var(--certo); }
+.simulado-gabarito li.errada { box-shadow: inset 6px 0 0 var(--erro); }
+.simulado-gabarito p { margin: .35rem 0; }
+.simulado-gabarito__cabeca { font-weight: 600; }
+.simulado-gabarito summary { cursor: pointer; font-weight: 700; color: var(--guara-escuro); }

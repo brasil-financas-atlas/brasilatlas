@@ -156,3 +156,32 @@
 @media (max-width: 640px) {
   .jornada-semana { grid-template-columns: 1fr; }
 }
+
+/* Sua rotina: revisão e modo prova, resumo do dia em áudio e agenda de estudos. */
+.jornada-rotina { display: grid; gap: 1rem; }
+.jornada-rotina__grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 720px) { .jornada-rotina__grade { grid-template-columns: 1fr; } }
+.jornada-rotina h3 { display: flex; align-items: center; gap: .45rem; margin: 0; font-size: var(--t3); }
+.jornada-rotina .jornada-cartao { display: grid; gap: .75rem; align-content: start; }
+.rotina-revisao { box-shadow: inset 6px 0 0 var(--capim); }
+.rotina-resumo { background: var(--folha); border-color: var(--folha); color: #fff; }
+.rotina-resumo .jornada-ajuda { color: rgba(255, 255, 255, .85); }
+.rotina-resumo h3 { color: #fff; }
+.rotina-ouvir { justify-self: start; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.rotina-texto summary { cursor: pointer; font-weight: 700; }
+.rotina-texto p { margin: .4rem 0 0; line-height: 1.5; }
+.rotina-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.rotina-acoes button.jornada-aula { font: inherit; font-weight: 700; cursor: pointer; }
+.rotina-acoes button.jornada-aula:disabled, .rotina-desligado { opacity: .5; pointer-events: none; }
+.rotina-agenda__campos { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; }
+.rotina-agenda__campos label { display: grid; gap: .25rem; font-size: var(--t0); font-weight: 700; }
+.rotina-agenda__campos input, .rotina-agenda__campos select {
+  min-height: 44px; padding: .3rem .6rem; border: 2px solid var(--folha); border-radius: 12px; background: var(--papel); color: var(--folha); font: inherit;
+}
+.rotina-dias { display: flex; flex-wrap: wrap; gap: .35rem; }
+.rotina-dias button {
+  min-width: 48px; min-height: 44px; padding: 0 .6rem; border: 2px solid var(--folha); border-radius: 12px;
+  background: var(--papel); color: var(--folha); font: inherit; font-weight: 700; cursor: pointer;
+}
+.rotina-dias button[aria-pressed="true"] { background: var(--folha); color: #fff; }
+.rotina-dias button:focus-visible, .rotina-ouvir:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }

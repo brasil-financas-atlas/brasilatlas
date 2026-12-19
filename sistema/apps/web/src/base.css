@@ -352,6 +352,10 @@ main[tabindex="-1"]:focus { outline: none; }
 }
 .topo-quem-somos:hover { background: var(--nevoa); }
 .topo-quem-somos[aria-current="page"] { background: var(--folha); color: #fff; }
+/* Conta e "Quem somos" ficam juntos à direita: só o primeiro deles empurra (dois margin-left: auto
+   dividiam o espaço e deixavam o Entrar solto no meio do topo). */
+:is(.topo-conta, .topo-escola) ~ .topo-quem-somos { margin-left: 0; }
+.topo-quem-somos__curto { display: none; }
 
 /* Celular: o menu vira uma barra fixa embaixo, com ícone e nome. */
 @media (max-width: 860px) {
@@ -391,7 +395,18 @@ main[tabindex="-1"]:focus { outline: none; }
   #raiz { background: var(--papel); }
 }
 
-/* Celular bem estreito: nome e conta na mesma linha. */
+/* Celular: marca, Entrar e "Sobre nós" numa linha só. */
+@media (max-width: 520px) {
+  .topo { flex-wrap: nowrap; column-gap: .4rem; }
+  .topo-marca { min-width: 0; }
+  .topo-quem-somos__longo { display: none; }
+  .topo-quem-somos__curto { display: inline; }
+}
+
+/* Celular: nome e conta na mesma linha; "Quem somos nós?" fica no rodapé. */
+@media (max-width: 440px) {
+  .topo-quem-somos { display: none; }
+}
 @media (max-width: 350px) {
   .topo { column-gap: .25rem; }
   .topo-marca { font-size: 1.15rem; gap: .35rem; }
@@ -446,6 +461,7 @@ main[tabindex="-1"]:focus { outline: none; }
 }
 .rodape__marca-logo { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); }
 .rodape p { margin: 0; color: rgba(255, 255, 255, .8); font-size: var(--t0); max-width: 44rem; }
+.rodape a { color: #fff; font-weight: 700; }
 
 .roteiro-espaco { height: 16rem; }
 

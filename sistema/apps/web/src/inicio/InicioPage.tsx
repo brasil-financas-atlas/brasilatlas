@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import Icone, { type NomeIcone } from "../caderno/Icone";
 import { PROBLEMAS } from "../problemas";
-import IAguara from "../design/IAguara";
-import CadernoEmAcao from "./CadernoEmAcao";
+import { FaixaVitrine, PalcoVitrine, useVitrine } from "./Vitrine";
 import { useRevelar } from "../movimento";
 import { destinoAlunoEntrar, destinoEscola, ESCOLA_VISIVEL } from "../escola/acesso";
 import "./inicio.css";
 
 /*
  * Página de apresentação (identidade "Cerrado do IAguará", docs/0008).
- * A abertura é o produto funcionando: o caderno conferindo linha a linha, com o IAguará ao lado.
+ * A abertura é o produto funcionando: a vitrine mostra cada recurso (o caderno ao vivo, os outros com
+ * a tela de verdade) e a faixa de baixo passa por todos.
  * O resto é quieto: texto grande, pouco enfeite, uma faixa verde-escura para segurança.
  */
 
@@ -65,6 +65,7 @@ const PERGUNTAS: [string, string][] = [
 
 export default function InicioPage() {
   const raiz = useRevelar<HTMLDivElement>([]);
+  const vitrine = useVitrine();
   const amostra = PROBLEMAS.slice(0, 6);
 
   // Links para seções desta página ("#ap-...") rolam até a seção sem mudar a rota do aplicativo.
@@ -85,25 +86,26 @@ export default function InicioPage() {
       <main>
         <section className="ap-abertura" aria-labelledby="ap-titulo">
           <div className="ap-abertura__texto">
-            <h1 id="ap-titulo">Resolva no caderno. O IAguará confere cada linha.</h1>
+            <p className="ap-abertura__sobre">Matemática, finanças e economia{ESCOLA_VISIVEL && " para a escola pública"}</p>
+            <h1 id="ap-titulo">
+              Estude do <em>seu jeito</em>.
+            </h1>
             <p className="ap-abertura__apoio">
-              Matemática, finanças e economia{ESCOLA_VISIVEL && " para a escola pública"}. Quando uma conta não segue da anterior, o caderno
-              marca a linha e devolve uma pergunta. A resposta, quem acha é você.
+              Ouça a aula como podcast, resolva no caderno que confere cada linha, tire dúvidas com o IAguará e treine no modo prova. A
+              resposta, quem acha é você.
             </p>
             <div className="ap-abertura__acoes">
               <a className="bt" href="#/comecar">
                 Começar agora
               </a>
-              <a className="bt bt--secundario" href="#/problemas">
-                Ver os problemas
+              <a className="bt bt--secundario" href="#/trilhas">
+                Ver as trilhas
               </a>
             </div>
             <p className="ap-abertura__nota">Grátis, sem cadastro, funciona no celular.</p>
           </div>
-          <div className="ap-abertura__cena">
-            <IAguara className="ap-abertura__guara" tamanho={168} />
-            <CadernoEmAcao />
-          </div>
+          <PalcoVitrine v={vitrine} />
+          <FaixaVitrine v={vitrine} />
         </section>
 
         <section className="ap-secao" id="ap-erros" aria-labelledby="ap-erros-titulo">

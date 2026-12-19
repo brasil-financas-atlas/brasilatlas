@@ -683,7 +683,7 @@ test("área da escola escondida: nenhuma tela do aluno leva a ela", async ({ pag
   // Sem isto, a primeira visita a "/" abre #/comecar e a página inicial nunca é conferida.
   await page.addInitScript(() => localStorage.setItem("atlas.boasVindas", "1"));
   await page.goto("/#/", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1, name: /Resolva no caderno/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Estude do seu jeito/ })).toBeVisible();
   for (const rota of ["/", "/problemas", "/trilhas", "/jornada", "/provas", "/conta", "/comecar"]) {
     await page.goto(`/#${rota}`);
     // Trocar só o hash não recarrega: recarregar garante que a tela conferida é a desta rota, já montada.

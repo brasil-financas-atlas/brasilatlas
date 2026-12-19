@@ -2,38 +2,157 @@
 
 .ap main { overflow-x: clip; }
 
-/* Abertura: texto grande à esquerda, o caderno ao vivo à direita com o IAguará espiando por cima. */
+/* Abertura: o texto à esquerda, o palco da vitrine à direita e, embaixo, a faixa com todos os recursos. */
 .ap-abertura {
   max-width: var(--largura);
   margin: 0 auto;
-  padding: clamp(2.5rem, 7vw, 5.5rem) var(--margem) clamp(3rem, 7vw, 5rem);
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--margem) clamp(2.5rem, 6vw, 4.5rem);
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 4.5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-areas: "texto palco" "faixa faixa";
+  gap: clamp(1.25rem, 2.5vw, 2rem) clamp(2rem, 5vw, 4.5rem);
   align-items: center;
 }
+.ap-abertura__texto { grid-area: texto; }
+.ap-abertura__sobre {
+  display: inline-block;
+  margin: 0 0 1.1rem;
+  padding: .3rem .85rem;
+  border-radius: 999px;
+  background: var(--capim-claro);
+  color: var(--folha);
+  font-size: var(--t0);
+  font-weight: 700;
+}
 .ap-abertura h1 {
-  font-size: var(--t8);
-  line-height: 1;
-  letter-spacing: -.025em;
+  font-size: clamp(3.2rem, 7vw, 5.25rem);
+  line-height: .95;
+  letter-spacing: -.03em;
   margin-bottom: 1.5rem;
 }
-.ap-abertura__apoio { font-size: var(--t3); line-height: 1.45; color: var(--folha-80); max-width: 34rem; }
+.ap-abertura h1 em { font-style: normal; color: var(--guara); white-space: nowrap; }
+.ap-abertura__apoio { font-size: var(--t3); line-height: 1.45; color: var(--folha-80); max-width: 32rem; }
 .ap-abertura__acoes { display: flex; flex-wrap: wrap; gap: .9rem 1rem; margin-top: 2rem; }
 .ap-abertura__nota { margin-top: 1.25rem; color: var(--folha-60); font-size: var(--t0); }
-.ap-abertura__cena { position: relative; padding-top: 150px; }
-.ap-abertura__guara {
-  position: absolute;
-  top: 0;
-  right: 8%;
-  z-index: 0;
-}
-.ap-abertura__cena .cena { position: relative; z-index: 1; }
+.ap-abertura__guara { position: absolute; top: 0; right: 8%; z-index: 0; }
 
+/* Palco: altura fixa para a troca de recurso não empurrar a página. Atrás, um bloco de cor da vez. */
+.vitrine-palco {
+  grid-area: palco;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 1.1rem;
+  min-height: 540px;
+  --vez: var(--capim);
+}
+.vitrine-palco::before {
+  content: "";
+  position: absolute;
+  inset: 90px -4% 56px 8%;
+  border-radius: 40px;
+  background: var(--vez);
+  opacity: .4;
+  transform: rotate(-2.5deg);
+  transition: background-color .5s ease;
+}
+.vitrine-palco--podcast, .vitrine-palco--rotina { --vez: var(--guara); }
+.vitrine-palco--prova { --vez: var(--folha); }
+.vitrine-palco--podcast::before, .vitrine-palco--rotina::before, .vitrine-palco--prova::before { opacity: .13; }
+.vitrine-caderno { position: relative; padding-top: 120px; align-self: end; }
+.vitrine-caderno .ap-abertura__guara { width: 140px; height: auto; }
+.vitrine-caderno .cena-folha { min-height: 15.5rem; }
+.vitrine-caderno .cena { position: relative; z-index: 1; }
+
+.vitrine-tela { position: relative; margin: 0; display: grid; place-items: end center; padding-top: 70px; animation: vitrine-entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+.vitrine-tela__moldura {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  border: 2px solid var(--folha);
+  border-radius: var(--raio-cartao);
+  background: var(--papel);
+  box-shadow: 0 8px 0 var(--folha);
+  overflow: hidden;
+}
+.vitrine-tela__moldura img { display: block; width: auto; max-width: 100%; height: auto; max-height: 400px; }
+.vitrine-tela__guara { position: absolute; top: 0; right: 6%; z-index: 0; animation: vitrine-espia .7s .15s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vitrine-entra { from { opacity: 0; transform: translateY(24px) rotate(1.5deg); } }
+@keyframes vitrine-espia { from { transform: translateY(40px); opacity: 0; } }
+
+.vitrine-rodape { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; animation: vitrine-entra .5s .1s ease both; }
+.vitrine-selo {
+  padding: .45rem 1rem;
+  border-radius: 999px;
+  background: var(--folha);
+  color: #fff;
+  font-size: var(--t0);
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--guara);
+}
+.vitrine-link { display: inline-flex; align-items: center; gap: .35rem; color: var(--guara-escuro); font-weight: 700; }
+
+/* Faixa: os seis recursos lado a lado, cada um com a barra do tempo que fica no palco. */
+.vitrine-faixa { grid-area: faixa; }
+.vitrine-faixa__cabeca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+.vitrine-faixa__titulo { margin: 0; font-size: var(--t0); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--guara-escuro); }
+.vitrine-pausa {
+  white-space: nowrap;
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .3rem .85rem;
+  border: 2px solid var(--linha); border-radius: 999px; background: var(--papel); color: var(--folha);
+  font: inherit; font-size: var(--t0); font-weight: 700; cursor: pointer;
+}
+.vitrine-pausa:hover { border-color: var(--folha); }
+.vitrine-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+.vitrine-aba {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: start;
+  gap: .4rem;
+  padding: 1rem 1rem .9rem;
+  border: 2px solid var(--linha);
+  border-radius: 20px;
+  background: var(--papel);
+  color: var(--folha);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, background-color .25s ease, box-shadow .2s ease;
+}
+.vitrine-aba:hover { border-color: var(--folha); transform: translateY(-3px); }
+.vitrine-aba:focus-visible { outline: 3px solid var(--capim); outline-offset: 3px; }
+.vitrine-aba__icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--nevoa); color: var(--folha); }
+.vitrine-aba__titulo { font-weight: 800; font-size: var(--t1); line-height: 1.2; }
+.vitrine-aba__texto { font-size: var(--t-1); line-height: 1.4; color: var(--folha-80); }
+.vitrine-aba__tempo { width: 100%; height: 4px; margin-top: .35rem; border-radius: 4px; background: var(--nevoa); overflow: hidden; }
+.vitrine-aba__tempo i { display: block; height: 100%; border-radius: inherit; background: var(--capim); transform-origin: left; animation: vitrine-tempo linear both; }
+.vitrine-aba__tempo i.parado { animation: none; transform: none; }
+@keyframes vitrine-tempo { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.vitrine-aba--ativa { background: var(--folha); border-color: var(--folha); color: #fff; box-shadow: 0 6px 0 var(--guara); transform: translateY(-3px); }
+.vitrine-aba--ativa:hover { border-color: var(--folha); }
+.vitrine-aba--ativa .vitrine-aba__icone { background: var(--capim); color: var(--folha); }
+.vitrine-aba--ativa .vitrine-aba__texto { color: rgba(255, 255, 255, .85); }
+.vitrine-aba--ativa .vitrine-aba__tempo { background: rgba(255, 255, 255, .18); }
+
+@media (max-width: 1100px) {
+  .vitrine-abas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 920px) {
-  .ap-abertura { grid-template-columns: 1fr; }
-  .ap-abertura__cena { padding-top: 128px; }
+  .ap-abertura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "faixa" "palco"; }
+  .vitrine-palco { min-height: 0; }
+  .vitrine-caderno { padding-top: 128px; }
   .ap-abertura__guara { width: 140px; height: auto; right: 6%; }
+  .vitrine-tela__moldura img { max-height: 420px; }
+  /* No celular, a faixa vira uma fileira que desliza para o lado. */
+  .vitrine-abas { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margem); padding: 4px 2px 12px; margin: 0 calc(var(--margem) * -1); padding-inline: var(--margem); scrollbar-width: none; }
+  .vitrine-abas::-webkit-scrollbar { display: none; }
+  .vitrine-aba { flex: 0 0 12.5rem; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vitrine-tela, .vitrine-tela__guara, .vitrine-rodape { animation: none; }
+  .vitrine-aba, .vitrine-palco::before { transition: none; }
+  .vitrine-aba:hover, .vitrine-aba--ativa { transform: none; }
 }
 
 /* Cena do caderno ao vivo ----------------------------------------------------------------------- */
