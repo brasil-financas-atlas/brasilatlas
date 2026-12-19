@@ -11,6 +11,7 @@ import {
   type PerguntaPerfil,
 } from "../../../api/src/perguntas-iniciais";
 import { sugestoesDaFrase } from "./objetivos";
+import { jeitosEscolhidos } from "./formatos";
 import Icone from "../caderno/Icone";
 import IAguara from "../design/IAguara";
 import BalaoIAguara from "../design/BalaoIAguara";
@@ -308,6 +309,8 @@ export default function PerguntasPage() {
   const sugeridos = sugerirProblemas(atual.resultado, atual.entrada.perfil);
   const podeEntrar = (COM_ESCOLAS && ESCOLA_VISIVEL) || emDemonstracao();
   const sintese = resumoQualitativo(atual.resultado);
+  const jeitos = jeitosEscolhidos(atual.entrada.perfil.formato);
+  const paraTestar = (atual.entrada.perfil.formato ?? "").split(" ").includes("testar");
 
   return (
     <main className="perg-pagina">
@@ -336,11 +339,33 @@ export default function PerguntasPage() {
           <Icone nome="mapa" tamanho={22} />
         </span>
         <span className="perg-jornada__texto">
-          <strong>Seu plano com o tutor</strong>
+          <strong>Seu plano na Jornada</strong>
           <span>Foco da semana, próximo problema e um tutor para tirar dúvidas.</span>
         </span>
         <Icone nome="seta" />
       </a>
+
+      {jeitos.length > 0 && (
+        <section className="escola-secao perg-jeitos" aria-labelledby="perg-jeitos-titulo">
+          <h2 id="perg-jeitos-titulo">{paraTestar ? "Jeitos de estudar para testar" : "Do seu jeito"}</h2>
+          <p className="escola-ajuda">
+            {paraTestar
+              ? "Você não precisa ficar só no vídeo e no texto. Experimente estes na primeira aula e fique com o que funcionar."
+              : "Você não precisa ficar só no vídeo e no texto. Onde fica o jeito que você escolheu:"}
+          </p>
+          <ul className="perg-jeitos__lista">
+            {jeitos.map((j) => (
+              <li key={j.valor}>
+                <strong>{j.titulo}</strong>
+                <span>{j.texto}</span>
+                <a className="escola-link" href={j.href}>
+                  {j.acao}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ul className="perg-resumo" aria-label="Resultado por habilidade">
         {atual.resultado.map((r) => {

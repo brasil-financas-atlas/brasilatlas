@@ -7,7 +7,11 @@ import IAguara from "../design/IAguara";
 import { Faixa } from "../escola/Faixa";
 import { PROBLEMAS } from "../problemas";
 import { lerHistorico } from "./historico";
-import { NOME_MATERIA, rotaAula } from "../trilhas/trilhas";
+import { aulasAbertas, NOME_MATERIA, rotaAula, rotaDaTrilha, TRILHA_BRHSIC_COMPLETA } from "../trilhas/trilhas";
+import { minhaComoTrilha } from "../trilhas/minha";
+import { lerEstudadas } from "../trilhas/progresso";
+import { prefereOuvir } from "../trilhas/podcast";
+import { jeitosEscolhidos } from "./formatos";
 import {
   aulaSugerida,
   guardarCheckin,
@@ -26,9 +30,9 @@ import "../escola/escola.css";
 import "./jornada.css";
 
 /*
- * Minha jornada (#/jornada): o tutor acompanha o aluno. Mostra o plano da semana (escrito pela IA
- * quando ela está ligada e o aluno é do ensino médio; senão, automático), a meta da semana, o
- * check-in da última sessão, o que o tutor sabe do aluno e a conversa com o tutor.
+ * Jornada (#/jornada): responde "o que eu faço agora?". No alto, a próxima aula da trilha do aluno
+ * (a dele, ou a BRHSIC). Depois o plano do tutor (IA no ensino médio com ela ligada; senão automático),
+ * a semana (meta e check-in num cartão só), a conversa e, recolhido, o que o tutor sabe do aluno.
  * Nada aqui dá nota: só o próximo passo e o caminho que o aluno escolheu.
  */
 
@@ -93,22 +97,18 @@ export default function JornadaPage() {
   return (
     <main className="escola-pagina jornada">
       <Faixa
-        sobretitulo="Minha jornada"
-        titulo="Seu plano com o tutor"
+        sobretitulo="Jornada"
+        titulo="O que fazer agora"
         detalhe={
           <span>
             {respondeu
-              ? "O tutor acompanha o que você resolve no caderno e ajusta o próximo passo. Tudo fica neste aparelho."
-              : "Responda às perguntas de começo para o plano ficar do seu jeito. Enquanto isso, o tutor usa o que você já resolveu."}
+              ? "Seu próximo passo, o plano da semana e o tutor num lugar só. Tudo fica neste aparelho."
+              : "Responda às perguntas de começo (uns 2 minutos) para o plano ficar do seu jeito."}
           </span>
         }
-        atalhos={[
-          ...(respondeu ? [] : [{ rotulo: "Responder às perguntas", icone: "caneta" as const, href: "#/comecar", destaque: true }]),
-          { rotulo: "Caderno", icone: "caderno" as const, href: "#/caderno" },
-          { rotulo: "Guia de conceitos", icone: "lampada" as const, href: "#/conceitos" },
-          { rotulo: "Conversar com o tutor", icone: "enviar" as const, alvo: "conversa" },
-        ]}
       />
+
+      <Hoje respondeu={respondeu} formato={resumo.perfil.formato} />
 
       <section className="jornada-tutor" aria-labelledby="plano-titulo" aria-busy={plano === null}>
         <div className="jornada-tutor__cabeca">
@@ -143,7 +143,7 @@ export default function JornadaPage() {
               )}
               {proximo && (
                 <a className="jornada-proximo" href={`#/caderno?problema=${encodeURIComponent(proximo.id)}`}>
-                  Próximo passo: {proximo.tema}
+                  Treinar no caderno: {proximo.tema}
                   {proximo.nivel === "desafio" ? " (desafio)" : ""}
                   <Icone nome="seta" />
                 </a>
@@ -158,9 +158,9 @@ export default function JornadaPage() {
         )}
       </section>
 
-      <div className="jornada-grade">
-        <section className="jornada-cartao" aria-labelledby="meta-titulo">
-          <h2 id="meta-titulo">Meta da semana</h2>
+      <section className="jornada-cartao jornada-semana" aria-labelledby="meta-titulo">
+        <div>
+          <h2 id="meta-titulo">Sua semana</h2>
           <p className="jornada-ajuda">
             {plano ? `${plano.metaSemana} ${plano.metaSemana === 1 ? "problema" : "problemas"}, pelo tempo que você escolheu.` : " "}
           </p>
@@ -176,11 +176,9 @@ export default function JornadaPage() {
               ? "Nenhum dia de estudo nos últimos 7. Um problema hoje já conta."
               : `Você estudou em ${resumo.diasAtivos7} ${resumo.diasAtivos7 === 1 ? "dia" : "dias"} nos últimos 7.`}
           </p>
-        </section>
-
-        <section className="jornada-cartao" aria-labelledby="checkin-titulo">
-          <h2 id="checkin-titulo">Como foi a última sessão?</h2>
-          <p className="jornada-ajuda">O tutor ajusta o próximo passo pela sua resposta.</p>
+        </div>
+        <div>
+          <h3 id="checkin-titulo">Como foi a última sessão?</h3>
           <div className="jornada-checkin" role="group" aria-labelledby="checkin-titulo">
             {(
               [
@@ -194,13 +192,16 @@ export default function JornadaPage() {
               </button>
             ))}
           </div>
-        </section>
-      </div>
+          <p className="jornada-ajuda">O tutor ajusta o próximo passo pela sua resposta.</p>
+        </div>
+      </section>
 
       <Conversa resumo={resumo} ligado={ligado === true} permitido={permitido} />
 
-      <section className="jornada-cartao jornada-sabe" aria-labelledby="sabe-titulo">
-        <h2 id="sabe-titulo">O que o tutor sabe de você</h2>
+      <details className="jornada-cartao jornada-sabe">
+        <summary>
+          <h2>O que o tutor sabe de você</h2>
+        </summary>
         {respostasPerfil.length ? (
           <dl>
             {respostasPerfil.map(({ p, rotulo }) => (
@@ -220,8 +221,77 @@ export default function JornadaPage() {
         <a className="escola-link" href="#/comecar">
           {respondeu ? "Ver ou refazer as respostas" : "Responder às perguntas"}
         </a>
-      </section>
+      </details>
     </main>
+  );
+}
+
+/** O primeiro passo da tela: a próxima aula da trilha do aluno, com o progresso e o jeito de estudar dele. */
+function Hoje({ respondeu, formato }: { respondeu: boolean; formato: string | undefined }) {
+  const trilha = useMemo(() => minhaComoTrilha() ?? TRILHA_BRHSIC_COMPLETA, []);
+  const estudadas = useMemo(() => lerEstudadas(), []);
+  const abertas = aulasAbertas(trilha);
+  const feitas = abertas.filter((a) => estudadas.has(a.id)).length;
+  const proxima = abertas.find((a) => !estudadas.has(a.id));
+  const jeitos = jeitosEscolhidos(formato).filter((j) => j.valor !== "testar");
+  const ouvir = prefereOuvir();
+
+  if (!respondeu && feitas === 0) {
+    return (
+      <section className="jornada-hoje" aria-labelledby="hoje-titulo">
+        <h2 id="hoje-titulo">Comece por aqui</h2>
+        <p className="jornada-ajuda">
+          Conte para que você quer aprender e de que jeito prefere estudar. O IAguará monta uma trilha só sua, na ordem certa.
+        </p>
+        <div className="jornada-hoje__acoes">
+          <a className="jornada-proximo" href="#/comecar">
+            Montar minha trilha
+            <Icone nome="seta" />
+          </a>
+          <a className="escola-link" href="#/trilhas">
+            Ver as trilhas primeiro
+          </a>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="jornada-hoje" aria-labelledby="hoje-titulo">
+      <h2 id="hoje-titulo">{feitas ? "Continue de onde parou" : "Sua primeira aula"}</h2>
+      <p className="jornada-ajuda">
+        <a href={rotaDaTrilha(trilha)}>{trilha.titulo}</a> · {feitas} de {abertas.length} aulas estudadas
+      </p>
+      <div
+        className="jornada-hoje__barra"
+        role="progressbar"
+        aria-label="Aulas estudadas"
+        aria-valuemin={0}
+        aria-valuemax={abertas.length}
+        aria-valuenow={feitas}
+      >
+        <span style={{ width: `${abertas.length ? Math.round((feitas / abertas.length) * 100) : 0}%` }} />
+      </div>
+      {proxima ? (
+        <div className="jornada-hoje__acoes">
+          <a className="jornada-proximo" href={rotaAula(proxima.id, trilha)}>
+            {proxima.titulo}
+            <Icone nome="seta" />
+          </a>
+          {ouvir && <span className="jornada-ajuda">Na aula, toque em Ouvir como podcast.</span>}
+        </div>
+      ) : (
+        <p className="jornada-ajuda">Você estudou todas as aulas abertas desta trilha. As próximas aparecem assim que a equipe terminar.</p>
+      )}
+      {jeitos.length > 0 && (
+        <p className="jornada-hoje__jeito">
+          Do seu jeito: {jeitos.map((j) => j.titulo.toLowerCase()).join(", ")}.{" "}
+          <a className="escola-link" href="#/comecar">
+            Mudar
+          </a>
+        </p>
+      )}
+    </section>
   );
 }
 

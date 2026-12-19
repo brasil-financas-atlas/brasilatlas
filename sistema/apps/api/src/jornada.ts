@@ -236,6 +236,15 @@ const PELA_TRAVA: Record<string, string> = {
   formula: "Deixe o guia de conceitos aberto ao lado enquanto resolve.",
 };
 
+/** O jeito de estudar que o aluno escolheu (pergunta "formato"): uma frase dizendo onde ele está no site. */
+export const PELO_FORMATO: Record<string, string> = {
+  ouvir: "Toda aula com texto tem o botão Ouvir como podcast: dá para estudar no ônibus ou lavando a louça.",
+  papel: "Pode ler no papel: quando for fazer as contas, passe para o caderno inteligente, que confere linha por linha.",
+  meu_material: "Tem lista da escola ou apostila? Digite o exercício no caderno livre e resolva lá, com a conferência de cada linha.",
+  conversa: "Quando travar, pergunte ao IAguará: ele responde com uma pergunta que ajuda você a dar o próximo passo.",
+  testar: "Na primeira aula, experimente um pouco de cada jeito: vídeo, texto, podcast e caderno. Fique com o que funcionar.",
+};
+
 /** Plano escrito sem IA, a partir das mesmas informações que o tutor recebe. */
 export function planoBase(r: ResumoJornada): PlanoTutor {
   const foco = focoDe(r);
@@ -247,6 +256,8 @@ export function planoBase(r: ResumoJornada): PlanoTutor {
   partes.push(`Seu foco agora: ${foco}.`);
   const dica = PELA_TRAVA[r.perfil.trava ?? ""] ?? PELO_ESTILO[r.perfil.estilo ?? ""];
   if (dica) partes.push(dica);
+  const formato = valoresDe(r.perfil.formato).map((f) => PELO_FORMATO[f]).find(Boolean);
+  if (formato) partes.push(formato);
   partes.push(`Meta da semana: ${meta} ${meta === 1 ? "problema" : "problemas"} no caderno.`);
 
   let proximo = r.candidatos[0] ?? null;

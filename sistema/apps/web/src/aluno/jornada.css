@@ -132,3 +132,27 @@
   .jornada-troca { max-width: 100%; }
   .jornada-tutor__avatar { width: 52px; height: auto; }
 }
+
+/* Hoje: a próxima aula da trilha, primeira coisa da tela (19/12/2026). */
+.jornada-hoje { padding: clamp(1.25rem, 3vw, 1.75rem); border: 2px solid var(--folha); border-radius: var(--raio-cartao); background: var(--papel); }
+.jornada-hoje .jornada-ajuda a { color: inherit; font-weight: 700; }
+.jornada-hoje__barra { display: block; height: 12px; margin-top: .75rem; overflow: hidden; border-radius: 999px; background: var(--nevoa); }
+.jornada-hoje__barra > span { display: block; height: 100%; border-radius: 999px; background: var(--guara); }
+.jornada-hoje__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.1rem; }
+.jornada-hoje__acoes .jornada-ajuda { margin: 0; }
+.jornada-hoje__jeito { margin: 1rem 0 0; padding-top: .8rem; border-top: 2px solid var(--linha); font-size: var(--t0); color: var(--folha-80); }
+
+/* Sua semana: meta e check-in num cartão só. */
+.jornada-semana { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 2rem; }
+.jornada-semana h3 { margin: 0; font-size: var(--t2); }
+
+/* O que o tutor sabe: recolhido, para a tela não virar uma lista longa. */
+.jornada-sabe summary { cursor: pointer; list-style: none; }
+.jornada-sabe summary::-webkit-details-marker { display: none; }
+.jornada-sabe summary h2 { display: inline; font-size: var(--t3); }
+.jornada-sabe summary::after { content: " +"; font-weight: 800; color: var(--guara-escuro); }
+.jornada-sabe[open] summary::after { content: " −"; }
+
+@media (max-width: 640px) {
+  .jornada-semana { grid-template-columns: 1fr; }
+}

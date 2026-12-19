@@ -10,7 +10,7 @@ import { conferirFinal } from "./conferencia.js";
  * O gabarito do diagnóstico fica no aparelho de propósito: é uma sondagem, não vale nota.
  */
 
-export const VERSAO_PERGUNTAS = 5;
+export const VERSAO_PERGUNTAS = 6;
 
 export interface PerguntaPerfil {
   id: string;
@@ -140,6 +140,22 @@ export const PERFIL = [
       const objetivo = v.map((x) => mapa[x]).filter(Boolean);
       return objetivo.length ? { objetivo: objetivo.join(" ") } : {};
     },
+  },
+  {
+    // Versão 6 (19/12/2026): o aluno escolhe o formato antes de começar. Ninguém fica preso a vídeo e texto:
+    // a aula vira podcast, o papel vale e o material da própria escola entra no caderno inteligente.
+    id: "formato",
+    texto: "De que jeito você prefere estudar?",
+    ajuda: "Pode marcar mais de um. Aqui você não fica preso a um jeito só, e dá para trocar depois.",
+    multipla: 3,
+    opcoes: [
+      { valor: "aulas", rotulo: "Vídeo-aula e texto" },
+      { valor: "ouvir", rotulo: "Ouvindo, como um podcast" },
+      { valor: "papel", rotulo: "No papel, com livro ou apostila" },
+      { valor: "meu_material", rotulo: "Fazendo exercícios do meu próprio material" },
+      { valor: "conversa", rotulo: "Conversando com o IAguará" },
+      { valor: "testar", rotulo: "Ainda não sei, quero testar" },
+    ],
   },
   {
     id: "dinheiro",

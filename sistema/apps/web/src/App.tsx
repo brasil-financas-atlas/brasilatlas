@@ -9,11 +9,13 @@ import LinkConta from "./conta/LinkConta";
 import { aoMudarConta } from "./conta/sessao";
 import { sincronizarPerfil } from "./aluno/perfilConta";
 
-/** curto: nome na barra de baixo do celular, quando o nome inteiro não cabe. */
+/**
+ * curto: nome na barra de baixo do celular, quando o nome inteiro não cabe.
+ * Poucas abas de propósito (19/12/2026): Provas e Estudos saíram do menu; as páginas continuam nos endereços delas.
+ */
 const MENU: { href: string; rota: string; rotulo: string; curto?: string; icone: NomeIcone }[] = [
   { href: "#/comecar", rota: "/comecar", rotulo: "Começar", icone: "casa" },
   { href: "#/jornada", rota: "/jornada", rotulo: "Jornada", icone: "mapa" },
-  { href: "#/provas", rota: "/provas", rotulo: "Provas", icone: "pauta" },
   { href: "#/trilhas", rota: "/trilhas", rotulo: "Trilhas", icone: "caderno" },
 ];
 

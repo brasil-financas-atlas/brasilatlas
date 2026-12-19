@@ -15,7 +15,7 @@ import type { AulaCatalogo, EstadoAula, Materia, Modulo, Trilha } from "./tipos"
  */
 export const TRILHA_BRHSIC_COMPLETA: Trilha = {
   id: "brhsic",
-  titulo: "Trilha BRHSIC completa",
+  titulo: "Trilha BRHSIC",
   descricao:
     "Todas as aulas de matemática e finanças que servem para a BRHSIC (Brazilian High School Investment Competition), em ordem. Siga do começo ou pule para o que precisar.",
   modulos: ["mat-1", "mat-2", "fin-1", "fin-2", "mat-3", "mat-4", "fin-3"],

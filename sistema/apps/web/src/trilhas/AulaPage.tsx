@@ -15,6 +15,7 @@ import { minhaComoTrilha } from "./minha";
 import { aulaPorId, NOME_MATERIA, rotaAula, rotaDaTrilha, rotaTrilha, ROTA_TRILHAS, trilhaDaAula, vizinhas } from "./trilhas";
 import type { AulaCatalogo, TextoAula } from "./tipos";
 import VideoAula from "./VideoAula";
+import PodcastAula from "./PodcastAula";
 import DepoisDoVideoView from "./DepoisDoVideoView";
 import { DEPOIS_DO_VIDEO } from "./depoisDoVideo";
 import "../escola/escola.css";
@@ -217,6 +218,12 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
         </Suspense>
       ) : aula.estado === "pronta" ? (
         <>
+          <PodcastAula
+            aulaId={aula.id}
+            titulo={aula.titulo}
+            podeUsarIA={iaLigada}
+            lerTexto={() => document.querySelector<HTMLElement>(".aula-texto")?.innerText ?? ""}
+          />
           <TextoDaAula aula={aula} estadoIA={estadoIA} />
           {duasVersoes && rica && (
             <section className="aula-treino" aria-labelledby="aula-treino-titulo">
@@ -235,7 +242,7 @@ export default function AulaPage({ id, trilhaId }: { id: string | null; trilhaId
 
       {/* A aula rica já traz a dúvida com o IAguará, presa ao conteúdo dela. */}
       {!mostraRica && <DuvidaAula />}
-      {!mostraRica && <DuvidasGuardadas aula={aula.id} />}
+      {!mostraRica && <DuvidasGuardadas aula={aula.id} podePerguntar={iaLigada} />}
 
       <section className="aula-fim" aria-label="Terminou a aula?">
         <button

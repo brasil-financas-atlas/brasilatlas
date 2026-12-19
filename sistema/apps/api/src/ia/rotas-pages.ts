@@ -24,6 +24,7 @@ import { aulaClaude, lerPedidoAula, lerPedidoTrilha, trilhaClaude } from "./obec
 import { AULAS_TUTOR, type AulaTutor } from "./aulas.gerado.js";
 import { aulaObecon } from "../obecon/aulas/index.js";
 import { fotoQuestaoClaude } from "./questao-foto.js";
+import { normalizarRoteiro, podcastClaude, VERSAO_PROMPT_PODCAST } from "./podcast.js";
 import { lerContextoCaderno, LIMITE_PERGUNTA, planoClaude, respostaClaude, VERSAO_PROMPT_PERGUNTA, type ContextoCaderno, type TrocaTutor } from "./tutor.js";
 import { PERGUNTAS_COMPARTILHADAS } from "./sugestoes-tutor.js";
 import { chaveResposta, guardarResposta, lerResposta } from "./cache-respostas.js";
@@ -761,6 +762,71 @@ export async function aulaIaPages(request: Request, env: AmbienteIA): Promise<Re
     const f = classificarFalha(erro);
     registrarChamadaIA({ rota: "aula", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: `aula_${pedido.tipo}_falhou`, falhas: [`${modelo}=${f}`] });
     return comFalha(json({ ...vazio, motivo: "falhou" }), f);
+  }
+}
+
+/**
+ * POST /v1/aula/podcast: a aula vira uma conversa entre Bia e Téo para ouvir (ia/podcast.ts).
+ * Corpo: { aula: "mat-1-02", ano }. O roteiro não depende do aluno e fica guardado no cache: quem abre
+ * a mesma aula depois recebe o mesmo, sem gastar cota. Sem chave, do 6º ao 9º ano, sem texto na aula,
+ * no limite ou em falha: { roteiro: null, motivo } e o aplicativo lê o texto da aula com a voz do aparelho.
+ */
+export async function podcastPages(request: Request, env: AmbienteIA): Promise<Response> {
+  const modoAberto = env.IA_ABERTA === "1";
+  const erroOrigem = verificarOrigem(request, env, modoAberto);
+  if (erroOrigem) return erroOrigem;
+  const auth = await exigirSessao(request, env, ["aluno", "professor", "direcao"], fetch, { permitirAnonimo: modoAberto });
+  if ("resposta" in auth) return auth.resposta;
+  const lido = await lerJsonLimitado(request, 1000);
+  if (!lido.ok) return respostaProblema(lido.status, lido.status === 413 ? "Pedido grande demais." : "Pedido inválido");
+  const corpo = (lido.dados ?? {}) as Record<string, unknown>;
+  if (typeof corpo.aula !== "string" || !/^[a-z]{3}-\d-\d{2}$/.test(corpo.aula)) return json({ title: "Pedido inválido" }, 400);
+  const semRoteiro = (motivo: string) => json({ roteiro: null, motivo });
+  const aula = Object.hasOwn(AULAS_TUTOR, corpo.aula) ? AULAS_TUTOR[corpo.aula] : undefined;
+  if (!aula || aula.texto.trim().length < 400) return semRoteiro("sem_texto");
+  const chave = env.ANTHROPIC_API_KEY?.trim();
+  if (!chave) return semRoteiro("desligada");
+  // Resolução CNE/CP 1/2026: do 6º ao 9º ano, IA generativa só em atividade com o professor.
+  if (!tutorIAPermitido({ ano: typeof corpo.ano === "string" ? corpo.ano : undefined })) return semRoteiro("ano");
+
+  const modelo = modeloSeguro(env.IA_CLAUDE_MODELO) || MODELO_PADRAO;
+  const chaveGuardada = await chaveResposta(request.url, { prompt: VERSAO_PROMPT_PODCAST, modelo, aula: [corpo.aula, aula.texto] });
+  const guardada = await lerResposta(chaveGuardada);
+  if (guardada) {
+    try {
+      const roteiro = normalizarRoteiro(JSON.parse(guardada));
+      if (roteiro) {
+        registrarChamadaIA({ rota: "aula", motor: "guardada", ms: 0, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 200 });
+        return json({ roteiro });
+      }
+    } catch {
+      // Guardado estragado: gera de novo.
+    }
+  }
+
+  const bloqueio = await verificarCotaETeto(env, auth.sessao.usuarioId, "aula", { anonimo: Boolean(auth.sessao.anonimo) });
+  if (bloqueio) return bloqueio.status === 429 ? semRoteiro("limite") : bloqueio;
+  const inicio = performance.now();
+  try {
+    const r = await podcastClaude(new Anthropic({ apiKey: chave, maxRetries: 0 }), modelo, aula, request.signal);
+    const custo = await somarGastoDiario(env, r.uso.modelo, r.uso.entrada, r.uso.saida);
+    registrarChamadaIA({
+      rota: "aula",
+      motor: r.uso.modelo,
+      ms: performance.now() - inicio,
+      tokensEntrada: r.uso.entrada,
+      tokensSaida: r.uso.saida,
+      custoUsd: custo,
+      status: 200,
+      ...(r.recusa ? { recusa: `aula_podcast_${r.recusa}` } : {}),
+    });
+    if (!r.roteiro) return semRoteiro(r.recusa ?? "sem_resposta");
+    await guardarResposta(chaveGuardada, JSON.stringify(r.roteiro));
+    return json({ roteiro: r.roteiro });
+  } catch (erro) {
+    const f = classificarFalha(erro);
+    registrarChamadaIA({ rota: "aula", motor: modelo, ms: performance.now() - inicio, tokensEntrada: 0, tokensSaida: 0, custoUsd: 0, status: 502, recusa: "aula_podcast_falhou", falhas: [`${modelo}=${f}`] });
+    return comFalha(semRoteiro("falhou"), f);
   }
 }
 

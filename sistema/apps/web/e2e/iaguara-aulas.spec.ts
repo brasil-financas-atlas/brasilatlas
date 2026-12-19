@@ -343,3 +343,26 @@ test("transcrição do vídeo: abre as falas, e o trecho vira pergunta sem o min
   await expect.poll(() => pedidos.length).toBe(1);
   expect(pedidos[0]!.trecho).toBe(dito.trim());
 });
+
+test("dúvida guardada: no médio, tira com o IAguará e marca que entendeu", async ({ page }) => {
+  await perfil(page, "2em");
+  await iaLigada(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("atlas.duvidas.v1", JSON.stringify([{ em: 1, aula: "eco-2-01", titulo: "Aula", trecho: "sobra mercadoria na prateleira" }])),
+  );
+  let corpo: { trecho?: string; pergunta?: string } = {};
+  await page.route("**/v1/caderno/tutor", async (r) => {
+    corpo = r.request().postDataJSON();
+    return r.fulfill({ json: { resposta: "Pense no vendedor com estoque parado: o que ele faz com o preço?" } });
+  });
+  await page.goto("/#/trilhas/aula?id=eco-2-01&t=obecon", { waitUntil: "networkidle" });
+  const duvidas = page.getByRole("region", { name: "Suas dúvidas" });
+  await duvidas.getByRole("button", { name: "Tirar com o IAguará" }).click();
+  const painel = page.getByRole("dialog", { name: "IAguará" });
+  await expect(painel).toContainText("o que ele faz com o preço?");
+  expect(corpo.trecho).toBe("sobra mercadoria na prateleira");
+  expect(corpo.pergunta).toContain("Não entendi este trecho");
+  await page.keyboard.press("Escape");
+  await duvidas.getByRole("button", { name: "Já entendi" }).click();
+  await expect(duvidas).toHaveCount(0);
+});
