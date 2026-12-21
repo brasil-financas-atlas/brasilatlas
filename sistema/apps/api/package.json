@@ -14,25 +14,25 @@
     "criar-escola": "tsx --env-file=../../.env src/criar-escola.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
-    "@hono/node-server": "^2.1.11",
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@hono/node-server": "^2.1.13",
     "@hono/zod-openapi": "^1.6.4",
     "@neondatabase/serverless": "1.2.2",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.30",
     "hono": "^4.13.23",
-    "kysely": "^0.29.9",
-    "nodemailer": "^10.6.4",
+    "kysely": "^0.29.10",
+    "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
-    "@types/node": "^26.6.11",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
